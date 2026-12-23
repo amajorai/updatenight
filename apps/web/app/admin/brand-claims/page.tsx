@@ -1,11 +1,12 @@
+import { AdminGate } from "../two-step-gate";
 import { isAdminViewer } from "../viewer";
 import { fetchBrandClaimsAction } from "./actions";
 import { BrandClaimsList } from "./claims-client";
 
 export default async function AdminBrandClaimsPage() {
-	// Nothing for a visitor: the layout redirects or shows its notice.
+	// The second step for an admin who has to do it, nothing for a visitor.
 	if (!(await isAdminViewer())) {
-		return null;
+		return <AdminGate />;
 	}
 	const items = await fetchBrandClaimsAction();
 	return <BrandClaimsList items={items} />;

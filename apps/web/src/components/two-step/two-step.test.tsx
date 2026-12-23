@@ -2,7 +2,8 @@ import { describe, expect, test } from "bun:test";
 import { renderToStaticMarkup } from "react-dom/server";
 import { RecoveryCodes } from "./recovery-codes";
 import { TwoStepConfirmForm } from "./two-step-confirm-form";
-import { TwoStepNotice } from "./two-step-notice";
+import { twoStepHref } from "./two-step-paths";
+import { twoStepSubtitle } from "./two-step-words";
 
 const answered = () => Promise.resolve();
 
@@ -24,9 +25,17 @@ describe("two-step sign-in", () => {
 		expect(markup).not.toContain("authenticator app");
 	});
 
-	test("the notice leads staff to the set-up and back to the admin pages", () => {
-		const markup = renderToStaticMarkup(<TwoStepNotice enforceAt={null} />);
-		expect(markup).toContain('href="/account/two-step?next=%2Fadmin"');
+	test("the set-up leads back to the page that asked for it", () => {
+		expect(twoStepHref("/admin/deals?page=2")).toBe(
+			"/account/two-step?next=%2Fadmin%2Fdeals%3Fpage%3D2"
+		);
+		expect(twoStepHref()).toBe("/account/two-step");
+	});
+
+	test("says what an admin has to do, and never by when", () => {
+		expect(twoStepSubtitle("setup")).toContain("Set up an authenticator app");
+		expect(twoStepSubtitle("confirm")).toContain("Confirm it is you");
+		expect(twoStepSubtitle("ok")).toBe(twoStepSubtitle());
 	});
 
 	test("shows every new recovery code", () => {

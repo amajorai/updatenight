@@ -31,7 +31,7 @@ import { AppSetupDialog } from "./app-setup-dialog";
 import { type MethodChange, MethodDialog } from "./method-dialog";
 import { RecoveryCodes } from "./recovery-codes";
 import { SignInAgainButton } from "./sign-in-again-button";
-import { TWO_STEP_HREF } from "./two-step-paths";
+import { twoStepHref } from "./two-step-paths";
 import { usePasskeysSupported } from "./use-passkeys-supported";
 
 const ICON = "size-[18px]";
@@ -93,11 +93,7 @@ function OldSignIn({ next }: { next?: string }) {
 			</p>
 			<SignInAgainButton
 				className={PANEL_ACTION_SOLID}
-				returnPath={
-					next
-						? `${TWO_STEP_HREF}?next=${encodeURIComponent(next)}`
-						: TWO_STEP_HREF
-				}
+				returnPath={twoStepHref(next)}
 			/>
 		</div>
 	);
@@ -176,6 +172,11 @@ function PasskeyItem({
 	);
 }
 
+/** A full load, so the server reads the new second step afresh. */
+function goOn(next: string) {
+	window.location.assign(next);
+}
+
 /** The methods of the account, read again after every change. */
 function useMethods(initial: TwoStepStatus | null) {
 	const [status, setStatus] = useState(initial);
@@ -229,7 +230,10 @@ export function TwoStepMethods({
 
 	// Shown once only, so they stay up when the list cannot be read again.
 	const newCodes = codes && (
-		<RecoveryCodes codes={codes} onSaved={() => setCodes(null)} />
+		<RecoveryCodes
+			codes={codes}
+			onSaved={() => (next ? goOn(next) : setCodes(null))}
+		/>
 	);
 
 	if (failed) {
@@ -417,8 +421,7 @@ export function TwoStepMethods({
 			{next && steps > 0 && !codes && (
 				<button
 					className={PANEL_ACTION_SOLID}
-					// A full load: the server reads the new second step afresh.
-					onClick={() => window.location.assign(next)}
+					onClick={() => goOn(next)}
 					type="button"
 				>
 					Continue

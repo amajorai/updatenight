@@ -23,7 +23,7 @@ import {
 } from "@/src/lib/two-step/confirm";
 import { SignInAgainButton } from "./sign-in-again-button";
 import { TwoStepConfirmForm } from "./two-step-confirm-form";
-import { TWO_STEP_ADMIN_SETUP_HREF, TWO_STEP_HREF } from "./two-step-paths";
+import { TWO_STEP_HREF, twoStepHref } from "./two-step-paths";
 
 function wordsOf({ action, code }: TwoStepRefusal): {
 	description: string;
@@ -67,7 +67,11 @@ function AskBody({ ask }: { ask: TwoStepAsk }) {
 	}
 	const className = buttonVariants({ className: "w-full", size: "lg" });
 	return code === TWO_STEP_SETUP ? (
-		<Link className={className} href={TWO_STEP_ADMIN_SETUP_HREF}>
+		<Link
+			className={className}
+			// Back to this page afterwards. The dialog only opens in a browser.
+			href={twoStepHref(window.location.pathname + window.location.search)}
+		>
 			Set it up
 		</Link>
 	) : (

@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 import { parseDealFilters } from "@/src/lib/deals-admin";
 import { fetchAdminCampaignsAction } from "../campaigns/actions";
+import { AdminGate } from "../two-step-gate";
 import { isAdminViewer } from "../viewer";
 import { fetchAdminDealsAction } from "./actions";
 import { AdminDealsClient } from "./deals-client";
@@ -14,9 +15,9 @@ export default async function AdminDealsPage({
 }: {
 	searchParams: Promise<Record<string, string | string[] | undefined>>;
 }) {
-	// Nothing for a visitor: the layout redirects or shows its notice.
+	// The second step for an admin who has to do it, nothing for a visitor.
 	if (!(await isAdminViewer())) {
-		return null;
+		return <AdminGate />;
 	}
 	const filters = parseDealFilters(await searchParams);
 	const [campaigns, deals] = await Promise.all([

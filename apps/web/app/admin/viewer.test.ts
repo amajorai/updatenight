@@ -25,13 +25,8 @@ mock.module("@/src/lib/server-api", () => ({
 		return twoStep();
 	},
 }));
-mock.module("next/navigation", () => ({
-	redirect: (path: string) => {
-		throw new Error(`redirect ${path}`);
-	},
-}));
 
-const { isAdminViewer } = await import("./viewer.ts");
+const { isAdminViewer, pendingTwoStep } = await import("./viewer.ts");
 
 function signedIn(role?: string): Session {
 	return { user: { id: "u1", email: "staff@example.com", role } };
@@ -57,20 +52,20 @@ describe("isAdminViewer", () => {
 		expect(reads).toBe(1);
 	});
 
-	it("sends an admin to the second step when one is needed", async () => {
+	it("holds an admin back while the second step is needed", async () => {
 		session = signedIn("admin");
 		for (const state of ["setup", "confirm"]) {
 			twoStep = () => Promise.resolve({ state });
-			await expect(isAdminViewer()).rejects.toThrow(
-				"redirect /account/two-step?next=%2Fadmin"
-			);
+			expect(await isAdminViewer()).toBe(false);
+			expect((await pendingTwoStep())?.state as string).toBe(state);
 		}
 	});
 
-	it("lets an admin in during the notice and when the check fails", async () => {
+	it("lets an admin in when nothing is left to do or the check fails", async () => {
 		session = signedIn("admin");
-		twoStep = () => Promise.resolve({ state: "notice" });
+		twoStep = () => Promise.resolve({ state: "ok" });
 		expect(await isAdminViewer()).toBe(true);
+		expect(await pendingTwoStep()).toBeNull();
 		twoStep = () => Promise.reject(new Error("no answer"));
 		expect(await isAdminViewer()).toBe(true);
 	});
@@ -117,6 +112,11 @@ describe("admin pages", () => {
 				guarded: true,
 			});
 			expect(guard).toBeLessThan(firstCall);
+			// The set-up stands in for the page, also after a move between two
+			// admin pages, when the layout does not run again.
+			const gate = body.indexOf("return <AdminGate />");
+			expect(gate).toBeGreaterThan(guard);
+			expect(gate).toBeLessThan(firstCall);
 		}
 	});
 });

@@ -4,8 +4,8 @@ const { Schema } = mongoose;
 
 // The two-step rule for admins and staff. One row, `_id: "admins"`; without
 // it nothing is asked. `noticeUserIds` are the accounts that were already
-// staff when the notice started: only they may still work without a method
-// until `enforceAt`.
+// staff when the rule started: only they may still work without a method
+// until `enforceAt`, so the rule can be tested before it reaches them.
 const twoStepPolicySchema = new Schema(
 	{
 		_id: { type: String },

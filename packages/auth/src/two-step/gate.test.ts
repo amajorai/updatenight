@@ -61,14 +61,14 @@ describe("before the rule is started", () => {
 });
 
 describe("an admin without a method", () => {
-	it("may work during the notice, and not after it", async () => {
+	it("may work while it is spared, and not after that", async () => {
 		expect(await ask(READ, viewer())).toBeNull();
 		expect(await ask(READ, viewer(), at(3 * DAY))).toMatchObject({
 			code: TWO_STEP_SETUP,
 		});
 	});
 
-	it("gets no notice when the account became staff later", async () => {
+	it("is not spared when the account became staff later", async () => {
 		for (const role of ["admin", "editor"]) {
 			expect(await ask(READ, viewer({ id: "new", role }))).toMatchObject({
 				code: TWO_STEP_SETUP,
@@ -78,7 +78,7 @@ describe("an admin without a method", () => {
 });
 
 describe("an admin with a method", () => {
-	it("must confirm on a session that never did, during the notice too", async () => {
+	it("must confirm on a session that never did, while spared too", async () => {
 		expect(await ask(READ)).toEqual({
 			code: TWO_STEP_CONFIRM,
 			error: expect.any(String),
@@ -161,11 +161,7 @@ describe("the status", () => {
 		);
 
 	it("says what the admin pages have to show", async () => {
-		expect(await status()).toMatchObject({
-			enforceAt: at(3 * DAY).toISOString(),
-			staff: true,
-			state: "notice",
-		});
+		expect(await status()).toMatchObject({ staff: true, state: "ok" });
 		expect((await status(viewer(), at(3 * DAY))).state).toBe("setup");
 		expect((await status(withApp)).state).toBe("confirm");
 		await confirm();
@@ -174,7 +170,6 @@ describe("the status", () => {
 
 	it("tells nobody else about the rule", async () => {
 		expect(await status(viewer({ role: "user" }))).toMatchObject({
-			enforceAt: null,
 			staff: false,
 			state: "ok",
 		});

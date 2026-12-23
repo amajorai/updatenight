@@ -1,4 +1,3 @@
-import { DEFAULT_NOTICE_DAYS } from "@updatenight/config/two-step";
 import { auditTwoStep } from "./confirm.ts";
 import type { TwoStepStore } from "./store.ts";
 
@@ -7,11 +6,11 @@ import type { TwoStepStore } from "./store.ts";
 // address, and changes nothing without --write.
 
 const DAY = 24 * 60 * 60 * 1000;
-const MAX_NOTICE_DAYS = 30;
+const MAX_SPARED_DAYS = 30;
 const USAGE = `Use one of:
   (nothing)                              show where things stand
-  --start [--days ${DEFAULT_NOTICE_DAYS}]                     start the rule after a notice
-  --enforce-at <date>                    move the end of the notice
+  --start [--days 0]                     start the rule; staff of today are spared for the days
+  --enforce-at <date>                    move the day until which they are spared
   --off                                  remove the rule
   --reset <email or id> --reason <text>  remove the methods of one account
 Add --write to do it; without it nothing changes.`;
@@ -36,13 +35,20 @@ function optionOf(args: string[], name: string): string | undefined {
 	return at === -1 ? undefined : args[at + 1];
 }
 
-async function showStatus({ log, staff, store }: TwoStepCommandInput) {
+async function showStatus(
+	{ log, staff, store }: TwoStepCommandInput,
+	now: Date
+) {
 	const [policy, accounts] = await Promise.all([store.policy(), staff()]);
+	const sparing = policy !== null && now < policy.enforceAt;
 	log(
 		policy
-			? `The rule is on. Admin pages close without a method at ${policy.enforceAt.toISOString()}`
+			? "The rule is on. Admin pages ask for a second step"
 			: "The rule is off. Nothing is asked"
 	);
+	if (sparing) {
+		log(`Some accounts are spared until ${policy.enforceAt.toISOString()}`);
+	}
 	for (const { app, id } of accounts) {
 		const [passkeys, codes] = await Promise.all([
 			store.countPasskeys(id),
@@ -52,7 +58,7 @@ async function showStatus({ log, staff, store }: TwoStepCommandInput) {
 			`app ${app ? "yes" : "no"}`,
 			`passkeys ${passkeys}`,
 			...(codes === null ? [] : [`recovery codes ${codes}`]),
-			`notice ${policy?.noticeUserIds.includes(id) ? "yes" : "no"}`,
+			`spared ${sparing && policy.noticeUserIds.includes(id) ? "yes" : "no"}`,
 		];
 		log(`staff ...${id.slice(-6)}: ${parts.join(", ")}`);
 	}
@@ -86,9 +92,9 @@ async function start(
 		log("The rule is already on. Move it with --enforce-at");
 		return 1;
 	}
-	const days = Number(optionOf(args, "--days") ?? DEFAULT_NOTICE_DAYS);
-	if (!(days >= 0 && days <= MAX_NOTICE_DAYS)) {
-		log(`--days takes 0 to ${MAX_NOTICE_DAYS}`);
+	const days = Number(optionOf(args, "--days") ?? 0);
+	if (!(days >= 0 && days <= MAX_SPARED_DAYS)) {
+		log(`--days takes 0 to ${MAX_SPARED_DAYS}`);
 		return 1;
 	}
 	const enforceAt = new Date(now.getTime() + days * DAY);
@@ -96,7 +102,9 @@ async function start(
 	return runChange(
 		input,
 		write,
-		`start the rule, ${noticeUserIds.length} staff accounts have until ${enforceAt.toISOString()}`,
+		days > 0
+			? `start the rule, ${noticeUserIds.length} staff accounts are spared until ${enforceAt.toISOString()}`
+			: `start the rule for ${noticeUserIds.length} staff accounts`,
 		() => store.savePolicy({ enforceAt, noticeUserIds }, now)
 	);
 }
@@ -117,7 +125,7 @@ async function moveEnd(
 	return runChange(
 		input,
 		write,
-		`end the notice at ${enforceAt.toISOString()}`,
+		`ask every account from ${enforceAt.toISOString()}`,
 		() =>
 			store.savePolicy({ enforceAt, noticeUserIds: policy.noticeUserIds }, now)
 	);
@@ -161,7 +169,7 @@ export function runTwoStepCommand(
 	const now = input.now ?? new Date();
 	const write = args.includes("--write");
 	if (args.length === 0) {
-		return showStatus(input);
+		return showStatus(input, now);
 	}
 	if (args.includes("--start")) {
 		return start(input, args, write, now);

@@ -4,6 +4,7 @@ import {
 } from "@updatenight/ui/components/admin/stats/admin-stats-view";
 import type { Metadata } from "next";
 import { serverFetch } from "@/src/lib/server-api";
+import { AdminGate } from "../two-step-gate";
 import { isAdminViewer } from "../viewer";
 
 export const metadata: Metadata = {
@@ -24,9 +25,9 @@ export default async function AdminStatsPage({
 }: {
 	searchParams: Promise<{ days?: string | string[] }>;
 }) {
-	// Nothing for a visitor: the layout redirects or shows its notice.
+	// The second step for an admin who has to do it, nothing for a visitor.
 	if (!(await isAdminViewer())) {
-		return null;
+		return <AdminGate />;
 	}
 	const days = rangeOf((await searchParams).days);
 	const data = await serverFetch<AdminStatsData>(

@@ -1,5 +1,9 @@
 /** The page that sets up two-step sign-in. */
 export const TWO_STEP_HREF = "/account/two-step";
 
-/** The same page, leading on to the admin pages. */
-export const TWO_STEP_ADMIN_SETUP_HREF = `${TWO_STEP_HREF}?next=%2Fadmin`;
+/** The same page, leading on to `next`. */
+export function twoStepHref(next?: string): string {
+	return next
+		? `${TWO_STEP_HREF}?next=${encodeURIComponent(next)}`
+		: TWO_STEP_HREF;
+}

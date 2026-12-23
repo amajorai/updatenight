@@ -1,5 +1,6 @@
 import type { Metadata } from "next";
 import { redirect } from "next/navigation";
+import { AdminGate } from "../two-step-gate";
 import { isAdminViewer } from "../viewer";
 import { fetchAdminSocialsAction } from "./actions";
 import { AdminSocialsPage } from "./socials-client";
@@ -7,9 +8,9 @@ import { AdminSocialsPage } from "./socials-client";
 export const metadata: Metadata = { title: "Socials" };
 
 export default async function AdminSocialsRoute() {
-	// Nothing for a visitor: the layout redirects or shows its notice.
+	// The second step for an admin who has to do it, nothing for a visitor.
 	if (!(await isAdminViewer())) {
-		return null;
+		return <AdminGate />;
 	}
 	const load = await fetchAdminSocialsAction();
 	// Until the switch is on and the API serves it, the page does not exist;

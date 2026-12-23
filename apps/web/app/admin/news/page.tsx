@@ -1,4 +1,5 @@
 import type { Metadata } from "next";
+import { AdminGate } from "../two-step-gate";
 import { isAdminViewer } from "../viewer";
 import { fetchAdminNews } from "./actions";
 import { NewsClient } from "./news-client";
@@ -8,9 +9,9 @@ export const metadata: Metadata = {
 };
 
 export default async function AdminNewsPage() {
-	// Nothing for a visitor: the layout redirects or shows its notice.
+	// The second step for an admin who has to do it, nothing for a visitor.
 	if (!(await isAdminViewer())) {
-		return null;
+		return <AdminGate />;
 	}
 	const news = await fetchAdminNews();
 

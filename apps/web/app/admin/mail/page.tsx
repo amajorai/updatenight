@@ -1,5 +1,6 @@
 import type { Metadata } from "next";
 import { redirect } from "next/navigation";
+import { AdminGate } from "../two-step-gate";
 import { isAdminViewer } from "../viewer";
 import { fetchAdminMailAction } from "./actions";
 import { AdminMailPage } from "./mail-client";
@@ -7,9 +8,9 @@ import { AdminMailPage } from "./mail-client";
 export const metadata: Metadata = { title: "Mail addresses" };
 
 export default async function AdminMailRoute() {
-	// Nothing for a visitor: the layout redirects or shows its notice.
+	// The second step for an admin who has to do it, nothing for a visitor.
 	if (!(await isAdminViewer())) {
-		return null;
+		return <AdminGate />;
 	}
 	const load = await fetchAdminMailAction();
 	// Until the server has the Cloudflare settings the page does not exist; its

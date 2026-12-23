@@ -5,6 +5,9 @@ passkey. The API checks it on each admin route
 (`packages/api/src/middleware/guards.ts` and `two-step-auth.ts`); the rules are
 in `packages/auth/src/two-step/gate.ts`.
 
+- Without a second step, every admin page shows the set-up in its place
+  (`apps/web/app/admin/two-step-gate.tsx`): set it up, save the recovery
+  codes, and the page opens. There is no deadline and no notice.
 - Admin pages open for 7 days after a confirmation on the same session.
 - Critical actions ask again, then stay quiet for 30 minutes. Everything that
   changes something is critical unless `packages/api/src/lib/admin-actions.ts`
@@ -23,9 +26,10 @@ nothing without `--write`.
 ```sh
 # Where things stand
 docker exec <server container> bun run dist/two-step.mjs
-# Start the rule: staff of today get 3 days, new staff none
+# Start the rule for everybody. With --days 3 the staff of today are spared
+# for 3 days, to test it first with a new admin account
 docker exec <server container> bun run dist/two-step.mjs --start --write
-# Move the end of the notice, or remove the rule
+# Move the day until which they are spared, or remove the rule
 docker exec <server container> bun run dist/two-step.mjs --enforce-at 2027-01-04 --write
 docker exec <server container> bun run dist/two-step.mjs --off --write
 ```

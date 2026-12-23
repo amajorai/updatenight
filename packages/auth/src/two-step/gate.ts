@@ -59,8 +59,8 @@ function stateOf(
 	if (app || passkeys > 0) {
 		return proof && proof.expiresAt > now ? "ok" : "confirm";
 	}
-	const noticed = policy.noticeUserIds.includes(viewer.id);
-	return noticed && now < policy.enforceAt ? "notice" : "setup";
+	const spared = policy.noticeUserIds.includes(viewer.id);
+	return spared && now < policy.enforceAt ? "ok" : "setup";
 }
 
 /** Reads where an account stands. A failed read throws, never "ok". */
@@ -196,16 +196,14 @@ export async function twoStepStatus(
 	now = new Date()
 ): Promise<TwoStepStatus> {
 	const standing = await readStanding(store, viewer, now);
-	const staff = isStaffRole(viewer.role);
 	return {
 		...extra,
 		app: standing.app,
 		confirmedAt: standing.proof?.confirmedAt.toISOString() ?? null,
-		enforceAt: (staff && standing.policy?.enforceAt.toISOString()) || null,
 		freshSignIn: signedInLately(viewer, now),
 		methods: confirmMethods(standing),
 		passkeys: standing.passkeys,
-		staff,
+		staff: isStaffRole(viewer.role),
 		state: standing.state,
 	};
 }

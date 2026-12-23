@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 import { countDealsByCampaign } from "@/src/lib/deals-admin";
 import { fetchAdminDealsAction } from "../deals/actions";
+import { AdminGate } from "../two-step-gate";
 import { isAdminViewer } from "../viewer";
 import { fetchAdminCampaignsAction } from "./actions";
 import { AdminCampaignsClient } from "./campaigns-client";
@@ -10,9 +11,9 @@ export const metadata: Metadata = {
 };
 
 export default async function AdminCampaignsPage() {
-	// Nothing for a visitor: the layout redirects or shows its notice.
+	// The second step for an admin who has to do it, nothing for a visitor.
 	if (!(await isAdminViewer())) {
-		return null;
+		return <AdminGate />;
 	}
 	const [campaigns, deals] = await Promise.all([
 		fetchAdminCampaignsAction(),

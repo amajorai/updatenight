@@ -22,17 +22,15 @@ export const FRESH_SIGN_IN_MS = 30 * MINUTE;
 /** Wrong codes in a row before checks pause, and for how long. */
 export const MAX_WRONG_CODES = 5;
 export const WRONG_CODE_PAUSE_MS = 15 * MINUTE;
-/** The notice existing admins get before the rule starts. */
-export const DEFAULT_NOTICE_DAYS = 3;
 
 /** An authenticator app, a passkey, or a one-time recovery code. */
 export type TwoStepMethod = "app" | "passkey" | "recovery";
 
 /**
- * Where an account stands: nothing asked, set-up announced but not needed
- * yet, set-up needed now, or a confirmation needed on this session.
+ * Where an account stands: nothing asked, set-up needed, or a confirmation
+ * needed on this session.
  */
-export type TwoStepState = "ok" | "notice" | "setup" | "confirm";
+export type TwoStepState = "ok" | "setup" | "confirm";
 
 /** What GET /api/two-step answers for the signed-in account. */
 export interface TwoStepStatus {
@@ -40,8 +38,6 @@ export interface TwoStepStatus {
 	app: boolean;
 	/** When this session was last confirmed. */
 	confirmedAt: string | null;
-	/** When admin pages close for accounts without a method. */
-	enforceAt: string | null;
 	/** Whether a method can be added now, without signing in again first. */
 	freshSignIn: boolean;
 	/** The ways this account can confirm. */

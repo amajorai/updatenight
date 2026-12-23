@@ -31,8 +31,11 @@ describe("the two-step command", () => {
 		expect(lines.join("\n")).not.toContain("Done");
 	});
 
-	it("starts the rule with 3 days of notice for the staff of that day, once", async () => {
+	it("starts the rule at once, or spares the staff of that day for some days", async () => {
 		expect(await run("--start", "--write")).toBe(0);
+		expect(memory.policy?.enforceAt).toEqual(NOW);
+		memory = memoryTwoStep();
+		expect(await run("--start", "--days", "3", "--write")).toBe(0);
 		expect(memory.policy).toEqual({
 			enforceAt: IN_THREE_DAYS,
 			noticeUserIds: ["user-000001"],
@@ -41,7 +44,7 @@ describe("the two-step command", () => {
 		expect(memory.policy?.enforceAt).toEqual(IN_THREE_DAYS);
 	});
 
-	it("moves the end of the notice and removes the rule", async () => {
+	it("moves the day until which staff are spared and removes the rule", async () => {
 		expect(await run("--enforce-at", "2026-12-23", "--write")).toBe(1);
 		await run("--start", "--write");
 		expect(await run("--enforce-at", "soon", "--write")).toBe(1);

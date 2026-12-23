@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 import { notFound } from "next/navigation";
 import { fetchAdminCampaignsAction } from "../../campaigns/actions";
+import { AdminGate } from "../../two-step-gate";
 import { isAdminViewer } from "../../viewer";
 import { fetchAdminDealAction } from "../actions";
 import { DealEditClient } from "./deal-edit-client";
@@ -16,9 +17,9 @@ export default async function AdminDealEditPage({
 }: {
 	params: Promise<{ id: string }>;
 }) {
-	// Nothing for a visitor: the layout redirects or shows its notice.
+	// The second step for an admin who has to do it, nothing for a visitor.
 	if (!(await isAdminViewer())) {
-		return null;
+		return <AdminGate />;
 	}
 	const { id } = await params;
 	if (!OBJECT_ID.test(id)) {
