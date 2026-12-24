@@ -1,0 +1,23 @@
+diff --git a/dist/env/env-impl.mjs b/dist/env/env-impl.mjs
+index 07f2e87e9e80017128ac41d8b992fd91222f7985..6c66d46aee3d5073685c94a5d46698a0ab0197a7 100644
+--- a/dist/env/env-impl.mjs
++++ b/dist/env/env-impl.mjs
+@@ -1,6 +1,8 @@
+ //#region src/env/env-impl.ts
+ const _envShim = Object.create(null);
+-const _getEnv = (useShim) => globalThis.process?.env || globalThis.Deno?.env.toObject() || globalThis.__env__ || (useShim ? _envShim : globalThis);
++// Update Night patch (patches/better-auth-core@1.7.16.patch): a browser with a
++// Deno object that has no env threw here and took the whole page down.
++const _getEnv = (useShim) => globalThis.process?.env || globalThis.Deno?.env?.toObject?.() || globalThis.__env__ || (useShim ? _envShim : globalThis);
+ const env = new Proxy(_envShim, {
+ 	get(_, prop) {
+ 		return _getEnv()[prop] ?? _envShim[prop];
+@@ -39,7 +41,7 @@ const isTest = () => nodeENV === "test" || toBoolean(env.TEST);
+ */
+ function getEnvVar(key, fallback) {
+ 	if (typeof process !== "undefined" && process.env) return process.env[key] ?? fallback;
+-	if (typeof Deno !== "undefined") return Deno.env.get(key) ?? fallback;
++	if (typeof Deno !== "undefined" && Deno.env) return Deno.env.get(key) ?? fallback;
+ 	if (typeof Bun !== "undefined") return Bun.env[key] ?? fallback;
+ 	return fallback;
+ }

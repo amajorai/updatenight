@@ -568,6 +568,7 @@
     },
   },
   "patchedDependencies": {
+    "@better-auth/core@1.7.16": "patches/better-auth-core@1.7.16.patch",
     "next@16.4.5": "patches/next@16.4.5.patch",
   },
   "catalog": {
