@@ -2,7 +2,6 @@ import { describe, expect, test } from "bun:test";
 
 import { missingStyles } from "./missing-styles";
 
-const NOT_LOADED = null;
 const FAILED = { cssRules: [] };
 const LOADED = { cssRules: [{}, {}] };
 const OTHER_SITE = {
@@ -26,7 +25,7 @@ describe("missingStyles", () => {
 				page({
 					"https://updatenight.com/a.css": LOADED,
 					"https://updatenight.com/b.css": FAILED,
-					"https://updatenight.com/c.css": NOT_LOADED,
+					"https://updatenight.com/c.css": null,
 				})
 			)
 		).toEqual([
