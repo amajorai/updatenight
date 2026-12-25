@@ -21,38 +21,56 @@ const text = (max: number) =>
 		.optional()
 		.catch(undefined);
 
-export const ExtractAnswerSchema = z.object({
-	verdict: z.enum(["entry", "news", "dead"]).catch("entry"),
-	kind: z.enum(CATALOG_ENTRY_KINDS).optional().catch(undefined),
-	kindCorrection: text(300),
-	name: text(120),
-	tagline: text(200),
-	description: text(1500),
-	homepageUrl: text(2048),
-	repoUrl: text(2048),
-	docsUrl: text(2048),
-	installSnippet: text(500),
-	pricing: z
-		.enum(["free", "freemium", "paid", "open-source", "unknown"])
-		.catch("unknown"),
-	pricingNotes: text(300),
-	priceEstimate: text(100),
-	brandName: text(100),
-	brandWebsite: text(200),
-	categories: z.array(z.string()).catch([]),
-	tags: z.array(z.string()).catch([]),
-	body: z
-		.object({
-			overview: z.string().catch(""),
-			useCases: z.string().catch(""),
-			keyFeatures: z.array(z.string()).catch([]),
-			limitations: z.string().catch(""),
-			gettingStarted: z.string().catch(""),
-		})
-		.optional()
-		.catch(undefined),
-	confidence: z.coerce.number().min(0).max(1).catch(0),
-});
+/** Kept as one phrase: failure-causes.ts sorts a failed row by it. */
+export const NO_PRODUCT_NAME = "answer had no product name";
+
+/**
+ * A field the model got wrong falls back to nothing, but an entry without a
+ * name is no answer at all: refused here, the model is asked again and told
+ * why, instead of the item failing on one badly shaped answer.
+ */
+export const ExtractAnswerSchema = z
+	.object({
+		verdict: z.enum(["entry", "news", "dead"]).catch("entry"),
+		kind: z.enum(CATALOG_ENTRY_KINDS).optional().catch(undefined),
+		kindCorrection: text(300),
+		name: text(120),
+		tagline: text(200),
+		description: text(1500),
+		homepageUrl: text(2048),
+		repoUrl: text(2048),
+		docsUrl: text(2048),
+		installSnippet: text(500),
+		pricing: z
+			.enum(["free", "freemium", "paid", "open-source", "unknown"])
+			.catch("unknown"),
+		pricingNotes: text(300),
+		priceEstimate: text(100),
+		brandName: text(100),
+		brandWebsite: text(200),
+		categories: z.array(z.string()).catch([]),
+		tags: z.array(z.string()).catch([]),
+		body: z
+			.object({
+				overview: z.string().catch(""),
+				useCases: z.string().catch(""),
+				keyFeatures: z.array(z.string()).catch([]),
+				limitations: z.string().catch(""),
+				gettingStarted: z.string().catch(""),
+			})
+			.optional()
+			.catch(undefined),
+		confidence: z.coerce.number().min(0).max(1).catch(0),
+	})
+	.superRefine((answer, context) => {
+		if (answer.verdict === "entry" && !answer.name) {
+			context.addIssue({
+				code: "custom",
+				message: `${NO_PRODUCT_NAME}; put it in "name" at the top level of the JSON`,
+				path: ["name"],
+			});
+		}
+	});
 
 export type ExtractAnswer = z.infer<typeof ExtractAnswerSchema>;
 

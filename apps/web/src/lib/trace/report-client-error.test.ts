@@ -95,5 +95,6 @@ describe("describeError", () => {
 		const body = clientErrorBody(new Error("b"), "boundary", "abc123def456");
 		expect(typeof body.build).toBe("string");
 		expect(body.errorId).toBe("abc123def456");
+		expect(body).toHaveProperty("missingStyles");
 	});
 });

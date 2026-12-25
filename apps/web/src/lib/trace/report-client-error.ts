@@ -11,6 +11,7 @@ import {
 import { isRequestId, newRequestId } from "@updatenight/config/request-id";
 import { BUILD_ID } from "@/src/lib/fresh/build-id";
 import { GIT_SHA } from "./build-info";
+import { missingStyles } from "./missing-styles";
 import { lastRequestId } from "./request-ids";
 
 /** Most reports one page load sends. */
@@ -71,6 +72,7 @@ export function clientErrorBody(
 		build: BUILD_ID,
 		commit: GIT_SHA,
 		lastRequestId: lastRequestId(),
+		missingStyles: missingStyles(),
 		viewport:
 			typeof window === "undefined"
 				? null

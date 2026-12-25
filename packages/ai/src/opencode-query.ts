@@ -22,6 +22,10 @@ const LIMIT_REST_MS = 30 * 60 * 1000;
 /** Longest part of a refused answer sent back to the model. */
 const MAX_ECHO_CHARS = 20_000;
 const MAX_ISSUES = 10;
+/** Most keys of a refused answer named in the reason, and their length. */
+const MAX_KEYS = 12;
+const MAX_KEY_CHARS = 40;
+const KEY_NOISE = /[^\w.-]+/g;
 
 type OpenCodeBackend = Extract<AiBackend, { kind: "opencode" }>;
 
@@ -103,6 +107,37 @@ function describeIssues(error: z.ZodError): string {
 		.join("; ");
 }
 
+function isRecord(value: unknown): value is Record<string, unknown> {
+	return typeof value === "object" && value !== null && !Array.isArray(value);
+}
+
+/**
+ * What an answer looks like from outside: the names of its top level keys,
+ * never a value, so a log line and a retry can say what came instead.
+ */
+function describeShape(value: unknown): string {
+	if (Array.isArray(value)) {
+		return `a list of ${value.length}`;
+	}
+	if (!isRecord(value)) {
+		return value === null ? "null" : `a ${typeof value}`;
+	}
+	const keys = Object.keys(value)
+		.slice(0, MAX_KEYS)
+		.map((key) => key.replace(KEY_NOISE, "_").slice(0, MAX_KEY_CHARS));
+	return keys.length > 0
+		? `an object with the keys ${keys.join(", ")}`
+		: "an empty object";
+}
+
+/** The answer inside a wrapper: `{"entry": {...}}` or `[{...}]`, else null. */
+function unwrapAnswer(value: unknown): Record<string, unknown> | null {
+	const inside =
+		Array.isArray(value) || isRecord(value) ? Object.values(value) : [];
+	const [only] = inside;
+	return inside.length === 1 && isRecord(only) ? only : null;
+}
+
 export function checkAnswer<T>(
 	completion: Completion,
 	schema: ZodSchema<T>
@@ -121,13 +156,18 @@ export function checkAnswer<T>(
 		return { ok: false, reason: `The answer was not valid JSON.${cut}` };
 	}
 	const parsed = schema.safeParse(value);
-	if (!parsed.success) {
-		return {
-			ok: false,
-			reason: `The JSON does not match the required shape: ${describeIssues(parsed.error)}`,
-		};
+	if (parsed.success) {
+		return { ok: true, object: parsed.data };
 	}
-	return { ok: true, object: parsed.data };
+	const inner = unwrapAnswer(value);
+	const unwrapped = inner ? schema.safeParse(inner) : null;
+	if (unwrapped?.success) {
+		return { ok: true, object: unwrapped.data };
+	}
+	return {
+		ok: false,
+		reason: `The JSON does not match the required shape: ${describeIssues(parsed.error)}. It was ${describeShape(value)}.`,
+	};
 }
 
 function retryPrompt(reason: string): string {
@@ -201,6 +241,9 @@ export async function queryObjectOpenCode<T>(
 				return { object: checked.object, usage };
 			}
 			reason = checked.reason;
+			console.warn(
+				`[ai] OpenCode answer ${attempt} of ${OPENCODE_ANSWER_ATTEMPTS} unusable: ${reason}`
+			);
 			messages.push(
 				{
 					role: "assistant",

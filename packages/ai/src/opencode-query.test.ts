@@ -148,6 +148,30 @@ describe("queryObjectOpenCode", () => {
 		);
 	});
 
+	it("names the keys of an answer in the wrong shape, never its text", async () => {
+		serve([
+			() => completion('{"verdict":"secret words","my answer":{"keep":true}}'),
+			() => completion('{"keep":true,"kind":"tool","reason":"a CLI"}'),
+		]);
+		expect((await ask()).object.kind).toBe("tool");
+		const retry = sent[1]?.body.messages.at(-1)?.content ?? "";
+		expect(retry).toContain("an object with the keys verdict, my_answer");
+		expect(retry).not.toContain("secret words");
+	});
+
+	it("takes an answer out of a wrapper that holds nothing else", async () => {
+		const answer = '{"keep":true,"kind":"tool","reason":"a CLI"}';
+		for (const wrapped of [`{"result":${answer}}`, `[${answer}]`]) {
+			serve([() => completion(wrapped)]);
+			expect((await ask()).object).toEqual({
+				keep: true,
+				kind: "tool",
+				reason: "a CLI",
+			});
+			expect(sent).toHaveLength(1);
+		}
+	});
+
 	it("turns a 429 on every try into a limit error the stages wait on", async () => {
 		const before = Date.now();
 		serve([

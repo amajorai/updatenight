@@ -1,4 +1,5 @@
 import { describe, expect, test } from "bun:test";
+import { z } from "zod";
 import type { MakerTool } from "../makers/maker-link.ts";
 import { buildEntryFields, ExtractAnswerSchema } from "./extract-entry.ts";
 import { fakeDeps, okPage } from "./fake-store.ts";
@@ -43,6 +44,32 @@ function setup(resolved: () => Promise<string | undefined>) {
 		);
 	return { asked, build, fake };
 }
+
+describe("ExtractAnswerSchema", () => {
+	test("an entry without a name at the top level is refused and says why", () => {
+		for (const fields of [
+			{ name: undefined },
+			{ name: "  " },
+			{ name: undefined, product: { name: "three.js" } },
+		]) {
+			expect(() => answer(fields)).toThrow("answer had no product name");
+		}
+	});
+
+	test("an article or a dead page needs no name", () => {
+		expect(ExtractAnswerSchema.parse({ verdict: "news" }).verdict).toBe("news");
+		expect(ExtractAnswerSchema.parse({ verdict: "dead" }).verdict).toBe("dead");
+	});
+
+	test("the model still gets the shape of an object to fill in", () => {
+		const shape = z.toJSONSchema(ExtractAnswerSchema, {
+			io: "input",
+			unrepresentable: "any",
+		});
+		expect(shape.type).toBe("object");
+		expect(Object.keys(shape.properties ?? {})).toContain("name");
+	});
+});
 
 describe("buildEntryFields: the maker", () => {
 	test("the publisher the AI names comes first", async () => {

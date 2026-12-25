@@ -465,7 +465,7 @@ describe("extract stage", () => {
 		expect(result).toMatchObject({ errors: 2, written: 1 });
 		expect(fake.RawSource.byId(nameless)).toMatchObject({
 			attempts: 1,
-			lastError: "extract: answer had no product name",
+			lastError: expect.stringContaining("answer had no product name"),
 		});
 		expect(fake.RawSource.byId(broken)).toMatchObject({
 			attempts: 3,

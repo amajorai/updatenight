@@ -37,6 +37,11 @@ export interface ClientErrorReport {
 	/** The id of the last API answer the page got before the error. */
 	lastRequestId: string | null;
 	message: string;
+	/**
+	 * Addresses of stylesheets the page had not loaded, without their query:
+	 * they name the file behind React's "CSS failed to load".
+	 */
+	missingStyles: string[] | null;
 	name: string;
 	/** The page's path, without its query or hash. */
 	page: string;
@@ -55,6 +60,8 @@ const LIMIT = {
 	name: 120,
 	page: 300,
 	stack: 4000,
+	style: 300,
+	styles: 3,
 } as const;
 
 const EMAIL = /[\w.+-]+@[\w-]+(?:\.[\w-]+)+/g;
@@ -119,6 +126,17 @@ function requestIdOrNull(value: unknown): string | null {
 	return isRequestId(value) ? value : null;
 }
 
+function styles(value: unknown): string[] | null {
+	if (!Array.isArray(value)) {
+		return null;
+	}
+	const kept = value
+		.slice(0, LIMIT.styles)
+		.map((address) => text(address, LIMIT.style))
+		.filter((address) => address !== null);
+	return kept.length > 0 ? kept : null;
+}
+
 /**
  * The report in `input` when it is one, cleaned and clipped; null when it is
  * not (no error id, an unknown source, no message and no name).
@@ -147,6 +165,7 @@ export function normalizeClientError(input: unknown): ClientErrorReport | null {
 		errorId: raw.errorId,
 		lastRequestId: requestIdOrNull(raw.lastRequestId),
 		message: message ?? "",
+		missingStyles: styles(raw.missingStyles),
 		name: name ?? "Error",
 		page: typeof raw.page === "string" ? scrubPage(raw.page) : "/",
 		requestId: requestIdOrNull(raw.requestId),

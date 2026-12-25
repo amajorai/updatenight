@@ -19,6 +19,7 @@ const GOOD = {
 	commit: "31B1847CFD90CC2DF66810E41C6D39BA69884824",
 	lastRequestId: "a1b2c3d4e5f6",
 	requestId: "x9y8z7w6v5u4",
+	missingStyles: ["https://updatenight.com/_next/static/chunks/a1b2.css?v=abc"],
 	viewport: "390x844",
 };
 
@@ -32,6 +33,7 @@ describe("a client error report", () => {
 			errorId: "7kq2m9xd4tpa",
 			lastRequestId: "a1b2c3d4e5f6",
 			message: "Cannot read properties of undefined (reading 'title')",
+			missingStyles: ["https://updatenight.com/_next/static/chunks/a1b2.css"],
 			name: "TypeError",
 			page: "/posts/abc",
 			requestId: "x9y8z7w6v5u4",
@@ -59,9 +61,11 @@ describe("a client error report", () => {
 			commit: "main",
 			lastRequestId: "line\nbreak",
 			requestId: 42,
+			missingStyles: [7, ""],
 			viewport: "huge",
 			stack: 7,
 		});
+		expect(report?.missingStyles).toBeNull();
 		expect(report?.build).toBeNull();
 		expect(report?.commit).toBeNull();
 		expect(report?.lastRequestId).toBeNull();
@@ -74,8 +78,12 @@ describe("a client error report", () => {
 		const report = normalizeClientError({
 			...GOOD,
 			message: "m".repeat(2000),
+			missingStyles: Array.from({ length: 9 }, () => "c".repeat(900)),
 			stack: "s".repeat(20_000),
 		});
+		expect(report?.missingStyles?.map((style) => style.length)).toEqual([
+			300, 300, 300,
+		]);
 		expect(report?.message.length).toBe(500);
 		expect(report?.stack?.length).toBe(4000);
 	});

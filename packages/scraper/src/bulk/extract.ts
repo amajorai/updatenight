@@ -8,6 +8,7 @@ import {
 	buildEntryFields,
 	type ExtractAnswer,
 	ExtractAnswerSchema,
+	NO_PRODUCT_NAME,
 	type Row,
 } from "./extract-entry.ts";
 import { buildExtractPrompt, extractSystemPrompt } from "./extract-rules.ts";
@@ -215,7 +216,7 @@ export async function runExtract(
 			triageKind
 		);
 		if (!built) {
-			throw new Error("answer had no product name");
+			throw new Error(NO_PRODUCT_NAME);
 		}
 		if (built.fields.kind !== triageKind) {
 			stats.kindCorrected++;
