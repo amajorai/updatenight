@@ -4,6 +4,7 @@ import { Button } from "@updatenight/ui/components/button";
 import { ChevronLeft } from "lucide-react";
 import { useRouter } from "next/navigation";
 import { useEffect } from "react";
+import { ignoreFailedView } from "@/src/lib/ignore-failed-view";
 import { trackView } from "@/src/lib/track-view";
 
 interface EntryDetailClientProps {
@@ -21,7 +22,7 @@ export function EntryDetailClient({
 	const router = useRouter();
 
 	useEffect(() => {
-		trackView(kind, slug);
+		ignoreFailedView(trackView(kind, slug));
 	}, [kind, slug]);
 
 	if (hideBack) {

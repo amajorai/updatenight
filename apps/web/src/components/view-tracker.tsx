@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect } from "react";
+import { ignoreFailedView } from "@/src/lib/ignore-failed-view";
 import { trackContentView, trackView } from "@/src/lib/track-view";
 
 // Records a view when an entry is shown in the intercepted modal. Renders
@@ -8,7 +9,7 @@ import { trackContentView, trackView } from "@/src/lib/track-view";
 // during prefetch), mirroring how the full page tracks via EntryDetailClient.
 export function ViewTracker({ kind, slug }: { kind: string; slug: string }) {
 	useEffect(() => {
-		trackView(kind, slug);
+		ignoreFailedView(trackView(kind, slug));
 	}, [kind, slug]);
 
 	return null;
@@ -24,7 +25,7 @@ export function ContentViewTracker({
 	kind: "post" | "news";
 }) {
 	useEffect(() => {
-		trackContentView(kind, id);
+		ignoreFailedView(trackContentView(kind, id));
 	}, [kind, id]);
 
 	return null;
