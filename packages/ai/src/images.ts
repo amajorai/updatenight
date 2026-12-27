@@ -1,5 +1,6 @@
 import { PutObjectCommand, S3Client } from "@aws-sdk/client-s3";
 import { env } from "@updatenight/env/server";
+import { imageFileType } from "./image-bytes.ts";
 
 const META_TAG_RE = /<meta\b[^<>]*>/gi;
 const OG_IMAGE_PROPERTY_RE = /\bproperty=["']og:image["']/i;
@@ -75,14 +76,18 @@ export function isR2Configured(): boolean {
 }
 
 /**
- * Uploads one object to the R2 bucket and returns its public URL, or null
- * when R2 is not configured.
+ * Uploads one picture to the R2 bucket and returns its public URL, or null
+ * when R2 is not configured. Throws for a file that is not a picture, so no
+ * import can store one.
  */
 export async function uploadToR2(
 	buffer: Uint8Array,
 	key: string,
 	contentType: string
 ): Promise<string | null> {
+	if (!imageFileType(buffer)) {
+		throw new Error(`${key} is not a picture; it is not stored`);
+	}
 	if (!env.R2_PUBLIC_URL) {
 		return null;
 	}
@@ -111,40 +116,39 @@ function urlToKey(url: string): string {
 		.slice(0, 80);
 }
 
-function getImageExt(contentType: string): string {
-	if (contentType.includes("png")) {
-		return "png";
-	}
-	if (contentType.includes("gif")) {
-		return "gif";
-	}
-	if (contentType.includes("webp")) {
-		return "webp";
-	}
-	return "jpg";
-}
-
+/**
+ * Copies a picture to `<key>.<ext>` in the bucket and returns its address, or
+ * null when the answer is an error or its bytes are not a picture. The type a
+ * server names is not trusted: some call a web page or an SVG a JPEG.
+ */
 async function fetchAndUploadImage(
 	imgUrl: string,
-	keyPrefix: string
+	key: string
 ): Promise<string | null> {
 	try {
 		const res = await fetch(imgUrl, { signal: AbortSignal.timeout(8000) });
 		if (!res.ok) {
 			return null;
 		}
-		const ct = res.headers.get("content-type") ?? "";
-		if (!ct.startsWith("image/")) {
+		const buf = new Uint8Array(await res.arrayBuffer());
+		const type = imageFileType(buf);
+		if (!type) {
 			return null;
 		}
-		const buf = new Uint8Array(await res.arrayBuffer());
-		const ext = getImageExt(ct);
-		const key = `${keyPrefix}/${urlToKey(imgUrl)}.${ext}`;
-		const uploaded = await uploadToR2(buf, key, ct);
+		const uploaded = await uploadToR2(
+			buf,
+			`${key}.${type.ext}`,
+			type.contentType
+		);
 		return uploaded ?? imgUrl;
 	} catch {
 		return null;
 	}
+}
+
+/** A picture out of a page or README, kept under its own address. */
+function storeContentImage(imgUrl: string): Promise<string | null> {
+	return fetchAndUploadImage(imgUrl, `content/${urlToKey(imgUrl)}`);
 }
 
 export async function extractReadmeImages(
@@ -171,9 +175,7 @@ export async function extractReadmeImages(
 			break;
 		}
 	}
-	const results = await Promise.all(
-		rawUrls.map((u) => fetchAndUploadImage(u, "content"))
-	);
+	const results = await Promise.all(rawUrls.map(storeContentImage));
 	return results.filter((u): u is string => u !== null);
 }
 
@@ -187,17 +189,8 @@ export async function capturePageImages(
 
 	const ogUrl = parseOgImage(html, url);
 	if (ogUrl) {
-		try {
-			const res = await fetch(ogUrl, { signal: AbortSignal.timeout(8000) });
-			const buf = new Uint8Array(await res.arrayBuffer());
-			const ct = res.headers.get("content-type") ?? "image/jpeg";
-			const ext = getImageExt(ct);
-			const key = `og/${urlToKey(url)}.${ext}`;
-			const uploaded = await uploadToR2(buf, key, ct);
-			result.ogImage = uploaded ?? ogUrl;
-		} catch {
-			result.ogImage = ogUrl;
-		}
+		result.ogImage =
+			(await fetchAndUploadImage(ogUrl, `og/${urlToKey(url)}`)) ?? undefined;
 	}
 
 	try {
@@ -288,7 +281,7 @@ export async function capturePageImages(
 			const domResults = await Promise.all(
 				domUrls
 					.filter((u) => u !== result.ogImage)
-					.map((u) => fetchAndUploadImage(u, "content"))
+					.map(storeContentImage)
 			);
 			for (const u of domResults) {
 				if (u) {

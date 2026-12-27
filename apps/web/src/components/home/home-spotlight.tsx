@@ -1,10 +1,10 @@
 "use client";
 
+import { EntryCardPlaceholder } from "@updatenight/ui/components/entry-card";
 import { EntryLogoTile } from "@updatenight/ui/components/entry-card-media";
 import { StepPlayer } from "@updatenight/ui/components/step-player";
 import { cn } from "@updatenight/ui/lib/utils";
 import { ArrowRight } from "lucide-react";
-import Image from "next/image";
 import Link from "next/link";
 import { type ReactNode, useState } from "react";
 import {
@@ -13,6 +13,7 @@ import {
 	SPOTLIGHT_FRAME,
 	SPOTLIGHT_PLACE,
 } from "@/src/components/directory/directory-intro";
+import { PickImage } from "@/src/components/newsletter/pick-image";
 import { SubscribeField } from "@/src/components/newsletter/subscribe-field";
 import { useSwipeTurn } from "@/src/hooks/use-swipe-turn";
 import { type DiscoveryEntry, entryHref } from "@/src/lib/catalog-entry";
@@ -43,6 +44,38 @@ const onPlayer = (target: EventTarget) =>
 
 export function spotlightPicture(entry: DiscoveryEntry): string | undefined {
 	return entry.ogImage ?? entry.screenshots?.[0];
+}
+
+/** An entry's picture filling its frame, or its name tile, as on the cards. */
+function SpotlightImage({
+	className,
+	entry,
+	fetchPriority,
+	priority,
+	sizes,
+}: {
+	className: string;
+	entry: DiscoveryEntry;
+	fetchPriority?: "high";
+	priority?: boolean;
+	sizes: string;
+}) {
+	const src = spotlightPicture(entry);
+	const tile = <EntryCardPlaceholder name={entry.name} />;
+	if (!src) {
+		return tile;
+	}
+	return (
+		<PickImage
+			className={cn("object-top", className)}
+			fallback={tile}
+			fetchPriority={fetchPriority}
+			key={src}
+			priority={priority}
+			sizes={sizes}
+			src={src}
+		/>
+	);
 }
 
 /**
@@ -230,36 +263,29 @@ function IntroSlide({
 			</IntroText>
 			{pictures.length > 0 && (
 				<ul className="grid grid-cols-2 gap-3 self-center">
-					{pictures.map((entry, i) => {
-						const src = spotlightPicture(entry);
-						return (
-							<li key={entry._id}>
-								<button
-									className="group/pick block w-full overflow-hidden rounded-2xl bg-background text-left outline-none focus-visible:ring-2 focus-visible:ring-ring"
-									onClick={() => onPick(i)}
-									type="button"
-								>
-									{/* The name stands under the picture, never on it: a
-									    tool's picture has words of its own. */}
-									<span className="relative block aspect-[40/21] overflow-hidden">
-										{src && (
-											<Image
-												alt=""
-												className="object-cover object-top transition-transform duration-500 ease-out group-hover/pick:scale-[1.04]"
-												fill
-												priority
-												sizes="(min-width: 768px) 22vw, 45vw"
-												src={src}
-											/>
-										)}
-									</span>
-									<span className="block truncate px-3 py-2 font-medium text-[12.5px] text-foreground/75 transition-colors group-hover/pick:text-foreground sm:text-[13px]">
-										{entry.name}
-									</span>
-								</button>
-							</li>
-						);
-					})}
+					{pictures.map((entry, i) => (
+						<li key={entry._id}>
+							<button
+								className="group/pick block w-full overflow-hidden rounded-2xl bg-background text-left outline-none focus-visible:ring-2 focus-visible:ring-ring"
+								onClick={() => onPick(i)}
+								type="button"
+							>
+								{/* The name stands under the picture, never on it: a
+								    tool's picture has words of its own. */}
+								<span className="relative block aspect-[40/21] overflow-hidden">
+									<SpotlightImage
+										className="transition-transform duration-500 ease-out group-hover/pick:scale-[1.04]"
+										entry={entry}
+										priority
+										sizes="(min-width: 768px) 22vw, 45vw"
+									/>
+								</span>
+								<span className="block truncate px-3 py-2 font-medium text-[12.5px] text-foreground/75 transition-colors group-hover/pick:text-foreground sm:text-[13px]">
+									{entry.name}
+								</span>
+							</button>
+						</li>
+					))}
 				</ul>
 			)}
 		</div>
@@ -268,7 +294,6 @@ function IntroSlide({
 
 /** One picked entry on the Directory: its logo, name, tagline and a big picture. */
 function EntrySlide({ entry }: { entry: DiscoveryEntry }) {
-	const src = spotlightPicture(entry);
 	const meta = [KIND_LABEL[entry.kind], ...entry.categories.slice(0, 2)].filter(
 		Boolean
 	);
@@ -302,15 +327,11 @@ function EntrySlide({ entry }: { entry: DiscoveryEntry }) {
 				</div>
 			</div>
 			<div className="relative order-1 aspect-[40/21] overflow-hidden md:order-2 md:aspect-auto md:min-h-[440px]">
-				{src && (
-					<Image
-						alt=""
-						className="object-cover object-top transition-transform duration-700 ease-out group-hover/spot:scale-[1.015]"
-						fill
-						sizes="(min-width: 768px) 60vw, 100vw"
-						src={src}
-					/>
-				)}
+				<SpotlightImage
+					className="transition-transform duration-700 ease-out group-hover/spot:scale-[1.015]"
+					entry={entry}
+					sizes="(min-width: 768px) 60vw, 100vw"
+				/>
 			</div>
 		</Link>
 	);
@@ -341,7 +362,6 @@ export function ColumnEntrySlide({
 	/** Load the picture first: the slide that shows when the page opens. */
 	priority?: boolean;
 }) {
-	const src = spotlightPicture(entry);
 	const meta = [KIND_LABEL[entry.kind], entry.categories[0]].filter(Boolean);
 	const logo = entry.brand?.logo;
 	return (
@@ -350,17 +370,13 @@ export function ColumnEntrySlide({
 			href={entryHref(entry)}
 		>
 			<div className="relative order-2 @[34rem]:m-0 mx-3 mb-3 aspect-[40/21] @[34rem]:w-[54%] shrink-0 overflow-hidden @[34rem]:rounded-2xl rounded-xl bg-background">
-				{src && (
-					<Image
-						alt=""
-						className="object-cover object-top transition-transform duration-700 ease-out group-hover/spot:scale-[1.02]"
-						fetchPriority={priority ? "high" : undefined}
-						fill
-						priority={priority}
-						sizes="(min-width: 640px) 360px, 100vw"
-						src={src}
-					/>
-				)}
+				<SpotlightImage
+					className="transition-transform duration-700 ease-out group-hover/spot:scale-[1.02]"
+					entry={entry}
+					fetchPriority={priority ? "high" : undefined}
+					priority={priority}
+					sizes="(min-width: 640px) 360px, 100vw"
+				/>
 			</div>
 
 			{/* A wide frame: the words beside the picture. */}

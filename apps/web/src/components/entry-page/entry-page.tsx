@@ -155,20 +155,22 @@ function Showcase({ entry }: { entry: EntryDetail }) {
 	const repo =
 		all.map((src) => githubRepoFromImage(src)).find(Boolean) ??
 		(all.some(isGithubCardCopy) ? entry.github?.repo : undefined);
+	// No picture of its own: a low banner in the colours of the avatar, since
+	// the logo and name are already above.
+	const banner = repo ? (
+		<div className="h-40 overflow-hidden rounded-3xl sm:h-56">
+			<RepoTile name={entry.name} repo={repo} stars={entry.github?.stars} />
+		</div>
+	) : null;
 	if (real.length === 0) {
-		// No picture of its own: a low banner in the colours of the avatar, since
-		// the logo and name are already above.
-		return repo ? (
-			<div className="h-40 overflow-hidden rounded-3xl sm:h-56">
-				<RepoTile name={entry.name} repo={repo} stars={entry.github?.stars} />
-			</div>
-		) : null;
+		return banner;
 	}
 	return (
 		<div className="-mx-4 sm:mx-0">
 			{/* Screenshots run edge to edge on phones and frameless on desktop,
 			    matching the directory gallery cards. */}
 			<ImageCarousel
+				fallback={banner}
 				frameClassName="overflow-hidden sm:rounded-2xl shadow-[0_1px_2px_rgb(0_0_0/0.05),0_20px_40px_-20px_rgb(0_0_0/0.28)] ring-1 ring-black/[0.05] dark:ring-white/[0.07]"
 				images={real}
 				name={entry.name}

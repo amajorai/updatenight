@@ -12,7 +12,7 @@ import {
 	Star,
 } from "lucide-react";
 import Link from "next/link";
-import type { ReactNode } from "react";
+import { type ReactNode, useState } from "react";
 import type { NewsStory } from "@/src/components/news/news-card";
 import {
 	outletName,
@@ -79,6 +79,26 @@ function Failed() {
 				Couldn't load more about this right now.
 			</p>
 		</Shell>
+	);
+}
+
+/** The wide picture on top of a card. The card does without it when the file fails. */
+function TopPicture({ className, src }: { className?: string; src: string }) {
+	const [failed, setFailed] = useState(false);
+	if (failed) {
+		return null;
+	}
+	return (
+		// biome-ignore lint/performance/noImgElement: share and story pictures come from many hosts
+		<img
+			alt=""
+			className={cn("aspect-[1.91/1] w-full bg-frame object-cover", className)}
+			height={168}
+			loading="lazy"
+			onError={() => setFailed(true)}
+			src={src}
+			width={320}
+		/>
 	);
 }
 
@@ -316,15 +336,7 @@ function EntryBody({ path }: { path: string }) {
 	return (
 		<>
 			{entry.ogImage && (
-				// biome-ignore lint/performance/noImgElement: share pictures come from many hosts
-				<img
-					alt=""
-					className="aspect-[1.91/1] w-full bg-frame object-cover object-top"
-					height={168}
-					loading="lazy"
-					src={entry.ogImage}
-					width={320}
-				/>
+				<TopPicture className="object-top" src={entry.ogImage} />
 			)}
 			<Shell>
 				<div className="flex items-start justify-between gap-3">
@@ -391,17 +403,7 @@ function NewsBody({ path }: { path: string }) {
 	const outletPicture = outletPictureUrl(story);
 	return (
 		<>
-			{src && (
-				// biome-ignore lint/performance/noImgElement: story pictures come from many hosts
-				<img
-					alt=""
-					className="aspect-[1.91/1] w-full bg-frame object-cover"
-					height={168}
-					loading="lazy"
-					src={src}
-					width={320}
-				/>
-			)}
+			{src && <TopPicture src={src} />}
 			<Shell>
 				<p className="flex min-w-0 items-center gap-2 text-[13px] text-foreground/55">
 					{outletPicture ? (

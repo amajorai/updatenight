@@ -2,8 +2,8 @@ import type { NewsMedia } from "@updatenight/types/news";
 import type { ItemOrigin } from "@updatenight/types/origin";
 import { CARD_PICTURE } from "@updatenight/ui/components/entry-card";
 import { cn } from "@updatenight/ui/lib/utils";
-import Image from "next/image";
 import { MetaParts } from "@/src/components/meta-parts";
+import { PickImage } from "@/src/components/newsletter/pick-image";
 import { curatedOrigin, OriginMark } from "@/src/components/origin-mark";
 import { TimeAgo } from "@/src/components/time-ago";
 import { storyMedia } from "@/src/lib/media";
@@ -32,9 +32,26 @@ export interface NewsStory extends StorySource {
 type StoryHeading = "h2" | "h3";
 
 /**
- * The picture of the story, or a tile with the picture and name of its
- * source. The tile is no link: the line under it already links the outlet.
+ * A tile with the picture and name of the story's source, for a story without
+ * a picture. It is no link: the line under it already links the outlet.
  */
+function SourceTile({ story }: { story: NewsStory }) {
+	return (
+		<div className="flex size-full flex-col items-center justify-center gap-3 bg-frame px-6 text-center">
+			<OutletPicture
+				className="size-12 rounded-[22%] bg-background ring-1 ring-black/5"
+				iconSize={128}
+				size={48}
+				story={story}
+			/>
+			<span className="line-clamp-2 font-display text-2xl text-frame-ink/80 leading-none">
+				{outletName(story)}
+			</span>
+		</div>
+	);
+}
+
+/** The picture of the story, or its source tile when it has none or it fails. */
 function StoryPicture({
 	priority,
 	sizes,
@@ -51,30 +68,16 @@ function StoryPicture({
 	}
 	if (first) {
 		return (
-			<Image
-				alt=""
-				className="object-cover"
+			<PickImage
+				fallback={<SourceTile story={story} />}
 				fetchPriority={priority ? "high" : undefined}
-				fill
 				priority={priority}
 				sizes={sizes}
 				src={first.url}
 			/>
 		);
 	}
-	return (
-		<div className="flex size-full flex-col items-center justify-center gap-3 bg-frame px-6 text-center">
-			<OutletPicture
-				className="size-12 rounded-[22%] bg-background ring-1 ring-black/5"
-				iconSize={128}
-				size={48}
-				story={story}
-			/>
-			<span className="line-clamp-2 font-display text-2xl text-frame-ink/80 leading-none">
-				{outletName(story)}
-			</span>
-		</div>
-	);
+	return <SourceTile story={story} />;
 }
 
 function StoryMeta({

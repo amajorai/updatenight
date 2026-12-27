@@ -70,16 +70,20 @@ export function ImageCarousel({
 		if (!api) {
 			return;
 		}
-		setCurrent(api.selectedScrollSnap());
-		api.on("select", () => setCurrent(api.selectedScrollSnap()));
+		const follow = () => setCurrent(api.selectedScrollSnap());
+		follow();
+		api.on("select", follow);
+		// A slide can go away while the page is open (its picture failed).
+		api.on("reInit", follow);
 	}, [api]);
 
 	// The row takes the height of the slide on show, not the tallest one, and
 	// eases to the next slide's height when it changes (or its image loads).
 	const slideRefs = useRef<(HTMLDivElement | null)[]>([]);
 	const [height, setHeight] = useState<number>();
+	const currentSrc = uniqueImages[current];
 	useEffect(() => {
-		const slide = slideRefs.current[current];
+		const slide = currentSrc ? slideRefs.current[current] : null;
 		if (!slide) {
 			return;
 		}
@@ -88,7 +92,7 @@ export function ImageCarousel({
 		const observer = new ResizeObserver(measure);
 		observer.observe(slide);
 		return () => observer.disconnect();
-	}, [current]);
+	}, [current, currentSrc]);
 
 	// A slide change can change the height, which moves the page under the
 	// carousel. So it only moves on by itself while most of it is on screen,
