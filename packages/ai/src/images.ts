@@ -279,9 +279,7 @@ export async function capturePageImages(
 			})) as string[];
 
 			const domResults = await Promise.all(
-				domUrls
-					.filter((u) => u !== result.ogImage)
-					.map(storeContentImage)
+				domUrls.filter((u) => u !== result.ogImage).map(storeContentImage)
 			);
 			for (const u of domResults) {
 				if (u) {

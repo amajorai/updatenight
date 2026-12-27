@@ -92,6 +92,7 @@ function TopPicture({ className, src }: { className?: string; src: string }) {
 		// biome-ignore lint/performance/noImgElement: share and story pictures come from many hosts
 		<img
 			alt=""
+			aria-hidden="true"
 			className={cn("aspect-[1.91/1] w-full bg-frame object-cover", className)}
 			height={168}
 			loading="lazy"
