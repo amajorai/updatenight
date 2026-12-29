@@ -7,6 +7,7 @@ import {
 	keptPhotosOf,
 	MAX_PHOTO_BYTES,
 	MAX_PHOTOS_PER_POST,
+	movePhoto,
 	type PendingPhoto,
 	pickPhotos,
 	uploadProblem,
@@ -56,6 +57,7 @@ describe("the photo row in the composer", () => {
 		const html = renderToStaticMarkup(
 			<PhotoStrip
 				onAlt={() => undefined}
+				onMove={() => undefined}
 				onRemove={() => undefined}
 				photos={[ready("one", "My desk"), uploading("two", 0.25)]}
 				problem={null}
@@ -76,6 +78,7 @@ describe("the photo row in the composer", () => {
 		const html = renderToStaticMarkup(
 			<PhotoStrip
 				onAlt={() => undefined}
+				onMove={() => undefined}
 				onRemove={() => undefined}
 				photos={[uploading("one", 0.25), ready("two")]}
 				problem={null}
@@ -98,13 +101,14 @@ describe("the photo row in the composer", () => {
 		const html = renderToStaticMarkup(
 			<PhotoStrip
 				onAlt={() => undefined}
+				onMove={() => undefined}
 				onRemove={() => undefined}
 				photos={[failed]}
-				problem="huge.png is over 10 MB."
+				problem="huge.png is over 8 MB."
 			/>
 		);
 		expect(html).toContain("f.png: Photo uploads are not available right now.");
-		expect(html).toContain("huge.png is over 10 MB.");
+		expect(html).toContain("huge.png is over 8 MB.");
 		expect(html).toContain("height:100%");
 	});
 });
@@ -152,12 +156,12 @@ describe("picking photos", () => {
 		expect(problem).toContain("1 was left out");
 	});
 
-	test("a file over 10 MB is refused by name, the rest still go", () => {
+	test("a file over 8 MB is refused by name, the rest still go", () => {
 		const big = image("huge.png", MAX_PHOTO_BYTES + 1);
 		const small = image("small.jpg", 2048, "image/jpeg");
 		const { accepted, problem } = pickPhotos([big, small], 0);
 		expect(accepted).toEqual([small]);
-		expect(problem).toBe("huge.png is over 10 MB.");
+		expect(problem).toBe("huge.png is over 8 MB.");
 	});
 
 	test("a file that is not a JPEG, PNG, WebP or GIF is refused", () => {
@@ -176,6 +180,24 @@ describe("picking photos", () => {
 			image(`${n}.webp`, 10, "image/webp")
 		);
 		expect(pickPhotos(files, 0)).toEqual({ accepted: files, problem: null });
+	});
+});
+
+describe("the order of photos", () => {
+	const row = [ready("one"), ready("two"), ready("three")];
+	const names = (list: PendingPhoto[]) => list.map((photo) => photo.name);
+	const [first, second, third] = names(row) as [string, string, string];
+
+	test("a photo moves one place and the rest close up", () => {
+		const key = row[1]?.key ?? "";
+		expect(names(movePhoto(row, key, -1))).toEqual([second, first, third]);
+		expect(names(movePhoto(row, key, 1))).toEqual([first, third, second]);
+	});
+
+	test("nothing moves past the ends, and an unknown photo moves nothing", () => {
+		expect(movePhoto(row, row[0]?.key ?? "", -1)).toEqual(row);
+		expect(movePhoto(row, row[2]?.key ?? "", 1)).toEqual(row);
+		expect(movePhoto(row, "gone", 1)).toEqual(row);
 	});
 });
 

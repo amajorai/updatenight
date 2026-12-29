@@ -35,6 +35,7 @@ import { apiDelete } from "@/src/lib/api";
 import { articleEditPath, postPagePath } from "@/src/lib/articles";
 import { postStatsPath } from "@/src/lib/follows";
 import { deletedPosts } from "@/src/lib/live-state";
+import { EditPostDialog } from "../edit-post/edit-post-dialog";
 
 type Noun = "article" | "post" | "reply";
 
@@ -99,7 +100,7 @@ function DeleteDialog({
 
 /**
  * The "..." of a post or reply in a thread: copy its link, report it, or,
- * when it is the viewer's own, see its stats or delete it.
+ * when it is the viewer's own, edit it, see its stats or delete it.
  */
 export function PostMenu({
 	className,
@@ -112,9 +113,13 @@ export function PostMenu({
 	mine: boolean;
 	/** The post was reported or deleted: take it off the page. */
 	onGone: () => void;
-	post: Pick<CommunityPost, "article" | "author" | "id" | "type">;
+	post: Pick<
+		CommunityPost,
+		"article" | "attachments" | "author" | "body" | "id" | "tags" | "type"
+	>;
 }) {
 	const noun = nounOf(post);
+	const [editing, setEditing] = useState(false);
 	const [reporting, setReporting] = useState(false);
 	const [everReported, setEverReported] = useState(false);
 	const [deleting, setDeleting] = useState(false);
@@ -168,6 +173,12 @@ export function PostMenu({
 							Edit article
 						</DropDrawerItem>
 					)}
+					{mine && !post.article && (
+						<DropDrawerItem afterClose={() => setEditing(true)}>
+							<Pencil aria-hidden="true" />
+							Edit {noun}
+						</DropDrawerItem>
+					)}
 					{mine && (
 						<DropDrawerItem render={<Link href={postStatsPath(post.id)} />}>
 							<BarChart3 aria-hidden="true" />
@@ -207,6 +218,14 @@ export function PostMenu({
 						// To a moderator an article is the post it hangs on.
 						targetType: noun === "reply" ? "reply" : "post",
 					}}
+				/>
+			)}
+			{mine && !post.article && (
+				<EditPostDialog
+					noun={post.type === "reply" ? "reply" : "post"}
+					onOpenChange={setEditing}
+					open={editing}
+					post={post}
 				/>
 			)}
 			{mine && (

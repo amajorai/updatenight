@@ -27,10 +27,88 @@
     },
     "required": ["itemId", "itemType"]
   },
+  "PostAttachment": {
+    "type": "object",
+    "description": "A photo on a post.",
+    "properties": {
+      "id": {
+        "type": "string"
+      },
+      "url": {
+        "type": "string",
+        "format": "uri"
+      },
+      "width": {
+        "type": "integer",
+        "description": "In pixels, as the photo is shown."
+      },
+      "height": {
+        "type": "integer"
+      },
+      "alt": {
+        "type": "string",
+        "description": "The author's description of the photo. Empty when there is none."
+      }
+    },
+    "required": ["id", "url", "width", "height", "alt"]
+  },
+  "PostAttachmentInput": {
+    "type": "object",
+    "properties": {
+      "id": {
+        "type": "string",
+        "pattern": "^[a-fA-F0-9]{24}$",
+        "description": "Id of a photo the caller uploaded. A photo goes on one post only."
+      },
+      "alt": {
+        "type": "string",
+        "maxLength": 200,
+        "default": ""
+      }
+    },
+    "required": ["id"]
+  },
+  "CommunityPostEdit": {
+    "type": "object",
+    "description": "What is left out stays as it is.",
+    "properties": {
+      "body": {
+        "type": "string",
+        "minLength": 1,
+        "maxLength": 2000
+      },
+      "tags": {
+        "type": "array",
+        "items": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 32
+        },
+        "maxItems": 8
+      },
+      "attachments": {
+        "type": "array",
+        "items": {
+          "$ref": "#/components/schemas/PostAttachmentInput"
+        },
+        "maxItems": 4,
+        "description": "All photos the post has after the change, in order. An empty list takes them all off."
+      }
+    },
+    "required": ["body"]
+  },
   "CommunityPost": {
     "type": "object",
     "description": "A post or a reply. A reply is a post with type `reply`.",
     "properties": {
+      "attachments": {
+        "type": "array",
+        "items": {
+          "$ref": "#/components/schemas/PostAttachment"
+        },
+        "maxItems": 4,
+        "description": "The photos of the post, in order. Left out when there are none."
+      },
       "id": {
         "type": "string"
       },
@@ -160,6 +238,14 @@
         "type": "string",
         "pattern": "^[a-fA-F0-9]{24}$",
         "description": "A listed project the post is about. Ignored for a reply."
+      },
+      "attachments": {
+        "type": "array",
+        "items": {
+          "$ref": "#/components/schemas/PostAttachmentInput"
+        },
+        "maxItems": 4,
+        "description": "Photos uploaded with `POST /api/community/feed/attachments`, in the order they show."
       },
       "replyToId": {
         "type": "string",
@@ -350,150 +436,5 @@
       }
     },
     "required": ["item", "parent", "reply"]
-  },
-  "CommunityProject": {
-    "type": "object",
-    "properties": {
-      "id": {
-        "type": "string"
-      },
-      "category": {
-        "type": "string"
-      },
-      "coverStyle": {
-        "type": "string",
-        "enum": ["violet", "orange", "mint", "blue"]
-      },
-      "createdAt": {
-        "type": "string",
-        "format": "date-time"
-      },
-      "demoUrl": {
-        "type": "string"
-      },
-      "description": {
-        "type": "string"
-      },
-      "owner": {
-        "$ref": "#/components/schemas/CommunityAuthor"
-      },
-      "sourceUrl": {
-        "type": "string"
-      },
-      "tags": {
-        "type": "array",
-        "items": {
-          "type": "string"
-        }
-      },
-      "tagline": {
-        "type": "string"
-      },
-      "title": {
-        "type": "string"
-      },
-      "type": {
-        "type": "string",
-        "enum": ["app", "tool", "website", "open-source"]
-      },
-      "verified": {
-        "type": "object",
-        "description": "Set when the domain of demoUrl is proven to be run by the owner or one of their teams.",
-        "properties": {
-          "domain": { "type": "string" },
-          "since": { "type": "string", "format": "date-time" }
-        },
-        "required": ["domain", "since"]
-      }
-    },
-    "required": [
-      "id",
-      "category",
-      "coverStyle",
-      "createdAt",
-      "description",
-      "owner",
-      "tags",
-      "tagline",
-      "title",
-      "type"
-    ]
-  },
-  "CommunityProjectList": {
-    "type": "object",
-    "properties": {
-      "items": {
-        "type": "array",
-        "items": {
-          "$ref": "#/components/schemas/CommunityProject"
-        }
-      },
-      "limit": {
-        "type": "integer"
-      },
-      "page": {
-        "type": "integer"
-      },
-      "total": {
-        "type": "integer"
-      }
-    },
-    "required": ["items", "limit", "page", "total"]
-  },
-  "CommunityProjectInput": {
-    "type": "object",
-    "properties": {
-      "title": {
-        "type": "string",
-        "minLength": 1,
-        "maxLength": 100
-      },
-      "tagline": {
-        "type": "string",
-        "minLength": 1,
-        "maxLength": 180
-      },
-      "description": {
-        "type": "string",
-        "minLength": 1,
-        "maxLength": 2400
-      },
-      "type": {
-        "type": "string",
-        "enum": ["app", "tool", "website", "open-source"]
-      },
-      "category": {
-        "type": "string",
-        "minLength": 1,
-        "maxLength": 48
-      },
-      "tags": {
-        "type": "array",
-        "items": {
-          "type": "string",
-          "minLength": 1,
-          "maxLength": 32
-        },
-        "description": "Stored in lower case without duplicates.",
-        "maxItems": 8,
-        "default": []
-      },
-      "coverStyle": {
-        "type": "string",
-        "enum": ["violet", "orange", "mint", "blue"],
-        "default": "violet"
-      },
-      "demoUrl": {
-        "type": "string",
-        "description": "An http or https URL without embedded credentials.",
-        "maxLength": 2048
-      },
-      "sourceUrl": {
-        "type": "string",
-        "description": "An http or https URL without embedded credentials.",
-        "maxLength": 2048
-      }
-    },
-    "required": ["title", "tagline", "description", "type", "category"]
   }
 }

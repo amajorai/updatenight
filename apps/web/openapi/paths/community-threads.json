@@ -79,6 +79,98 @@
         }
       }
     },
+    "patch": {
+      "operationId": "editOwnPost",
+      "tags": ["Community"],
+      "summary": "Edit your post or reply",
+      "description": "Changes the words, tags or photos of one of the caller's own published posts or replies. What the body leaves out stays as it is, so an edit without `attachments` keeps every photo.",
+      "security": [
+        {
+          "bearerAuth": []
+        },
+        {
+          "sessionCookie": []
+        }
+      ],
+      "parameters": [
+        {
+          "name": "postId",
+          "in": "path",
+          "required": true,
+          "description": "Id of the post or reply.",
+          "schema": {
+            "type": "string"
+          },
+          "example": "66db00000000000000000000"
+        }
+      ],
+      "requestBody": {
+        "required": true,
+        "content": {
+          "application/json": {
+            "schema": {
+              "$ref": "#/components/schemas/CommunityPostEdit"
+            },
+            "example": {
+              "body": "Shipped the new page, now with dark mode."
+            }
+          }
+        }
+      },
+      "responses": {
+        "200": {
+          "description": "The post after the change.",
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "post": {
+                    "$ref": "#/components/schemas/CommunityPost"
+                  }
+                },
+                "required": ["post"]
+              }
+            }
+          }
+        },
+        "400": {
+          "description": "The body is not valid, or a new photo is not the caller's, was removed or is on another post. Nothing changes then.",
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/Error"
+              },
+              "example": {
+                "error": "Attachment not found."
+              }
+            }
+          }
+        },
+        "401": {
+          "$ref": "#/components/responses/Unauthorized"
+        },
+        "403": {
+          "$ref": "#/components/responses/UntrustedOrigin"
+        },
+        "404": {
+          "description": "The id is not valid, or names no published post of the caller.",
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/Error"
+              },
+              "example": {
+                "error": "Post not found."
+              }
+            }
+          }
+        },
+        "429": {
+          "$ref": "#/components/responses/TooManyWrites"
+        }
+      }
+    },
     "delete": {
       "operationId": "deleteOwnPost",
       "tags": ["Community"],

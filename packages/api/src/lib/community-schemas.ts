@@ -42,11 +42,11 @@ const handleSchema = z
 	.max(24)
 	.regex(/^[a-z0-9](?:[a-z0-9_-]*[a-z0-9])$/);
 
-const tagsSchema = z
-	.array(z.string().trim().min(1).max(32))
-	.max(MAX_TAGS)
-	.default([])
-	.transform((tags) => [...new Set(tags.map((tag) => tag.toLowerCase()))]);
+const tagListSchema = z.array(z.string().trim().min(1).max(32)).max(MAX_TAGS);
+const eachTagOnce = (tags: string[]) => [
+	...new Set(tags.map((tag) => tag.toLowerCase())),
+];
+const tagsSchema = tagListSchema.default([]).transform(eachTagOnce);
 
 export const publicProfileInputSchema = z.object({
 	accountType: z.enum(BUILDER_ACCOUNT_TYPES),
@@ -91,6 +91,28 @@ export const postInputSchema = z.object({
 
 const objectIdSchema = z.string().regex(/^[a-f\d]{24}$/i);
 
+/** The photos of a post in the order they show, each by its upload. */
+const attachmentsSchema = z
+	.array(
+		z.object({
+			alt: z.string().trim().max(200).default(""),
+			id: objectIdSchema.toLowerCase(),
+		})
+	)
+	.max(POST_DRAFT_MAX_PHOTOS)
+	.refine(
+		(photos) => new Set(photos.map(({ id }) => id)).size === photos.length,
+		{ message: "A post holds each photo once." }
+	);
+
+/** A change of a post by its author. What is left out stays as it is. */
+export const postEditInputSchema = z.object({
+	attachments: attachmentsSchema.optional(),
+	body: postInputSchema.shape.body,
+	// No default here: an edit that names no tags leaves them alone.
+	tags: tagListSchema.transform(eachTagOnce).optional(),
+});
+
 /**
  * A new post on the feed, or a reply: a post that answers another post
  * (`replyToId`) or a news story or catalog entry (`target`). A reply takes
@@ -100,6 +122,7 @@ export const newPostInputSchema = postInputSchema
 	.extend({
 		/** The linked accounts a new post goes to as well, by id. */
 		crossPostTo: z.array(objectIdSchema).max(MAX_LINKED_ACCOUNTS).optional(),
+		attachments: attachmentsSchema.optional(),
 		/** The saved draft this post was written from; it goes once this posts. */
 		draftKey: z.uuid().optional(),
 		replyToId: objectIdSchema.optional(),
@@ -247,6 +270,8 @@ export type PublicProfileInput = z.infer<typeof publicProfileInputSchema>;
 export type ProjectInput = z.infer<typeof projectInputSchema>;
 export type PostInput = z.infer<typeof postInputSchema>;
 export type NewPostInput = z.infer<typeof newPostInputSchema>;
+export type PostEditInput = z.infer<typeof postEditInputSchema>;
+export type AttachmentInput = z.infer<typeof attachmentsSchema>[number];
 export type PostDraftInput = z.infer<typeof postDraftInputSchema>;
 export type EventInput = z.infer<typeof eventInputSchema>;
 export type AdminEventPatch = z.infer<typeof adminEventPatchSchema>;

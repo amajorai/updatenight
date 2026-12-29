@@ -188,6 +188,180 @@
       }
     }
   },
+  "/api/community/feed/attachments": {
+    "post": {
+      "operationId": "uploadPostPhoto",
+      "tags": ["Community"],
+      "summary": "Upload a photo for a post",
+      "description": "Stores one photo and returns its id for `attachments` of a new or edited post. JPEG, PNG, WebP or GIF, up to 8 MB. Camera notes such as the place are removed. The photo shows nowhere until a post names it.",
+      "security": [
+        {
+          "bearerAuth": []
+        },
+        {
+          "sessionCookie": []
+        }
+      ],
+      "requestBody": {
+        "required": true,
+        "content": {
+          "multipart/form-data": {
+            "schema": {
+              "type": "object",
+              "properties": {
+                "file": {
+                  "type": "string",
+                  "format": "binary"
+                }
+              },
+              "required": ["file"]
+            }
+          }
+        }
+      },
+      "responses": {
+        "201": {
+          "description": "The photo was stored.",
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "id": {
+                    "type": "string"
+                  },
+                  "url": {
+                    "type": "string",
+                    "format": "uri"
+                  },
+                  "width": {
+                    "type": "integer"
+                  },
+                  "height": {
+                    "type": "integer"
+                  }
+                },
+                "required": ["id", "url", "width", "height"]
+              }
+            }
+          }
+        },
+        "400": {
+          "description": "There is no file, or it is not a photo of a supported type.",
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/Error"
+              },
+              "example": {
+                "error": "Pick a JPEG, PNG, WebP or GIF photo."
+              }
+            }
+          }
+        },
+        "401": {
+          "$ref": "#/components/responses/Unauthorized"
+        },
+        "403": {
+          "$ref": "#/components/responses/UntrustedOrigin"
+        },
+        "409": {
+          "description": "The caller has no public profile.",
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/Error"
+              },
+              "example": {
+                "error": "Create a public profile before posting."
+              }
+            }
+          }
+        },
+        "413": {
+          "description": "The photo is over 8 MB.",
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/Error"
+              },
+              "example": {
+                "error": "Pick a photo up to 8 MB."
+              }
+            }
+          }
+        },
+        "429": {
+          "$ref": "#/components/responses/TooManyWrites"
+        },
+        "503": {
+          "description": "Photo uploads are turned off.",
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/Error"
+              },
+              "example": {
+                "error": "Photo uploads are not available."
+              }
+            }
+          }
+        }
+      }
+    }
+  },
+  "/api/community/feed/attachments/{id}": {
+    "delete": {
+      "operationId": "removePostPhoto",
+      "tags": ["Community"],
+      "summary": "Remove an uploaded photo",
+      "description": "Takes back a photo the caller uploaded and has not posted. No post can use it after that.",
+      "security": [
+        {
+          "bearerAuth": []
+        },
+        {
+          "sessionCookie": []
+        }
+      ],
+      "parameters": [
+        {
+          "name": "id",
+          "in": "path",
+          "required": true,
+          "description": "Id of the photo.",
+          "schema": {
+            "type": "string"
+          },
+          "example": "66db00000000000000000000"
+        }
+      ],
+      "responses": {
+        "204": {
+          "description": "The photo was removed."
+        },
+        "401": {
+          "$ref": "#/components/responses/Unauthorized"
+        },
+        "403": {
+          "$ref": "#/components/responses/UntrustedOrigin"
+        },
+        "404": {
+          "description": "The id names no photo of the caller that is not on a post.",
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/Error"
+              },
+              "example": {
+                "error": "Attachment not found."
+              }
+            }
+          }
+        }
+      }
+    }
+  },
   "/api/community/feed/{postId}/like": {
     "post": {
       "operationId": "toggleFeedPostLike",

@@ -7,7 +7,7 @@ import type { PostDraftPhoto } from "@updatenight/types";
 import { ApiError, isOfflineError } from "@/src/lib/api-error";
 
 export const MAX_PHOTOS_PER_POST = 4;
-export const MAX_PHOTO_BYTES = 10 * 1024 * 1024;
+export const MAX_PHOTO_BYTES = 8 * 1024 * 1024;
 export const PHOTO_ALT_MAX_LENGTH = 200;
 export const ACCEPTED_PHOTO_TYPES = [
 	"image/jpeg",
@@ -161,7 +161,25 @@ export function keptPhotosOf(photos: readonly PendingPhoto[]): {
 	return { kept, lost: kept.length < photos.length };
 }
 
-/** The uploaded photos as the post sends them, in the order they were added. */
+/** The photos with one moved a place to the front (-1) or the end (1). */
+export function movePhoto(
+	photos: readonly PendingPhoto[],
+	key: string,
+	step: -1 | 1
+): PendingPhoto[] {
+	const list = [...photos];
+	const from = list.findIndex((photo) => photo.key === key);
+	const to = from + step;
+	const moved = list[from];
+	const other = list[to];
+	if (moved && other) {
+		list[from] = other;
+		list[to] = moved;
+	}
+	return list;
+}
+
+/** The uploaded photos as the post sends them, in the order they show. */
 export function attachmentsOf(
 	photos: readonly PendingPhoto[]
 ): PostAttachmentInput[] {

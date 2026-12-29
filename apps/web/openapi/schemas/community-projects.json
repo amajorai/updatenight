@@ -1,0 +1,147 @@
+{
+  "CommunityProject": {
+    "type": "object",
+    "properties": {
+      "id": {
+        "type": "string"
+      },
+      "category": {
+        "type": "string"
+      },
+      "coverStyle": {
+        "type": "string",
+        "enum": ["violet", "orange", "mint", "blue"]
+      },
+      "createdAt": {
+        "type": "string",
+        "format": "date-time"
+      },
+      "demoUrl": {
+        "type": "string"
+      },
+      "description": {
+        "type": "string"
+      },
+      "owner": {
+        "$ref": "#/components/schemas/CommunityAuthor"
+      },
+      "sourceUrl": {
+        "type": "string"
+      },
+      "tags": {
+        "type": "array",
+        "items": {
+          "type": "string"
+        }
+      },
+      "tagline": {
+        "type": "string"
+      },
+      "title": {
+        "type": "string"
+      },
+      "type": {
+        "type": "string",
+        "enum": ["app", "tool", "website", "open-source"]
+      },
+      "verified": {
+        "type": "object",
+        "description": "Set when the domain of demoUrl is proven to be run by the owner or one of their teams.",
+        "properties": {
+          "domain": { "type": "string" },
+          "since": { "type": "string", "format": "date-time" }
+        },
+        "required": ["domain", "since"]
+      }
+    },
+    "required": [
+      "id",
+      "category",
+      "coverStyle",
+      "createdAt",
+      "description",
+      "owner",
+      "tags",
+      "tagline",
+      "title",
+      "type"
+    ]
+  },
+  "CommunityProjectList": {
+    "type": "object",
+    "properties": {
+      "items": {
+        "type": "array",
+        "items": {
+          "$ref": "#/components/schemas/CommunityProject"
+        }
+      },
+      "limit": {
+        "type": "integer"
+      },
+      "page": {
+        "type": "integer"
+      },
+      "total": {
+        "type": "integer"
+      }
+    },
+    "required": ["items", "limit", "page", "total"]
+  },
+  "CommunityProjectInput": {
+    "type": "object",
+    "properties": {
+      "title": {
+        "type": "string",
+        "minLength": 1,
+        "maxLength": 100
+      },
+      "tagline": {
+        "type": "string",
+        "minLength": 1,
+        "maxLength": 180
+      },
+      "description": {
+        "type": "string",
+        "minLength": 1,
+        "maxLength": 2400
+      },
+      "type": {
+        "type": "string",
+        "enum": ["app", "tool", "website", "open-source"]
+      },
+      "category": {
+        "type": "string",
+        "minLength": 1,
+        "maxLength": 48
+      },
+      "tags": {
+        "type": "array",
+        "items": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 32
+        },
+        "description": "Stored in lower case without duplicates.",
+        "maxItems": 8,
+        "default": []
+      },
+      "coverStyle": {
+        "type": "string",
+        "enum": ["violet", "orange", "mint", "blue"],
+        "default": "violet"
+      },
+      "demoUrl": {
+        "type": "string",
+        "description": "An http or https URL without embedded credentials.",
+        "maxLength": 2048
+      },
+      "sourceUrl": {
+        "type": "string",
+        "description": "An http or https URL without embedded credentials.",
+        "maxLength": 2048
+      }
+    },
+    "required": ["title", "tagline", "description", "type", "category"]
+  }
+}

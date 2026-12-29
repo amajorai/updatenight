@@ -15,7 +15,7 @@ function veilOf(photo: PendingPhoto): number {
 /**
  * One photo of the post being written. While it uploads it is dimmed, and the
  * dim lifts from the bottom up as the file goes, so it fills in. A click opens
- * its description; the small round button removes it.
+ * its description and place; the small round button removes it.
  */
 export function PhotoThumb({
 	editing,

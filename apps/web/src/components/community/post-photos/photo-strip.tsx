@@ -1,21 +1,58 @@
 "use client";
 
+import { cn } from "@updatenight/ui/lib/utils";
+import { ChevronLeft, ChevronRight } from "lucide-react";
 import type { KeyboardEvent } from "react";
 import { useEffect, useId, useRef, useState } from "react";
 import { type PendingPhoto, PHOTO_ALT_MAX_LENGTH } from "./photo-rules";
 import { PhotoThumb } from "./photo-thumb";
 
-/** The description of one photo, opened from its thumbnail. */
+/** Moves the photo one place; it stays where it is at the end of the row. */
+function MoveButton({
+	disabled,
+	onMove,
+	position,
+	step,
+}: {
+	disabled: boolean;
+	onMove: (step: -1 | 1) => void;
+	position: number;
+	step: -1 | 1;
+}) {
+	const Icon = step === -1 ? ChevronLeft : ChevronRight;
+	return (
+		<button
+			// Not `disabled`, which would take the focus away at the last place.
+			aria-disabled={disabled}
+			aria-label={`Move photo ${position} ${step === -1 ? "left" : "right"}`}
+			className={cn(
+				"flex size-9 shrink-0 items-center justify-center rounded-full text-foreground/70 outline-none transition-colors focus-visible:ring-2 focus-visible:ring-ring",
+				disabled ? "opacity-30" : "hover:bg-background hover:text-foreground"
+			)}
+			onClick={() => !disabled && onMove(step)}
+			type="button"
+		>
+			<Icon aria-hidden="true" className="size-4" />
+		</button>
+	);
+}
+
+/** The description and the place of one photo, opened from its thumbnail. */
 function AltEditor({
+	count,
 	id,
 	onAlt,
 	onDone,
+	onMove,
 	photo,
 	position,
 }: {
+	/** How many photos the post holds. */
+	count: number;
 	id: string;
 	onAlt: (alt: string) => void;
 	onDone: () => void;
+	onMove: (step: -1 | 1) => void;
 	photo: PendingPhoto;
 	position: number;
 }) {
@@ -33,6 +70,8 @@ function AltEditor({
 		}
 		if (event.key === "Enter" || event.key === "Escape") {
 			event.preventDefault();
+			// Escape ends the description, not the dialog it may be in.
+			event.stopPropagation();
 			onDone();
 		}
 	}
@@ -52,6 +91,22 @@ function AltEditor({
 				ref={input}
 				value={photo.alt}
 			/>
+			{count > 1 && (
+				<div className="-mx-1 flex shrink-0">
+					<MoveButton
+						disabled={position === 1}
+						onMove={onMove}
+						position={position}
+						step={-1}
+					/>
+					<MoveButton
+						disabled={position === count}
+						onMove={onMove}
+						position={position}
+						step={1}
+					/>
+				</div>
+			)}
 			<button
 				className="h-9 shrink-0 rounded-full px-3.5 font-medium text-[13.5px] text-foreground/70 outline-none transition-colors hover:bg-background hover:text-foreground focus-visible:ring-2 focus-visible:ring-ring"
 				onClick={onDone}
@@ -65,15 +120,17 @@ function AltEditor({
 
 /**
  * The photos of the post being written, in one row under the text, then the
- * description of the one opened, then what went wrong, if anything.
+ * description and place of the one opened, then what went wrong, if anything.
  */
 export function PhotoStrip({
 	onAlt,
+	onMove,
 	onRemove,
 	photos,
 	problem,
 }: {
 	onAlt: (key: string, alt: string) => void;
+	onMove: (key: string, step: -1 | 1) => void;
 	onRemove: (key: string) => void;
 	photos: readonly PendingPhoto[];
 	problem: string | null;
@@ -117,10 +174,12 @@ export function PhotoStrip({
 			)}
 			{edited && (
 				<AltEditor
+					count={photos.length}
 					id={editorId}
 					key={edited.key}
 					onAlt={(alt) => onAlt(edited.key, alt)}
 					onDone={() => setEditing(null)}
+					onMove={(step) => onMove(edited.key, step)}
 					photo={edited}
 					position={index + 1}
 				/>

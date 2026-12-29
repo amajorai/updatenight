@@ -271,7 +271,9 @@ export type CommunityWriteKind =
 	| "draft"
 	| "import"
 	| "launch"
-	| "todo";
+	| "todo"
+	| "upload"
+	| "edit";
 // Admits one community write of a signed-in user, or throws
 // PublicWriteLimitError when the user's hourly budget or the global daily
 // budget for that kind of write is used up.

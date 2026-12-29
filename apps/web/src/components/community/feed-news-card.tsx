@@ -26,17 +26,8 @@ import { newsItemPath, sourceHost, withRef } from "@/src/lib/news";
 import type { CardFeedbackSurface } from "@/src/lib/self-library";
 import { newsShareSubject } from "@/src/lib/share/subjects";
 import { AttachmentCarousel } from "./attachment-carousel/attachment-carousel";
+import { FEED_ROW, FEED_ROW_HEAD } from "./feed-row-classes";
 import { ItemActions } from "./item-actions";
-
-/**
- * One row of the home feed: who on the left, what they say on the right.
- * Rows have no frame and no rule between them; the space does that.
- */
-export const FEED_ROW = "relative flex gap-3 rounded-2xl px-4 py-4 sm:px-5";
-
-/** The first line of a row: a name, then quieter facts after it. */
-export const FEED_ROW_HEAD =
-	"flex min-w-0 items-center gap-1.5 text-[15px] leading-5";
 
 /** The "..." of a feed row, at the end of its first line, over the row link. */
 export const FEED_ROW_MENU = `${CARD_MENU_TRIGGER} relative z-10 -my-1.5 -mr-1.5 ml-auto`;

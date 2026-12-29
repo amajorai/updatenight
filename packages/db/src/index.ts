@@ -153,6 +153,8 @@ export { OutreachEvent, OutreachState } from "./models/outreach-state.model.ts";
 export { OutreachTarget } from "./models/outreach-target.model.ts";
 export type { PostDraftRecord } from "./models/post-draft.model.ts";
 export { PostDraft } from "./models/post-draft.model.ts";
+export type { PostUploadRecord } from "./models/post-upload.model.ts";
+export { PostUpload } from "./models/post-upload.model.ts";
 export type { ProDiscordSeatRecord } from "./models/pro-discord-seat.model.ts";
 export { ProDiscordSeat } from "./models/pro-discord-seat.model.ts";
 export type { ProgressDraftRecord } from "./models/progress-draft.model.ts";

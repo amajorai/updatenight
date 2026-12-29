@@ -4,6 +4,7 @@ import type {
 	CommunityPostRecord,
 	ShowcaseProjectRecord,
 } from "@updatenight/db";
+import type { PostAttachment } from "@updatenight/types";
 
 // The public JSON shapes of community records. Fields not listed here (the
 // owner ids, the full like and participant lists) never leave the API.
@@ -80,6 +81,7 @@ export type PostShapeFields = Pick<
 		Pick<
 			CommunityPostRecord,
 			| "article"
+			| "attachments"
 			| "deletedAt"
 			| "replyCount"
 			| "replyToId"
@@ -118,6 +120,8 @@ function publicArticle(
 export interface PublicPost {
 	/** Set when the post is an article: what the feed shows of it. */
 	article?: PublicArticleCard;
+	// Its photos; left out while there are none.
+	attachments?: PostAttachment[];
 	author: { handle: string; name: string };
 	body: string;
 	createdAt: Date;
@@ -134,6 +138,11 @@ export interface PublicPost {
 	type: PostShapeFields["type"];
 	// Opens of the post's page in all time; left out while there are none.
 	viewCount?: number;
+}
+
+function publicAttachment(photo: PostAttachment): PostAttachment {
+	const { alt, height, id, url, width } = photo;
+	return { alt, height, id, url, width };
 }
 
 export function publicPost(
@@ -173,6 +182,9 @@ export function publicPost(
 		tags: post.tags,
 		type: post.type,
 		...(post.viewCount ? { viewCount: post.viewCount } : {}),
+		...(post.attachments?.length
+			? { attachments: post.attachments.map(publicAttachment) }
+			: {}),
 	};
 }
 

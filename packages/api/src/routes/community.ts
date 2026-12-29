@@ -6,6 +6,7 @@ import { communityEventRoutes } from "./community-event-routes.ts";
 import { communityFeedRoutes } from "./community-feed-routes.ts";
 import { communityItemRoutes } from "./community-item-routes.ts";
 import { communityLiveCountRoutes } from "./community-live-counts.ts";
+import { communityPhotoRoutes } from "./community-photo-routes.ts";
 import { communityProfileRoutes } from "./community-profile-routes.ts";
 import { communityProjectDomainRoutes } from "./community-project-domain-routes.ts";
 import { communityProjectRoutes } from "./community-project-routes.ts";
@@ -19,6 +20,8 @@ const community = new Hono<AppEnv>();
 // order: feed, projects and talent, profile and people, events. Every route
 // keeps its own guards and validators inside its group module.
 community.route("/", communityFeedRoutes);
+// Photos of posts, and changes to a post by its author.
+community.route("/", communityPhotoRoutes);
 community.route("/", communityProjectRoutes);
 // The proof of a project's domain, which its owner makes and checks.
 community.route("/", communityProjectDomainRoutes);

@@ -18,6 +18,7 @@ import {
 	postInputSchema,
 } from "./community-schemas.ts";
 import { THREAD_STARTS, threadItemOf } from "./community-threads.ts";
+import { claimPhotos, newPostId } from "./post-photos.ts";
 
 /**
  * The writes of a member's own community posts, shared by the feed route
@@ -32,7 +33,8 @@ export type PostWriteRefusal =
 	| "no_profile"
 	| "project_not_found"
 	| "too_many_writes"
-	| "not_found";
+	| "not_found"
+	| "photo_not_found";
 
 /** A post write the rules refuse. Nothing was written. */
 export class PostWriteError extends Error {
@@ -43,6 +45,9 @@ export class PostWriteError extends Error {
 		this.reason = reason;
 	}
 }
+
+/** Said for a photo that is not the member's, or that a post already has. */
+export const PHOTO_NOT_FOUND = "Attachment not found.";
 
 /** The fields of a post the member can change. */
 export interface PostContent {
@@ -182,9 +187,16 @@ export async function createCommunityPost(
 	if (await overWriteBudget(place ? "comment" : "post", userId)) {
 		throw new PostWriteError("too_many_writes", "Too many requests");
 	}
+	const wanted = ("attachments" in input && input.attachments) || [];
+	const postId = wanted.length > 0 ? await newPostId() : undefined;
+	const photos = postId ? await claimPhotos(userId, postId, wanted) : undefined;
+	if (photos === null) {
+		throw new PostWriteError("photo_not_found", PHOTO_NOT_FOUND);
+	}
 	await article?.store();
-	const post = await CommunityPost.create({
+	const write = CommunityPost.create({
 		...(article ? { _id: article.id, article: article.card } : {}),
+		...(photos && { _id: postId, attachments: photos.attachments }),
 		authorId: userId,
 		authorHandle: profile.handle,
 		authorName: profile.displayName,
@@ -199,6 +211,11 @@ export async function createCommunityPost(
 					type: "reply",
 				}
 			: { projectId: input.projectId, type: input.type ?? "discussion" }),
+	});
+	const post = await write.catch(async (error: unknown) => {
+		// No post, so its photos are free for the next try.
+		await photos?.release();
+		throw error;
 	});
 	await countUpTheThread(place?.parentId, 1);
 	const saved = post.toObject() as CommunityPostRecord;
@@ -366,8 +383,9 @@ async function deleteArticleText(userId: string, articleId: string) {
 /**
  * Deletes one of the user's posts or replies. A post that replies hang from
  * stays as a "deleted" mark, so the thread keeps its shape; any other post is
- * removed. The post of an article takes the article with it. False when it is
- * not theirs or is gone.
+ * removed. The post of an article takes the article with it. Its photos go
+ * with it, from the thread and from every answer of the API; their files in
+ * the storage are left alone. False when the post is not theirs or is gone.
  */
 export async function deleteOwnPost(
 	userId: string,
@@ -397,7 +415,7 @@ export async function deleteOwnPost(
 			{ _id: postId },
 			{
 				$set: { body: "", deletedAt: new Date(), likedBy: [], tags: [] },
-				$unset: { article: 1, projectId: 1 },
+				$unset: { article: 1, attachments: 1, projectId: 1 },
 			}
 		);
 	} else {

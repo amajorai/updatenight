@@ -20,7 +20,7 @@ import {
 import { MovingPicture } from "./moving-picture";
 
 /** The picture in the widths the card needs, or nothing when it stays as it is. */
-function smallerCopies(url: string, sizes: string): string | undefined {
+export function smallerCopies(url: string, sizes: string): string | undefined {
 	return canResize(url)
 		? getImageProps({ alt: "", fill: true, sizes, src: url }).props.srcSet
 		: undefined;

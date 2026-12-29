@@ -5,6 +5,7 @@ import { apiDelete, apiUpload } from "@/src/lib/api";
 import {
 	type KeptPhoto,
 	LOST_PHOTO,
+	movePhoto,
 	type PendingPhoto,
 	PHOTO_UPLOAD_PATH,
 	type PhotoStatus,
@@ -149,6 +150,10 @@ export function usePostPhotos() {
 		);
 	}, []);
 
+	const move = useCallback((key: string, step: -1 | 1) => {
+		setPhotos((list) => movePhoto(list, key, step));
+	}, []);
+
 	/** Clears the strip. `discard` deletes the uploads; after a post they stay. */
 	const reset = useCallback(
 		(discard: boolean) => {
@@ -200,6 +205,7 @@ export function usePostPhotos() {
 		busy: photos.some((photo) => photo.status === "uploading"),
 		failed: photos.some((photo) => photo.status === "failed"),
 		markSaved,
+		move,
 		photos,
 		problem,
 		remove,

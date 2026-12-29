@@ -252,6 +252,7 @@ export function PostPanel({
 						media={
 							<PhotoStrip
 								onAlt={photos.setAlt}
+								onMove={photos.move}
 								onRemove={photos.remove}
 								photos={photos.photos}
 								problem={photos.problem}

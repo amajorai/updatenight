@@ -19,6 +19,7 @@ import webhooksPaths from "../../../openapi/paths/webhooks.json";
 import billingSchemas from "../../../openapi/schemas/billing.json";
 import builderSchemas from "../../../openapi/schemas/builders.json";
 import communitySchemas from "../../../openapi/schemas/community.json";
+import communityProjectSchemas from "../../../openapi/schemas/community-projects.json";
 import entrySchemas from "../../../openapi/schemas/entries.json";
 import entryDetailSchemas from "../../../openapi/schemas/entry-details.json";
 import librarySchemas from "../../../openapi/schemas/library.json";
@@ -69,6 +70,7 @@ export const SCHEMA_PARTS: readonly Part[] = [
 	librarySchemas,
 	communitySchemas,
 	projectDomainSchemas,
+	communityProjectSchemas,
 	builderSchemas,
 	billingSchemas,
 	requestSponsorshipSchemas,

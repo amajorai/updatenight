@@ -121,6 +121,11 @@ export const env = createEnv({
 		R2_SECRET_ACCESS_KEY: z.string().optional(),
 		R2_BUCKET: z.string().optional(),
 		R2_PUBLIC_URL: z.string().url().optional(),
+		// Photos on community posts. Off unless exactly "true": then members
+		// can upload and post them (needs R2_PUBLIC_URL and the values above).
+		// Photos that are already on posts show either way. The web build has
+		// its own switch, NEXT_PUBLIC_POST_PHOTOS=1; turn this one on first.
+		POST_PHOTOS_ENABLED: z.enum(["true", "false"]).optional(),
 
 		// Admin mail addresses (Cloudflare Email Routing), optional. Until all
 		// three Cloudflare values are set, the admin Mail addresses page and its

@@ -5,7 +5,7 @@ import { UserAvatar } from "@updatenight/ui/components/user-avatar";
 import { cn } from "@updatenight/ui/lib/utils";
 import { ArrowUpRight } from "lucide-react";
 import Link from "next/link";
-import { useMemo, useState } from "react";
+import { useState } from "react";
 import { ArticleCard } from "@/src/components/articles/article-card";
 import {
 	CardFeedbackMenu,
@@ -21,16 +21,16 @@ import { postStatsPath } from "@/src/lib/follows";
 import { recordSignal, useCardSignals } from "@/src/lib/for-you-signals";
 import { useCountsOnScreen } from "@/src/lib/live-counts";
 import { postReplyCounts, useLiveState } from "@/src/lib/live-state";
-import { postMedia } from "@/src/lib/media";
 import { isOwnHandle, useOwnHandle } from "@/src/lib/own-handle";
 import { hashtagsOf } from "@/src/lib/post-markdown";
 import type { CardFeedbackSurface } from "@/src/lib/self-library";
-import { AttachmentCarousel } from "./attachment-carousel/attachment-carousel";
-import type { CarouselPhoto } from "./attachment-carousel/carousel-geometry";
 import { DoubleTapLike } from "./double-tap-like";
-import { FEED_ROW, FEED_ROW_HEAD, FEED_ROW_MENU } from "./feed-news-card";
+import { useEditedPost } from "./edit-post/edited-posts";
+import { FEED_ROW_MENU } from "./feed-news-card";
+import { FEED_ROW, FEED_ROW_HEAD } from "./feed-row-classes";
 import { FeedTopReply } from "./feed-top-reply";
 import { HideDeleted } from "./hide-deleted";
+import { PostMedia } from "./photo-grid/post-media";
 import { PostBody } from "./post-body";
 import {
 	LikeButton,
@@ -51,12 +51,8 @@ const postTypeLabels: Record<CommunityPost["type"], string> = {
 const LONG_LETTERS = 560;
 const LONG_LINES = 10;
 
-/**
- * A feed post as this card reads it. The photos are optional here: a feed
- * page the service worker stored before posts had photos has none.
- */
+/** A feed post as this card reads it. */
 type FeedPost = CommunityPost & {
-	attachments?: CarouselPhoto[];
 	/** The reply the feed shows under the post; older pages have none. */
 	topReply?: CommunityPost | null;
 };
@@ -97,10 +93,11 @@ export function FeedPostCard(props: FeedPostCardProps) {
 
 function PostCard({
 	authenticated,
-	initialPost,
+	initialPost: loaded,
 	reason,
 	surface = "feed",
 }: FeedPostCardProps) {
+	const initialPost = useEditedPost(loaded);
 	const feedback = useCardFeedback(
 		{
 			categories: initialPost.tags,
@@ -111,14 +108,6 @@ function PostCard({
 		surface
 	);
 	const signals = useCardSignals({ id: initialPost.id, type: "post" });
-	// Its photos, then the YouTube and Vimeo videos its text links to.
-	const photos = useMemo(
-		() =>
-			initialPost.article
-				? []
-				: postMedia(initialPost.attachments ?? [], initialPost.body),
-		[initialPost.article, initialPost.attachments, initialPost.body]
-	);
 	const like = usePostLike(initialPost, authenticated, "/");
 	// The author's own post: its eye opens the post's stats.
 	const mine = isOwnHandle(useOwnHandle(), initialPost.author.handle);
@@ -206,13 +195,12 @@ function PostCard({
 						/>
 					</div>
 
-					{photos.length > 0 && (
-						<div className="mt-3 mb-3">
-							<AttachmentCarousel
-								author={initialPost.author.name}
-								photos={photos}
-							/>
-						</div>
+					{!article && (
+						<PostMedia
+							author={initialPost.author.name}
+							body={initialPost.body}
+							photos={initialPost.attachments}
+						/>
 					)}
 
 					{article ? (

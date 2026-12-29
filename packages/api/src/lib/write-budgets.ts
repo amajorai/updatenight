@@ -108,6 +108,9 @@ const WRITE_BUDGETS = {
 	"community-import": { perIdentityPerHour: 20, globalPerDay: 5000 },
 	// Scheduling, moving or canceling the launch of a project.
 	"community-launch": { perIdentityPerHour: 30, globalPerDay: 2000 },
+	// A photo for a post, and a change of a post by its author.
+	"community-upload": { perIdentityPerHour: 60, globalPerDay: 2000 },
+	"community-edit": { perIdentityPerHour: 60, globalPerDay: 5000 },
 	// Adding, changing, ticking or removing an item of the own todo list.
 	"community-todo": { perIdentityPerHour: 120, globalPerDay: 20_000 },
 	// Each one creates a checkout session at the payment provider.

@@ -6,7 +6,6 @@ import { cn } from "@updatenight/ui/lib/utils";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import type { MouseEvent, ReactNode } from "react";
-import { useMemo } from "react";
 import { ArticleCard } from "@/src/components/articles/article-card";
 import { HoverPreview } from "@/src/components/hover-cards/hover-preview";
 import { TimeAgo } from "@/src/components/time-ago";
@@ -18,9 +17,9 @@ import {
 	postReplyCounts,
 	useLiveState,
 } from "@/src/lib/live-state";
-import { postMedia } from "@/src/lib/media";
-import { AttachmentCarousel } from "../attachment-carousel/attachment-carousel";
 import { DoubleTapLike } from "../double-tap-like";
+import { useEditedPost } from "../edit-post/edited-posts";
+import { PostMedia } from "../photo-grid/post-media";
 import { PostBody } from "../post-body";
 import {
 	LikeButton,
@@ -61,6 +60,10 @@ function useOpenOnTap(href: string, enabled: boolean) {
 	}
 	return (event: MouseEvent<HTMLElement>) => {
 		const target = event.target as Element;
+		// A click in a dialog of this row reaches here too, though it is not in it.
+		if (!event.currentTarget.contains(target)) {
+			return;
+		}
 		if (target.closest(INTERACTIVE) || window.getSelection()?.toString()) {
 			return;
 		}
@@ -212,7 +215,7 @@ export function ThreadPost({
 	children,
 	line = false,
 	onGone,
-	post,
+	post: loaded,
 	replyInDock = false,
 	replyingTo,
 	variant,
@@ -236,6 +239,7 @@ export function ThreadPost({
 	variant: ThreadPostVariant;
 	viewer: ThreadViewer | null;
 }) {
+	const post = useEditedPost(loaded);
 	const href = postPagePath(post);
 	const focused = variant === "focused";
 	const inDock = focused || replyInDock;
@@ -243,10 +247,6 @@ export function ThreadPost({
 	const like = usePostLike(post, viewer !== null, href);
 	const gone = useGone(post);
 	const openOnTap = useOpenOnTap(href, !(focused || gone));
-	const media = useMemo(
-		() => (post.article ? [] : postMedia([], post.body)),
-		[post.article, post.body]
-	);
 	const replyCount = useLiveState(postReplyCounts, post.id) ?? post.replyCount;
 	const onScreen = useCountsOnScreen(`post:${post.id}`);
 	// A reply's line runs beside its answers and ends with the last of them.
@@ -314,10 +314,12 @@ export function ThreadPost({
 						</Link>
 					</p>
 				)}
-				{media.length > 0 && (
-					<div className="mt-3 mb-3">
-						<AttachmentCarousel author={post.author.name} photos={media} />
-					</div>
+				{!post.article && (
+					<PostMedia
+						author={post.author.name}
+						body={post.body}
+						photos={post.attachments}
+					/>
 				)}
 				{focused ? (
 					<DoubleTapLike

@@ -142,6 +142,9 @@ community.post(
 			if (error.reason === "too_many_writes") {
 				return c.json(TOO_MANY_WRITES, 429);
 			}
+			if (error.reason === "photo_not_found") {
+				return c.json({ error: error.message }, 400);
+			}
 			return c.json(
 				{ error: error.message },
 				error.reason === "no_profile" ? 409 : 404

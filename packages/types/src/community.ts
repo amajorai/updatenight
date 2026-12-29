@@ -99,9 +99,20 @@ export interface ReplyTarget {
 	itemType: ReplyTargetType;
 }
 
+/** A photo on a post, with its size so its place is kept while it loads. */
+export interface PostAttachment {
+	alt: string;
+	height: number;
+	id: string;
+	url: string;
+	width: number;
+}
+
 export interface CommunityPost {
 	/** Set when the post is a long-form article: the feed shows this card. */
 	article?: ArticleCard;
+	/** Its photos, up to four; left out when there are none. */
+	attachments?: PostAttachment[];
 	author: CommunityAuthor;
 	body: string;
 	createdAt: string;

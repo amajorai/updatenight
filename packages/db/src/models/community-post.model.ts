@@ -29,6 +29,18 @@ const migratedFromSchema = new Schema(
 	{ _id: false, versionKey: false }
 );
 
+/** A photo of the post. Where its file is stored is on PostUpload only. */
+const attachmentSchema = new Schema(
+	{
+		id: { type: String, required: true },
+		url: { type: String, required: true },
+		width: { type: Number, required: true },
+		height: { type: Number, required: true },
+		alt: { type: String, default: "" },
+	},
+	{ _id: false, versionKey: false }
+);
+
 /**
  * The card of a long-form article, on the post that stands for it in the
  * feed. The article's text is in `articles`, under the id of this post.
@@ -70,6 +82,8 @@ const communityPostSchema = new Schema(
 		// Set only on the post of an article, whose `body` is then the title
 		// and the first words, for what reads posts as plain text.
 		article: { type: articleCardSchema, default: undefined },
+		// Up to four photos, in the order they show. Left out when there are none.
+		attachments: { type: [attachmentSchema], default: undefined },
 		projectId: { type: String },
 		tags: { type: [String], default: [] },
 		likedBy: { type: [String], default: [] },
