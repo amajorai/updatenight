@@ -15,11 +15,30 @@ import {
 	TAG,
 } from "@/src/components/gallery/gallery-classes";
 import {
+	ContentSkeleton,
+	Repeat,
+} from "@/src/components/skeletons/content-skeleton";
+import {
 	addOrgToolAction,
 	deleteOrgToolAction,
 	fetchOrgToolsAction,
 	submitOrgToolPubliclyAction,
 } from "./org-tool-actions";
+
+/** The shape of one private tool, for the skeleton. */
+function ToolRowSample() {
+	return (
+		<div className="flex items-center gap-3 px-4 py-3">
+			<div className="size-9 shrink-0 rounded-[10px] bg-frame" />
+			<div className="min-w-0 flex-1">
+				<p className="truncate font-medium text-[14px]">Name of the tool</p>
+				<p className="truncate text-[13px]">What the tool does in one line</p>
+				<p className="mt-0.5 truncate text-[12.5px]">Its web address</p>
+			</div>
+			<div className="h-8 w-28 shrink-0 rounded-full bg-frame" />
+		</div>
+	);
+}
 
 interface OrgToolRow {
 	_id: string;
@@ -171,13 +190,12 @@ export function PublisherDashboard({ orgId }: PublisherDashboardProps) {
 			</form>
 
 			{loading && (
-				<div className="space-y-2">
-					{[1, 2, 3].map((i) => (
-						<div
-							className="h-14 animate-pulse rounded-xl bg-background"
-							key={i}
-						/>
-					))}
+				<div className="overflow-hidden rounded-2xl bg-background">
+					<ContentSkeleton label="Loading the private tools">
+						<Repeat count={3}>
+							{(index) => <ToolRowSample key={index} />}
+						</Repeat>
+					</ContentSkeleton>
 				</div>
 			)}
 			{!loading && tools.length === 0 && (

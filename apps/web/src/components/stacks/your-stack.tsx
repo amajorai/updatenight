@@ -12,7 +12,6 @@ import {
 	CredenzaTitle,
 } from "@updatenight/ui/components/credenza";
 import { EmptyState } from "@updatenight/ui/components/empty";
-import { Skeleton } from "@updatenight/ui/components/skeleton";
 import { Textarea } from "@updatenight/ui/components/textarea";
 import { cn } from "@updatenight/ui/lib/utils";
 import { Check, Copy, Layers, Minus, Plus, X } from "lucide-react";
@@ -31,6 +30,7 @@ import { LogoTile } from "@/src/components/stacks/stack-card";
 import { StacksHeader } from "@/src/components/stacks/stacks-header";
 import { StacksRail } from "@/src/components/stacks/stacks-rail";
 import { useSharedStacks } from "@/src/components/stacks/use-shared-stacks";
+import { YourStackSkeleton } from "@/src/components/stacks/your-stack-skeleton";
 import {
 	buildCatalogCartPrompt,
 	type CatalogCartItem,
@@ -137,16 +137,7 @@ export function YourStack() {
 			/>
 
 			<div className="mt-8">
-				{hydrated ? null : (
-					<div aria-busy="true" className="flex flex-col gap-3">
-						<span className="sr-only" role="status">
-							Loading your stack
-						</span>
-						<Skeleton className="h-[104px]" />
-						<Skeleton className="h-[104px]" />
-						<Skeleton className="h-[104px]" />
-					</div>
-				)}
+				{hydrated ? null : <YourStackSkeleton />}
 				<div hidden={!hydrated}>
 					{items.length === 0 ? (
 						<EmptyState

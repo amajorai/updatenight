@@ -13,6 +13,7 @@ import { cn } from "@updatenight/ui/lib/utils";
 import { Check, Download, Link2, Share } from "lucide-react";
 import Image from "next/image";
 import { useEffect, useMemo, useState } from "react";
+import { LazyPictureSkeleton } from "@/src/components/skeletons/lazy-picture-skeleton";
 import { useShareRef } from "@/src/lib/referral/use-share-ref";
 import {
 	buildCaptions,
@@ -134,12 +135,10 @@ export function ShareStudio({
 						</p>
 					) : (
 						<div className="flex justify-center sm:block">
-							<div
-								className={cn(
-									"overflow-hidden rounded-xl bg-frame",
-									card === "loading" && "animate-pulse"
+							<div className="relative overflow-hidden rounded-xl bg-frame">
+								{card === "loading" && (
+									<LazyPictureSkeleton className="absolute inset-0" />
 								)}
-							>
 								<Image
 									alt={`Share image: ${subject.title}`}
 									className="block h-auto max-h-[15dvh] w-auto max-w-full sm:max-h-none sm:w-full"

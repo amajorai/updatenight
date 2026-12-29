@@ -3,11 +3,27 @@
 import type { SavedPostDraft } from "@updatenight/types";
 import { Trash2 } from "lucide-react";
 import { useRef } from "react";
+import { ContentSkeleton } from "@/src/components/skeletons/content-skeleton";
 import { postExcerpt } from "../community/thread/thread-model";
 import { postTypeLabel } from "./post-panel";
 import { savedLine } from "./saved-drafts";
 
 const TEXT_LINE = "px-3 py-3 text-[13.5px] text-foreground/60 leading-relaxed";
+
+/** The shape of one draft, for the skeleton. */
+function DraftSample({ words }: { words: string }) {
+	return (
+		<div className="flex items-center gap-1">
+			<div className="flex min-w-0 flex-1 flex-col px-2 py-2">
+				<p className="w-full truncate text-[14px]">{words}</p>
+				<p className="text-[12.5px]">Post, saved 2h ago</p>
+			</div>
+			<div className="flex size-9 shrink-0 items-center justify-center">
+				<div className="size-4 rounded-sm bg-muted" />
+			</div>
+		</div>
+	);
+}
 
 /**
  * The saved drafts, newest first: a press on one opens it in the box, the bin
@@ -48,9 +64,12 @@ export function DraftsList({
 				</div>
 			)}
 			{!(drafts || problem) && (
-				<p className={TEXT_LINE} role="status">
-					Loading your drafts
-				</p>
+				<ContentSkeleton label="Loading your drafts">
+					<div className="flex flex-col p-1">
+						<DraftSample words="The first words of a draft that is saved here" />
+						<DraftSample words="Another draft" />
+					</div>
+				</ContentSkeleton>
 			)}
 			{drafts?.length === 0 && !problem && (
 				<p className={TEXT_LINE}>

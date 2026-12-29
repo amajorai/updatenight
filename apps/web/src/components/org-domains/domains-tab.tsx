@@ -2,7 +2,6 @@
 
 import { useConfirm } from "@updatenight/ui/components/confirm-dialog";
 import { Input } from "@updatenight/ui/components/input";
-import Loader from "@updatenight/ui/components/loader";
 import { useCallback, useEffect, useState } from "react";
 import { toast } from "sonner";
 import {
@@ -11,6 +10,7 @@ import {
 	PANEL_FIELD,
 	SECTION_TITLE,
 } from "@/src/components/gallery/gallery-classes";
+import { ContentSkeleton } from "@/src/components/skeletons/content-skeleton";
 import {
 	addDomain,
 	checkDomainNow,
@@ -153,7 +153,26 @@ export function DomainsTab({
 				)}
 			</div>
 
-			{domains === null && !loadError && <Loader />}
+			{domains === null && !loadError && (
+				<div className="rounded-2xl bg-frame p-4 sm:p-5">
+					<ContentSkeleton label="Loading your domains">
+						<div className="flex flex-wrap items-center justify-between gap-3">
+							<div className="flex items-center gap-2">
+								<p className="font-medium text-[16px]">example.com</p>
+								<div className="h-6 w-20 rounded-full bg-background" />
+							</div>
+							<div className="flex gap-2">
+								<div className="h-9 w-28 rounded-full bg-background" />
+								<div className="h-9 w-20 rounded-full bg-background" />
+							</div>
+						</div>
+						<p className="mt-2 text-[13.5px] leading-relaxed">
+							How the domain was proved and when it was last checked.
+						</p>
+						<p className="mt-4 text-[13.5px]">The setup steps</p>
+					</ContentSkeleton>
+				</div>
+			)}
 			{loadError && (
 				<div className={PANEL}>
 					<p className="text-[14px] text-foreground/70">

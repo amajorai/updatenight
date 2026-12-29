@@ -1,5 +1,5 @@
-import { DetailLoading } from "@/src/components/route-loading";
+import { NewsItemLoading } from "@/src/components/route-loading";
 
 export default function Loading() {
-	return <DetailLoading />;
+	return <NewsItemLoading />;
 }

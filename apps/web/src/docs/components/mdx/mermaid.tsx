@@ -2,6 +2,7 @@
 
 import { useTheme } from "next-themes";
 import { type CSSProperties, useEffect, useId, useRef, useState } from "react";
+import { LazyPictureSkeleton } from "@/src/components/skeletons/lazy-picture-skeleton";
 
 /** The width in the first line of Mermaid's SVG, `viewBox="x y width height"`. */
 const VIEW_BOX = /viewBox="[-\d.]+ [-\d.]+ ([\d.]+) /;
@@ -172,9 +173,11 @@ export function Mermaid({ chart }: { chart: string }) {
 		return (
 			<div
 				aria-label="Loading diagram"
-				className="not-prose my-6 min-h-40 animate-pulse rounded-xl bg-fd-card"
+				className="not-prose my-6 h-40 overflow-hidden rounded-xl bg-fd-card"
 				role="status"
-			/>
+			>
+				<LazyPictureSkeleton className="h-full" />
+			</div>
 		);
 	}
 

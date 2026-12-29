@@ -12,6 +12,10 @@ import { EmptyState } from "@updatenight/ui/components/empty";
 import { LocalTime } from "@updatenight/ui/components/time-zone";
 import { useState } from "react";
 import { toast } from "sonner";
+import {
+	ContentSkeleton,
+	Repeat,
+} from "@/src/components/skeletons/content-skeleton";
 import { entryHref } from "@/src/lib/catalog-entry";
 import { personPagePath } from "@/src/lib/person-page";
 import { guardActions } from "@/src/lib/two-step/confirm";
@@ -100,6 +104,28 @@ function previewTitle(row: ReportGroupRow): string {
 	}
 	const hidden = preview.status === "hidden" ? " · hidden" : "";
 	return `${preview.authorName ?? "Unknown"} @${preview.authorHandle ?? "?"}${hidden}`;
+}
+
+/** The shape of one report, for the skeleton. */
+function ReportSample() {
+	return (
+		<div className="flex flex-col gap-3 rounded-2xl border border-border p-4">
+			<div className="flex items-center gap-2">
+				<div className="h-5 w-14 rounded-full bg-muted" />
+				<p className="font-medium text-sm">2 reports</p>
+				<div className="h-5 w-16 rounded-full bg-muted" />
+				<p className="ml-auto text-xs">1 January, 12:00</p>
+			</div>
+			<div className="flex flex-col gap-1 text-sm">
+				<p>Title of what was reported</p>
+				<p>The first words of what was reported, over one line or two.</p>
+			</div>
+			<div className="flex gap-2">
+				<div className="h-8 w-20 rounded-full bg-muted" />
+				<div className="h-8 w-20 rounded-full bg-muted" />
+			</div>
+		</div>
+	);
 }
 
 function ReportCard({
@@ -260,7 +286,13 @@ export function ReportsList({ items }: { items: ReportGroupRow[] }) {
 					</Button>
 				))}
 			</div>
-			{isPending && <p className="text-muted-foreground text-sm">Loading…</p>}
+			{isPending && (
+				<ContentSkeleton label="Loading the reports">
+					<div className="flex flex-col gap-3">
+						<Repeat count={3}>{(index) => <ReportSample key={index} />}</Repeat>
+					</div>
+				</ContentSkeleton>
+			)}
 			{!isPending && data.length === 0 && (
 				<EmptyState title="No reports to review" />
 			)}

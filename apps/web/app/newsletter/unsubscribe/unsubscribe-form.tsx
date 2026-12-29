@@ -22,6 +22,7 @@ import {
 	useEmailToken,
 	useTokenLoad,
 } from "@/src/components/newsletter/use-token-load";
+import { NoticeSkeleton } from "@/src/components/skeletons/notice-skeleton";
 import {
 	getPreferences,
 	getUnsubscribe,
@@ -118,7 +119,7 @@ export function UnsubscribeForm({ wayBack }: { wayBack: boolean }) {
 		);
 	}
 	if (loaded.state === "loading") {
-		return <NewsletterNotice text="One moment." title="Loading" />;
+		return <NoticeSkeleton label="Checking the link" />;
 	}
 	if (loaded.state === "failed") {
 		if (linkIsBroken(loaded.reason)) {

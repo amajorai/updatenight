@@ -10,6 +10,8 @@ import {
 	PANEL_ACTION,
 	PANEL_ACTION_SOLID,
 } from "@/src/components/gallery/gallery-classes";
+import { ContentSkeleton } from "@/src/components/skeletons/content-skeleton";
+import { MethodRowsSample } from "@/src/components/skeletons/samples";
 import { useOnline } from "@/src/lib/offline/use-online";
 import {
 	type AppSetup,
@@ -252,7 +254,11 @@ export function TwoStepMethods({
 		);
 	}
 	if (!(status && passkeys)) {
-		return <p className="text-[14px] text-muted-foreground">Loading…</p>;
+		return (
+			<ContentSkeleton label="Loading your two-step sign-in">
+				<MethodRowsSample rows={2} />
+			</ContentSkeleton>
+		);
 	}
 
 	const { app, needsPassword, recoveryCodesLeft, staff } = status;

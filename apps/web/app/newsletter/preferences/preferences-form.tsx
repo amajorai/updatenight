@@ -9,6 +9,7 @@ import {
 	useEmailToken,
 	useTokenLoad,
 } from "@/src/components/newsletter/use-token-load";
+import { NoticeSkeleton } from "@/src/components/skeletons/notice-skeleton";
 import {
 	type CadenceChoice,
 	getPreferences,
@@ -16,6 +17,19 @@ import {
 	type NewsletterResult,
 	savePreferences,
 } from "@/src/lib/newsletter";
+
+/** The shape of one newsletter to switch on or off, for the skeleton. */
+function CadenceSample() {
+	return (
+		<div className="flex items-start justify-between gap-4 py-4">
+			<div className="min-w-0">
+				<p className="font-medium text-[14.5px]">Name of the email</p>
+				<p className="text-[13.5px]">What is in it and when it comes</p>
+			</div>
+			<div className="h-5 w-8 shrink-0 rounded-full bg-frame" />
+		</div>
+	);
+}
 
 /** Saves by the token of the email link; a link never sends a confirmation. */
 async function saveByToken(
@@ -51,7 +65,14 @@ export function PreferencesForm() {
 		);
 	}
 	if (loaded.state === "loading") {
-		return <NewsletterNotice text="One moment." title="Loading" />;
+		return (
+			<NoticeSkeleton label="Loading your email settings">
+				<div className="mb-5">
+					<CadenceSample />
+					<CadenceSample />
+				</div>
+			</NoticeSkeleton>
+		);
 	}
 	if (loaded.state === "failed") {
 		if (linkIsBroken(loaded.reason)) {

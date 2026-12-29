@@ -2,7 +2,6 @@
 
 import { buttonVariants } from "@updatenight/ui/components/button";
 import { EmptyState } from "@updatenight/ui/components/empty";
-import Loader from "@updatenight/ui/components/loader";
 import {
 	Tabs,
 	TabsContent,
@@ -26,12 +25,20 @@ import {
 	fetchOrgPublishersAction,
 	type OrgPublisherPage,
 } from "@/src/lib/org-publishers";
+import { TeamJobsTab } from "./jobs/team-jobs-tab";
 import { DomainsTab } from "./org-domains/domains-tab";
 import { GeneralTab } from "./org-settings-general-tab";
 import { InvitationsTab, MembersTab } from "./org-settings-members-tab";
+import { OrgSettingsSkeleton } from "./org-settings-skeleton";
 import type { FullOrg } from "./org-settings-types";
 
-const SETTINGS_TABS = ["general", "members", "invitations", "domains"] as const;
+const SETTINGS_TABS = [
+	"general",
+	"members",
+	"invitations",
+	"domains",
+	"jobs",
+] as const;
 
 /** The Verified pill, with the proved domain when the badge came from one. */
 function VerifiedTag({ domain }: { domain?: string }) {
@@ -68,7 +75,7 @@ function OrgAvatar({
 export function OrgSettingsClient() {
 	const params = useParams<{ slug: string }>();
 	const slug = params.slug;
-	const { data: session } = authClient.useSession();
+	const { data: session, isPending } = authClient.useSession();
 	const [org, setOrg] = useState<FullOrg | null>(null);
 	const [pages, setPages] = useState<OrgPublisherPage[]>([]);
 	const [loading, setLoading] = useState(true);
@@ -110,6 +117,10 @@ export function OrgSettingsClient() {
 			.finally(() => setLoading(false));
 	}, [session, slug]);
 
+	if (isPending && !session) {
+		return <OrgSettingsSkeleton />;
+	}
+
 	if (!session) {
 		return (
 			<PageShell width="narrow">
@@ -127,7 +138,7 @@ export function OrgSettingsClient() {
 	}
 
 	if (loading) {
-		return <Loader />;
+		return <OrgSettingsSkeleton />;
 	}
 
 	if (notFound || !org) {
@@ -169,6 +180,7 @@ export function OrgSettingsClient() {
 					<TabsTrigger value="members">Members</TabsTrigger>
 					<TabsTrigger value="invitations">Invitations</TabsTrigger>
 					<TabsTrigger value="domains">Domains</TabsTrigger>
+					<TabsTrigger value="jobs">Jobs</TabsTrigger>
 				</TabsList>
 
 				<TabsContent value="general">
@@ -198,6 +210,14 @@ export function OrgSettingsClient() {
 
 				<TabsContent value="domains">
 					<DomainsTab currentRole={currentRole} orgId={org.id} />
+				</TabsContent>
+
+				<TabsContent value="jobs">
+					<TeamJobsTab
+						currentRole={currentRole}
+						orgId={org.id}
+						orgSlug={org.slug}
+					/>
 				</TabsContent>
 			</Tabs>
 		</PageShell>

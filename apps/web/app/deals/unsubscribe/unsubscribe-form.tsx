@@ -11,6 +11,7 @@ import {
 import { useSearchParams } from "next/navigation";
 import { type ReactNode, useEffect, useState } from "react";
 import { PageShell } from "@/src/components/page-shell";
+import { NoticeSkeleton } from "@/src/components/skeletons/notice-skeleton";
 
 const API = process.env.NEXT_PUBLIC_SERVER_URL;
 
@@ -140,7 +141,7 @@ export function UnsubscribeForm() {
 		);
 	}
 	if (loaded.state === "loading") {
-		return <Notice text="One moment." title="Loading" />;
+		return <NoticeSkeleton label="Checking the link" />;
 	}
 	if (loaded.state === "unavailable") {
 		return (

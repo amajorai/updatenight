@@ -11,6 +11,7 @@ import {
 	Newspaper,
 	Star,
 } from "lucide-react";
+import dynamic from "next/dynamic";
 import Link from "next/link";
 import { type ReactNode, useState } from "react";
 import type { NewsStory } from "@/src/components/news/news-card";
@@ -57,16 +58,17 @@ function Shell({ children }: { children: ReactNode }) {
 	return <div className="p-4">{children}</div>;
 }
 
-/** The grey shapes of a card while its answer is on the way. */
+/** Skullet comes with the first card that waits, not with every page. */
+const HoverWaiting = dynamic(
+	() => import("./hover-waiting").then((module) => module.HoverWaiting),
+	{ ssr: false }
+);
+
 function Waiting() {
 	return (
 		<Shell>
-			<div aria-busy="true" className="animate-pulse">
-				<div className="size-14 rounded-full bg-frame" />
-				<div className="mt-3 h-4 w-32 rounded-full bg-frame" />
-				<div className="mt-2 h-3 w-20 rounded-full bg-frame" />
-				<div className="mt-4 h-3 w-full rounded-full bg-frame" />
-				<div className="mt-2 h-3 w-4/5 rounded-full bg-frame" />
+			<div aria-busy="true" className="min-h-39">
+				<HoverWaiting />
 			</div>
 		</Shell>
 	);

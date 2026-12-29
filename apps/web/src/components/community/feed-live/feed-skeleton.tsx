@@ -1,9 +1,10 @@
 "use client";
 
-import { cn } from "@updatenight/ui/lib/utils";
-import type { CSSProperties } from "react";
-import { Skeleton } from "skullet/react";
-import { FEED_ROW, FEED_ROW_HEAD } from "../feed-news-card";
+import {
+	ContentSkeleton,
+	Repeat,
+} from "@/src/components/skeletons/content-skeleton";
+import { FEED_ROW, FEED_ROW_HEAD } from "../feed-row-classes";
 
 /**
  * The shapes of a usual feed row, one short and one longer. Skullet lays
@@ -23,15 +24,8 @@ const SAMPLE_ROWS = [
 	},
 ] as const;
 
-/** The bars in the colour of the text, faint, as the rest of the feed's lines are. */
-const FEED_SKELETON_THEME = {
-	"--skullet-base": "color-mix(in oklab, var(--foreground) 8%, transparent)",
-	"--skullet-highlight":
-		"color-mix(in oklab, var(--foreground) 6%, transparent)",
-} as CSSProperties;
-
 /** One stand-in row: the photo, the name line, the words and the actions. */
-function SkeletonRow({ row }: { row: (typeof SAMPLE_ROWS)[number] }) {
+function SampleRow({ row }: { row: (typeof SAMPLE_ROWS)[number] }) {
 	return (
 		<div className={FEED_ROW}>
 			<span className="size-10 shrink-0 rounded-full bg-frame" />
@@ -46,6 +40,22 @@ function SkeletonRow({ row }: { row: (typeof SAMPLE_ROWS)[number] }) {
 					<span>Reply 2</span>
 				</p>
 			</div>
+		</div>
+	);
+}
+
+/** Stand-in feed rows, to put inside a skeleton. */
+export function FeedSampleRows({ rows }: { rows: number }) {
+	return (
+		<div className="space-y-1">
+			<Repeat count={rows}>
+				{(index) => (
+					<SampleRow
+						key={index}
+						row={SAMPLE_ROWS[index % SAMPLE_ROWS.length] ?? SAMPLE_ROWS[0]}
+					/>
+				)}
+			</Repeat>
 		</div>
 	);
 }
@@ -66,18 +76,8 @@ export function FeedSkeleton({
 	rows: number;
 }) {
 	return (
-		<div className={cn("w-full", className)} style={FEED_SKELETON_THEME}>
-			<Skeleton label={label} loading>
-				<div aria-hidden="true" className="space-y-1" inert>
-					{Array.from({ length: rows }, (_, index) => (
-						<SkeletonRow
-							// biome-ignore lint/suspicious/noArrayIndexKey: the rows are stand-ins that never move
-							key={index}
-							row={SAMPLE_ROWS[index % SAMPLE_ROWS.length] ?? SAMPLE_ROWS[0]}
-						/>
-					))}
-				</div>
-			</Skeleton>
-		</div>
+		<ContentSkeleton className={className} label={label}>
+			<FeedSampleRows rows={rows} />
+		</ContentSkeleton>
 	);
 }

@@ -9,6 +9,7 @@ import { Textarea } from "@updatenight/ui/components/textarea";
 import { useRouter } from "next/navigation";
 import { useEffect, useState } from "react";
 import { toast } from "sonner";
+import { ContentSkeleton } from "@/src/components/skeletons/content-skeleton";
 import { authClient } from "@/src/lib/auth-client";
 import { submitBrandClaimAction } from "./actions";
 
@@ -81,7 +82,9 @@ export function ClaimForm({ publisherSlug }: ClaimFormProps) {
 					Publisher team
 				</label>
 				{orgsLoading && (
-					<div className="h-9 animate-pulse rounded-md bg-foreground/5" />
+					<ContentSkeleton label="Loading your publisher teams">
+						<div className="h-9 w-full rounded-3xl bg-frame" />
+					</ContentSkeleton>
 				)}
 				{!orgsLoading && orgs.length === 0 && (
 					<p className="text-foreground/50 text-sm">

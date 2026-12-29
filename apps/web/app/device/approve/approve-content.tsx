@@ -6,6 +6,7 @@ import { useRouter, useSearchParams } from "next/navigation";
 import { useEffect } from "react";
 import { BarePageHeader } from "@/src/components/bare-page-header";
 import { authClient } from "@/src/lib/auth-client";
+import { ApproveSkeleton } from "./approve-skeleton";
 
 export function ApproveContent() {
 	const router = useRouter();
@@ -26,7 +27,7 @@ export function ApproveContent() {
 	}, [session.isPending, session.data, userCode]);
 
 	if (session.isPending || !session.data?.user) {
-		return null;
+		return <ApproveSkeleton />;
 	}
 
 	return (

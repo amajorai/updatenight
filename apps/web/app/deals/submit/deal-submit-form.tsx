@@ -30,6 +30,7 @@ import {
 	refusalMessage,
 	slotPriceLabel,
 } from "@/src/lib/deal-owner-form";
+import { DealFormSkeleton } from "./deal-form-skeleton";
 import { DealFields, HINT } from "./deal-submit-fields";
 
 const API = process.env.NEXT_PUBLIC_SERVER_URL;
@@ -232,7 +233,7 @@ export function DealSubmitForm() {
 		return <Notice title={message.title}>{message.text}</Notice>;
 	}
 	if (loaded.state === "loading") {
-		return <Notice title="Loading your form">One moment.</Notice>;
+		return <DealFormSkeleton className={SHELL} />;
 	}
 	if (loaded.state === "refused") {
 		const message = refusalMessage(loaded.reason);
