@@ -86,6 +86,14 @@ describe("OutletLink", () => {
 		expect(html).not.toContain("Example</span>");
 	});
 
+	test("the picture has a white tile, so a black logo shows on a dark page", () => {
+		const html = renderToStaticMarkup(
+			<OutletPicture className="size-12" size={48} story={LINKED} />
+		);
+		expect(html).toContain("bg-white");
+		expect(html).toContain("size-12");
+	});
+
 	test("no picture renders when the address has no host", () => {
 		const html = renderToStaticMarkup(
 			<OutletPicture

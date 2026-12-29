@@ -39,7 +39,7 @@ function SourceTile({ story }: { story: NewsStory }) {
 	return (
 		<div className="flex size-full flex-col items-center justify-center gap-3 bg-frame px-6 text-center">
 			<OutletPicture
-				className="size-12 rounded-[22%] bg-background ring-1 ring-black/5"
+				className="size-12 rounded-[22%] ring-1 ring-black/5"
 				iconSize={128}
 				size={48}
 				story={story}

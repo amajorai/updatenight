@@ -36,7 +36,11 @@ export function outletPictureUrl(
 	return logo ? smallLogo(logo) : sourceIconUrl(story.sourceUrl, iconSize);
 }
 
-/** The small square picture of a story's source; nothing when there is none. */
+/**
+ * The small square picture of a story's source; nothing when there is none.
+ * Its tile is white in both themes, like every other logo tile: many logos are
+ * black on a clear background and would vanish on the dark page.
+ */
 export function OutletPicture({
 	className,
 	iconSize,
@@ -58,7 +62,7 @@ export function OutletPicture({
 		// biome-ignore lint/performance/noImgElement: small outlet logo or site icon from another host
 		<img
 			alt=""
-			className={cn("object-contain", className)}
+			className={cn("bg-white object-contain", className)}
 			height={size}
 			loading="lazy"
 			src={src}
