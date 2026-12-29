@@ -17,6 +17,7 @@ Run the fix before committing.
 
 The repository is public, so every push to `master` is checked on free GitHub-hosted runners (`.github/workflows/ci.yml`): types, tests, lint and the line limit, one job each. Do not propose a paid CI service, a larger runner or a new server for CI.
 
+- To check a large change before you push it, start `.github/workflows/try.yml` by hand with the change as a patch. Its header shows the three commands.
 - The checks that gate a deploy still run on the production host, inside the Docker builds of `apps/server` and `apps/web` (`scripts/verify.ts --image server` and `--image web`). A failed check fails the build and the running version stays up.
 - Before a merge to `master`, run `bun run verify` (lint, types, tests). Before a release, run `bun run verify:full`.
 - Maintainers request a deploy with `bun run deploy` (`scripts/deploy.sh` names the settings it needs). To run your own copy, see the self-hosting docs in `apps/web/content/docs/self-hosting`.

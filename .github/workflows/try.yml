@@ -1,0 +1,85 @@
+name: Try a change
+run-name: "Try ${{ inputs.name }} | ${{ inputs.parts }}"
+
+# The checks of ci.yml on a change that is not pushed yet, so a large change
+# arrives green on master. Started by hand, on free GitHub-hosted runners, with
+# a read-only token and no secrets. It never pushes, builds no image and
+# releases nothing. The change is a Git blob:
+#   git diff --binary <base> <commit> | xz -9 | base64 -w0 > patch.b64
+#   gh api repos/amajorai/updatenight/git/blobs -f encoding=base64 -F content=@patch.b64 --jq .sha
+#   gh workflow run try.yml -f patch=<full base commit>:<blob> -f name="what it is"
+# After a fix, only what failed: -f parts="types" (types, tests, lint).
+on:
+  workflow_dispatch:
+    inputs:
+      patch:
+        description: The change, as full base commit:blob
+        required: true
+        type: string
+      name:
+        description: What the change is, shown in the list of runs
+        default: a change
+        type: string
+      parts:
+        description: Which checks, any of types tests lint
+        default: types tests lint
+        type: string
+
+permissions:
+  contents: read
+
+jobs:
+  check:
+    name: ${{ matrix.name }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    strategy:
+      fail-fast: false
+      matrix:
+        # The web checks have the settings of the web image build (apps/web/Dockerfile).
+        include:
+          - name: Server types
+            part: types
+            run: bun run --filter server check-types
+          - name: Web types
+            part: types
+            run: NEXT_PUBLIC_SERVER_URL=https://api.updatenight.com SKIP_ENV_VALIDATION=1 bun run --filter web check-types
+          - name: Server and package tests
+            part: tests
+            run: bun test --isolate ./packages ./apps/server
+          - name: Web tests
+            part: tests
+            run: NEXT_PUBLIC_SERVER_URL=https://api.updatenight.com SKIP_ENV_VALIDATION=1 bun test --isolate ./apps/web
+          - name: Lint, line limit and version pins
+            part: lint
+            run: bun run check && bun run check:lines && bun test scripts/bun-version-pins.test.ts
+    steps:
+      - name: Read the change's address
+        id: change
+        env:
+          PATCH: ${{ inputs.patch }}
+        run: |
+          [[ "$PATCH" =~ ^[0-9a-f]{40}:[0-9a-f]{40}$ ]] || { echo "::error::patch must be <base commit>:<blob>"; exit 1; }
+          echo "base=${PATCH%%:*}" >> "$GITHUB_OUTPUT"
+          echo "blob=${PATCH##*:}" >> "$GITHUB_OUTPUT"
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        if: contains(inputs.parts, matrix.part)
+        with:
+          ref: ${{ steps.change.outputs.base }}
+          persist-credentials: false
+      - name: Apply the change
+        if: contains(inputs.parts, matrix.part)
+        env:
+          GH_TOKEN: ${{ github.token }}
+          BLOB: ${{ steps.change.outputs.blob }}
+        run: |
+          set -euo pipefail
+          gh api -H "Accept: application/vnd.github.raw+json" "repos/$GITHUB_REPOSITORY/git/blobs/$BLOB" \
+            | xz -dc > "$RUNNER_TEMP/change.patch"
+          git apply --index --whitespace=nowarn "$RUNNER_TEMP/change.patch"
+          git diff --cached --stat | tail -40
+      - uses: ./.github/actions/setup-bun
+        if: contains(inputs.parts, matrix.part)
+      - name: Check
+        if: contains(inputs.parts, matrix.part)
+        run: ${{ matrix.run }}
