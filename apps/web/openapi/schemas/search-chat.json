@@ -152,12 +152,16 @@
         "type": "boolean",
         "description": "True when AI chat (`POST /ai` and `POST /api/chat`) is on."
       },
+      "proDiscord": {
+        "type": "boolean",
+        "description": "True when Pro includes a place in the private Discord group."
+      },
       "semanticSearch": {
         "type": "boolean",
         "description": "True when `POST /api/search` answers by meaning. False when it answers by keyword only."
       }
     },
-    "required": ["chat", "semanticSearch"],
+    "required": ["chat", "proDiscord", "semanticSearch"],
     "additionalProperties": false
   },
   "ChatTextPart": {

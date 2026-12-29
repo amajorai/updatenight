@@ -58,6 +58,9 @@
     "./newsletter": {
       "default": "./src/newsletter.ts"
     },
+    "./pro-discord": {
+      "default": "./src/pro-discord.ts"
+    },
     "./progress": {
       "default": "./src/progress.ts"
     },

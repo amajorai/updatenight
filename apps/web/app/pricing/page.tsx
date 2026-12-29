@@ -17,6 +17,16 @@ interface LifetimeAvailability {
 	count: number;
 }
 
+// Whether Pro includes the private Discord group on this server.
+async function hasDiscordGroup(): Promise<boolean> {
+	try {
+		const on = await serverFetch<{ proDiscord?: boolean }>("/api/capabilities");
+		return on.proDiscord === true;
+	} catch {
+		return false;
+	}
+}
+
 async function fetchPricingData() {
 	let count: number | null = null;
 	try {
@@ -47,7 +57,10 @@ async function fetchPricingData() {
 }
 
 export default async function PricingPage() {
-	const { count, userTier } = await fetchPricingData();
+	const [{ count, userTier }, discordGroup] = await Promise.all([
+		fetchPricingData(),
+		hasDiscordGroup(),
+	]);
 
 	return (
 		<PageShell>
@@ -64,7 +77,11 @@ export default async function PricingPage() {
 				}
 			/>
 			<SeasonalDealBanner audience="members" />
-			<PricingClient count={count} userTier={userTier} />
+			<PricingClient
+				count={count}
+				discordGroup={discordGroup}
+				userTier={userTier}
+			/>
 		</PageShell>
 	);
 }

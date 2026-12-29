@@ -10,7 +10,11 @@ mock.module("@updatenight/db", () => ({ hasEntryVectors }));
 const { capabilities } = await import("./capabilities.ts");
 const { resetSemanticSearchReady } = await import("../lib/search-mode.ts");
 
-const KEYS = ["GOOGLE_GENERATIVE_AI_API_KEY", "POSTGRES_URL"] as const;
+const KEYS = [
+	"DISCORD_PRO_ENABLED",
+	"GOOGLE_GENERATIVE_AI_API_KEY",
+	"POSTGRES_URL",
+] as const;
 const original = savedEnv(...KEYS);
 
 beforeEach(() => {
@@ -36,6 +40,7 @@ describe("GET /capabilities", () => {
 		expect(response.status).toBe(200);
 		expect(await response.json()).toEqual({
 			chat: false,
+			proDiscord: false,
 			semanticSearch: false,
 		});
 		// Without a provider the vector store is not even asked.
@@ -51,6 +56,7 @@ describe("GET /capabilities", () => {
 		// Search answers by keyword only, so that is what clients are told.
 		expect(await response.json()).toEqual({
 			chat: true,
+			proDiscord: false,
 			semanticSearch: false,
 		});
 	});
@@ -68,7 +74,11 @@ describe("GET /capabilities", () => {
 		});
 
 		expect(response.status).toBe(200);
-		expect(JSON.parse(text)).toEqual({ chat: true, semanticSearch: false });
+		expect(JSON.parse(text)).toEqual({
+			chat: true,
+			proDiscord: false,
+			semanticSearch: false,
+		});
 		expect(text).not.toContain("db.internal");
 		expect(text).not.toContain("ECONNREFUSED");
 	});
@@ -83,6 +93,7 @@ describe("GET /capabilities", () => {
 		for (const response of responses) {
 			expect(await response.json()).toEqual({
 				chat: true,
+				proDiscord: false,
 				semanticSearch: true,
 			});
 		}
@@ -94,6 +105,7 @@ describe("GET /capabilities", () => {
 		const chatOnly = await capabilities.request("/");
 		expect(await chatOnly.json()).toEqual({
 			chat: true,
+			proDiscord: false,
 			semanticSearch: false,
 		});
 
@@ -106,10 +118,14 @@ describe("GET /capabilities", () => {
 		expect(response.status).toBe(200);
 		expect(response.headers.get("Cache-Control")).toBe("public, max-age=300");
 		expect(response.headers.get("Set-Cookie")).toBeNull();
-		expect(await response.json()).toEqual({ chat: true, semanticSearch: true });
+		expect(await response.json()).toEqual({
+			chat: true,
+			proDiscord: false,
+			semanticSearch: true,
+		});
 	});
 
-	it("answers with two booleans and never a key, a key name or a provider", async () => {
+	it("answers with three booleans and never a key, a key name or a provider", async () => {
 		process.env.GOOGLE_GENERATIVE_AI_API_KEY = "provider-key-value";
 		process.env.POSTGRES_URL = "postgresql://user:secret@db.internal/app";
 		const response = await capabilities.request("/");
@@ -117,6 +133,7 @@ describe("GET /capabilities", () => {
 
 		expect(Object.keys(JSON.parse(text)).sort()).toEqual([
 			"chat",
+			"proDiscord",
 			"semanticSearch",
 		]);
 		for (const leak of [
@@ -139,6 +156,7 @@ describe("GET /capabilities", () => {
 
 		expect(await response.json()).toEqual({
 			chat: false,
+			proDiscord: false,
 			semanticSearch: false,
 		});
 	});

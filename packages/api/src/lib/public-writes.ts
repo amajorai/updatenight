@@ -216,6 +216,13 @@ export async function admitStackShare(userId: string): Promise<void> {
 	}
 	await admission("stack-share", hash(`user:${userId}`));
 }
+// Admits one join (or retry) of the Pro Discord group by a signed-in user.
+export async function admitProDiscordJoin(userId: string): Promise<void> {
+	if (!userId) {
+		throw new Error("Authentication required");
+	}
+	await admission("pro-discord-join", hash(`user:${userId}`));
+}
 // Admits one usage sync or one change of the usage switches by a signed-in
 // user, or throws PublicWriteLimitError when a budget is used up.
 export async function admitUsageWrite(userId: string): Promise<void> {

@@ -3,6 +3,7 @@ import type { Metadata } from "next";
 import { AccountClient, type UsageData } from "@/src/components/account-client";
 import { AlertSettings } from "@/src/components/alerts/alert-settings";
 import { EmailSettings } from "@/src/components/newsletter/email-settings";
+import { ProDiscordCard } from "@/src/components/pro-discord/pro-discord-card";
 import { TwoStepSettings } from "@/src/components/two-step/two-step-settings";
 import { VerifyEmailPanel } from "@/src/components/verify-email";
 import { readMyAlerts } from "@/src/lib/alerts";
@@ -10,6 +11,7 @@ import { isNotFoundError } from "@/src/lib/api-error";
 import { getServerSession } from "@/src/lib/auth-server";
 import { readMyNewsletter } from "@/src/lib/newsletter";
 import { isNewsletterPublic } from "@/src/lib/newsletter-public";
+import { readMyProDiscord } from "@/src/lib/pro-discord";
 import { serverFetch } from "@/src/lib/server-api";
 import type { MyUsage } from "@/src/lib/usage";
 import { isUsageSyncOn } from "@/src/lib/usage-server";
@@ -17,6 +19,22 @@ import { isUsageSyncOn } from "@/src/lib/usage-server";
 export const metadata: Metadata = {
 	title: "Account",
 };
+
+// The Discord group of Pro answers 404 while it is off, and the section is
+// left out. The card itself stays out for a member without Pro and a place.
+function discordSection(result: PromiseSettledResult<unknown>, tier: string) {
+	if (result.status === "rejected" && isNotFoundError(result.reason)) {
+		return null;
+	}
+	return (
+		<ProDiscordCard
+			initial={
+				result.status === "fulfilled" ? readMyProDiscord(result.value) : null
+			}
+			paid={!["free", "unavailable"].includes(tier)}
+		/>
+	);
+}
 
 export default async function AccountPage() {
 	const session = await getServerSession();
@@ -34,6 +52,7 @@ export default async function AccountPage() {
 		newsletterResult,
 		alertsResult,
 		twoStepResult,
+		discordResult,
 	] = await Promise.allSettled([
 		serverFetch<{ tier: string }>("/api/billing/subscription"),
 		serverFetch<UsageData>("/api/billing/usage"),
@@ -46,6 +65,7 @@ export default async function AccountPage() {
 			: Promise.resolve(null),
 		serverFetch<unknown>("/api/alerts/me"),
 		serverFetch<TwoStepStatus>("/api/two-step"),
+		serverFetch<unknown>("/api/pro-discord/me"),
 	]);
 
 	const user = {
@@ -101,6 +121,7 @@ export default async function AccountPage() {
 	return (
 		<AccountClient
 			alerts={alerts}
+			discordGroup={discordSection(discordResult, user.tier)}
 			newsletter={emailSection}
 			tokenUsage={tokenUsage}
 			twoStep={

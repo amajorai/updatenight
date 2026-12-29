@@ -21,6 +21,7 @@ mock.module("@updatenight/api", () => ({
 	startDomainRecheckInServer: () => Promise.resolve(),
 	startNewsletterInServer: () => Promise.resolve(),
 	startOutreachInServer: () => Promise.resolve(),
+	startProDiscordInServer: () => Promise.resolve(),
 	startTodoGithubInServer: () => Promise.resolve(),
 }));
 mock.module("@updatenight/api/quota", () => quota.module);

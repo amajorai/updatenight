@@ -128,6 +128,9 @@ const WRITE_BUDGETS = {
 	// Sharing a stack, or changing a shared one. A person shares a few and
 	// edits them now and then; each write reads up to a hundred entries.
 	"stack-share": { perIdentityPerHour: 30, globalPerDay: 2000 },
+	// Join or Retry of the Pro Discord group: each one starts a sign-in at
+	// Discord and ends in a few calls there.
+	"pro-discord-join": { perIdentityPerHour: 10, globalPerDay: 2000 },
 	// `un usage --sync` and the two usage switches. A sync replaces whole
 	// days, so a few an hour is plenty even when a hook runs it often.
 	"usage-write": { perIdentityPerHour: 30, globalPerDay: 50_000 },

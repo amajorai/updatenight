@@ -6,6 +6,7 @@ import {
 	foundingLifetimeSeats,
 	LIFETIME_SOLD_OUT,
 } from "../lib/lifetime-seats.ts";
+import { noteBillingEvent } from "../lib/pro-discord/server.ts";
 import {
 	getOrCreatePersonalOrg,
 	getQuotaUsage,
@@ -74,6 +75,8 @@ billing.post("/webhook", async (c) => {
 	} catch {
 		return c.json({ error: "Webhook rejected" }, 400);
 	}
+	// The place in the Discord group follows the plan that is now stored.
+	await noteBillingEvent(body);
 	return c.json({ ok: true });
 });
 

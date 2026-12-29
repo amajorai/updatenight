@@ -1,3 +1,5 @@
+import { proDiscordOn } from "./pro-discord/config.ts";
+
 // Which optional features this deployment can serve. A feature that depends
 // on a provider key is off when the key is missing. Chat then answers 503
 // before any quota is charged; search answers by keyword instead and needs no
@@ -7,6 +9,8 @@
 export interface Capabilities {
 	/** AI chat (`/ai` and `/api/chat`). */
 	chat: boolean;
+	/** The private Discord group of Pro members (`/api/pro-discord`). */
+	proDiscord: boolean;
 	/**
 	 * Search by meaning on `POST /api/search`. When false the route answers
 	 * by keyword, which works for everybody.
@@ -60,6 +64,7 @@ export function semanticSearchAvailable(
 export function getCapabilities(source: EnvSource = process.env): Capabilities {
 	return {
 		chat: chatAvailable(source),
+		proDiscord: proDiscordOn(source),
 		semanticSearch: semanticSearchAvailable(source),
 	};
 }

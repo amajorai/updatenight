@@ -8,6 +8,7 @@ import {
 	startDomainRecheckInServer,
 	startNewsletterInServer,
 	startOutreachInServer,
+	startProDiscordInServer,
 	startTodoGithubInServer,
 } from "@updatenight/api";
 import { auth } from "@updatenight/auth";
@@ -83,6 +84,9 @@ startTodoGithubInServer().catch(console.error);
 // WEB_PUSH_ENABLED is set with its keys: checks digests, and sets the bot
 // webhook only with TELEGRAM_SET_WEBHOOK=1 (the relay worker may own it).
 startAlertsInServer().catch(console.error);
+// Places in the private Discord group of Pro, only when DISCORD_PRO_ENABLED
+// is set with its settings: gives them, and takes them back after Pro ends.
+startProDiscordInServer().catch(console.error);
 
 const identifyUser = createAuthMiddleware(auth as BetterAuthInstance, {
 	exclude: ["/api/auth/**"],

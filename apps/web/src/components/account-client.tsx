@@ -122,6 +122,7 @@ function getUsageBarClass(pct: number): string {
 
 export function AccountClient({
 	alerts = null,
+	discordGroup = null,
 	newsletter = null,
 	tokenUsage = null,
 	twoStep = null,
@@ -130,6 +131,8 @@ export function AccountClient({
 }: {
 	/** The Alerts panel; null while the server has alerts off. */
 	alerts?: ReactNode;
+	/** The Discord group of Pro; null while the server has it off. */
+	discordGroup?: ReactNode;
 	/** The Email panel; null while the newsletter is not public. */
 	newsletter?: ReactNode;
 	/** Token usage sharing; null when the API could not say. */
@@ -450,6 +453,8 @@ export function AccountClient({
 					)}
 				</section>
 			</div>
+
+			{discordGroup}
 
 			{twoStep}
 

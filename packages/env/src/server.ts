@@ -171,6 +171,17 @@ export const env = createEnv({
 		VAPID_PRIVATE_KEY: z.string().min(1).optional(),
 		VAPID_SUBJECT: z.string().min(1).optional(),
 
+		// The private Discord group of Pro members
+		// (packages/api/src/lib/pro-discord/config.ts), all optional. Off unless
+		// the switch is exactly "true" and all five settings are there; while it
+		// is off, /api/pro-discord answers 404 and no page mentions the group.
+		DISCORD_PRO_ENABLED: z.enum(["true", "false"]).optional(),
+		DISCORD_PRO_BOT_TOKEN: z.string().min(1).optional(),
+		DISCORD_PRO_CLIENT_ID: z.string().min(1).optional(),
+		DISCORD_PRO_CLIENT_SECRET: z.string().min(32).optional(),
+		DISCORD_PRO_GUILD_ID: z.string().min(1).optional(),
+		DISCORD_PRO_ROLE_ID: z.string().min(1).optional(),
+
 		// Observability — optional
 		POSTHOG_KEY: z.string().optional(),
 		CRON_SECRET: z.string().min(1).optional(),

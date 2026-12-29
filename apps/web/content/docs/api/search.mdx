@@ -111,10 +111,10 @@ Successful answers always carry `"blurred": false`. The field is kept for older 
 
 The endpoint does not answer `503` on a server without an embedding provider. It answers by keyword.
 
-`GET /api/capabilities` tells a client up front whether AI chat is on and whether search answers by meaning. `semanticSearch` is `false` when search answers by keyword only:
+`GET /api/capabilities` tells a client up front whether AI chat is on and whether search answers by meaning. `semanticSearch` is `false` when search answers by keyword only. `proDiscord` is `true` when Pro includes a place in the private Discord group:
 
 ```json
-{ "chat": true, "semanticSearch": true }
+{ "chat": true, "proDiscord": false, "semanticSearch": true }
 ```
 
 It is public and may be cached for five minutes. See [Authentication](/docs/api/authentication) for token setup.

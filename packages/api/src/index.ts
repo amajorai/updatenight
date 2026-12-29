@@ -35,6 +35,7 @@ import { orgDomains } from "./routes/org-domains.ts";
 import { orgJobs } from "./routes/org-jobs.ts";
 import { organizations } from "./routes/organizations.ts";
 import { outreachWebhooks } from "./routes/outreach-webhooks.ts";
+import { proDiscord } from "./routes/pro-discord.ts";
 import { profile } from "./routes/profile.ts";
 import { progressDrafts } from "./routes/progress-drafts.ts";
 import { adminReferrals, referrals } from "./routes/referrals.ts";
@@ -140,6 +141,8 @@ app.route("/usage", usage);
 app.route("/progress-drafts", progressDrafts);
 // Telegram and browser alerts; every route is a 404 while its switch is off.
 app.route("/alerts", alerts);
+// The private Discord group of Pro; every route is a 404 while it is off.
+app.route("/pro-discord", proDiscord);
 app.route("/", share);
 // Follows of people and publishers, and their owners' stats.
 app.route("/", follows);
@@ -150,6 +153,7 @@ export { startAutoScrapeInServer } from "./lib/auto-scrape.ts";
 export { startDomainRecheckInServer } from "./lib/domain-recheck.ts";
 export { startNewsletterInServer } from "./lib/newsletter-scheduler.ts";
 export { startOutreachInServer } from "./lib/outreach/scheduler.ts";
+export { startProDiscordInServer } from "./lib/pro-discord/server.ts";
 export { startTodoGithubInServer } from "./lib/todo-github-scheduler.ts";
 export { app };
 export type AppType = typeof app;

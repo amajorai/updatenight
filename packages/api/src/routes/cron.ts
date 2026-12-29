@@ -389,4 +389,29 @@ cron.post("/embed-backfill", async (c) => {
 	}
 });
 
+// The places in the private Discord group of Pro that are due: the server
+// does the same every minute on its own. ?dryRun=1 only counts.
+cron.post("/pro-discord", async (c) => {
+	const dryRun = c.req.query("dryRun") ?? "0";
+	if (!["0", "1"].includes(dryRun)) {
+		return c.json({ error: "dryRun is 0 or 1." }, 400);
+	}
+	const { proDiscordConfig } = await import("../lib/pro-discord/config.ts");
+	const config = proDiscordConfig();
+	if (!config) {
+		return c.json({ error: "The Discord group is switched off." }, 404);
+	}
+	const [{ liveJobDeps }, { runDueSeats }] = await Promise.all([
+		import("../lib/pro-discord/server.ts"),
+		import("../lib/pro-discord/job.ts"),
+		connectedDb(),
+	]);
+	const deps = liveJobDeps(config);
+	const before = await deps.store.counts(deps.now());
+	if (dryRun === "1") {
+		return c.json({ dryRun: true, ...before });
+	}
+	return c.json(await runDueSeats(deps));
+});
+
 export { cron };

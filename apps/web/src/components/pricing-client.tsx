@@ -31,8 +31,13 @@ import { PricingFaq } from "@/src/components/pricing-faq";
 import { connectionMessage } from "@/src/lib/offline/online";
 import { createTierCheckout } from "@/src/lib/pricing-actions";
 
+/** The perk line of Pro and Lifetime, shown only while the group is on. */
+const DISCORD_PERK = "Private Discord group";
+
 interface PricingClientProps {
 	count: number | null;
+	/** Whether Pro includes the private Discord group on this server. */
+	discordGroup: boolean;
 	userTier: "free" | "pro" | "studio" | "lifetime" | null;
 }
 
@@ -103,6 +108,7 @@ function TierCtaButton({
 interface TierCardProps {
 	billing: "monthly" | "yearly";
 	checkoutLoading: string | null;
+	discordGroup: boolean;
 	onCheckout: (tier: Tier, period: "monthly" | "yearly") => void;
 	tier: PricingTier;
 	userTier: string | null;
@@ -111,6 +117,7 @@ interface TierCardProps {
 function TierCard({
 	billing,
 	checkoutLoading,
+	discordGroup,
 	onCheckout,
 	tier,
 	userTier,
@@ -121,6 +128,10 @@ function TierCard({
 		periodLabel = billing === "monthly" ? "/mo" : "/yr";
 	}
 	const cta = planCta(tier, userTier);
+	const features =
+		discordGroup && tier.key === "pro"
+			? [...tier.features, DISCORD_PERK]
+			: tier.features;
 	const tierKey: Tier = tier.key;
 	const loadingKey = `${tierKey}-${billing}`;
 
@@ -152,7 +163,7 @@ function TierCard({
 					</p>
 				)}
 				<ul className="space-y-1.5">
-					{tier.features.map((f) => (
+					{features.map((f) => (
 						<li
 							className="flex items-start gap-2 text-muted-foreground text-xs"
 							key={f}
@@ -182,6 +193,7 @@ function TierCard({
 
 interface LifetimeBannerProps {
 	checkoutLoading: string | null;
+	discordGroup: boolean;
 	onCheckout: (tier: Tier, period: "monthly" | "yearly") => void;
 	remaining: number;
 	userTier: string | null;
@@ -189,6 +201,7 @@ interface LifetimeBannerProps {
 
 function LifetimeBanner({
 	checkoutLoading,
+	discordGroup,
 	onCheckout,
 	remaining,
 	userTier,
@@ -197,7 +210,10 @@ function LifetimeBanner({
 		<Card className="mb-8 text-center">
 			<CardHeader>
 				<CardTitle>Founding Lifetime</CardTitle>
-				<CardDescription>{LIFETIME_SUMMARY}</CardDescription>
+				<CardDescription>
+					{LIFETIME_SUMMARY}
+					{discordGroup && ` · ${DISCORD_PERK}`}
+				</CardDescription>
 			</CardHeader>
 			<CardContent>
 				<p className="mb-3 text-muted-foreground text-sm">
@@ -228,7 +244,11 @@ function LifetimeBanner({
 	);
 }
 
-export function PricingClient({ count, userTier }: PricingClientProps) {
+export function PricingClient({
+	count,
+	discordGroup,
+	userTier,
+}: PricingClientProps) {
 	const remaining = count === null ? null : Math.max(0, LIFETIME_CAP - count);
 	const [billing, setBilling] = useState<"monthly" | "yearly">("yearly");
 	const [checkoutLoading, setCheckoutLoading] = useState<string | null>(null);
@@ -291,6 +311,7 @@ export function PricingClient({ count, userTier }: PricingClientProps) {
 			{remaining !== null && remaining > 0 && userTier !== "lifetime" && (
 				<LifetimeBanner
 					checkoutLoading={checkoutLoading}
+					discordGroup={discordGroup}
 					onCheckout={handleCheckout}
 					remaining={remaining}
 					userTier={userTier}
@@ -302,6 +323,7 @@ export function PricingClient({ count, userTier }: PricingClientProps) {
 					<TierCard
 						billing={billing}
 						checkoutLoading={checkoutLoading}
+						discordGroup={discordGroup}
 						key={tier.name}
 						onCheckout={handleCheckout}
 						tier={tier}

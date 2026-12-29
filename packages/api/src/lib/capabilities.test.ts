@@ -9,7 +9,11 @@ import {
 
 describe("capabilities of a deployment", () => {
 	it("turns chat and semantic search off when nothing is configured", () => {
-		expect(getCapabilities({})).toEqual({ chat: false, semanticSearch: false });
+		expect(getCapabilities({})).toEqual({
+			chat: false,
+			proDiscord: false,
+			semanticSearch: false,
+		});
 	});
 
 	it("turns chat on with a provider key", () => {
@@ -48,7 +52,7 @@ describe("capabilities of a deployment", () => {
 				GOOGLE_GENERATIVE_AI_API_KEY: "key",
 				POSTGRES_URL: "postgres://x/y",
 			})
-		).toEqual({ chat: true, semanticSearch: true });
+		).toEqual({ chat: true, proDiscord: false, semanticSearch: true });
 	});
 
 	it("takes the OpenCode key as the provider of embeddings and chat", () => {
@@ -59,13 +63,32 @@ describe("capabilities of a deployment", () => {
 				OPENCODE_API_KEY: "key",
 				POSTGRES_URL: "postgres://x/y",
 			})
-		).toEqual({ chat: true, semanticSearch: true });
+		).toEqual({ chat: true, proDiscord: false, semanticSearch: true });
 		expect(
 			getCapabilities({
 				OPENCODE_API_KEY: "  ",
 				POSTGRES_URL: "postgres://x/y",
 			})
-		).toEqual({ chat: false, semanticSearch: false });
+		).toEqual({ chat: false, proDiscord: false, semanticSearch: false });
+	});
+
+	it("offers the Discord group of Pro only with its switch and settings", () => {
+		const settings = {
+			CORS_ORIGIN: "https://updatenight.example",
+			DISCORD_PRO_BOT_TOKEN: "bot-token-value",
+			DISCORD_PRO_CLIENT_ID: "111111111111111111",
+			DISCORD_PRO_CLIENT_SECRET: "s".repeat(32),
+			DISCORD_PRO_ENABLED: "true",
+			DISCORD_PRO_GUILD_ID: "222222222222222222",
+			DISCORD_PRO_ROLE_ID: "333333333333333333",
+		};
+		expect(getCapabilities(settings).proDiscord).toBe(true);
+		expect(
+			getCapabilities({ ...settings, DISCORD_PRO_ENABLED: "false" }).proDiscord
+		).toBe(false);
+		expect(
+			getCapabilities({ ...settings, DISCORD_PRO_BOT_TOKEN: "" }).proDiscord
+		).toBe(false);
 	});
 
 	it("reads an empty or blank setting as missing", () => {
@@ -75,7 +98,7 @@ describe("capabilities of a deployment", () => {
 					GOOGLE_GENERATIVE_AI_API_KEY: blank,
 					POSTGRES_URL: "postgres://x/y",
 				})
-			).toEqual({ chat: false, semanticSearch: false });
+			).toEqual({ chat: false, proDiscord: false, semanticSearch: false });
 		}
 	});
 

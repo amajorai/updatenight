@@ -125,7 +125,7 @@
       "operationId": "getCapabilities",
       "tags": ["Capabilities"],
       "summary": "Get server capabilities",
-      "description": "Tells a client up front whether AI chat is on and whether search answers by meaning. Public, the same for every caller, and may be cached for five minutes. It returns the two booleans and nothing else.",
+      "description": "Tells a client up front whether AI chat is on and whether search answers by meaning, and whether Pro includes the private Discord group. Public, the same for every caller, and may be cached for five minutes. It returns the three booleans and nothing else.",
       "security": [],
       "parameters": [],
       "responses": {
@@ -143,6 +143,7 @@
               },
               "example": {
                 "chat": true,
+                "proDiscord": false,
                 "semanticSearch": true
               }
             }

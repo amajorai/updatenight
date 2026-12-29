@@ -200,6 +200,25 @@ Members can get short alerts (replies, new followers, new posts from people they
 
 **Telegram alerts through the relay.** Sending alerts needs only the bot token, so the bot can stay with the Telegram relay worker (`TG_RELAY_URL`), which owns its webhook for the channel feed. Linking a chat (`/start <code>` and `/stop`) needs the bot's private messages: have the relay forward each `message` update unchanged to `BETTER_AUTH_URL` + `/api/alerts/telegram/webhook` with the header `X-Telegram-Bot-Api-Secret-Token` set to `TELEGRAM_WEBHOOK_SECRET`. The server sends its replies as calls of their own, so it does not matter what the relay answers Telegram. Set `TELEGRAM_SET_WEBHOOK=1` only for a bot used for alerts alone: moving the webhook cuts the relay's channel feed.
 
+### Discord group of Pro members
+
+Pro members can join a private Discord group from their account page. They sign in to Discord, the server adds that Discord account with one role, and takes both back after Pro ends. The group is off unless the switch is exactly `true` and all five settings are set. While it is off, `/api/pro-discord` answers `404` and no page mentions the group.
+
+| Variable | Required | Description |
+|----------|----------|-------------|
+| `DISCORD_PRO_ENABLED` | No | `true` turns the group on |
+| `DISCORD_PRO_BOT_TOKEN` | No | Bot token of a Discord application of its own, not the bot of `DISCORD_BOT_TOKEN` |
+| `DISCORD_PRO_CLIENT_ID` | No | Client ID of the same application |
+| `DISCORD_PRO_CLIENT_SECRET` | No | Client secret of the same application |
+| `DISCORD_PRO_GUILD_ID` | No | ID of the Discord server |
+| `DISCORD_PRO_ROLE_ID` | No | ID of the role that opens the private channels |
+
+**Set up Discord.** Add `CORS_ORIGIN` + `/api/pro-discord/callback` as an OAuth2 redirect. Give the bot the permissions Create Invite, Manage Roles and Kick Members, and move its role above the Pro role. Open the private channels to the Pro role only: a member who keeps other roles stays in the server and loses only that role.
+
+**When Pro ends.** The place stays for 24 hours, or 7 days while a payment is overdue, then the member is removed. Only accounts the site added are removed from the server. Accounts that were there before, that joined another way, or that have another role lose the Pro role at most. The server checks every place every six hours. Switching the group off stops all of this and removes nobody.
+
+`POST /api/cron/pro-discord` with the `x-cron-secret` header does the same work by hand. Add `?dryRun=1` to count places without changing them.
+
 ### Admin mail addresses (Cloudflare Email Routing)
 
 Lets each admin pick an address on the site's domain that Cloudflare forwards to their own inbox. Until the three Cloudflare values are set, the admin page and its link are hidden and `/api/admin/mail` answers 503.
