@@ -3,6 +3,7 @@ import type { TodoListResult } from "@updatenight/types/todos";
 import { UserAvatar } from "@updatenight/ui/components/user-avatar";
 import { ArrowUpRight, Globe2, Lock, Sparkles } from "lucide-react";
 import type { Metadata } from "next";
+import Link from "next/link";
 import { notFound, redirect } from "next/navigation";
 import type { ReactNode } from "react";
 import { cache } from "react";
@@ -369,6 +370,11 @@ export default async function PersonPage({
 			<div className="mt-5 flex flex-wrap items-center gap-2">
 				{own && <EditProfileButton />}
 				{own && hidden && <MakePublicButton profile={profile} />}
+				{own && !hidden && result.projects.length > 0 && (
+					<Link className={SECONDARY_ACTION} href="/launches/new">
+						Schedule a launch
+					</Link>
+				)}
 				<FollowBar
 					initial={follows}
 					kind="person"

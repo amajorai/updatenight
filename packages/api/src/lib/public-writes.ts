@@ -151,6 +151,13 @@ export async function admitFastTrackCheckout(userId: string): Promise<void> {
 	}
 	await admission("fast-track-checkout", hash(`user:${userId}`));
 }
+// The same for the checkout of a paid launch day.
+export async function admitLaunchCheckout(userId: string): Promise<void> {
+	if (!userId) {
+		throw new Error("Authentication required");
+	}
+	await admission("launch-checkout", hash(`user:${userId}`));
+}
 // Admits one counted share. The identity is the one of the other public
 // writes (publicWriteIdentity), nothing here reads a header. Throws
 // PublicWriteLimitError when the visitor or the whole day is over budget.
@@ -254,6 +261,7 @@ export type CommunityWriteKind =
 	| "event"
 	| "follow"
 	| "draft"
+	| "launch"
 	| "todo";
 // Admits one community write of a signed-in user, or throws
 // PublicWriteLimitError when the user's hourly budget or the global daily

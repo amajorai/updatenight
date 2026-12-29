@@ -7,6 +7,12 @@
     ".": {
       "default": "./src/index.ts"
     },
+    "./launch-dates": {
+      "default": "./src/launch-dates.ts"
+    },
+    "./launch-places": {
+      "default": "./src/launch-places.ts"
+    },
     "./sponsored-entries": {
       "default": "./src/sponsored-entries.ts"
     }

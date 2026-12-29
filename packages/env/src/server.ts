@@ -69,6 +69,10 @@ export const env = createEnv({
 		// Without it (or without POLAR_ACCESS_TOKEN) the fast-track route is
 		// not served: it answers 404 like any unknown route.
 		POLAR_PRODUCT_FAST_TRACK: z.string().min(1).optional(),
+		// Optional one-time price of a chosen launch day. Without it (or
+		// without POLAR_ACCESS_TOKEN) no page offers a paid launch day and
+		// POST /api/launches/checkout answers 404.
+		POLAR_LAUNCH_DATE_PRODUCT_ID: z.string().min(1).optional(),
 		POLAR_WEBHOOK_SECRET: z.string().min(1).optional(),
 		POLAR_PRODUCT_SPONSOR_STARTER: z.string().min(1).optional(),
 		POLAR_PRODUCT_SPONSOR_NEWSLETTER: z.string().min(1).optional(),

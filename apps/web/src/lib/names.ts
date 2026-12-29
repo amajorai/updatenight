@@ -12,6 +12,7 @@ export const PLACE_NAMES = {
 	"/deals": "Deals",
 	"/directory": "Directory",
 	"/events": "Challenges",
+	"/launches": "Launches",
 	"/leaderboard": "Leaderboard",
 	"/library": "Saved",
 	"/news": "News",

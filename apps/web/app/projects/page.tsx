@@ -62,6 +62,13 @@ function ProjectsRail() {
 			>
 				Each project gets a page with its live app and code.
 			</RailNote>
+			<RailNote
+				href="/launches/new"
+				linkLabel="Schedule a launch"
+				title="Launch your project"
+			>
+				Pick a day and let members vote for it.
+			</RailNote>
 			<RailNote href="/talent" linkLabel="Find people" title="Looking to hire?">
 				Search people by skill and see what they shipped.
 			</RailNote>

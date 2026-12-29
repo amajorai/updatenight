@@ -26,6 +26,7 @@ import { forYouFeed, me } from "./routes/for-you.ts";
 import { ingest } from "./routes/ingest.ts";
 import { jobs } from "./routes/jobs.ts";
 import { landings } from "./routes/landings.ts";
+import { launches } from "./routes/launches.ts";
 import { library } from "./routes/library.ts";
 import { meLibrary } from "./routes/me-library.ts";
 import { news } from "./routes/news.ts";
@@ -89,6 +90,7 @@ app.route("/entries", entries);
 app.route("/news", news);
 app.route("/newsletter", newsletter);
 app.route("/landings", landings);
+app.route("/launches", launches);
 app.route("/campaigns", campaigns);
 app.route("/deals", deals);
 // The merchant form, unsubscribe and the email provider webhook. Its paths

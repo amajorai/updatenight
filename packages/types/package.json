@@ -49,6 +49,9 @@
     "./landings": {
       "default": "./src/landings.ts"
     },
+    "./launches": {
+      "default": "./src/launches.ts"
+    },
     "./origin": {
       "default": "./src/origin.ts"
     },

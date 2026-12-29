@@ -70,9 +70,13 @@ describe("the nav", () => {
 	const hrefs = (items: readonly { href: string }[]) =>
 		items.map((item) => item.href);
 
-	test("hides closed sections and keeps Stacks, home of your stack", () => {
-		expect(hrefs(visibleNav(COMMUNITY_NAV, []))).toEqual(["/stacks"]);
+	test("hides closed sections and keeps Launches and Stacks, where a person starts", () => {
+		expect(hrefs(visibleNav(COMMUNITY_NAV, []))).toEqual([
+			"/launches",
+			"/stacks",
+		]);
 		expect(hrefs(visibleNav(COMMUNITY_NAV, ["/stacks", "/events"]))).toEqual([
+			"/launches",
 			"/stacks",
 			"/events",
 		]);
