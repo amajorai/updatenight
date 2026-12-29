@@ -60,6 +60,7 @@ mock.module("@updatenight/db", () => ({
 	},
 	CommunityPost: {
 		create: createPost,
+		exists: async () => (postExists ? { _id: POST_ID } : null),
 		findOne: findPost,
 		findOneAndUpdate: likePost,
 		updateOne: countReply,

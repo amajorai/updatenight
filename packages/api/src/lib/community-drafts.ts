@@ -47,16 +47,18 @@ export async function savePostDraft(
 ): Promise<SavedPostDraft | null> {
 	const { PostDraft } = await import("@updatenight/db");
 	const own = { key, userId };
+	const isNew = !(await PostDraft.exists(own));
 	if (
-		!(await PostDraft.exists(own)) &&
+		isNew &&
 		(await PostDraft.countDocuments({ userId })) >= POST_DRAFT_MAX_COUNT
 	) {
 		return null;
 	}
+	const savedAt = new Date();
 	const write = async () => {
 		const saved = await PostDraft.findOneAndUpdate(
 			own,
-			{ $set: { ...input, savedAt: new Date() } },
+			{ $set: { ...input, savedAt } },
 			{ new: true, upsert: true }
 		).lean<PostDraftRecord | null>();
 		if (!saved) {
@@ -64,16 +66,24 @@ export async function savePostDraft(
 		}
 		return savedDraft(saved);
 	};
-	try {
-		return await write();
-	} catch (error) {
+	const saved = await write().catch((error: unknown) => {
 		// Two first saves at once: the other one added the draft, so this one
 		// changes it.
 		if (!isDuplicateKeyError(error)) {
 			throw error;
 		}
-		return await write();
+		return write();
+	});
+	// Two new drafts at once can both find the last place free, so a new one
+	// looks again. `savedAt` spares a draft that was saved once more since.
+	if (
+		isNew &&
+		(await PostDraft.countDocuments({ userId })) > POST_DRAFT_MAX_COUNT
+	) {
+		await PostDraft.deleteOne({ ...own, savedAt });
+		return null;
 	}
+	return saved;
 }
 
 /** Deletes the member's draft. A draft that is already gone is fine. */

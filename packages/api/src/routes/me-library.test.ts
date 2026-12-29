@@ -26,25 +26,27 @@ const entries: Doc[] = [];
 
 let viewer: Viewer = null;
 
+const libraryItems = memoryModel(items, {
+	canonicalUrl: null,
+	cover: null,
+	description: "",
+	entryId: null,
+	favicon: null,
+	folderId: null,
+	imageUrl: null,
+	note: "",
+	selection: null,
+	siteName: null,
+	tags: [],
+});
+
 mock.module("@updatenight/auth", () => ({ auth: {} }));
 mock.module("../middleware/guards.ts", () => signedInGuards(() => viewer));
 mock.module("@updatenight/db", () => ({
 	Collection: memoryModel(collections),
 	connectMongo: () => Promise.resolve(),
 	Entry: memoryModel(entries),
-	LibraryItem: memoryModel(items, {
-		canonicalUrl: null,
-		cover: null,
-		description: "",
-		entryId: null,
-		favicon: null,
-		folderId: null,
-		imageUrl: null,
-		note: "",
-		selection: null,
-		siteName: null,
-		tags: [],
-	}),
+	LibraryItem: libraryItems,
 }));
 
 const { meLibrary } = await import("./me-library.ts");
@@ -178,6 +180,29 @@ describe("POST /me/library/items", () => {
 		const response = await save(pageSave({ url: "https://example.com/post" }));
 		expect(response.status).toBe(200);
 		expect(((await response.json()) as { item: Doc }).item._id).toBe(first._id);
+	});
+
+	it("answers the save that won when its canonical address is this page", async () => {
+		const create = libraryItems.create;
+		libraryItems.create = async (doc: Doc) => {
+			libraryItems.create = create;
+			await create({ ...doc, urlKey: "example.com/post", canonicalKey: null });
+			throw Object.assign(new Error("E11000 duplicate key error"), {
+				code: 11_000,
+			});
+		};
+		const response = await save(
+			pageSave({
+				url: "https://example.com/post?utm_source=x",
+				canonicalUrl: "https://example.com/post",
+			})
+		);
+		expect(response.status).toBe(200);
+		expect(items).toHaveLength(1);
+		expect(items[0]?.pageKeys).toEqual([
+			"example.com/post?utm_source=x",
+			"example.com/post",
+		]);
 	});
 
 	it("keeps the same page apart for two people", async () => {

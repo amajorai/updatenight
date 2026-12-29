@@ -31,6 +31,7 @@ mock.module("@updatenight/db", () => ({
 }));
 
 const { community } = await import("./community.ts");
+const { savePostDraft } = await import("../lib/community-drafts.ts");
 
 type Viewer = AppEnv["Variables"]["user"];
 const ADA = { id: "user-1", email: "ada@example.test", name: "Ada" } as Viewer;
@@ -66,6 +67,22 @@ function save(key: string, markdown: string, more: object = {}) {
 		type: "build-update",
 		...more,
 	});
+}
+
+function addDrafts(count: number) {
+	for (let index = 0; index < count; index++) {
+		const tail = index.toString().padStart(12, "0");
+		drafts.rows.push({
+			_id: `draft-${index}`,
+			key: `00000000-0000-4000-8000-${tail}`,
+			markdown: `Draft ${index}`,
+			photos: [],
+			projectId: null,
+			savedAt: new Date(index),
+			type: "discussion",
+			userId: "user-1",
+		});
+	}
 }
 
 async function savedTexts(): Promise<string[]> {
@@ -153,23 +170,33 @@ describe("saving a draft", () => {
 	});
 
 	it("says so when there is no room, and still saves the drafts there are", async () => {
-		for (let index = 0; index < POST_DRAFT_MAX_COUNT; index++) {
-			const tail = index.toString().padStart(12, "0");
-			drafts.rows.push({
-				_id: `draft-${index}`,
-				key: `00000000-0000-4000-8000-${tail}`,
-				markdown: `Draft ${index}`,
-				photos: [],
-				projectId: null,
-				savedAt: new Date(index),
-				type: "discussion",
-				userId: "user-1",
-			});
-		}
+		addDrafts(POST_DRAFT_MAX_COUNT);
 		const extra = await save("00000000-0000-4000-9000-000000000000", "More");
 		expect(extra.status).toBe(409);
 		expect(drafts.rows.length).toBe(POST_DRAFT_MAX_COUNT);
 		expect((await save(FIRST, "Changed")).status).toBe(200);
+	});
+
+	it("keeps the limit when two new drafts want the last place at once", async () => {
+		addDrafts(POST_DRAFT_MAX_COUNT - 1);
+		const keys = ["new-1", "new-2"];
+		const answers = await Promise.all(
+			keys.map((key) =>
+				savePostDraft("user-1", key, {
+					markdown: "Me too",
+					photos: [],
+					projectId: null,
+					type: "discussion",
+				})
+			)
+		);
+		const saved = answers.flatMap((draft) => (draft ? [draft.key] : []));
+
+		expect(drafts.rows.length).toBeLessThanOrEqual(POST_DRAFT_MAX_COUNT);
+		// Whoever is told "saved" has a draft, and nobody else.
+		expect(
+			drafts.rows.map((row) => row.key).filter((key) => keys.includes(`${key}`))
+		).toEqual(saved);
 	});
 
 	it("stops at the hourly limit", async () => {

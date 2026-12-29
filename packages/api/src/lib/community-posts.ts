@@ -217,6 +217,13 @@ export async function createCommunityPost(
 		await photos?.release();
 		throw error;
 	});
+	if (place?.parentId && !(await isOpenPost(place.parentId))) {
+		// The post above was deleted while this reply was written.
+		await CommunityPost.deleteOne({ _id: post._id });
+		await photos?.release();
+		await removeEmptyMarks(place.parentId);
+		throw new PostWriteError("not_found", "Post not found.");
+	}
 	await countUpTheThread(place?.parentId, 1);
 	const saved = post.toObject() as CommunityPostRecord;
 	const id = saved._id.toString();
@@ -348,14 +355,19 @@ async function countUpTheThread(
 	}
 }
 
-/**
- * Takes one reply off the counts up the thread, then removes the parent
- * when it is a deleted post whose last reply this was, and so on up.
- */
-async function releaseParent(parentId: string | null | undefined) {
+/** True while the post is there and its author has not deleted it. */
+async function isOpenPost(postId: string): Promise<boolean> {
 	const { CommunityPost } = await import("@updatenight/db");
-	await countUpTheThread(parentId, -1);
-	let nextId = parentId ?? null;
+	return Boolean(await CommunityPost.exists({ _id: postId, deletedAt: null }));
+}
+
+/**
+ * Removes a deleted post that has no replies left, then the one above it, and
+ * so on up.
+ */
+async function removeEmptyMarks(postId: string | null | undefined) {
+	const { CommunityPost } = await import("@updatenight/db");
+	let nextId = postId ?? null;
 	while (nextId && isObjectId(nextId)) {
 		const parent = await CommunityPost.findById(nextId)
 			.select("_id deletedAt replyToId status")
@@ -395,35 +407,41 @@ export async function deleteOwnPost(
 		return false;
 	}
 	const { CommunityPost } = await import("@updatenight/db");
-	const post = await CommunityPost.findOne({
-		_id: postId,
-		authorId: userId,
-		deletedAt: null,
-	})
-		.select("_id article deletedAt replyToId status")
-		.lean<(ThreadLinks & Pick<CommunityPostRecord, "article">) | null>();
-	if (!post) {
+	const own = { _id: postId, authorId: userId, deletedAt: null };
+	const found = await CommunityPost.findOne(own)
+		.select("_id article")
+		.lean<Pick<CommunityPostRecord, "article"> | null>();
+	if (!found) {
 		return false;
 	}
-	if (post.article) {
+	if (found.article) {
 		// The text first: when the rest fails, the post is still there to
 		// delete again.
 		await deleteArticleText(userId, postId);
 	}
-	if (await CommunityPost.exists({ replyToId: postId })) {
-		await CommunityPost.updateOne(
-			{ _id: postId },
-			{
-				$set: { body: "", deletedAt: new Date(), likedBy: [], tags: [] },
-				$unset: { article: 1, attachments: 1, projectId: 1 },
-			}
-		);
-	} else {
+	// The mark comes before the counts. Of two deletes at once only one sets
+	// it, so the reply leaves the counts once, and a reply written at this
+	// moment finds the mark and takes itself back.
+	const post = await CommunityPost.findOneAndUpdate(own, {
+		$set: { body: "", deletedAt: new Date(), likedBy: [], tags: [] },
+		$unset: { article: 1, attachments: 1, projectId: 1 },
+	})
+		.select("_id replyToId status")
+		.lean<Pick<ThreadLinks, "_id" | "replyToId" | "status"> | null>();
+	if (!post) {
+		return false;
+	}
+	// A hidden reply was already taken off its parent's count. The counts go
+	// first: the posts above stay while this row hangs from them.
+	const counted = post.status === "published";
+	if (counted) {
+		await countUpTheThread(post.replyToId, -1);
+	}
+	if (!(await CommunityPost.exists({ replyToId: postId }))) {
 		await CommunityPost.deleteOne({ _id: postId });
 	}
-	// A hidden reply was already taken off its parent's count.
-	if (post.status === "published") {
-		await releaseParent(post.replyToId);
+	if (counted) {
+		await removeEmptyMarks(post.replyToId);
 	}
 	return true;
 }

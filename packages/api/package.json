@@ -45,7 +45,8 @@
     }
   },
   "scripts": {
-    "check-types": "tsc --noEmit"
+    "check-types": "tsc --noEmit",
+    "test:tear": "SKIP_ENV_VALIDATION=1 tear test --runs 400 --schedule random"
   },
   "dependencies": {
     "@aws-sdk/client-s3": "^3.1046.0",
@@ -66,6 +67,7 @@
     "zod": "catalog:"
   },
   "devDependencies": {
+    "@anomaly/tear": "0.4.0",
     "@types/bun": "catalog:",
     "@types/web-push": "^3.6.4",
     "@updatenight/config": "workspace:*",

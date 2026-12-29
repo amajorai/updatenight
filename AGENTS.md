@@ -12,6 +12,7 @@ Run the fix before committing.
 ## Tests
 
 - Assertions go inside `it()` or `test()` blocks; no `.only` or `.skip` in committed code.
+- Models that try many orders of double requests are in `packages/api/tear` (`docs/ops/break-tests.md`). Run them after a change of a limit, a counter or the private library.
 
 ## Checks and deploys
 

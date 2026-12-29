@@ -193,6 +193,7 @@ async function createItem(userId: string, body: LibraryItemInput) {
 		userId,
 		urlKey: key,
 		canonicalKey,
+		pageKeys: canonicalKey ? [...new Set([key, canonicalKey])] : [key],
 		folderId: await ownedFolder(userId, body.folderId),
 	});
 	return (
@@ -235,7 +236,7 @@ meLibrary.post(
 		} catch (error) {
 			// Two saves of one page at once: answer with the one that won.
 			const winner = isDuplicateKeyError(error)
-				? await findByKeys(userId, [key])
+				? await findByKeys(userId, keys)
 				: null;
 			if (!winner) {
 				throw error;

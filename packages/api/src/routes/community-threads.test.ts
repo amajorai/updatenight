@@ -420,6 +420,32 @@ describe("deleting a post", () => {
 		expect(stored(root)?.replyCount).toBe(0);
 	});
 
+	it("takes a reply off the counts once when it is deleted twice at the same moment", async () => {
+		const root = await post({ body: "Root" });
+		await post({ body: "Stays", replyToId: root });
+		const reply = await post({ body: "Oops", replyToId: root });
+		const remove = () => send("DELETE", `/posts/${reply}`);
+		const answers = await Promise.all([remove(), remove()]);
+		expect(answers.map(({ status }) => status).sort()).toEqual([200, 404]);
+		expect(stored(root)?.replyCount).toBe(1);
+	});
+
+	it("takes back a reply whose parent is deleted while it is written", async () => {
+		const root = await post({ body: "Root" });
+		const first = await post({ body: "First", replyToId: root });
+		const create = posts.create;
+		posts.create = async (doc: Doc) => {
+			posts.create = create;
+			const row = await create(doc);
+			await send("DELETE", `/posts/${first}`);
+			return row;
+		};
+		const late = { body: "Late", replyToId: first };
+		expect((await send("POST", "/feed", late)).status).toBe(404);
+		expect(posts.rows.map((row) => row._id)).toEqual([root]);
+		expect(stored(root)?.replyCount).toBe(0);
+	});
+
 	it("keeps a post with replies as a deleted mark, removed with its last reply", async () => {
 		const root = await post({ body: "Root" });
 		session.viewer = BEN;

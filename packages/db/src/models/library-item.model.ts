@@ -19,6 +19,9 @@ const libraryItemSchema = new Schema(
 		urlKey: { type: String, required: true, maxlength: 2048 },
 		canonicalUrl: { type: String, default: null, maxlength: 2048 },
 		canonicalKey: { type: String, default: null, maxlength: 2048 },
+		// Both keys together, for the unique index below. Saves from before
+		// this field have none.
+		pageKeys: { type: [String], default: undefined },
 		title: { type: String, required: true, maxlength: 500 },
 		description: { type: String, default: "", maxlength: 2000 },
 		cover: { type: String, default: null, maxlength: 2048 },
@@ -41,6 +44,12 @@ libraryItemSchema.index({ userId: 1, urlKey: 1 }, { unique: true });
 libraryItemSchema.index(
 	{ userId: 1, canonicalKey: 1 },
 	{ partialFilterExpression: { canonicalKey: { $type: "string" } } }
+);
+// Also when one save has the page's address and the other names it as the
+// canonical one: no two saves of a person share a key.
+libraryItemSchema.index(
+	{ userId: 1, pageKeys: 1 },
+	{ unique: true, partialFilterExpression: { pageKeys: { $exists: true } } }
 );
 // The library list, newest first.
 libraryItemSchema.index({ userId: 1, _id: -1 });
