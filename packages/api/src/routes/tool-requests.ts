@@ -1,8 +1,9 @@
 import { zValidator } from "@hono/zod-validator";
-import { fetchPreview, previewMetadata } from "@updatenight/api/preview";
+import { fetchPreview } from "@updatenight/api/preview";
 import { Hono } from "hono";
 import { createMiddleware } from "hono/factory";
 import { z } from "zod";
+import { pagePreview } from "../lib/page-preview.ts";
 import {
 	admitFastTrackCheckout,
 	entryIdSchema,
@@ -24,24 +25,6 @@ import { toolRequestQueue } from "./tool-request-queue.ts";
 
 const toolRequests = new Hono<AppEnv>();
 
-const TITLE_REGEX = /<title[^>]*>([^<]+)<\/title>/i;
-const HTML_ENTITIES: Record<string, string> = {
-	"&amp;": "&",
-	"&apos;": "'",
-	"&#39;": "'",
-	"&gt;": ">",
-	"&lt;": "<",
-	"&quot;": '"',
-};
-const HTML_ENTITY_PATTERN = /&(amp|apos|#39|gt|lt|quot);/gi;
-
-function decodeHtmlEntities(value: string): string {
-	return value.replace(
-		HTML_ENTITY_PATTERN,
-		(entity) => HTML_ENTITIES[entity.toLowerCase()] ?? entity
-	);
-}
-
 // POST /tool-requests/og-preview — public, scrape OG data from URL
 toolRequests.post(
 	"/og-preview",
@@ -49,70 +32,7 @@ toolRequests.post(
 	async (c) => {
 		const { url } = c.req.valid("json");
 		try {
-			const html = await fetchPreview(url);
-
-			function getMeta(property: string): string | null {
-				const byProperty = html.match(
-					new RegExp(
-						`<meta[^>]+property=["']${property}["'][^>]+content=["']([^"']+)["']`,
-						"i"
-					)
-				);
-				if (byProperty?.[1]) {
-					return byProperty[1];
-				}
-				const reverse = html.match(
-					new RegExp(
-						`<meta[^>]+content=["']([^"']+)["'][^>]+property=["']${property}["']`,
-						"i"
-					)
-				);
-				return reverse?.[1] ?? null;
-			}
-
-			function getMetaName(name: string): string | null {
-				const byName = html.match(
-					new RegExp(
-						`<meta[^>]+name=["']${name}["'][^>]+content=["']([^"']+)["']`,
-						"i"
-					)
-				);
-				if (byName?.[1]) {
-					return byName[1];
-				}
-				const reverse = html.match(
-					new RegExp(
-						`<meta[^>]+content=["']([^"']+)["'][^>]+name=["']${name}["']`,
-						"i"
-					)
-				);
-				return reverse?.[1] ?? null;
-			}
-
-			const ogTitle =
-				getMeta("og:title") ??
-				getMeta("twitter:title") ??
-				html.match(TITLE_REGEX)?.[1]?.trim() ??
-				null;
-			const ogDescription =
-				getMeta("og:description") ??
-				getMeta("twitter:description") ??
-				getMetaName("description") ??
-				null;
-			const ogImage =
-				getMeta("og:image") ?? getMeta("twitter:image:src") ?? null;
-
-			// Decode entities first so the bounded metadata normalizer validates
-			// the same values the client will receive.
-			return c.json(
-				previewMetadata(url, {
-					ogTitle: ogTitle ? decodeHtmlEntities(ogTitle) : null,
-					ogDescription: ogDescription
-						? decodeHtmlEntities(ogDescription)
-						: null,
-					ogImage: ogImage ? decodeHtmlEntities(ogImage) : null,
-				})
-			);
+			return c.json(pagePreview(url, await fetchPreview(url)));
 		} catch {
 			return c.json({ ogTitle: null, ogDescription: null, ogImage: null });
 		}
