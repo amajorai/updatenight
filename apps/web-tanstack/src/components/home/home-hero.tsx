@@ -28,10 +28,10 @@ export function HeroSlide({ toolCount, skillCount, mcpCount, newsCount }: HeroSl
 	return (
 		<div className="absolute inset-0 flex flex-col items-center justify-center p-6 sm:p-10 text-center [background:radial-gradient(125%_125%_at_50%_0%,transparent_40%,var(--color-blue-600),var(--color-white)_100%)]">
 			<h1 className="font-medium text-2xl tracking-tight text-foreground sm:text-4xl">
-				The missing directory for builders.
+				The social network for builders.
 			</h1>
 			<p className="mt-2 max-w-md text-sm text-foreground/55 sm:text-base mx-auto">
-				Discover the best tools, agent skills, and MCP servers, all in one place. Curated by humans.
+				Show what you&apos;re building. See what others ship.
 			</p>
 			{stats.length > 0 && (
 				<div className="mt-3 flex items-center gap-2 text-xs text-foreground/35">
