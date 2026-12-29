@@ -18,7 +18,7 @@ export const PUBLISHED_NEWS: Filter = { status: "published" };
  * is never sent.
  */
 export const NEWS_LIST_FIELDS =
-	"title summary sourceUrl sourceName postedAt topics category sentiment whyItMatters image media source.kind";
+	"title summary sourceUrl sourceName postedAt topics category sentiment whyItMatters image media compiled.sources source.kind";
 
 // What a list query reads: the list fields and the reference to the outlet,
 // which the answer swaps for the outlet's profile.
@@ -27,9 +27,10 @@ const NEWS_LIST_SELECT = `${NEWS_LIST_FIELDS} brandId`;
 /**
  * What the page of one story reads (`GET /api/news/:id`): the list fields,
  * the takeaways, the last change, the view count, the other outlets that
- * covered it and the outlet reference.
+ * covered it, the text of a compiled article (its sources are a list field)
+ * and the outlet reference.
  */
-export const NEWS_ITEM_SELECT = `${NEWS_LIST_SELECT} keyTakeaways updatedAt viewCount extraSources`;
+export const NEWS_ITEM_SELECT = `${NEWS_LIST_SELECT} keyTakeaways updatedAt viewCount extraSources compiled.paragraphs compiled.compiledAt`;
 
 /** The page and limit of a news list, validated alike by every news list. */
 export function newsPageParams(defaultLimit: number) {

@@ -129,6 +129,7 @@ describe("public news list payload and bounds", () => {
 			[
 				"brandId",
 				"category",
+				"compiled.sources",
 				"postedAt",
 				"sentiment",
 				"source.kind",

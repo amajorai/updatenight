@@ -205,10 +205,10 @@ export interface FeedStory {
 export function dropRepeats(
 	stories: readonly FeedStory[],
 	knownTitles: readonly string[] = []
-): { kept: FeedStory[]; repeats: number } {
+): { dropped: FeedStory[]; kept: FeedStory[]; repeats: number } {
 	const seen = knownTitles.map(titleWords);
 	const kept: FeedStory[] = [];
-	let repeats = 0;
+	const dropped: FeedStory[] = [];
 	const oldestFirst = [...stories].sort(
 		(a, b) =>
 			(a.item.publishedAt?.getTime() ?? 0) -
@@ -217,13 +217,13 @@ export function dropRepeats(
 	for (const story of oldestFirst) {
 		const own = titleWords(story.item.title);
 		if (seen.some((other) => sameStory(own, other))) {
-			repeats++;
+			dropped.push(story);
 			continue;
 		}
 		seen.push(own);
 		kept.push(story);
 	}
-	return { kept, repeats };
+	return { dropped, kept, repeats: dropped.length };
 }
 
 /** One source message per story. `onlyUrl` keeps links in the summary out. */

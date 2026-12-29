@@ -11,6 +11,7 @@ import {
 	useCardFeedback,
 } from "@/src/components/card-feedback/card-feedback";
 import { HoverPreview } from "@/src/components/hover-cards/hover-preview";
+import { CompiledMark } from "@/src/components/news/compiled-article";
 import type { NewsStory } from "@/src/components/news/news-card";
 import {
 	OutletLink,
@@ -18,11 +19,12 @@ import {
 	outletName,
 	outletPictureUrl,
 } from "@/src/components/news/outlet-link";
+import { StoryTitleLink } from "@/src/components/news/story-title-link";
 import { OriginMark } from "@/src/components/origin-mark";
 import { TimeAgo } from "@/src/components/time-ago";
 import { useCardSignals } from "@/src/lib/for-you-signals";
 import { storyMedia } from "@/src/lib/media";
-import { newsItemPath, sourceHost, withRef } from "@/src/lib/news";
+import { newsItemPath, sourceHost } from "@/src/lib/news";
 import type { CardFeedbackSurface } from "@/src/lib/self-library";
 import { newsShareSubject } from "@/src/lib/share/subjects";
 import { AttachmentCarousel } from "./attachment-carousel/attachment-carousel";
@@ -152,24 +154,23 @@ export function FeedNewsCard({
 					</div>
 				)}
 				<h3 className="mt-1.5 line-clamp-3 min-w-0 text-pretty font-semibold text-[16px] text-foreground leading-snug">
-					<a
-						className="outline-none after:absolute after:inset-0 after:rounded-2xl focus-visible:after:ring-2 focus-visible:after:ring-ring"
-						href={withRef(story.sourceUrl)}
-						rel="noopener noreferrer"
-						target="_blank"
-					>
+					<StoryTitleLink story={story}>
 						<HoverPreview target={{ id: story._id, type: "news" }}>
 							{story.title}
 						</HoverPreview>
-						<span className="sr-only"> (opens in a new tab)</span>
-					</a>
+					</StoryTitleLink>
 				</h3>
 				{story.summary && (
 					<p className="mt-1 line-clamp-2 text-[14px] text-foreground/55 leading-[1.45]">
 						{story.summary}
 					</p>
 				)}
-				{host && (
+				{story.compiled && (
+					<p className="mt-2.5 flex font-medium text-[13px] text-foreground/55 transition-colors duration-200 group-hover/row:text-foreground">
+						<CompiledMark compiled={story.compiled} />
+					</p>
+				)}
+				{host && !story.compiled && (
 					<p className="mt-2.5 flex items-center gap-1 font-medium text-[13px] text-foreground/55 transition-colors duration-200 group-hover/row:text-foreground">
 						<ArrowUpRight aria-hidden="true" className="size-3.5 shrink-0" />
 						<span className="truncate">{host}</span>

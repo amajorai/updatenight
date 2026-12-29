@@ -28,6 +28,7 @@ import {
 	type ChannelsResult,
 	ingestChannelsStep,
 } from "./channels-step.ts";
+import { type CompileStepResult, compileStep } from "./compile-step.ts";
 import { type AutoSettings, loadAutoSettings } from "./config.ts";
 import { createFetchText, type FetchText } from "./http.ts";
 import { linkMakersStep } from "./makers-step.ts";
@@ -55,6 +56,8 @@ const MAX_ERRORS = 50;
 export interface AutoRunStats {
 	/** What the channels of AUTO_SCRAPE_CHANNELS gave; unset when none is read. */
 	channels?: ChannelsResult;
+	/** Articles compiled from several sources; unset when there was nothing. */
+	compiled?: CompileStepResult;
 	feeds: NewsStepStats;
 	ingest: { feed?: IngestResult; trending?: IngestResult };
 	/** Tools that were given their maker's profile; unset when none. */
@@ -270,6 +273,12 @@ async function runSteps(
 		"stats.ai": result,
 		extractedCount: result.extract.written + result.news.written,
 	});
+	const compiled = await compileStep(
+		pipeline,
+		deps.settings,
+		news.repeated,
+		write
+	);
 	return {
 		trigger,
 		feeds: news.stats,
@@ -278,6 +287,7 @@ async function runSteps(
 		...(channels ? { channels } : {}),
 		...(outlets ? { outlets } : {}),
 		...(makers ? { makers } : {}),
+		...(compiled ? { compiled } : {}),
 		pipeline: result,
 	};
 }

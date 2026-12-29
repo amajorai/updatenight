@@ -166,6 +166,8 @@ These variables enable the automated data ingestion pipeline. All are optional â
 | `DISCORD_CHANNELS` | No | Comma-separated list of Discord channel IDs to scrape |
 | `TG_RELAY_URL` | No | URL of the Telegram relay worker that forwards messages to the scraper |
 | `TG_RELAY_TOKEN` | No | Auth token for the Telegram relay worker |
+| `AUTO_SCRAPE_COMPILE` | No | `true` lets each automatic scrape run compile an article of our own, marked as compiled by AI, for a story several sources reported. Off by default. Needs `AUTO_SCRAPE_ENABLED=true` |
+| `AUTO_SCRAPE_COMPILE_PER_DAY` | No | Most articles the AI is asked for in a UTC day, one question each, from 1 to 24. Default `4` |
 | `AUTO_SCRAPE_CHANNELS` | No | Comma-separated channels each automatic scrape run also reads: `telegram`, `discord`, `github` (your stars). Empty means none |
 
 The GitHub token needs `public_repo` scope at minimum. For private repos, add the `repo` scope.

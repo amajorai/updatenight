@@ -88,9 +88,28 @@ export interface NewsExtraSource {
 	url: string;
 }
 
+/** One sentence of a compiled article. */
+export interface NewsCompiledSentence {
+	/** Places in the article's `sources` this sentence comes from. */
+	sources: number[];
+	text: string;
+}
+
+/**
+ * An article of our own, written by AI from several sources of one story.
+ * Lists carry only its `sources`; the story page carries all of it.
+ */
+export interface NewsCompiled {
+	compiledAt?: Date | string;
+	paragraphs?: { sentences: NewsCompiledSentence[] }[];
+	sources: { name: string; url: string }[];
+}
+
 export interface NewsItem {
 	_id: string;
 	category?: NewsCategory;
+	/** Set when AI compiled an article from several sources of this story. */
+	compiled?: NewsCompiled;
 	/**
 	 * Other outlets that covered the same story, merged into this one so it
 	 * shows once. Story page only.

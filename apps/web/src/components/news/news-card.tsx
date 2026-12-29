@@ -1,4 +1,4 @@
-import type { NewsMedia } from "@updatenight/types/news";
+import type { NewsCompiled, NewsMedia } from "@updatenight/types/news";
 import type { ItemOrigin } from "@updatenight/types/origin";
 import { CARD_PICTURE } from "@updatenight/ui/components/entry-card";
 import { cn } from "@updatenight/ui/lib/utils";
@@ -7,7 +7,8 @@ import { PickImage } from "@/src/components/newsletter/pick-image";
 import { curatedOrigin, OriginMark } from "@/src/components/origin-mark";
 import { TimeAgo } from "@/src/components/time-ago";
 import { storyMedia } from "@/src/lib/media";
-import { NEWS_CATEGORY_LABELS, withRef } from "@/src/lib/news";
+import { NEWS_CATEGORY_LABELS } from "@/src/lib/news";
+import { CompiledMark } from "./compiled-article";
 import { NewsRowActions } from "./news-row-actions";
 import {
 	OutletLink,
@@ -16,10 +17,13 @@ import {
 	type StorySource,
 } from "./outlet-link";
 import { StoryMotion } from "./story-motion";
+import { StoryTitleLink } from "./story-title-link";
 
 export interface NewsStory extends StorySource {
 	_id: string;
 	category?: string;
+	/** Set when AI compiled an article of our own; a list has only its sources. */
+	compiled?: NewsCompiled;
 	image?: string;
 	/** Every picture and video of the story; older stories have only `image`. */
 	media?: NewsMedia[];
@@ -103,23 +107,9 @@ function StoryMeta({
 				/>
 				<TimeAgo value={story.postedAt} />
 				{curatedOrigin(story.origin) && <OriginMark origin={story.origin} />}
+				{story.compiled && <CompiledMark compiled={story.compiled} />}
 			</MetaParts>
 		</p>
-	);
-}
-
-/** The title links the source and stretches over the whole story. */
-function StoryLink({ story }: { story: NewsStory }) {
-	return (
-		<a
-			className="outline-none after:absolute after:inset-0 after:rounded-2xl focus-visible:after:ring-2 focus-visible:after:ring-ring"
-			href={withRef(story.sourceUrl)}
-			rel="noopener noreferrer"
-			target="_blank"
-		>
-			{story.title}
-			<span className="sr-only"> (opens in a new tab)</span>
-		</a>
 	);
 }
 
@@ -155,7 +145,7 @@ export function NewsCard({
 			</div>
 			<StoryMeta className="px-0.5 pt-3" story={story} />
 			<Heading className="mt-1.5 line-clamp-2 px-0.5 font-medium text-[15.5px] text-foreground leading-snug tracking-[-0.01em] group-hover/news:underline group-hover/news:underline-offset-2">
-				<StoryLink story={story} />
+				<StoryTitleLink story={story}>{story.title}</StoryTitleLink>
 			</Heading>
 			{story.summary && (
 				<p className="mt-1.5 line-clamp-2 px-0.5 text-[13.5px] text-foreground/55 leading-relaxed">
@@ -203,7 +193,7 @@ export function NewsLead({
 					{label}
 				</p>
 				<h2 className="mt-3 font-display font-normal text-[30px] text-foreground leading-[1.05] tracking-[-0.01em] sm:text-[40px]">
-					<StoryLink story={story} />
+					<StoryTitleLink story={story}>{story.title}</StoryTitleLink>
 				</h2>
 				{story.summary && (
 					<p className="mt-4 line-clamp-4 text-[15px] text-foreground/65 leading-relaxed">

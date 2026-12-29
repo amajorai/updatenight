@@ -5,6 +5,10 @@ import {
 	NEWS_MEDIA_KINDS,
 } from "@updatenight/types/news";
 import mongoose from "mongoose";
+import {
+	newsCompiledSchema,
+	newsCompileStateSchema,
+} from "./news-compiled.schema.ts";
 
 const { Schema } = mongoose;
 
@@ -64,6 +68,14 @@ const newsSchema = new Schema(
 				],
 			},
 			ref: { type: String },
+		},
+		// Our own article, compiled by AI from several sources of the story,
+		// and what the compiler remembers of the story (never sent out).
+		compiled: { type: newsCompiledSchema, default: undefined },
+		compileState: {
+			type: newsCompileStateSchema,
+			default: undefined,
+			select: false,
 		},
 		whyItMatters: { type: String },
 		impact: { type: String },

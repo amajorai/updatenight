@@ -39,6 +39,49 @@
         "type": "string",
         "description": "Publication or outlet name."
       },
+      "compiled": {
+        "type": "object",
+        "description": "Only on a story that several sources reported and AI compiled an article from. Lists carry its `sources`; the story itself also carries its text.",
+        "properties": {
+          "sources": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "properties": {
+                "name": { "type": "string" },
+                "url": { "type": "string" }
+              },
+              "required": ["name", "url"]
+            }
+          },
+          "paragraphs": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "properties": {
+                "sentences": {
+                  "type": "array",
+                  "items": {
+                    "type": "object",
+                    "properties": {
+                      "text": { "type": "string" },
+                      "sources": {
+                        "type": "array",
+                        "items": { "type": "integer" },
+                        "description": "Places in `sources` this sentence comes from, starting at 0."
+                      }
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "compiledAt": {
+            "type": "string",
+            "format": "date-time"
+          }
+        }
+      },
       "origin": {
         "type": "string",
         "enum": ["curated", "auto"],

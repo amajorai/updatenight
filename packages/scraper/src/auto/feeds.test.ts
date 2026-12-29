@@ -122,7 +122,7 @@ describe("feeds", () => {
 				publishedAt: new Date(`2026-12-02T0${hour}:00:00Z`),
 			},
 		});
-		const { kept, repeats } = dropRepeats(
+		const { dropped, kept, repeats } = dropRepeats(
 			[
 				story("Anthropic launches Claude agent marketplace for developers", 5),
 				story("Anthropic launches Claude agent marketplace", 3),
@@ -136,6 +136,10 @@ describe("feeds", () => {
 			"https://example.com/4",
 		]);
 		expect(repeats).toBe(2);
+		expect(dropped.map((item) => item.item.url)).toEqual([
+			"https://example.com/5",
+			"https://example.com/6",
+		]);
 	});
 
 	test("short titles with few shared words are different stories", () => {

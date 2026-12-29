@@ -11,6 +11,7 @@ import { JsonLd } from "@/src/components/json-ld";
 import { MediaGallery } from "@/src/components/media-gallery/media-gallery";
 import { MetaParts } from "@/src/components/meta-parts";
 import { NetworkLayout } from "@/src/components/network-layout";
+import { CompiledArticle } from "@/src/components/news/compiled-article";
 import { GoogleFavoritesPrompt } from "@/src/components/news/google-favorites-prompt";
 import type { NewsStory } from "@/src/components/news/news-card";
 import { OutletLink, outletName } from "@/src/components/news/outlet-link";
@@ -100,7 +101,10 @@ export default async function NewsStoryPage({
 	}
 	const media = allStoryMedia(story);
 	const alsoCovered = (story.extraSources ?? []).filter(
-		(extra) => extra.url && extra.url !== story.sourceUrl
+		(extra) =>
+			extra.url &&
+			extra.url !== story.sourceUrl &&
+			!story.compiled?.sources.some((source) => source.url === extra.url)
 	);
 	const host = sourceHost(story.sourceUrl);
 	const path = newsItemPath(story._id);
@@ -170,6 +174,7 @@ export default async function NewsStoryPage({
 						{story.summary}
 					</p>
 				)}
+				{story.compiled && <CompiledArticle compiled={story.compiled} />}
 				{takeaways.length > 0 && (
 					<ul className="mt-4 space-y-2 text-[15.5px] text-foreground/70 leading-relaxed">
 						{takeaways.map((point) => (

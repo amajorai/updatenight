@@ -64,7 +64,12 @@ async function readFeed(
 export async function collectNewsStories(
 	deps: NewsStepDeps,
 	feeds: readonly NewsFeed[]
-): Promise<{ messages: SourceMessage[]; stats: NewsStepStats }> {
+): Promise<{
+	messages: SourceMessage[];
+	/** The dropped stories, for the compile step. */
+	repeated: FeedStory[];
+	stats: NewsStepStats;
+}> {
 	const stories: FeedStory[] = [];
 	const feedErrors: string[] = [];
 	await runPool(
@@ -80,9 +85,13 @@ export async function collectNewsStories(
 		() => false
 	);
 	const since = new Date(deps.now.getTime() - KNOWN_TITLE_DAYS * DAY_MS);
-	const { kept, repeats } = dropRepeats(stories, await deps.knownTitles(since));
+	const { dropped, kept, repeats } = dropRepeats(
+		stories,
+		await deps.knownTitles(since)
+	);
 	return {
 		messages: kept.map((story) => storyToSource(story, deps.now)),
+		repeated: dropped,
 		stats: {
 			feeds: feeds.length,
 			feedErrors,

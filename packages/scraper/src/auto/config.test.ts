@@ -34,3 +34,27 @@ describe("loadAutoSettings channels", () => {
 		).toThrow(AutoConfigError);
 	});
 });
+
+describe("loadAutoSettings compile", () => {
+	test("is off unless AUTO_SCRAPE_COMPILE is true", () => {
+		const perDay = (env: Record<string, string>) =>
+			loadAutoSettings(env).compilePerDay;
+		expect(perDay({})).toBe(0);
+		expect(perDay({ AUTO_SCRAPE_COMPILE_PER_DAY: "8" })).toBe(0);
+		expect(perDay({ AUTO_SCRAPE_COMPILE: "false" })).toBe(0);
+		expect(perDay({ AUTO_SCRAPE_COMPILE: "true" })).toBe(4);
+		expect(
+			perDay({ AUTO_SCRAPE_COMPILE: "true", AUTO_SCRAPE_COMPILE_PER_DAY: "8" })
+		).toBe(8);
+	});
+
+	test("a wrong value is refused", () => {
+		for (const env of [
+			{ AUTO_SCRAPE_COMPILE: "yes" },
+			{ AUTO_SCRAPE_COMPILE_PER_DAY: "0" },
+			{ AUTO_SCRAPE_COMPILE_PER_DAY: "25" },
+		]) {
+			expect(() => loadAutoSettings(env)).toThrow(AutoConfigError);
+		}
+	});
+});

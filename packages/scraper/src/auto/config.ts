@@ -14,6 +14,11 @@
  *                                       runs the AI stages over their waiting
  *                                       links, AUTO_SCRAPE_AI_LIMIT of them per
  *                                       stage (none by default)
+ * - AUTO_SCRAPE_COMPILE=true            each run also lets the AI write an article
+ *                                       of our own for stories several sources
+ *                                       reported (off by default)
+ * - AUTO_SCRAPE_COMPILE_PER_DAY=4       most of those articles it asks for in a
+ *                                       UTC day, one AI question each (1 to 24)
  * - TRENDING_MIN_YOUTUBE_VIDEOS=5       videos a trending tool needs
  * - TRENDING_MIN_YOUTUBE_CHANNELS=3     channels those videos must come from
  */
@@ -39,6 +44,11 @@ export interface AutoSettings {
 	 * channels, or spend AI calls on their waiting links, by itself.
 	 */
 	channels?: AutoChannel[];
+	/**
+	 * Most articles a UTC day compiled from several sources of one story. 0,
+	 * so none, unless AUTO_SCRAPE_COMPILE=true.
+	 */
+	compilePerDay?: number;
 	enabled: boolean;
 	feeds: NewsFeed[];
 	intervalHours: number;
@@ -139,8 +149,17 @@ export function loadAutoSettings(source: Env = process.env): AutoSettings {
 	if (makersRaw && makersRaw !== "true" && makersRaw !== "false") {
 		throw new AutoConfigError("AUTO_SCRAPE_MAKERS_SWEEP must be true or false");
 	}
+	const compileRaw = setting(source, "AUTO_SCRAPE_COMPILE");
+	if (compileRaw && compileRaw !== "true" && compileRaw !== "false") {
+		throw new AutoConfigError("AUTO_SCRAPE_COMPILE must be true or false");
+	}
+	const compilePerDay = wholeNumber(source, "AUTO_SCRAPE_COMPILE_PER_DAY", 4, {
+		min: 1,
+		max: 24,
+	});
 	return {
 		channels: channelList(source),
+		compilePerDay: compileRaw === "true" ? compilePerDay : 0,
 		enabled: enabledRaw === "true",
 		makersSweep: makersRaw === "true",
 		intervalHours: wholeNumber(source, "AUTO_SCRAPE_INTERVAL_HOURS", 4, {

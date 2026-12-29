@@ -70,6 +70,8 @@ function operatorMatches(
 			return !same(value, operand);
 		case "$exists":
 			return (value !== undefined) === operand;
+		case "$gte":
+			return comparable(value) >= comparable(operand);
 		case "$in":
 			return (operand as unknown[]).some((item) => same(value, item));
 		case "$regex":
