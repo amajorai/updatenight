@@ -2,7 +2,7 @@
 
 import type { CommunityPost } from "@updatenight/types";
 import { cn } from "@updatenight/ui/lib/utils";
-import type { RefObject } from "react";
+import { Fragment, type ReactNode, type RefObject } from "react";
 import type { NewsStory } from "@/src/components/news/news-card";
 import { mixFeed } from "@/src/lib/feed-mix";
 import type { CardFeedbackSurface } from "@/src/lib/self-library";
@@ -12,6 +12,9 @@ import { FeedSkeleton } from "./feed-skeleton";
 
 export type FeedStatus = "idle" | "loading" | "error";
 
+/** The card of the page itself comes after this many rows of the feed. */
+const ROWS_BEFORE_CARD = 3;
+
 /**
  * The rows of the feed: its posts with a story after every two. While the
  * sort switches, skeleton rows stand in their place until the posts arrive.
@@ -19,6 +22,7 @@ export type FeedStatus = "idle" | "loading" | "error";
 export function FeedRows({
 	arrival,
 	authenticated,
+	card,
 	news,
 	posts,
 	priorityStory,
@@ -29,6 +33,8 @@ export function FeedRows({
 	/** A new number each time switched posts arrive, so they rise in again. */
 	arrival: number;
 	authenticated: boolean;
+	/** A card of the page itself, after the third row or at the end. */
+	card?: ReactNode;
 	news: NewsStory[];
 	posts: CommunityPost[];
 	/** The story whose picture may be the largest paint of the page. */
@@ -40,30 +46,36 @@ export function FeedRows({
 	if (switching) {
 		return <FeedSkeleton label="Loading the feed" rows={3} />;
 	}
+	const items = mixFeed(posts, news);
+	const cardAt = Math.min(ROWS_BEFORE_CARD, items.length) - 1;
 	return (
 		<div
 			aria-busy={status === "loading" || undefined}
 			className={cn("space-y-1", arrival > 0 && "un-arrive")}
 			key={arrival}
 		>
-			{mixFeed(posts, news).map((item) =>
-				item.kind === "post" ? (
-					<FeedPostCard
-						authenticated={authenticated}
-						initialPost={item.post}
-						key={item.post.id}
-						surface={surface}
-					/>
-				) : (
-					<FeedNewsCard
-						authenticated={authenticated}
-						key={`news-${item.story._id}`}
-						priority={item.story === priorityStory}
-						story={item.story}
-						surface={surface}
-					/>
-				)
-			)}
+			{items.length === 0 && card}
+			{items.map((item, index) => (
+				<Fragment
+					key={item.kind === "post" ? item.post.id : `news-${item.story._id}`}
+				>
+					{item.kind === "post" ? (
+						<FeedPostCard
+							authenticated={authenticated}
+							initialPost={item.post}
+							surface={surface}
+						/>
+					) : (
+						<FeedNewsCard
+							authenticated={authenticated}
+							priority={item.story === priorityStory}
+							story={item.story}
+							surface={surface}
+						/>
+					)}
+					{index === cardAt && card}
+				</Fragment>
+			))}
 		</div>
 	);
 }

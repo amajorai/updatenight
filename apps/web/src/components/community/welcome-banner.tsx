@@ -2,7 +2,7 @@
 
 import { X } from "lucide-react";
 import Link from "next/link";
-import { useEffect, useState } from "react";
+import { useEffect, useLayoutEffect, useState } from "react";
 import { AgentOnboardingButton } from "@/src/components/agent-onboarding/agent-onboarding-button";
 import { PRIMARY_ACTION } from "@/src/components/gallery/gallery-classes";
 import {
@@ -17,6 +17,7 @@ import {
 	WELCOME_COOKIE,
 	WELCOME_MAX_AGE,
 } from "@/src/lib/welcome";
+import { setWelcomeVisible } from "@/src/lib/welcome-visible";
 
 /** The second action on the welcome: a quiet pill that reads on the frame. */
 const ONBOARD_ACTION =
@@ -53,6 +54,17 @@ export function WelcomeBanner({
 			setOpen(false);
 		}
 	}, []);
+
+	// The card for the MCP server, skill and CLI has the same "Onboard your
+	// agent" button and shows it only while the banner is gone. Told before the
+	// first paint, so that button does not flash on a return to the page.
+	useLayoutEffect(() => {
+		if (!open) {
+			return;
+		}
+		setWelcomeVisible(true);
+		return () => setWelcomeVisible(false);
+	}, [open]);
 
 	function close() {
 		setOpen(false);

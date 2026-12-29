@@ -8,6 +8,7 @@ import type {
 import { BriefcaseBusiness } from "lucide-react";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { toast } from "sonner";
+import { AgentOnboardingCard } from "@/src/components/agent-onboarding/agent-onboarding-card";
 import { SlidingTabs } from "@/src/components/motion/sliding-tabs";
 import type { NewsStory } from "@/src/components/news/news-card";
 import { apiGet } from "@/src/lib/api";
@@ -100,6 +101,7 @@ export function FeedClient({
 	initialPosts,
 	initialSort,
 	news: initialNews,
+	onboardCard,
 	projects,
 	trending: serverTrending,
 	viewer: serverViewer,
@@ -110,6 +112,8 @@ export function FeedClient({
 	initialPosts: CommunityPost[];
 	initialSort: Sort;
 	news: NewsStory[];
+	/** The MCP, skill and CLI card is not hidden in this browser. */
+	onboardCard: boolean;
 	projects: ShowcaseProject[];
 	/** The API ranks enough for Trending: the tab shows. */
 	trending: boolean;
@@ -389,6 +393,13 @@ export function FeedClient({
 	const forYou = sort === "for-you";
 	const trending = sort === "trending";
 	const surface = forYou ? "for-you" : "feed";
+	// Under 1280px there is no right column: its first card stands in the feed.
+	const toolsCard = onboardCard && (
+		<AgentOnboardingCard
+			className="my-3 xl:hidden"
+			welcome={Boolean(welcome)}
+		/>
+	);
 	const feedNews = forYou
 		? news.items.filter((story) => !forYouStories.has(story._id))
 		: news.items;
@@ -436,11 +447,13 @@ export function FeedClient({
 						onUnavailable={leaveTrending}
 					/>
 				)}
+				{trending && toolsCard}
 
 				{!trending && (
 					<FeedRows
 						arrival={arrival}
 						authenticated={Boolean(viewer)}
+						card={toolsCard}
 						news={feedNews}
 						posts={posts.items}
 						priorityStory={news.items[0]}

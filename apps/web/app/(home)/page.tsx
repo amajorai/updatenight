@@ -7,7 +7,7 @@ import type {
 } from "@updatenight/types";
 import { cookies } from "next/headers";
 import type { ReactNode } from "react";
-import { AgentOnboardingCard } from "@/src/components/agent-onboarding/agent-onboarding-button";
+import { AgentOnboardingCard } from "@/src/components/agent-onboarding/agent-onboarding-card";
 import { HomeFeed } from "@/src/components/community/home-feed";
 import { HomeRail } from "@/src/components/community/home-rail";
 import { NetworkLayout } from "@/src/components/network-layout";
@@ -104,7 +104,8 @@ export default async function HomePage({
 		closedByAccount: accountClosedWelcome(session),
 		closedInBrowser: cookieStore.has(WELCOME_COOKIE),
 	});
-	// The "Onboard your agent" card, until it is hidden in this browser.
+	// The MCP, skill and CLI card, until it is hidden in this browser. Without
+	// a right column the feed shows it, so the drawer of the panel does not.
 	const onboardCard = !cookieStore.has(ONBOARD_CARD_COOKIE);
 	const [
 		feed,
@@ -157,7 +158,9 @@ export default async function HomePage({
 	// the place only while the advertising plans are on (ads-flag).
 	const rightRail: ReactNode = (
 		<>
-			{onboardCard && <AgentOnboardingCard />}
+			{onboardCard && (
+				<AgentOnboardingCard className="hidden xl:block" welcome={welcome} />
+			)}
 			<HomeRail
 				events={events.items}
 				outlets={topOutlets(asList(outlets), RAIL_ROWS)}
@@ -173,16 +176,12 @@ export default async function HomePage({
 
 	return (
 		<NetworkLayout active="home" rightRail={rightRail}>
-			{/* Under 1024px there is no rail and no right column: the
-			    invitation to onboard an agent sits over the feed. */}
-			{onboardCard && (
-				<AgentOnboardingCard className="mb-4 lg:hidden" layout="row" />
-			)}
 			<HomeFeed
 				forYouFirst={forYouFirst}
 				initialPosts={feed.items}
 				initialSort={sort}
 				news={news.items}
+				onboardCard={onboardCard}
 				projects={portfolio}
 				trending={trending}
 				viewer={
