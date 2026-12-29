@@ -2,12 +2,13 @@
 
 import type { CommunityPost, PostThreadResult } from "@updatenight/types";
 import { useRouter } from "next/navigation";
-import { useState } from "react";
+import { type ReactNode, useState } from "react";
 import { BackButton } from "@/src/components/back-button";
 import { leavePost } from "@/src/lib/leave-post";
 import { postReplyCounts } from "@/src/lib/live-state";
+import { PostActivityButton } from "../insights/post-activity";
 import { ThreadItemHead } from "./thread-item-head";
-import { postPath } from "./thread-model";
+import { postExcerpt, postPath } from "./thread-model";
 import { ThreadPost, type ThreadViewer } from "./thread-post";
 import { ThreadReplies } from "./thread-replies";
 
@@ -26,9 +27,12 @@ function pageAbove(result: PostThreadResult): string {
  * replies, with the floating composer to answer them.
  */
 export function PostThreadView({
+	insights,
 	result,
 	viewer,
 }: {
+	/** The post's numbers, given to its author only. */
+	insights?: ReactNode;
 	result: PostThreadResult;
 	viewer: ThreadViewer | null;
 }) {
@@ -83,8 +87,18 @@ export function PostThreadView({
 				variant="focused"
 				viewer={viewer}
 			/>
+			{/* From 1280px the insights stand in the right column. */}
+			{insights && <div className="mt-6 xl:hidden">{insights}</div>}
 			<ThreadReplies
 				count={post.replyCount}
+				headingAction={
+					insights ? (
+						<PostActivityButton
+							id={post.id}
+							preview={postExcerpt(post.body, 200)}
+						/>
+					) : undefined
+				}
 				initial={result.replies}
 				onSent={counted}
 				place={{
@@ -96,6 +110,7 @@ export function PostThreadView({
 					kind: "post",
 				}}
 				returnTo={path}
+				showEmptyHeading={Boolean(insights)}
 				source={{ id: post.id, kind: "post" }}
 				viewer={viewer}
 			/>

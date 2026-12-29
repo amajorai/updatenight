@@ -25,7 +25,7 @@ import {
 import { SlidingTabs } from "@/src/components/motion/sliding-tabs";
 import { NextAgentImage } from "@/src/components/next-agent-image";
 import { describeChatError } from "@/src/lib/ai-chat-error";
-import { requireConnection } from "@/src/lib/offline/use-online";
+import { requireConnection, useOnline } from "@/src/lib/offline/use-online";
 import { ACTIVITY_QUERY_KEY, ActivityList, AskSetting } from "./activity-list";
 import {
 	type ActionResult,
@@ -43,11 +43,14 @@ import {
 } from "./agent-actions";
 import { agentChatUrl, fetchConversation } from "./agent-api";
 import { AgentActionsContext } from "./approve-card";
+import type { AskedQuestion } from "./ask-event";
 import { Composer } from "./composer";
 import { CONVERSATIONS_QUERY_KEY, HistoryList } from "./history-list";
 import { ChatLoading, storeChatId, useOpenChat } from "./open-chat";
 import { PageContextProvider, usePageContext } from "./page-context-bar";
 import { SLOTS, STARTERS } from "./popup-slots";
+import { useSendAsked } from "./use-asked";
+import { ChatPicturesContext, useChatPictures } from "./use-chat-pictures";
 
 export type AgentTab = "chat" | "history" | "activity";
 
@@ -87,8 +90,11 @@ function useSettledStore() {
 }
 
 export interface AgentPopupProps {
+	/** Questions from the composer dock that are not sent yet. */
+	asked: AskedQuestion[];
 	/** Where focus goes back when the popup closes. */
 	onActivity: (state: { waiting: boolean; working: boolean }) => void;
+	onAsked: (id: number) => void;
 	onOpenChange: (open: boolean) => void;
 	open: boolean;
 	/** A tab asked for from outside (a link with ?agent=activity). */
@@ -101,7 +107,9 @@ export interface AgentPopupProps {
  * reply keeps streaming and the launcher can show it is working.
  */
 export default function AgentPopup({
+	asked,
 	onActivity,
+	onAsked,
 	onOpenChange,
 	open,
 	tabRequest,
@@ -114,6 +122,7 @@ export default function AgentPopup({
 	const { settled, settle } = useSettledStore();
 	const openChat = useOpenChat();
 	const pageContext = usePageContext();
+	const pictures = useChatPictures(openChat.chat.id, open);
 	const transport = useMemo(
 		() =>
 			new DefaultChatTransport({
@@ -157,8 +166,11 @@ export default function AgentPopup({
 	useEffect(() => {
 		if (tabRequest) {
 			setTab(tabRequest.tab);
+			if (!phone) {
+				panel.current?.querySelector("textarea")?.focus();
+			}
 		}
-	}, [tabRequest]);
+	}, [phone, tabRequest]);
 
 	const busy = status === "streaming" || status === "submitted";
 
@@ -250,9 +262,26 @@ export default function AgentPopup({
 			return;
 		}
 		sendMessage({
-			parts: [...pageContext.take(), { type: "text", text: message.content }],
+			parts: [
+				...pageContext.take(),
+				...pictures.take(),
+				...(message.content
+					? [{ type: "text" as const, text: message.content }]
+					: []),
+			],
 		});
 	};
+
+	useSendAsked({
+		asked,
+		free:
+			useOnline() &&
+			!busy &&
+			openChat.loading === "idle" &&
+			!pictures.state.busy,
+		onSent: onAsked,
+		send: (content) => send({ role: "user", content }),
+	});
 
 	const retry = () => {
 		if (!requireConnection()) {
@@ -297,7 +326,7 @@ export default function AgentPopup({
 					{STARTERS.map((starter) => (
 						<button
 							className="inline-flex h-9 items-center rounded-full bg-muted px-3.5 text-[14px] text-foreground outline-none transition-colors hover:bg-muted/70 focus-visible:ring-2 focus-visible:ring-ring disabled:opacity-60"
-							disabled={busy}
+							disabled={busy || pictures.state.busy}
 							key={starter.label}
 							onClick={() => send({ role: "user", content: starter.prompt })}
 							type="button"
@@ -358,9 +387,15 @@ export default function AgentPopup({
 	}
 	const body = (
 		// The chat scrolls and takes swipes itself; the drawer moves by its header.
-		<div className="flex min-h-0 flex-1 flex-col" data-base-ui-swipe-ignore="">
+		<div
+			className="flex min-h-0 flex-1 flex-col"
+			data-base-ui-swipe-ignore=""
+			{...(tab === "chat" ? pictures.targetProps : {})}
+		>
 			<PageContextProvider value={pageContext.state}>
-				{view}
+				<ChatPicturesContext.Provider value={pictures.state}>
+					{view}
+				</ChatPicturesContext.Provider>
 			</PageContextProvider>
 		</div>
 	);

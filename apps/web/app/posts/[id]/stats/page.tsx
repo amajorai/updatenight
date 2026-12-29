@@ -1,21 +1,22 @@
-import type { PostStats } from "@updatenight/types";
+import type { PostInsights, PostStats } from "@updatenight/types";
 import type { Metadata } from "next";
 import { notFound, redirect } from "next/navigation";
 import { PostStatsView } from "@/src/components/follows/post-stats-view";
 import { ApiError } from "@/src/lib/api-error";
 import { getServerSession } from "@/src/lib/auth-server";
 import { postStatsPath, statsDaysOf } from "@/src/lib/follows";
+import { postInsightsApiPath } from "@/src/lib/post-insights";
 import { serverFetch } from "@/src/lib/server-api";
 import { NO_INDEX } from "@/src/lib/site";
 
 export const metadata: Metadata = {
 	robots: NO_INDEX,
-	title: "Post stats",
+	title: "Post insights",
 };
 
 const OBJECT_ID = /^[a-f\d]{24}$/i;
 
-/** A post's views, for its author only; anyone else gets the 404. */
+/** A post's insights, for its author only; anyone else gets the 404. */
 export default async function PostStatsPage({
 	params,
 	searchParams,
@@ -34,15 +35,19 @@ export default async function PostStatsPage({
 	}
 	const days = statsDaysOf(query.days);
 	let stats: PostStats;
+	let insights: PostInsights;
 	try {
-		stats = await serverFetch<PostStats>(
-			`/api/follow-stats/post/${id}?days=${days}`
-		);
+		[stats, insights] = await Promise.all([
+			serverFetch<PostStats>(`/api/follow-stats/post/${id}?days=${days}`),
+			serverFetch<PostInsights>(postInsightsApiPath(id)),
+		]);
 	} catch (error) {
 		if (error instanceof ApiError && [401, 403, 404].includes(error.status)) {
 			notFound();
 		}
 		throw error;
 	}
-	return <PostStatsView basePath={basePath} stats={stats} />;
+	return (
+		<PostStatsView basePath={basePath} insights={insights} stats={stats} />
+	);
 }

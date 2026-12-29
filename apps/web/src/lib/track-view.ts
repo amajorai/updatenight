@@ -21,6 +21,14 @@ export async function trackView(kind: string, slug: string): Promise<void> {
 	await sendOpened({ kind, slug });
 }
 
+// One open of the author's profile from their post.
+export async function trackProfileVisit(
+	id: string,
+	handle: string
+): Promise<void> {
+	await sendOpened({ handle, id, kind: "post-profile" });
+}
+
 // One open of a community post page or a news story page.
 export async function trackContentView(
 	kind: "post" | "news",

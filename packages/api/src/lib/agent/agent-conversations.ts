@@ -193,5 +193,10 @@ export async function deleteConversation(
 ): Promise<boolean> {
 	const AgentConversation = await collection();
 	const result = await AgentConversation.deleteOne({ userId, chatId });
-	return result.deletedCount === 1;
+	if (result.deletedCount !== 1) {
+		return false;
+	}
+	const { deleteChatPictures } = await import("./agent-pictures.ts");
+	await deleteChatPictures(userId, chatId);
+	return true;
 }

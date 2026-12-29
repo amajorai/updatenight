@@ -18,6 +18,15 @@ describe("the page the chat is told about", () => {
 				new URLSearchParams("q=vector db&token=secret&type=tools&ref=mail")
 			)
 		).toBe("/directory?type=tools&q=vector+db");
+		expect(
+			agentPagePath("/news", new URLSearchParams("page=2&origin=curated"))
+		).toBe("/news?origin=curated&page=2");
+		expect(
+			agentPagePath(
+				"/directory",
+				new URLSearchParams("type=components&view=all")
+			)
+		).toBe("/directory?type=components&view=all");
 		expect(agentPagePath("/tools/bun", null)).toBe("/tools/bun");
 	});
 

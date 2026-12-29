@@ -2,6 +2,7 @@ import type { PostThreadResult, ReplySort } from "@updatenight/types";
 import type { Metadata } from "next";
 import { notFound, redirect } from "next/navigation";
 import { cache } from "react";
+import { PostInsightsPanel } from "@/src/components/community/insights/post-insights-panel";
 import { PostThreadView } from "@/src/components/community/thread/post-thread-view";
 import {
 	postExcerpt,
@@ -94,10 +95,20 @@ export default async function PostPage({
 			`${articlePath(result.post.id)}${sort === "newest" ? "?sort=newest" : ""}`
 		);
 	}
+	// The numbers of a post are its author's alone; the API checks it again.
+	const insights =
+		viewer?.handle && viewer.handle === result.post.author.handle ? (
+			<PostInsightsPanel id={result.post.id} />
+		) : undefined;
 	return (
-		<NetworkLayout active="home">
+		<NetworkLayout active="home" wideRail={insights}>
 			<ContentViewTracker id={result.post.id} kind="post" />
-			<PostThreadView key={result.post.id} result={result} viewer={viewer} />
+			<PostThreadView
+				insights={insights}
+				key={result.post.id}
+				result={result}
+				viewer={viewer}
+			/>
 		</NetworkLayout>
 	);
 }

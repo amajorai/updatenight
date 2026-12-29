@@ -63,7 +63,14 @@ export type PageTarget =
 			query?: string;
 			sort: "newest" | "stars" | "updated";
 	  }
-	| { category?: string; kind: "newsList"; page: number }
+	| {
+			/** Every single component of every library in one list. */
+			kind: "components";
+			page: number;
+			query?: string;
+			sort: "mix" | "newest" | "updated";
+	  }
+	| { category?: string; kind: "newsList"; origin?: "curated"; page: number }
 	| { kind: "feed" }
 	| { entryKind?: PageEntryKind; kind: "search"; query: string }
 	| { kind: "saved" }
@@ -132,6 +139,14 @@ function listTarget(section: string, query: URLSearchParams): PageTarget {
 			return { kind: "feed" };
 		case "directory": {
 			const sort = query.get("sort");
+			if (query.get("type") === "components" && query.get("view") === "all") {
+				return {
+					kind: "components",
+					page: pageNumber(query.get("page")),
+					query: words(query.get("q")),
+					sort: sort === "newest" || sort === "updated" ? sort : "mix",
+				};
+			}
 			return {
 				category: words(query.get("category")),
 				entryKind: directoryKind(query.get("type")),
@@ -145,6 +160,7 @@ function listTarget(section: string, query: URLSearchParams): PageTarget {
 			return {
 				category: words(query.get("category")),
 				kind: "newsList",
+				origin: query.get("origin") === "curated" ? "curated" : undefined,
 				page: pageNumber(query.get("page")),
 			};
 		case "search":

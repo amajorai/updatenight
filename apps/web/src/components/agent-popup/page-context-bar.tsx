@@ -14,6 +14,7 @@ import {
 	useState,
 } from "react";
 import { useShellPathname } from "@/src/lib/page-under-dialog";
+import { MessagePictures } from "./chat-pictures";
 import {
 	type AgentPage,
 	agentPagePath,
@@ -170,7 +171,7 @@ export function PageContextBar() {
 	);
 }
 
-/** A question with the page it came from and its quote above it. */
+/** A question with its page, its quote and its pictures above it. */
 export function PopupUserMessage(props: {
 	className?: string;
 	message: UIMessage;
@@ -197,6 +198,7 @@ export function PopupUserMessage(props: {
 					)}
 				</div>
 			) : null}
+			<MessagePictures message={props.message} />
 			<UserMessage {...props} />
 		</div>
 	);

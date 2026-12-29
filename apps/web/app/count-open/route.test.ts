@@ -57,6 +57,10 @@ describe("POST /count-open", () => {
 			[{ kind: "tool", slug: "a/b" }, "/api/entries/tool/a%2Fb/view"],
 			[{ id: ID, kind: "post" }, `/api/community/posts/${ID}/view`],
 			[{ id: ID, kind: "news" }, `/api/news/${ID}/view`],
+			[
+				{ handle: "ada-l", id: ID, kind: "post-profile" },
+				`/api/post-insights/${ID}/profile-visit?handle=ada-l`,
+			],
 		] as const) {
 			api.answer(done);
 			const response = await countOpen(posted(opened));
@@ -72,12 +76,15 @@ describe("POST /count-open", () => {
 			posted(ENTRY, {
 				cookie: "session=abc",
 				origin: "https://site.test",
+				"user-agent": "Mozilla/5.0 Firefox/145.0",
 				"x-forwarded-for": "203.0.113.7, 192.0.2.1",
 				"x-real-ip": "192.0.2.1",
 			})
 		);
 		expect(sentHeaders().get("x-forwarded-for")).toBe("203.0.113.7, 192.0.2.1");
 		expect(sentHeaders().get("cookie")).toBe("session=abc");
+		// The API leaves out bots by it.
+		expect(sentHeaders().get("user-agent")).toBe("Mozilla/5.0 Firefox/145.0");
 		expect(sentHeaders().get("origin")).toBe("https://site.test");
 	});
 
@@ -98,6 +105,8 @@ describe("POST /count-open", () => {
 			{ kind: "../admin", slug: "x" },
 			{ id: "1", kind: "news" },
 			{ id: ID, kind: "tool" },
+			{ id: ID, kind: "post-profile" },
+			{ handle: "ada&x=1", id: ID, kind: "post-profile" },
 		]) {
 			const response = await countOpen(posted(body));
 			expect(response.status).toBe(400);

@@ -212,6 +212,36 @@ describe("PUT and DELETE /follows/:kind/:key", () => {
 		expect(deps.unfollow).toHaveBeenCalledWith(ACME, "reader");
 	});
 
+	it("credits the post a new follow of a person came from, and no other", async () => {
+		const followFromPost = mock(async () => true);
+		const put = async (
+			path: string,
+			overrides: Partial<FollowRouteDeps> = {}
+		) => {
+			const { app } = setup({ followFromPost, ...overrides }, { id: "reader" });
+			return (await app.request(path, { method: "PUT" })).status;
+		};
+		expect(await put("/follows/person/ada?via=post1")).toBe(200);
+		expect(followFromPost).toHaveBeenCalledTimes(1);
+		expect(followFromPost).toHaveBeenCalledWith({
+			authorId: "ada-user",
+			followerId: "reader",
+			postId: "post1",
+		});
+		// No post named, a publisher, or a follow that was there already.
+		await put("/follows/person/ada");
+		await put("/follows/publisher/acme?via=post1");
+		await put("/follows/person/ada?via=post1", {
+			follow: mock(async () => false),
+		});
+		expect(followFromPost).toHaveBeenCalledTimes(1);
+		// A count that fails does not fail the follow.
+		const failing = mock(() => Promise.reject(new Error("down")));
+		expect(
+			await put("/follows/person/ada?via=post1", { followFromPost: failing })
+		).toBe(200);
+		expect(failing).toHaveBeenCalledTimes(1);
+	});
 	it("never follows your own profile or publisher", async () => {
 		const self = setup({}, { id: "ada-user" });
 		const res = await self.app.request("/follows/person/ada", {

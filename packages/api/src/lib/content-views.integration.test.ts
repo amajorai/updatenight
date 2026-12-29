@@ -43,6 +43,7 @@ afterAll(async () => {
 });
 
 const AUTHOR = "author-user";
+const BROWSER = "Mozilla/5.0 (X11; Linux x86_64) Firefox/145.0";
 
 function post(fields: Record<string, unknown> = {}) {
 	return CommunityPost.create({
@@ -82,7 +83,7 @@ const counters = async (kind: "post" | "news", id: string) =>
 				.lean()) as unknown as Counters;
 
 integration(
-	"a post counts one view per viewer per hour, unique viewers once, and never its author",
+	"a post counts one view per viewer per day, unique viewers once, and never its author",
 	async () => {
 		const id = String((await post())._id);
 		const refreshes = await Promise.all(
@@ -108,8 +109,8 @@ integration(
 			"own"
 		);
 
-		// The next hour the same viewer counts again, but not as a new one.
-		setSystemTime(new Date(Date.now() + 3_600_000));
+		// The next day the same viewer counts again, but not as a new one.
+		setSystemTime(new Date(Date.now() + 86_400_000));
 		expect(await recordContentView("post", id, "viewer-a", "user-a")).toBe(
 			"counted"
 		);
@@ -194,7 +195,10 @@ integration(
 		app.post("/posts/:postId/view", contentViewHandler("post", "postId"));
 		app.post("/news/:id/view", contentViewHandler("news", "id"));
 		const send = (path: string, headers: Record<string, string> = {}) =>
-			app.request(path, { method: "POST", headers });
+			app.request(path, {
+				method: "POST",
+				headers: { "user-agent": BROWSER, ...headers },
+			});
 
 		const postId = String((await post())._id);
 		const storyId = String((await story())._id);
@@ -212,6 +216,14 @@ integration(
 		expect(await counters("post", postId)).toMatchObject({
 			viewCount: 1,
 		});
+
+		// A bot gets the same answer, and is not counted.
+		const bot = await send(`/posts/${postId}/view`, {
+			"user-agent": "Googlebot/2.1",
+			"x-forwarded-for": "203.0.113.8",
+		});
+		expect(await bot.json()).toEqual({ counted: false, ok: true });
+		expect(await counters("post", postId)).toMatchObject({ viewCount: 1 });
 
 		expect((await send(`/news/${storyId}/view`)).status).toBe(200);
 		expect((await send(`/news/${draftId}/view`)).status).toBe(404);

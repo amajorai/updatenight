@@ -6,14 +6,10 @@ import dynamic from "next/dynamic";
 import { useRouter } from "next/navigation";
 import type { KeyboardEvent } from "react";
 import { useEffect, useId, useRef, useState } from "react";
-import { COMPOSE_EVENT, COMPOSE_ID } from "@/src/lib/compose-events";
+import { COMPOSE_ID } from "@/src/lib/compose-events";
 import { ReplyDock } from "../community/thread/reply-dock";
-import {
-	loginHref,
-	postExcerpt,
-	REPLY_EVENT,
-	replyRequestOf,
-} from "../community/thread/thread-model";
+import { loginHref, postExcerpt } from "../community/thread/thread-model";
+import { AskPanel } from "./ask-panel";
 import {
 	type ComposerViewer,
 	carryText,
@@ -23,7 +19,6 @@ import {
 	draftScope,
 	escapeStep,
 	isReplyPlace,
-	isTypingTarget,
 	nextMode,
 	promptText,
 	replyChip,
@@ -52,6 +47,7 @@ import { ModeRow } from "./mode-row";
 import { PostPanel, SignInPanel } from "./post-panel";
 import { SearchPanel, searchOptionId } from "./search-panel";
 import { useComposeForm } from "./use-compose-form";
+import { useDockCalls } from "./use-dock-calls";
 import { useDockDraft } from "./use-dock-draft";
 import { useQuickSearch } from "./use-quick-search";
 
@@ -67,7 +63,8 @@ const DockShell = dynamic(() =>
  * write, at most half the screen high with the words scrolling inside, and
  * folds back when you leave it with nothing written. On the feed it writes new
  * posts, on a post or under a news story or catalog entry it writes replies,
- * and its Search tab looks up posts, people and projects before you write.
+ * its Search tab looks up posts, people and projects before you write, and
+ * its AI tab asks the Update Night chat, which opens with the question.
  * It keeps a draft per place, answers a picked reply with the "Replying to"
  * chip, and stands on the on-screen keyboard. Put it last in its column, so
  * it can stick.
@@ -94,14 +91,15 @@ export function FloatingComposer({
 	const pill = useRef<HTMLButtonElement>(null);
 	const storeMode = useComposerStore((store) => store.mode);
 	const pendingInsert = useComposerStore((store) => store.pendingInsert);
-	const mode: DockMode = storeMode === "search" ? "search" : "post";
-	const tabs = dockTabs(place);
 	const replies = isReplyPlace(place);
 	const scope = draftScope(place);
 	const signedIn = viewer !== null;
+	const tabs = dockTabs(place, signedIn);
+	const mode = tabs.find((tab) => tab.mode === storeMode)?.mode ?? "post";
 
 	const [open, setOpen] = useState(false);
 	const [query, setQuery] = useState("");
+	const [question, setQuestion] = useState("");
 	const [panelClosed, setPanelClosed] = useState(false);
 	const [activeIndex, setActiveIndex] = useState(-1);
 	// Which list of choices is open, if any. It sits outside the dock, so the
@@ -162,54 +160,7 @@ export function FloatingComposer({
 		focusField(dock.current);
 	}, [pendingInsert, draft.ready, replaceText]);
 
-	// The rail's Post button and the welcome banner, a reply button in the
-	// thread, and "/" anywhere outside a field all bring the dock up.
-	const latest = useRef({ draft, openIn, place, returnTo, router, viewer });
-	latest.current = { draft, openIn, place, returnTo, router, viewer };
-	useEffect(() => {
-		const compose = () => latest.current.openIn("post");
-		const reply = (event: Event) => {
-			const { place: here, returnTo: back, viewer: who } = latest.current;
-			if (!who) {
-				latest.current.router.push(loginHref(back));
-				return;
-			}
-			const request = replyRequestOf(event);
-			const isDefault =
-				request === null ||
-				(here.kind === "post" && request.id === here.focused.id);
-			latest.current.draft.setReplyTo(isDefault ? null : request);
-			latest.current.openIn("post");
-		};
-		const slash = (event: globalThis.KeyboardEvent) => {
-			if (
-				event.key !== "/" ||
-				event.metaKey ||
-				event.ctrlKey ||
-				event.altKey ||
-				event.defaultPrevented ||
-				isTypingTarget(event.target as HTMLElement | null)
-			) {
-				return;
-			}
-			event.preventDefault();
-			const now = composerStore.getState().mode;
-			latest.current.openIn(
-				latest.current.viewer && now !== "search" ? "post" : "search"
-			);
-		};
-		if (window.location.hash === `#${COMPOSE_ID}`) {
-			compose();
-		}
-		window.addEventListener(COMPOSE_EVENT, compose);
-		window.addEventListener(REPLY_EVENT, reply);
-		window.addEventListener("keydown", slash);
-		return () => {
-			window.removeEventListener(COMPOSE_EVENT, compose);
-			window.removeEventListener(REPLY_EVENT, reply);
-			window.removeEventListener("keydown", slash);
-		};
-	}, []);
+	useDockCalls({ draft, openIn, place, returnTo, viewer });
 
 	// Escape folded the dock: the focus goes back to the pill.
 	const refocusPill = useRef(false);
@@ -224,8 +175,15 @@ export function FloatingComposer({
 		if (next === mode) {
 			return;
 		}
-		const carried = carryText({ from: mode, postText: form.draft.text, query });
+		const carried = carryText({
+			from: mode,
+			postText: form.draft.text,
+			query,
+			question,
+			to: next,
+		});
 		setQuery(carried.query);
+		setQuestion(carried.question);
 		if (carried.postText !== null && viewer) {
 			form.replaceText(carried.postText);
 		}
@@ -253,6 +211,13 @@ export function FloatingComposer({
 		form.clear(true);
 		draft.reset();
 		setOpen(false);
+	}
+
+	/** The chat has the question: the dock folds and is for posts again. */
+	function asked() {
+		setQuestion("");
+		setOpen(false);
+		composerActions.setMode("post");
 	}
 
 	async function send() {
@@ -304,7 +269,7 @@ export function FloatingComposer({
 		box: dock,
 		choosing,
 		folds: signedIn,
-		idle: isIdle({ form, mode, query }),
+		idle: isIdle({ form, mode, query, question }),
 		onFold: () => setOpen(false),
 		onLeave: () => {
 			if (composerStore.getState().mode === "search") {
@@ -405,12 +370,12 @@ export function FloatingComposer({
 					// A visitor's dock keeps its own surface; a signed-in
 					// person's sits in the shell that grows.
 					!signedIn && [SURFACE, EASE, "rounded-3xl"],
-					mode === "post"
-						? "max-h-[50dvh] pb-3 md:max-h-[min(50vh,420px)]"
-						: "pb-1.5"
+					mode === "search"
+						? "pb-1.5"
+						: "max-h-[50dvh] pb-3 md:max-h-[min(50vh,420px)]"
 				)}
 				style={
-					mode === "post" && keyboardCap !== null
+					mode !== "search" && keyboardCap !== null
 						? { maxHeight: keyboardCap }
 						: undefined
 				}
@@ -422,9 +387,17 @@ export function FloatingComposer({
 					onChoose={switchMode}
 					tabs={tabs}
 				/>
-				{mode === "post" ? (
-					postTab()
-				) : (
+				{mode === "post" && postTab()}
+				{mode === "ai" && (
+					<AskPanel
+						dockId={listId}
+						onAsked={asked}
+						onKeyDown={(event) => cycleOnTab(event, question.trim() === "")}
+						onQuestion={setQuestion}
+						question={question}
+					/>
+				)}
+				{mode === "search" && (
 					<SearchBox
 						activeOptionId={
 							activeRow ? searchOptionId(listId, activeRow) : undefined

@@ -3,7 +3,7 @@
 /**
  * The docked composer's shared state, readable from anywhere in the app.
  *
- * - `mode`: which tab of the composer is showing (post or reply, or search).
+ * - `mode`: which tab of the composer is showing (post or reply, search, AI).
  * - `insertDraft(text)`: put text into the post or reply draft from outside
  *   the composer, for example the AI chat's "Insert into reply". The text
  *   waits in `pendingInsert` until the mounted composer takes it.
@@ -15,7 +15,7 @@
 
 import { useEffect, useSyncExternalStore } from "react";
 
-export const COMPOSER_MODES = ["post", "search"] as const;
+export const COMPOSER_MODES = ["post", "search", "ai"] as const;
 export type ComposerMode = (typeof COMPOSER_MODES)[number];
 
 /** Where the composer is docked, as the page that mounts it describes it. */

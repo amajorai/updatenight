@@ -2,7 +2,7 @@
 
 import { UserAvatar } from "@updatenight/ui/components/user-avatar";
 import { cn } from "@updatenight/ui/lib/utils";
-import { PenLine, Search, X } from "lucide-react";
+import { PenLine, Search, Sparkles, X } from "lucide-react";
 import Link from "next/link";
 import type { KeyboardEvent, Ref } from "react";
 import type { ComposerViewer, DockMode } from "./composer-model";
@@ -19,6 +19,8 @@ export const SOLID_BUTTON =
 	"inline-flex h-9 shrink-0 items-center justify-center rounded-full bg-foreground px-5 font-medium text-[14px] text-background outline-none transition-opacity hover:opacity-85 focus-visible:ring-2 focus-visible:ring-ring disabled:pointer-events-none disabled:opacity-40";
 export const QUIET_BUTTON =
 	"inline-flex size-9 items-center justify-center rounded-full text-[14px] text-foreground/55 outline-none transition-colors hover:bg-muted hover:text-foreground focus-visible:ring-2 focus-visible:ring-ring sm:w-auto sm:px-3.5 sm:hover:bg-transparent";
+
+const MODE_ICONS = { ai: Sparkles, post: PenLine, search: Search };
 
 /** The "Replying to @name" chip over the editor. */
 export function ReplyChip({
@@ -107,6 +109,7 @@ export function RestingPill({
 		);
 	}
 	const showDraft = mode === "post" && draftLine.length > 0;
+	const ModeIcon = MODE_ICONS[mode];
 	return (
 		<button
 			aria-label={mode === "search" ? SEARCH_PROMPT : prompt}
@@ -132,11 +135,7 @@ export function RestingPill({
 				aria-hidden="true"
 				className="inline-flex size-7 shrink-0 items-center justify-center rounded-full bg-muted text-foreground/60"
 			>
-				{mode === "search" ? (
-					<Search className="size-3.5" />
-				) : (
-					<PenLine className="size-3.5" />
-				)}
+				<ModeIcon className="size-3.5" />
 			</span>
 		</button>
 	);

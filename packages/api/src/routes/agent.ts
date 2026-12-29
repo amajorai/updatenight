@@ -17,6 +17,7 @@ import {
 } from "../lib/agent/agent-conversation-turns.ts";
 import { requireUserMiddleware } from "../middleware/guards.ts";
 import type { AppEnv } from "../types.ts";
+import { agentPictures } from "./agent-pictures.ts";
 
 /**
  * The agent routes, mounted at /agent. All of them need a signed-in member,
@@ -33,8 +34,12 @@ import type { AppEnv } from "../types.ts";
  * - PATCH /conversations/:id {title}: rename a saved chat
  * - DELETE /conversations/:id: delete a saved chat
  * - GET /tasks/:taskId: one subagent task with its steps and result
+ * - /pictures: the pictures of the chats, see agent-pictures.ts
  */
 const agent = new Hono<AppEnv>();
+
+// First, because a picture is larger than the other bodies may be.
+agent.route("/pictures", agentPictures);
 
 agent.use("*", requireUserMiddleware());
 agent.use("*", bodyLimit({ maxSize: 4 * 1024 }));

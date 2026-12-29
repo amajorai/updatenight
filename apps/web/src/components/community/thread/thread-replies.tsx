@@ -10,7 +10,7 @@ import type {
 	ThreadReply,
 } from "@updatenight/types";
 import { cn } from "@updatenight/ui/lib/utils";
-import { useEffect, useRef, useState } from "react";
+import { type ReactNode, useEffect, useRef, useState } from "react";
 import { toast } from "sonner";
 import { apiGet } from "@/src/lib/api";
 import {
@@ -202,6 +202,7 @@ function ReplyRow({
  */
 export function ThreadReplies({
 	count,
+	headingAction,
 	headingClassName,
 	initial,
 	onSent,
@@ -220,6 +221,8 @@ export function ThreadReplies({
 	place: DockPlace;
 	/** The page's address, without the sort. */
 	returnTo: string;
+	/** Shown in the heading, before the sort. */
+	headingAction?: ReactNode;
 	/** The heading's own spacing, when the page sets it. */
 	headingClassName?: string;
 	/** Show the heading before there is any reply. */
@@ -314,6 +317,7 @@ export function ThreadReplies({
 		<>
 			{(showEmptyHeading || page.items.length > 0) && (
 				<RepliesHeading
+					action={headingAction}
 					className={headingClassName}
 					count={shownCount}
 					onChoose={choose}

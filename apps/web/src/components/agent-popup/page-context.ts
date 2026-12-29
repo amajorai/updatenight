@@ -25,7 +25,16 @@ export interface PageContextData extends AgentPage {
 }
 
 /** The filters of the list pages. Any other parameter stays in the browser. */
-const LIST_PARAMS = ["type", "kind", "category", "q", "sort", "page"];
+const LIST_PARAMS = [
+	"type",
+	"view",
+	"kind",
+	"category",
+	"origin",
+	"q",
+	"sort",
+	"page",
+];
 const SITE_PATH = /^\/(?![/\\])[^\s<>"'`\\]*$/;
 const TITLE_SUFFIX = / \| Update Night$/;
 const SPACES = /\s+/g;

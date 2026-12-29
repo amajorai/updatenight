@@ -66,7 +66,7 @@ export function focusField(box: HTMLElement | null) {
 	let tries = 0;
 	const attempt = () => {
 		const field = box?.querySelector<HTMLElement>(
-			"[contenteditable='true'], input[role='combobox']"
+			"[contenteditable='true'], input[role='combobox'], textarea[data-ask]"
 		);
 		if (field) {
 			if (field.contains(document.activeElement)) {
@@ -126,19 +126,22 @@ export function composerContextOf(place: DockPlace): ComposerContextValue {
 	};
 }
 
-/** Nothing written, searched for or being sent: the dock may fold. */
+/** Nothing written, searched for, asked or being sent: the dock may fold. */
 export function isIdle({
 	form,
 	mode,
 	query,
+	question,
 }: {
 	form: { saving: boolean; started: boolean };
 	mode: DockMode;
 	query: string;
+	question: string;
 }): boolean {
-	return mode === "search"
-		? query.trim() === ""
-		: !(form.started || form.saving);
+	if (mode === "post") {
+		return !(form.started || form.saving);
+	}
+	return (mode === "search" ? query : question).trim() === "";
 }
 
 /**

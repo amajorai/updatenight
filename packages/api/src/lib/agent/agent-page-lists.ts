@@ -1,12 +1,14 @@
 import { CATALOG_ENTRY_KINDS, type CatalogEntryKind } from "@updatenight/types";
 import { LISTED } from "../../routes/community-visibility.ts";
 import { THREAD_STARTS } from "../community-threads.ts";
+import { componentMixPipeline } from "../component-mix.ts";
 import { connectedDb } from "../connected-db.ts";
 import {
 	buildEntryListFilter,
 	buildEntryListPage,
 	entryListSort,
 } from "../entry-list-query.ts";
+import { originFilter } from "../item-origin.ts";
 import { notReported, reportedPostIds } from "../reported-posts.ts";
 import type { PageTarget } from "./agent-page-path.ts";
 import {
@@ -27,6 +29,10 @@ import {
 
 /** The rows a list page shows, for the chat: public ones only. */
 
+/** How many rows a page of the web lists has, so page 2 starts where it does. */
+const DIRECTORY_PAGE = 48;
+const NEWS_PAGE = 53;
+
 const catalogKind = (kind: string | undefined): CatalogEntryKind | undefined =>
 	CATALOG_ENTRY_KINDS.find((known) => known === kind);
 
@@ -35,7 +41,10 @@ export async function directoryContent(
 ): Promise<PageRow> {
 	const { Entry } = await connectedDb();
 	const kind = catalogKind(target.entryKind);
-	const { skip } = buildEntryListPage({ limit: 48, page: target.page });
+	const { skip } = buildEntryListPage({
+		limit: DIRECTORY_PAGE,
+		page: target.page,
+	});
 	const rows = (await Entry.find(
 		buildEntryListFilter({
 			category: target.category,
@@ -61,6 +70,44 @@ export async function directoryContent(
 	};
 }
 
+/** Every component in one list, in turns between the libraries by default. */
+export async function componentsContent(
+	target: Extract<PageTarget, { kind: "components" }>
+): Promise<PageRow> {
+	const { Entry } = await connectedDb();
+	const kind = "component";
+	const { page, query, sort } = target;
+	const filter = buildEntryListFilter({ kind, q: query });
+	const { skip } = buildEntryListPage({ limit: DIRECTORY_PAGE, page });
+	let rows: PageRow[] = [];
+	if (sort === "mix") {
+		const order = (await Entry.aggregate(
+			componentMixPipeline(filter, { limit: LIST_ITEMS, skip })
+		)) as { _id: unknown }[];
+		const found = (await Entry.find(
+			{ _id: { $in: order.map((row) => row._id) } },
+			LIST_FIELDS
+		).lean()) as PageRow[];
+		const byId = new Map(found.map((row) => [String(row._id), row]));
+		for (const { _id } of order) {
+			const row = byId.get(String(_id));
+			if (row) {
+				rows.push(row);
+			}
+		}
+	} else {
+		rows = (await Entry.find(filter, LIST_FIELDS)
+			.sort(entryListSort(sort, kind))
+			.skip(skip)
+			.limit(LIST_ITEMS)
+			.lean()) as PageRow[];
+	}
+	return {
+		filters: { kind, page, query: query ?? null, sort },
+		items: rows.map(listItem),
+	};
+}
+
 export async function newsListContent(
 	target: Extract<PageTarget, { kind: "newsList" }>
 ): Promise<PageRow> {
@@ -69,15 +116,20 @@ export async function newsListContent(
 		{
 			status: "published",
 			...(target.category ? { category: target.category } : {}),
+			...originFilter(target.origin),
 		},
 		{ _id: 1, postedAt: 1, sourceName: 1, title: 1 }
 	)
 		.sort({ postedAt: -1 })
-		.skip((target.page - 1) * LIST_ITEMS)
+		.skip((target.page - 1) * NEWS_PAGE)
 		.limit(LIST_ITEMS)
 		.lean()) as PageRow[];
 	return {
-		filters: { category: target.category ?? null, page: target.page },
+		filters: {
+			category: target.category ?? null,
+			origin: target.origin ?? "all",
+			page: target.page,
+		},
 		items: rows.map((row) => {
 			const { path, postedAt, source, title } = newsItem(
 				row as { _id: unknown }

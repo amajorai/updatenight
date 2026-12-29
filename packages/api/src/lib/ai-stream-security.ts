@@ -8,6 +8,10 @@ import {
 	PAGE_CONTEXT_PART,
 	pageContextDataSchema,
 } from "./agent/agent-page-path.ts";
+import {
+	CHAT_PICTURE_PART,
+	chatPictureDataSchema,
+} from "./agent/agent-picture-data.ts";
 
 /**
  * The shared gate of the chat stream: the raw UI message history a client
@@ -96,6 +100,11 @@ export const chatMessagePart = z.union([
 			type: z.literal(PAGE_CONTEXT_PART),
 			id: partId,
 			data: pageContextDataSchema,
+		}),
+		z.strictObject({
+			type: z.literal(CHAT_PICTURE_PART),
+			id: partId,
+			data: chatPictureDataSchema,
 		}),
 	]),
 	toolPart,

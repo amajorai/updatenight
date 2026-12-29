@@ -31,6 +31,12 @@
     "./resume-reader": {
       "default": "./src/lib/profile-import/resume-reader.ts"
     },
+    "./agent-pictures": {
+      "default": "./src/lib/agent/agent-pictures.ts"
+    },
+    "./agent-picture-data": {
+      "default": "./src/lib/agent/agent-picture-data.ts"
+    },
     "./newsletter-test-send": {
       "default": "./src/lib/newsletter-test-send.ts"
     },

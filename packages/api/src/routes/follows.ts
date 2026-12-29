@@ -21,10 +21,12 @@ import {
 	unfollowTarget,
 } from "../lib/follows.ts";
 import { findStatsPost, loadPostStats } from "../lib/post-stats.ts";
+import { recordFollowFromPost } from "../lib/post-visits.ts";
 import { shareSlugSchema } from "../lib/share-events.ts";
 import { requireUserMiddleware } from "../middleware/guards.ts";
 import type { AppEnv } from "../types.ts";
 import { overWriteBudget, TOO_MANY_WRITES } from "./community-write-budget.ts";
+import { postInsights } from "./post-insights.ts";
 
 export interface FollowRouteDeps {
 	/** Tells a person about a new follower; off unless alerts are set up. */
@@ -34,6 +36,8 @@ export interface FollowRouteDeps {
 	findPost: typeof findStatsPost;
 	findTarget: typeof findFollowTarget;
 	follow: typeof followTarget;
+	/** Counts a new follow for the post that led to it. */
+	followFromPost?: typeof recordFollowFromPost;
 	isFollowing: typeof isFollowing;
 	isOrgMember: (userId: string, orgId: string) => Promise<boolean>;
 	listFollowers: typeof listFollowers;
@@ -53,6 +57,7 @@ const defaultDeps: FollowRouteDeps = {
 	findPost: findStatsPost,
 	findTarget: findFollowTarget,
 	follow: followTarget,
+	followFromPost: recordFollowFromPost,
 	isFollowing,
 	isOrgMember: async (userId, orgId) => {
 		const { assertOrgMember } = await import("./organizations.ts");
@@ -91,6 +96,7 @@ export function listPage(value: string | undefined): number {
  *   viewer follows it or owns it. Public.
  * - PUT and DELETE /follows/:kind/:key: follow and stop following. Signed
  *   in, never your own profile or your team's publisher, on a write budget.
+ *   `?via=` on a PUT names the post that led to the follow.
  * - GET /follows/:kind/:key/followers and /follows/person/:key/following:
  *   the lists, a page at a time. Public.
  * - GET /follow-stats/person and /follow-stats/publisher/:slug: followers
@@ -209,6 +215,42 @@ export function createFollowRoutes(deps: FollowRouteDeps = defaultDeps) {
 		return c.json(await state(target, user?.id ?? null));
 	});
 
+	/** Counts a new follow for the post that led to it. */
+	async function creditPost(
+		{ ownerUserId }: FollowTarget,
+		followerId: string,
+		postId: string
+	): Promise<void> {
+		if (!(ownerUserId && deps.followFromPost)) {
+			return;
+		}
+		try {
+			await deps.followFromPost({ authorId: ownerUserId, followerId, postId });
+		} catch {
+			// The follow stands whether or not the post gets the credit.
+		}
+	}
+
+	/** Tells the person who is followed, and credits the post in `via`. */
+	async function afterNewFollow(
+		target: FollowTarget,
+		followerId: string,
+		via: string | undefined
+	): Promise<void> {
+		if (target.ownerUserId && deps.alertFollower) {
+			fireAlert(
+				deps.alertFollower({
+					followerId,
+					ownHandle: target.key,
+					ownerUserId: target.ownerUserId,
+				})
+			);
+		}
+		if (via) {
+			await creditPost(target, followerId, via);
+		}
+	}
+
 	const change = (follow: boolean) => async (c: Context<AppEnv>) => {
 		const user = c.get("user");
 		if (!user) {
@@ -229,14 +271,8 @@ export function createFollowRoutes(deps: FollowRouteDeps = defaultDeps) {
 			target,
 			user.id
 		);
-		if (follow && changed && target.ownerUserId && deps.alertFollower) {
-			fireAlert(
-				deps.alertFollower({
-					followerId: user.id,
-					ownHandle: target.key,
-					ownerUserId: target.ownerUserId,
-				})
-			);
+		if (follow && changed) {
+			await afterNewFollow(target, user.id, c.req.query("via"));
 		}
 		return c.json(await state(target, user.id));
 	};
@@ -246,4 +282,5 @@ export function createFollowRoutes(deps: FollowRouteDeps = defaultDeps) {
 	return routes;
 }
 
-export const follows = createFollowRoutes();
+// A post's insights hang on here: follows and post stats are one area.
+export const follows = createFollowRoutes().route("/", postInsights);

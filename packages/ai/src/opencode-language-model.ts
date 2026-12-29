@@ -5,6 +5,10 @@ import {
 	OpenCodeStatusError,
 	openCodeUrl,
 } from "./opencode-client.ts";
+import {
+	type OpenCodeUserContent,
+	openCodeUserContent,
+} from "./opencode-picture-parts.ts";
 
 /**
  * The OpenAI style chat of the OpenCode Go plan as an AI SDK language model,
@@ -38,7 +42,8 @@ const TEXT_ID = "text-0";
 
 /** One message of the OpenAI style chat request. */
 export type OpenCodeWireMessage =
-	| { content: string; role: "system" | "user" }
+	| { content: string; role: "system" }
+	| { content: OpenCodeUserContent; role: "user" }
 	| {
 			content: string | null;
 			role: "assistant";
@@ -77,10 +82,10 @@ export function openCodeMessages(
 		if (message.role === "system") {
 			messages.push({ role: "system", content: message.content });
 		} else if (message.role === "user") {
-			const content = message.content
-				.map((part) => (part.type === "text" ? part.text : ""))
-				.join("");
-			messages.push({ role: "user", content });
+			messages.push({
+				role: "user",
+				content: openCodeUserContent(message.content),
+			});
 		} else if (message.role === "assistant") {
 			let text = "";
 			const calls: NonNullable<

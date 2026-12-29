@@ -21,6 +21,7 @@ import { useShellPathname } from "@/src/lib/page-under-dialog";
 import { useViewer } from "@/src/lib/use-viewer";
 import type { AgentTab } from "./agent-popup";
 import { usePageSelectionWatch } from "./page-selection";
+import { useAskedQuestions } from "./use-asked";
 import "./agent-popup.css";
 
 // The chat, its renderer and the AI SDK load on the first open only.
@@ -93,6 +94,9 @@ export function AgentLauncher({ signedInHint }: { signedInHint: boolean }) {
 		setOpen(true);
 		setTabRequest({ at: Date.now(), tab });
 	}, []);
+
+	// A question from the composer dock opens the chat, which sends it.
+	const { asked, onSent } = useAskedQuestions(shown, () => openTo("chat"));
 
 	const changeOpen = useCallback((next: boolean) => {
 		setOpen(next);
@@ -173,7 +177,9 @@ export function AgentLauncher({ signedInHint }: { signedInHint: boolean }) {
 			{loaded ? (
 				<Suspense fallback={null}>
 					<AgentPopup
+						asked={asked}
 						onActivity={onActivity}
+						onAsked={onSent}
 						onOpenChange={changeOpen}
 						open={open}
 						tabRequest={tabRequest}

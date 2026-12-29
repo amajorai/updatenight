@@ -18,7 +18,8 @@ export async function jsonOf(request: Request): Promise<unknown> {
  * Sends one count (a view or a share) to the API for the visitor who asked.
  * The API tells visitors apart by their account, else by their network
  * address. Without the address it would only see this Next server, and every
- * anonymous visitor would collapse into one. A failed count is dropped: the
+ * anonymous visitor would collapse into one. It also gets the browser's name,
+ * by which it leaves out bots. A failed count is dropped: the
  * page works whether or not it is counted.
  */
 export async function postForVisitor(
@@ -26,7 +27,10 @@ export async function postForVisitor(
 	path: string,
 	body?: unknown
 ): Promise<void> {
-	const headers = new Headers({ cookie: visitor.get("cookie") ?? "" });
+	const headers = new Headers({
+		cookie: visitor.get("cookie") ?? "",
+		"user-agent": visitor.get("user-agent") ?? "",
+	});
 	const origin = visitor.get("origin");
 	if (origin) {
 		headers.set("origin", origin);

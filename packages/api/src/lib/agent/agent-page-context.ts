@@ -1,4 +1,5 @@
 import {
+	componentsContent,
 	directoryContent,
 	feedContent,
 	newsListContent,
@@ -71,6 +72,8 @@ function contentOf(
 			return publisherContent(target.slug);
 		case "directory":
 			return directoryContent(target);
+		case "components":
+			return componentsContent(target);
 		case "newsList":
 			return newsListContent(target);
 		case "feed":

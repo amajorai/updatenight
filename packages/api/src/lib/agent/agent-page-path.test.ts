@@ -81,6 +81,21 @@ describe("what an address shows", () => {
 			entryKind: undefined,
 			page: 1,
 		});
+		expect(pageTarget("/directory?type=components&view=all")).toEqual({
+			kind: "components",
+			page: 1,
+			sort: "mix",
+		});
+		expect(pageTarget("/directory?type=mcp&view=all").kind).toBe("directory");
+		expect(pageTarget("/news?origin=curated&page=2")).toEqual({
+			kind: "newsList",
+			origin: "curated",
+			page: 2,
+		});
+		expect(pageTarget("/news?origin=draft")).toEqual({
+			kind: "newsList",
+			page: 1,
+		});
 		expect(pageTarget("/tools/category/databases")).toMatchObject({
 			category: "databases",
 			entryKind: "tool",

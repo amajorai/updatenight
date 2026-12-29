@@ -24,6 +24,7 @@ import {
 	followStatsPath,
 	optimisticFollow,
 } from "@/src/lib/follows";
+import { withVia } from "@/src/lib/post-via";
 import { useViewer } from "@/src/lib/use-viewer";
 
 const COUNT_LINK =
@@ -90,9 +91,13 @@ export function FollowBar({
 		const want = !before.followed;
 		setState(optimisticFollow(before, want));
 		setBusy(true);
+		// A person followed right after their post counts for that post.
+		const putPath = kind === "person" ? withVia(path, targetKey) : path;
 		try {
 			setState(
-				await (want ? apiPut<FollowState>(path) : apiDelete<FollowState>(path))
+				await (want
+					? apiPut<FollowState>(putPath)
+					: apiDelete<FollowState>(path))
 			);
 		} catch (error) {
 			setState(before);

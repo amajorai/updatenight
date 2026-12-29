@@ -31,16 +31,26 @@ const ITEM: DockPlace = {
 
 describe("tabs", () => {
 	test("Post on the feed, Reply on a thread", () => {
-		expect(dockTabs(FEED).map((tab) => tab.label)).toEqual(["Post", "Search"]);
-		expect(dockTabs(POST).map((tab) => tab.label)).toEqual(["Reply", "Search"]);
-		expect(dockTabs(ITEM)[0]?.label).toBe("Reply");
+		const labels = (place: DockPlace, signedIn: boolean) =>
+			dockTabs(place, signedIn).map((tab) => tab.label);
+		expect(labels(FEED, true)).toEqual(["Post", "Search", "AI"]);
+		expect(labels(POST, true)).toEqual(["Reply", "Search", "AI"]);
+		expect(labels(ITEM, true)).toEqual(["Reply", "Search", "AI"]);
+	});
+
+	test("a visitor has no AI tab", () => {
+		expect(dockTabs(ITEM, false).map((tab) => tab.mode)).toEqual([
+			"post",
+			"search",
+		]);
 	});
 
 	test("Tab and Shift+Tab cycle round", () => {
-		const tabs = dockTabs(FEED);
+		const tabs = dockTabs(FEED, true);
 		expect(nextMode(tabs, "post", 1)).toBe("search");
-		expect(nextMode(tabs, "search", 1)).toBe("post");
-		expect(nextMode(tabs, "post", -1)).toBe("search");
+		expect(nextMode(tabs, "search", 1)).toBe("ai");
+		expect(nextMode(tabs, "ai", 1)).toBe("post");
+		expect(nextMode(tabs, "post", -1)).toBe("ai");
 	});
 });
 
@@ -52,6 +62,7 @@ describe("prompt", () => {
 		expect(promptText(POST, "search", true)).toBe(
 			"Search posts, people and projects"
 		);
+		expect(promptText(POST, "ai", true)).toBe("Ask Update Night");
 	});
 
 	test("asks visitors to sign in", () => {
@@ -165,27 +176,60 @@ describe("search text", () => {
 });
 
 describe("switching tabs", () => {
-	test("post words become the query", () => {
+	const NOTHING = { postText: "", query: "", question: "" };
+	const KEPT = { postText: null, query: "", question: "" };
+
+	test("words become the query, on one line", () => {
+		const words = "Shipped\nthe  thing";
+		const query = "Shipped the thing";
 		expect(
-			carryText({ from: "post", postText: "Shipped\nthe  thing", query: "" })
-		).toEqual({ postText: null, query: "Shipped the thing" });
+			carryText({ ...NOTHING, from: "post", postText: words, to: "search" })
+		).toEqual({ ...KEPT, query });
+		expect(
+			carryText({ ...NOTHING, from: "ai", question: words, to: "search" })
+		).toEqual({ ...KEPT, query, question: words });
 	});
 
-	test("an empty post keeps the last query", () => {
-		expect(carryText({ from: "post", postText: " ", query: "bun" })).toEqual({
-			postText: null,
-			query: "bun",
-		});
+	test("an empty tab carries nothing", () => {
+		expect(
+			carryText({
+				from: "post",
+				postText: " ",
+				query: "bun",
+				question: "why?",
+				to: "search",
+			})
+		).toEqual({ postText: null, query: "bun", question: "why?" });
 	});
 
-	test("a query fills only an empty post", () => {
-		expect(carryText({ from: "search", postText: "", query: "bun" })).toEqual({
-			postText: "bun",
-			query: "bun",
-		});
+	test("a query or a question fills only an empty post", () => {
 		expect(
-			carryText({ from: "search", postText: "my draft", query: "bun" })
-		).toEqual({ postText: null, query: "bun" });
+			carryText({ ...NOTHING, from: "search", query: "bun", to: "post" })
+		).toEqual({ ...KEPT, postText: "bun", query: "bun" });
+		expect(
+			carryText({
+				...NOTHING,
+				from: "ai",
+				postText: "my draft",
+				question: "why?",
+				to: "post",
+			})
+		).toEqual({ ...KEPT, question: "why?" });
+	});
+
+	test("words fill only an empty question", () => {
+		expect(
+			carryText({ ...NOTHING, from: "search", query: "bun", to: "ai" })
+		).toEqual({ ...KEPT, query: "bun", question: "bun" });
+		expect(
+			carryText({
+				...NOTHING,
+				from: "post",
+				postText: "my draft",
+				question: "why?",
+				to: "ai",
+			})
+		).toEqual({ ...KEPT, question: "why?" });
 	});
 });
 

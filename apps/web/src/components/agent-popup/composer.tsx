@@ -3,8 +3,16 @@
 import { cn } from "@updatenight/ui/lib/utils";
 import type { ChatStatus } from "ai";
 import { ArrowUp, Square } from "lucide-react";
-import { type KeyboardEvent, useId, useLayoutEffect, useRef } from "react";
+import {
+	type KeyboardEvent,
+	useContext,
+	useId,
+	useLayoutEffect,
+	useRef,
+} from "react";
+import { AddPictureButton, PictureStrip } from "./chat-pictures";
 import { PageContextBar } from "./page-context-bar";
+import { ChatPicturesContext } from "./use-chat-pictures";
 
 // 14px text on a 1.4 line, five lines and the field's own 8px top and bottom.
 const MAX_FIELD_HEIGHT = Math.ceil(5 * 14 * 1.4 + 16);
@@ -21,7 +29,8 @@ export interface ComposerProps {
 /**
  * The soft field of the popup: the muted fill, an 18px corner, up to five
  * lines before it scrolls, and a round send button that turns into Stop
- * while the answer streams. Enter sends, Shift+Enter breaks the line.
+ * while the answer streams. Enter sends, Shift+Enter breaks the line. A
+ * message can be pictures alone, and waits until they are up.
  */
 export function Composer({
 	autoFocus,
@@ -34,7 +43,9 @@ export function Composer({
 	const id = useId();
 	const field = useRef<HTMLTextAreaElement>(null);
 	const busy = status === "streaming" || status === "submitted";
-	const empty = value.trim().length === 0;
+	const pictures = useContext(ChatPicturesContext);
+	const uploading = pictures?.busy ?? false;
+	const empty = value.trim().length === 0 && !pictures?.ready;
 
 	// biome-ignore lint/correctness/useExhaustiveDependencies: the field grows with its text
 	useLayoutEffect(() => {
@@ -48,7 +59,7 @@ export function Composer({
 
 	const send = () => {
 		const content = value.trim();
-		if (!content || busy) {
+		if (empty || busy || uploading) {
 			return;
 		}
 		onSend({ role: "user", content });
@@ -79,7 +90,8 @@ export function Composer({
 			}}
 		>
 			<PageContextBar />
-			<div className="flex items-end gap-2 rounded-[18px] bg-muted py-1.5 pr-1.5 pl-4 transition-shadow focus-within:ring-1 focus-within:ring-foreground/10">
+			<PictureStrip />
+			<div className="flex items-end gap-1 rounded-[18px] bg-muted py-1.5 pr-1.5 pl-4 transition-shadow focus-within:ring-1 focus-within:ring-foreground/10">
 				<label className="sr-only" htmlFor={id}>
 					Message Update Night
 				</label>
@@ -97,12 +109,13 @@ export function Composer({
 					style={{ maxHeight: MAX_FIELD_HEIGHT }}
 					value={value}
 				/>
+				<AddPictureButton />
 				<button
 					aria-label={busy ? "Stop" : "Send"}
 					className={cn(
 						"flex size-9 shrink-0 items-center justify-center rounded-full bg-primary text-primary-foreground outline-none transition-opacity focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 focus-visible:ring-offset-muted disabled:opacity-35"
 					)}
-					disabled={!busy && empty}
+					disabled={!busy && (empty || uploading)}
 					type="submit"
 				>
 					{busy ? (

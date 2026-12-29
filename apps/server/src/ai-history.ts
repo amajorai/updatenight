@@ -1,4 +1,6 @@
 import type { ActionRecord } from "@updatenight/api/agent";
+import { MAX_MESSAGE_PICTURES } from "@updatenight/api/agent-picture-data";
+import type { ChatPictureFile } from "@updatenight/api/agent-pictures";
 import { AGENT_TASK_TOOL_NAME } from "@updatenight/types/agent";
 import type { ModelMessage } from "ai";
 import type { z } from "zod";
@@ -10,19 +12,22 @@ import { type ChatInput, chatInput } from "./ai-security.ts";
  * and turns them into the model's history on the server's own terms:
  * - the member's turns carry text, the results of approve cards they
  *   answered (data-action-result) and the page they asked from
- *   (data-page-context: its address, and a quote when they picked one);
+ *   (data-page-context: its address, and a quote when they picked one) and
+ *   the pictures they added (data-chat-picture: the id of an upload);
  * - the assistant's turns carry text, approve cards (data-pending-action),
  *   tool parts and step markers.
- * Only text reaches the model. What the page says is loaded by the server. Tool parts and card contents from the page
- * are dropped, and an action the history names is described from the
- * server's record of it (looked up by id and the signed-in member), never
- * from what the page says happened.
+ * Only text and the member's own pictures reach the model. What the page says
+ * and the picture files are loaded by the server. Tool parts and card
+ * contents from the page are dropped, and an action the history names is
+ * described from the server's record of it (looked up by id and the signed-in
+ * member), never from what the page says happened.
  */
 
 export const MAX_CHAT_MESSAGES = 32;
 export const MAX_CHAT_MESSAGE_CHARACTERS = 2000;
 export const MAX_ASSISTANT_TEXT_CHARACTERS = 8000;
 export const MAX_CHAT_HISTORY_CHARACTERS = 24_000;
+/** The most parts of a member's message, its pictures not counted. */
 export const MAX_USER_PARTS = 4;
 /** The most distinct actions one history may name. */
 export const MAX_ACTION_REFERENCES = 20;
@@ -36,6 +41,7 @@ const USER_PART_TYPES = new Set<ChatPart["type"]>([
 	"text",
 	"data-action-result",
 	"data-page-context",
+	"data-chat-picture",
 ]);
 
 function partText(part: ChatPart): number {
@@ -80,8 +86,11 @@ export function referencedTaskIds(messages: ChatMessage[]): string[] {
 	return [...ids].slice(-MAX_TASK_REFERENCES);
 }
 
-function hasText(message: ChatMessage): boolean {
-	return message.parts.some((part) => part.type === "text");
+/** Whether a member's message asks something: with text, pictures or both. */
+function isQuestion(message: ChatMessage): boolean {
+	return message.parts.some(
+		(part) => part.type === "text" || part.type === "data-chat-picture"
+	);
 }
 
 function checkUserMessage(
@@ -89,7 +98,10 @@ function checkUserMessage(
 	index: number,
 	context: z.RefinementCtx
 ): void {
-	if (message.parts.length > MAX_USER_PARTS) {
+	const pictures = message.parts.filter(
+		(part) => part.type === "data-chat-picture"
+	).length;
+	if (message.parts.length - pictures > MAX_USER_PARTS) {
 		context.addIssue({
 			code: "custom",
 			message: "Too many parts in one message.",
@@ -99,10 +111,17 @@ function checkUserMessage(
 	const pages = message.parts.filter(
 		(part) => part.type === "data-page-context"
 	).length;
-	if (pages > 1 || (pages === 1 && !hasText(message))) {
+	if (pages > 1 || (pages === 1 && !isQuestion(message))) {
 		context.addIssue({
 			code: "custom",
 			message: "A question comes from one page.",
+			path: ["messages", index, "parts"],
+		});
+	}
+	if (pictures > MAX_MESSAGE_PICTURES) {
+		context.addIssue({
+			code: "custom",
+			message: "Too many pictures in one message.",
 			path: ["messages", index, "parts"],
 		});
 	}
@@ -132,7 +151,8 @@ function checkAssistantMessage(
 	for (const [partIndex, part] of message.parts.entries()) {
 		if (
 			part.type === "data-action-result" ||
-			part.type === "data-page-context"
+			part.type === "data-page-context" ||
+			part.type === "data-chat-picture"
 		) {
 			context.addIssue({
 				code: "custom",
@@ -214,7 +234,7 @@ export function latestUserText(messages: ChatMessage[]): string {
  */
 export function latestPagePath(messages: ChatMessage[]): string | null {
 	const question = messages.findLast(
-		(message) => message.role === "user" && hasText(message)
+		(message) => message.role === "user" && isQuestion(message)
 	);
 	for (const part of question?.parts ?? []) {
 		if (part.type === "data-page-context" && part.data.shared !== false) {
@@ -240,13 +260,22 @@ function pageLines(
 	];
 }
 
-function messageContent(message: ChatMessage): string {
+function messageContent(
+	message: ChatMessage,
+	pictures: ReadonlyMap<string, ChatPictureFile>
+): string {
 	const lines: string[] = [];
 	for (const part of message.parts) {
 		if (part.type === "text") {
 			lines.push(part.text);
 		} else if (part.type === "data-page-context") {
 			lines.push(...pageLines(part.data));
+		} else if (part.type === "data-chat-picture") {
+			if (!pictures.has(part.data.id)) {
+				lines.push(
+					"(I added a picture here that you cannot see now. Say so if my question needs it.)"
+				);
+			}
 		} else if (part.type === "data-action-result") {
 			lines.push(
 				`(I answered the approve card of action ${part.data.actionId}. Its outcome is in the server records.)`
@@ -264,25 +293,66 @@ function messageContent(message: ChatMessage): string {
 	return lines.join("\n").trim();
 }
 
+interface Turn {
+	content: string;
+	files: ChatPictureFile[];
+	role: "assistant" | "user";
+}
+
+function modelMessage({ content, files, role }: Turn): ModelMessage {
+	if (role === "assistant" || files.length === 0) {
+		return { role, content };
+	}
+	return {
+		role,
+		content: [
+			...(content ? [{ type: "text" as const, text: content }] : []),
+			...files.map((file) => ({
+				type: "image" as const,
+				image: file.bytes,
+				mediaType: file.mediaType,
+			})),
+		],
+	};
+}
+
 /**
- * The model's history: one plain text message per turn, neighbouring turns
- * of the same role joined, empty turns left out.
+ * The model's history: one message per turn, neighbouring turns of the same
+ * role joined, empty turns left out. A turn is plain text, with the member's
+ * pictures after it. `pictures` are the files the server loaded, by id; each
+ * goes along once.
  */
-export function modelHistory(messages: ChatMessage[]): ModelMessage[] {
-	const history: Array<{ content: string; role: "assistant" | "user" }> = [];
+export function modelHistory(
+	messages: ChatMessage[],
+	pictures: ReadonlyMap<string, ChatPictureFile> = new Map()
+): ModelMessage[] {
+	const history: Turn[] = [];
+	const shown = new Set<string>();
 	for (const message of messages) {
-		const content = messageContent(message);
-		if (!content) {
+		const content = messageContent(message, pictures);
+		const files: ChatPictureFile[] = [];
+		for (const part of message.parts) {
+			const id = part.type === "data-chat-picture" ? part.data.id : "";
+			const file = shown.has(id) ? undefined : pictures.get(id);
+			if (file) {
+				shown.add(id);
+				files.push(file);
+			}
+		}
+		if (!content && files.length === 0) {
 			continue;
 		}
 		const previous = history.at(-1);
 		if (previous?.role === message.role) {
-			previous.content = `${previous.content}\n\n${content}`;
+			previous.content = [previous.content, content]
+				.filter(Boolean)
+				.join("\n\n");
+			previous.files.push(...files);
 		} else {
-			history.push({ role: message.role, content });
+			history.push({ role: message.role, content, files });
 		}
 	}
-	return history;
+	return history.map(modelMessage);
 }
 
 /**

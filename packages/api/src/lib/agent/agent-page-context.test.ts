@@ -208,6 +208,57 @@ describe("the page the chat reads", () => {
 		).toEqual([`/posts/${id(3)}`]);
 	});
 
+	it("reads the same page of the news as the member sees", async () => {
+		for (let n = 1; n <= 60; n++) {
+			models.News.rows.push({
+				_id: id(n),
+				postedAt: new Date(2026, 0, 1, 0, 60 - n),
+				source: { kind: n === 60 ? "feed" : "manual" },
+				status: "published",
+				title: `Story ${n}`,
+			});
+		}
+		const titles = async (path: string) =>
+			((await read(READER, path))?.items as { title: string }[]).map(
+				(item) => item.title
+			);
+		expect((await titles("/news"))[0]).toBe("Story 1");
+		expect(await titles("/news?page=2")).toHaveLength(7);
+		expect((await titles("/news?page=2"))[0]).toBe("Story 54");
+		expect(await titles("/news?page=2&origin=curated")).not.toContain(
+			"Story 60"
+		);
+	});
+
+	it("reads single components where the page lists them", async () => {
+		const component = (n: number, status = "published") => ({
+			_id: id(n),
+			componentLibrarySlug: "kit",
+			componentSlug: `part-${n}`,
+			kind: "component",
+			name: `Part ${n}`,
+			publishedAt: new Date(2026, 0, n),
+			slug: `kit-part-${n}`,
+			status,
+		});
+		const bun = { _id: id(4), kind: "tool", slug: "bun", status: "published" };
+		models.Entry.rows.push(
+			component(1),
+			component(2),
+			component(3, "draft"),
+			bun
+		);
+		expect(
+			await read(READER, "/directory?type=components&view=all&sort=newest")
+		).toMatchObject({
+			filters: { kind: "component", sort: "newest" },
+			items: [
+				{ name: "Part 2", path: "/libraries/kit/part-2" },
+				{ name: "Part 1", path: "/libraries/kit/part-1" },
+			],
+		});
+	});
+
 	it("reads nothing of a page without a record", async () => {
 		expect(await loadPageContext(READER, "/account")).toEqual({
 			content: null,

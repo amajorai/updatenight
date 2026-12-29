@@ -3,6 +3,7 @@
 import { cn } from "@updatenight/ui/lib/utils";
 import { Search } from "lucide-react";
 import type { ReactNode } from "react";
+import { PostVisitTracker } from "@/src/components/community/insights/post-visit-tracker";
 import { PAGE_FRAME, PAGE_TOP } from "@/src/components/page-shell";
 import { SidePanelButton } from "@/src/components/shell/side-panel-button";
 import { StickyRail } from "@/src/components/shell/sticky-rail";
@@ -47,16 +48,20 @@ export function NetworkLayout({
 	active,
 	children,
 	rightRail,
+	wideRail,
 }: {
 	active: NetworkSection;
 	children: ReactNode;
 	rightRail?: ReactNode;
+	/** For the right column alone: a page shows it in place on small screens. */
+	wideRail?: ReactNode;
 }) {
 	return (
 		<div
 			className={cn(PAGE_FRAME, PAGE_TOP, "flex gap-8 pb-16 xl:gap-10")}
 			data-section={active}
 		>
+			<PostVisitTracker />
 			<div className="w-full min-w-0 max-w-3xl flex-1 xl:max-w-none">
 				<SidePanelButton>{rightRail}</SidePanelButton>
 				{children}
@@ -64,6 +69,7 @@ export function NetworkLayout({
 			<aside className="hidden w-[350px] shrink-0 xl:block">
 				<StickyRail className="space-y-4">
 					<RailSearch />
+					{wideRail}
 					{rightRail}
 				</StickyRail>
 			</aside>

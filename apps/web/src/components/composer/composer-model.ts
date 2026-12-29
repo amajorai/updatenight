@@ -41,7 +41,7 @@ export type DockPlace =
 	  };
 
 /** The dock's tabs that ship today. */
-export type DockMode = "post" | "search";
+export type DockMode = "post" | "search" | "ai";
 
 export interface DockTab {
 	label: string;
@@ -53,12 +53,16 @@ export function isReplyPlace(place: DockPlace): boolean {
 	return place.kind === "post" || place.kind === "item";
 }
 
-/** Post on the feed, Reply on a thread, then Search. */
-export function dockTabs(place: DockPlace): DockTab[] {
-	return [
+/**
+ * Post on the feed, Reply on a thread, then Search, then AI for a signed-in
+ * person, as the chat needs an account.
+ */
+export function dockTabs(place: DockPlace, signedIn: boolean): DockTab[] {
+	const tabs: DockTab[] = [
 		{ label: isReplyPlace(place) ? "Reply" : "Post", mode: "post" },
 		{ label: "Search", mode: "search" },
 	];
+	return signedIn ? [...tabs, { label: "AI", mode: "ai" }] : tabs;
 }
 
 /** The next tab with Tab (step 1) or Shift+Tab (step -1), wrapping round. */
@@ -84,6 +88,7 @@ function replyLabel(place: DockPlace): string | null {
 }
 
 export const SEARCH_PROMPT = "Search posts, people and projects";
+export const ASK_PROMPT = "Ask Update Night";
 
 /** The words in the resting pill and the empty editor. */
 export function promptText(
@@ -93,6 +98,9 @@ export function promptText(
 ): string {
 	if (mode === "search") {
 		return SEARCH_PROMPT;
+	}
+	if (mode === "ai") {
+		return ASK_PROMPT;
 	}
 	const label = replyLabel(place);
 	if (!signedIn) {
@@ -241,29 +249,43 @@ export function highlightParts(text: string, q: string): TextPart[] {
 	return parts;
 }
 
+/** What is written in each tab. */
+export interface DockWords {
+	postText: string;
+	query: string;
+	question: string;
+}
+
 /**
- * The words carried to the other tab when the mode changes. Post words go
- * to Search as a one-line query; a query goes into the post only while the
- * post is empty, so it never overwrites a draft.
+ * The words carried to the other tab when the mode changes. They go to Search
+ * as a one-line query, and into a post or a question only while that is
+ * empty, so they never overwrite a draft. `postText` is null when the post
+ * stays as it is.
  */
 export function carryText({
 	from,
 	postText,
 	query,
-}: {
-	from: DockMode;
-	postText: string;
+	question,
+	to,
+}: DockWords & { from: DockMode; to: DockMode }): {
+	postText: string | null;
 	query: string;
-}): { postText: string | null; query: string } {
-	if (from === "post") {
-		const line = postText.replace(/\s+/g, " ").trim();
-		return {
-			postText: null,
-			query: line ? line.slice(0, SEARCH_MAX_LENGTH) : query,
-		};
+	question: string;
+} {
+	const words = { ai: question, post: postText, search: query }[from].trim();
+	const kept = { postText: null, query, question };
+	if (!words || from === to) {
+		return kept;
 	}
-	const empty = postText.trim().length === 0;
-	return { postText: empty && query.trim() ? query.trim() : null, query };
+	if (to === "search") {
+		const line = words.replace(/\s+/g, " ").slice(0, SEARCH_MAX_LENGTH);
+		return { ...kept, query: line };
+	}
+	if (to === "ai") {
+		return question.trim() ? kept : { ...kept, question: words };
+	}
+	return postText.trim() ? kept : { ...kept, postText: words };
 }
 
 /** One row of the search panel, in the order the arrow keys walk them. */

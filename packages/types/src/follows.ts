@@ -132,3 +132,71 @@ export interface PostStats {
 		views: number;
 	};
 }
+
+/** The numbers of a post's insights, in the order they show. */
+export const POST_INSIGHT_METRICS = [
+	"views",
+	"viewers",
+	"profileVisits",
+	"follows",
+] as const;
+export type PostInsightMetric = (typeof POST_INSIGHT_METRICS)[number];
+
+/** A number next to the usual one at the same age. */
+export type InsightCompare = "higher" | "lower" | "typical";
+
+/** One number of an insights panel. */
+export interface InsightMetric {
+	/** Null while there is no usual number to compare with. */
+	compare: InsightCompare | null;
+	/** The middle of the earlier ones at the same age. */
+	typical: number | null;
+	value: number;
+}
+
+/** A total so far, `hour` hours after the start. */
+export interface InsightPoint {
+	hour: number;
+	/** Null for the time before it was counted. */
+	post: number | null;
+	/** Null while there are too few earlier ones. */
+	typical: number | null;
+}
+
+/** How one post does against its author's usual post. For its author only. */
+export interface PostInsights {
+	/** The hours between two points of the chart. */
+	bucketHours: number;
+	id: string;
+	metrics: Record<PostInsightMetric, InsightMetric>;
+	/** Views so far since posting; empty for a post older than 90 days. */
+	series: InsightPoint[];
+	/** How many earlier posts the usual post is made of, 0 when none is. */
+	typicalOf: number;
+}
+
+/** Someone who liked a post and has a public profile. */
+export interface PostActivityPerson {
+	/** The reader follows them. */
+	followed: boolean;
+	handle: string;
+	name: string;
+	/** The reader themself. */
+	own: boolean;
+	summary: string;
+}
+
+/** Who did something with a post, a page at a time. For its author only. */
+export interface PostActivity {
+	/** Likes of people without a public profile: counted, never named. */
+	hidden: number;
+	/** The newest like first. */
+	items: PostActivityPerson[];
+	/** Every like. */
+	likes: number;
+	limit: number;
+	page: number;
+	/** The likes of people with a public profile. */
+	total: number;
+	views: number;
+}

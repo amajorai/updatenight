@@ -20,6 +20,10 @@ export const CHAT_UNAVAILABLE_MESSAGE =
 	"AI chat isn't available right now. Try again later.";
 export const CHAT_INVALID_MESSAGE =
 	"That message couldn't be sent. Try a shorter message.";
+export const CHAT_PICTURES_MESSAGE =
+	"Those pictures couldn't be sent. Start a new message and add them again.";
+export const CHAT_PICTURES_OFF_MESSAGE =
+	"Pictures can't be sent right now. Ask without them.";
 export const CHAT_NETWORK_MESSAGE =
 	"Couldn't reach AI chat. Check your connection and try again.";
 export const CHAT_GENERAL_MESSAGE =
@@ -60,6 +64,12 @@ export function describeChatError(error: Error): ChatErrorView {
 	}
 	if (code === "quota_exceeded") {
 		return { message: CHAT_QUOTA_MESSAGE, signIn: false };
+	}
+	if (code === "invalid_pictures") {
+		return { message: CHAT_PICTURES_MESSAGE, signIn: false };
+	}
+	if (code === "pictures_unavailable") {
+		return { message: CHAT_PICTURES_OFF_MESSAGE, signIn: false };
 	}
 	if (code === "Chat capacity exhausted") {
 		return { message: CHAT_BUSY_MESSAGE, signIn: false };
