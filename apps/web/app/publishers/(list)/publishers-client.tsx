@@ -6,6 +6,7 @@ import {
 	DiscoveryRow,
 	DiscoveryShell,
 } from "@/src/components/discovery";
+import { ListPlace } from "@/src/components/list-place";
 import { PageHeader } from "@/src/components/page-header";
 import {
 	PUBLISHER_LIST_COPY,
@@ -26,6 +27,7 @@ export function PublishersClient({ kind, publishers }: Props) {
 				<>
 					<PageHeader className="mb-6" title="Publishers" />
 					<PublisherKindFilter active={kind} />
+					<ListPlace key={kind} />
 
 					{publishers.length === 0 ? (
 						<EmptyState description={copy.empty} title={copy.emptyTitle} />
