@@ -4,7 +4,7 @@ import { spawn, spawnSync } from "node:child_process";
 import { createServer as createHttpServer } from "node:http";
 import { createServer } from "node:net";
 import { it } from "node:test";
-import { chromium } from "playwright";
+import { chromium, webkit } from "playwright";
 import { nextBin, webRoot } from "./admin-workflows.constants.mjs";
 import { handleAdminMockApi } from "./admin-workflows.mock-admin-people.mjs";
 import { sendJson } from "./admin-workflows.mock-core.mjs";
@@ -180,7 +180,9 @@ export async function startBrowserFixture() {
 		nextOutput = `${nextOutput}${chunk.toString()}`.slice(-12_000);
 	});
 	await waitForNext();
-	browser = await chromium.launch({ headless: true });
+	// WEB_E2E_BROWSER=webkit runs the flows in the engine of Safari.
+	const engine = process.env.WEB_E2E_BROWSER === "webkit" ? webkit : chromium;
+	browser = await engine.launch({ headless: true });
 }
 
 export async function stopBrowserFixture() {

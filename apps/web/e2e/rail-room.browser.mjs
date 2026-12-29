@@ -4,6 +4,7 @@
 // text.
 //
 // Run: node --test --test-force-exit apps/web/e2e/rail-room.browser.mjs
+// With WEB_E2E_BROWSER=webkit it runs in the engine of Safari (#235).
 
 import assert from "node:assert/strict";
 import { after, before, describe, it } from "node:test";
@@ -153,6 +154,57 @@ describe("the page gives way to the open left menu", () => {
 			}
 			await page.context().close();
 		}
+	});
+
+	// Safari has scroll anchoring only from version 27. Without it, only the
+	// page's own code (components/shell/held-place.ts) keeps the place.
+	it("the feed keeps its place in a browser without scroll anchoring", {
+		timeout: 180_000,
+	}, async () => {
+		seedFeed();
+		const reflowed = [];
+		for (const width of [1024, 1100, 1200, 1280]) {
+			const page = await openHome({ viewport: { width, height: 900 } });
+			await page.addStyleTag({
+				content: "main, main * { overflow-anchor: none !important; }",
+			});
+			await page.mouse.move(width / 2, 450);
+			await page.evaluate(readFrom, 8);
+			await page.waitForTimeout(SETTLE_MS);
+			const place = await page.evaluate(readingPlace);
+			const scrolled = () =>
+				page.evaluate(() => document.querySelector("main").scrollTop);
+			const start = await scrolled();
+
+			for (const round of ["first", "second"]) {
+				for (const [step, x] of [
+					["open", 40],
+					["closed", width / 2],
+				]) {
+					await page.mouse.move(x, 450);
+					await page.waitForTimeout(SETTLE_MS);
+					const moved = (await page.evaluate(readingPlace)) - place;
+					assert.ok(
+						Math.abs(moved) <= 2,
+						`${width}px, ${round} time ${step}: the post moved ${moved}px`
+					);
+					if (step === "open" && (await scrolled()) !== start) {
+						reflowed.push(width);
+					}
+				}
+			}
+
+			// The reader's own scroll wins over the hold.
+			await page.mouse.move(40, 450);
+			await page.mouse.wheel(0, 400);
+			await page.waitForTimeout(SETTLE_MS);
+			const after = (await page.evaluate(readingPlace)) - place;
+			assert.ok(after < -150, `${width}px: the wheel was undone (${after}px)`);
+			await page.context().close();
+		}
+		// At some widths no line breaks elsewhere, so nothing has to move. Where
+		// that is true of all of them, this test proves nothing.
+		assert.ok(reflowed.length > 0, "the posts above never got taller");
 	});
 
 	it("with the keyboard in it, and a long name ends in the menu", {

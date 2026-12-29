@@ -1,0 +1,160 @@
+"use client";
+
+import { type RefObject, useEffect } from "react";
+
+/**
+ * Longer than the left menu takes to close: 110ms of waiting and 340ms of
+ * moving (src/styles/rail.css).
+ */
+const HOLD_MS = 600;
+
+/** Less than this is rounding: some browsers scroll by whole pixels. */
+const MIN_DRIFT = 0.5;
+
+/** What moves the page or takes it over: from then on nothing is held. */
+const TAKE_OVER = ["wheel", "touchmove", "pointerdown", "keydown"] as const;
+
+/** Boxes that do not scroll along with the text around them. */
+const OUT_OF_FLOW = new Set(["absolute", "fixed", "sticky"]);
+
+type StyleOf = (
+	element: Element
+) => Pick<CSSStyleDeclaration, "display" | "position">;
+
+/**
+ * The first thing in `root` that a reader sees whole, between `top` and
+ * `bottom` on the screen; else the deepest box that runs over the top edge.
+ */
+export function readingPoint(
+	root: Element,
+	top: number,
+	bottom: number,
+	styleOf: StyleOf = (element) => getComputedStyle(element)
+): Element | null {
+	for (const child of root.children) {
+		const { display, position } = styleOf(child);
+		if (display === "none" || OUT_OF_FLOW.has(position)) {
+			continue;
+		}
+		if (display === "contents") {
+			const inside = readingPoint(child, top, bottom, styleOf);
+			if (inside) {
+				return inside;
+			}
+			continue;
+		}
+		const box = child.getBoundingClientRect();
+		if (box.height === 0 || box.bottom <= top + 1 || box.top >= bottom) {
+			continue;
+		}
+		return box.top >= top - 1
+			? child
+			: (readingPoint(child, top, bottom, styleOf) ?? child);
+	}
+	return null;
+}
+
+/**
+ * Keeps what is being read in place while the left menu opens or closes.
+ * The page beside it gets narrower then, so posts above the reader wrap
+ * anew and get taller. Chrome and Firefox move the scroll along on their own
+ * (scroll anchoring). Safari has that only from version 27, and WebKit was
+ * still seen to jump on the first opening (#235). So this measures: where
+ * the text was before the menu moved, and after every layout until it is
+ * done. Where the browser did it already there is nothing left to move.
+ */
+function holdBeside(rail: HTMLElement, area: HTMLElement, column: Element) {
+	let held: { anchor: Element; place: number } | null = null;
+	let timer: number | undefined;
+
+	const placeOf = (anchor: Element) =>
+		anchor.getBoundingClientRect().top - area.getBoundingClientRect().top;
+	const correct = () => {
+		if (!held?.anchor.isConnected) {
+			return;
+		}
+		const drift = placeOf(held.anchor) - held.place;
+		if (Math.abs(drift) > MIN_DRIFT) {
+			area.scrollTop += drift;
+		}
+	};
+	// It reports after layout and before paint, so no wrong frame shows.
+	const observer = new ResizeObserver(correct);
+	const release = () => {
+		window.clearTimeout(timer);
+		observer.disconnect();
+		held = null;
+	};
+	const finish = () => {
+		correct();
+		release();
+	};
+	// Every caller runs before the menu's first moved frame. A hold that still
+	// runs keeps the place it has.
+	const hold = () => {
+		if (!held) {
+			if (area.scrollTop <= 0) {
+				return;
+			}
+			const view = area.getBoundingClientRect();
+			const anchor = readingPoint(column, view.top, view.bottom);
+			if (!anchor) {
+				return;
+			}
+			held = { anchor, place: placeOf(anchor) };
+			observer.observe(column);
+		}
+		window.clearTimeout(timer);
+		timer = window.setTimeout(finish, HOLD_MS);
+	};
+	// Focus that goes into the page scrolls to where it lands.
+	const onFocusOut = (event: FocusEvent) => {
+		const next = event.relatedTarget;
+		if (next instanceof Node && column.contains(next)) {
+			release();
+		} else {
+			hold();
+		}
+	};
+	// The account menu keeps the rail open, and closes from anywhere.
+	const popup = new MutationObserver(hold);
+	popup.observe(rail, {
+		attributeFilter: ["data-popup-open"],
+		subtree: true,
+	});
+
+	rail.addEventListener("pointerenter", hold);
+	rail.addEventListener("pointerleave", hold);
+	rail.addEventListener("focusin", hold);
+	rail.addEventListener("focusout", onFocusOut);
+	for (const name of TAKE_OVER) {
+		window.addEventListener(name, release, { capture: true, passive: true });
+	}
+	return () => {
+		release();
+		popup.disconnect();
+		rail.removeEventListener("pointerenter", hold);
+		rail.removeEventListener("pointerleave", hold);
+		rail.removeEventListener("focusin", hold);
+		rail.removeEventListener("focusout", onFocusOut);
+		for (const name of TAKE_OVER) {
+			window.removeEventListener(name, release, { capture: true });
+		}
+	};
+}
+
+/** holdBeside for the site rail. Some pages have no rail, so it looks again on each. */
+export function useHeldPlace(
+	rail: RefObject<HTMLElement | null>,
+	pathname: string
+) {
+	// biome-ignore lint/correctness/useExhaustiveDependencies: the rail comes and goes with the page
+	useEffect(() => {
+		const element = rail.current;
+		const area = element?.closest("main");
+		const column = element?.nextElementSibling;
+		if (element && area && column) {
+			return holdBeside(element, area, column);
+		}
+	}, [pathname]);
+}

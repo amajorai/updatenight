@@ -25,6 +25,7 @@ import {
 	useRef,
 } from "react";
 import { useCatalogCart } from "@/src/components/catalog-cart-provider";
+import { useHeldPlace } from "@/src/components/shell/held-place";
 import {
 	StackCountChip,
 	stackCountLabel,
@@ -211,6 +212,7 @@ export function SiteRail({
 	const pathname = useShellPathname();
 	const { signedIn, viewer } = useViewer(signedInHint);
 	const rail = useRef<HTMLElement>(null);
+	useHeldPlace(rail, pathname);
 
 	useEffect(() => {
 		const element = rail.current;
