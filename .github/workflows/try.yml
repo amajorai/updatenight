@@ -9,6 +9,8 @@ run-name: "Try ${{ inputs.name }} | ${{ inputs.parts }}"
 #   gh api repos/amajorai/updatenight/git/blobs -f encoding=base64 -F content=@patch.b64 --jq .sha
 #   gh workflow run try.yml -f patch=<full base commit>:<blob> -f name="what it is"
 # After a fix, only what failed: -f parts="types" (types, tests, lint).
+# A change to the left menu or its layout: add browser to the parts. It opens
+# the pages in Chromium and in WebKit, the engine of Safari.
 on:
   workflow_dispatch:
     inputs:
@@ -21,7 +23,7 @@ on:
         default: a change
         type: string
       parts:
-        description: Which checks, any of types tests lint
+        description: Which checks, any of types tests lint browser
         default: types tests lint
         type: string
 
@@ -31,7 +33,7 @@ permissions:
 jobs:
   check:
     name: ${{ matrix.name }}
-    runs-on: ubuntu-latest
+    runs-on: ${{ matrix.os || 'ubuntu-latest' }}
     timeout-minutes: 20
     strategy:
       fail-fast: false
@@ -53,6 +55,15 @@ jobs:
           - name: Lint, line limit and version pins
             part: lint
             run: bun run check && bun run check:lines && bun test scripts/bun-version-pins.test.ts
+          # Not latest: Playwright 1.60 has no browsers for Ubuntu 26.04.
+          - name: Left menu in Chromium
+            part: browser
+            os: ubuntu-24.04
+            run: bun x playwright install --with-deps chromium && SKIP_ENV_VALIDATION=1 node --test --test-force-exit apps/web/e2e/rail-room.browser.mjs
+          - name: Left menu in WebKit
+            part: browser
+            os: ubuntu-24.04
+            run: bun x playwright install --with-deps webkit && SKIP_ENV_VALIDATION=1 WEB_E2E_BROWSER=webkit node --test --test-force-exit apps/web/e2e/rail-room.browser.mjs
     steps:
       - name: Read the change's address
         id: change
