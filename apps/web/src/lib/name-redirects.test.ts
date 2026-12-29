@@ -27,6 +27,7 @@ describe("NAME_REDIRECTS", () => {
 	test("a list a page sits under goes to that list", () => {
 		expect(destinationOf("/people")).toBe("/talent");
 		expect(destinationOf("/posts")).toBe("/");
+		expect(destinationOf("/articles")).toBe("/");
 		expect(destinationOf("/org")).toBe("/settings/organizations");
 		expect(destinationOf("/settings")).toBe("/account");
 	});

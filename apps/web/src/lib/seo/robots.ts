@@ -9,6 +9,7 @@ export const PRIVATE_PATHS = [
 	"/dev",
 	"/device",
 	"/library",
+	"/messages",
 	"/org",
 	"/portfolio",
 	"/profile",

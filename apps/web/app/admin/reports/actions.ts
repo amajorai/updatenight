@@ -8,7 +8,13 @@ import {
 } from "@/src/lib/server-action";
 
 export type ReportStatus = "open" | "resolved" | "dismissed";
-export type ReportTargetType = "post" | "reply" | "news" | "entry" | "todo";
+export type ReportTargetType =
+	| "post"
+	| "reply"
+	| "news"
+	| "entry"
+	| "message"
+	| "todo";
 export type ReportAction = "dismiss" | "resolve" | "hide";
 
 /** What the API shows of a reported target; null when it is gone. */
@@ -17,6 +23,8 @@ export interface ReportPreview {
 	authorName?: string;
 	body?: string;
 	componentSlug?: string;
+	/** The few messages before a reported direct message, oldest first. */
+	context?: { body: string; byAuthor: boolean }[];
 	/** A post or reply its author deleted while replies hang from it. */
 	deleted?: boolean;
 	kind?: string;

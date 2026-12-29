@@ -7,8 +7,21 @@ export const REPORT_TARGETS = [
 	"reply",
 	"news",
 	"entry",
+	"message",
 	"todo",
 ] as const;
+
+/**
+ * What POST /reports takes. A direct message is reported through its own
+ * route, which checks that the reporter is one of its two people.
+ */
+export const PUBLIC_REPORT_TARGETS = [
+	"post",
+	"reply",
+	"news",
+	"entry",
+	"todo",
+] as const satisfies readonly (typeof REPORT_TARGETS)[number][];
 
 export const REPORT_REASONS = [
 	"spam",

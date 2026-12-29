@@ -1,0 +1,59 @@
+import {
+	type ConversationList,
+	type ConversationSummary,
+	MESSAGE_BOXES,
+	type MessageSettings,
+} from "@updatenight/types";
+import { createLiveState } from "@/src/lib/live-state";
+import type { UnsentMessage } from "@/src/lib/messages";
+
+/**
+ * The lists of conversations as last loaded in this tab, by box, so Back
+ * shows them as they are now and with the older pages still open.
+ */
+export const conversationLists = createLiveState<ConversationList>();
+
+/** Messages the viewer deleted for themselves here, by message id. */
+export const deletedMessages = createLiveState<"deleted">();
+
+/**
+ * What the viewer was writing, by conversation. It stays in the memory of
+ * this tab only: a message that was not sent is stored nowhere.
+ */
+export const messageDrafts = createLiveState<string>();
+
+/**
+ * Messages on their way or not sent, by conversation, so one that failed is
+ * still there to try again after a look at another page.
+ */
+export const unsentMessages = createLiveState<UnsentMessage[]>();
+
+/** Who may write to the viewer, and who they blocked, under "me". */
+export const messageSettings = createLiveState<MessageSettings>();
+
+function changeRows(
+	id: string,
+	change: (item: ConversationSummary) => ConversationSummary[]
+) {
+	for (const box of MESSAGE_BOXES) {
+		const list = conversationLists.get(box);
+		if (list?.items.some((item) => item.id === id)) {
+			conversationLists.sync(box, {
+				...list,
+				items: list.items.flatMap((item) =>
+					item.id === id ? change(item) : [item]
+				),
+			});
+		}
+	}
+}
+
+/** Takes a conversation out of the lists: deleted, blocked or accepted. */
+export function dropConversation(id: string) {
+	changeRows(id, () => []);
+}
+
+/** The viewer has read a conversation. */
+export function readConversation(id: string) {
+	changeRows(id, (item) => [{ ...item, unread: 0 }]);
+}

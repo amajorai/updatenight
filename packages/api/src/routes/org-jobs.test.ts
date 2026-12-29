@@ -81,6 +81,10 @@ const Job = {
 		return Promise.resolve(row ?? null);
 	},
 };
+const posters = new Set<string>();
+mock.module("../lib/job-posters.ts", () => ({
+	verifiedPosterJobs: () => Promise.resolve(posters),
+}));
 mock.module("../lib/connected-db.ts", () => ({
 	connectedDb: () => Promise.resolve({ Job }),
 }));
@@ -229,4 +233,15 @@ test("reopening a closed job keeps to the open job cap", async () => {
 	expect((await send("POST", "", POST)).status).toBe(409);
 	rows = rows.filter((r) => !String(r._id).startsWith("other-"));
 	expect((await send("PATCH", `/${ID}`, { status: "open" })).status).toBe(200);
+});
+
+test("a team sees whether the poster of each job is verified", async () => {
+	await send("POST", "", POST);
+	const read = async () => (await send("GET", "")).text();
+	expect(await read()).toContain('"posterVerified":false');
+	posters.add(ID);
+	const text = await read();
+	posters.clear();
+	expect(text).toContain('"posterVerified":true');
+	expect(text).not.toContain("createdBy");
 });

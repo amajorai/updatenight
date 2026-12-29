@@ -1,4 +1,5 @@
 import { entryPagePath } from "@updatenight/types/entry-path";
+import type { NewsMedia } from "@updatenight/types/news";
 import type { ItemOrigin } from "@updatenight/types/origin";
 import { permanentRedirect } from "next/navigation";
 import { cache } from "react";
@@ -33,6 +34,8 @@ export interface EntryDetail {
 	kind: string;
 	/** The entry's own logo, drawn when its maker has none. */
 	logo?: string;
+	/** Every picture and video of its website and README. */
+	media?: NewsMedia[];
 	name: string;
 	ogImage?: string | null;
 	/** "curated" when a person picked it, "auto" when the automation found it. */
@@ -67,6 +70,7 @@ interface RawEntry {
 	homepageUrl: string;
 	installSnippet?: string;
 	kind: string;
+	media?: NewsMedia[];
 	name: string;
 	ogImage?: string | null;
 	/** "curated" when a person picked it, "auto" when the automation found it. */
@@ -165,6 +169,7 @@ async function loadEntryDetail(
 		discountCode: raw.discountCode,
 		discountValue: raw.discountValue,
 		screenshots: raw.screenshots,
+		media: raw.media,
 		ogImage: raw.ogImage ?? null,
 		logo: entryOwnLogo(raw),
 		body: raw.body ?? null,

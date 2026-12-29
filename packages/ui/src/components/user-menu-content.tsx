@@ -24,6 +24,8 @@ import { Fragment, type ReactElement } from "react";
  * opens a dialog, for example).
  */
 export type UserMenuItem<THref extends string> = {
+	/** How much is new behind the row, shown at its end (unread messages). */
+	badge?: number;
 	icon: LucideIcon;
 	label: string;
 	/** Draws the icon in the text colour instead of muted (Get Pro). */
@@ -49,6 +51,9 @@ export interface UserMenuLinkProps {
 }
 
 const itemClass = "cursor-pointer gap-2";
+
+/** The highest count a row spells out; above it there is a plus. */
+const BADGE_MAX = 99;
 
 const PATH_RE = /^\/(?!\/)/;
 
@@ -202,6 +207,12 @@ export function UserMenuContent<THref extends string>({
 								}
 							/>
 							{item.label}
+							{item.badge ? (
+								<span className="ml-auto rounded-full bg-foreground px-1.5 py-0.5 font-medium text-[11px] text-background tabular-nums leading-none">
+									{item.badge > BADGE_MAX ? `${BADGE_MAX}+` : item.badge}
+									<span className="sr-only"> unread</span>
+								</span>
+							) : null}
 						</DropDrawerItem>
 					))}
 				</Fragment>

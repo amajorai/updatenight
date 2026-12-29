@@ -9,15 +9,23 @@ import {
 	personTabOf,
 } from "@/src/lib/person-page";
 
-/** Marks a history entry whose sheet was opened on this page. */
-const OPENED_HERE = "personSheetOpenedHere";
+/**
+ * How many history entries of this page the open sheet stands on: one when it
+ * was opened from the page, one more for each sheet opened from a sheet.
+ */
+const SHEET_DEPTH = "personSheetDepth";
+
+function sheetDepth(): number {
+	return Number(window.history.state?.[SHEET_DEPTH]) || 0;
+}
 
 /**
  * The custom state of the current entry. Next.js keeps its own state next to
  * it; passing that back in would stop it from seeing the new address.
  */
-function ownState(): Record<string, true> | null {
-	return window.history.state?.[OPENED_HERE] ? { [OPENED_HERE]: true } : null;
+function ownState(): Record<string, number> | null {
+	const depth = sheetDepth();
+	return depth > 0 ? { [SHEET_DEPTH]: depth } : null;
 }
 
 /** The current address with some of its query changed (null removes). */
@@ -52,8 +60,12 @@ export function usePersonState() {
 	}, []);
 
 	const openSheet = useCallback((next: PersonSheet) => {
+		const depth = sheetDepth();
+		const isOpen = new URL(window.location.href).searchParams.has("sheet");
 		window.history.pushState(
-			{ [OPENED_HERE]: true },
+			// Over a sheet that came with the address there is no closed page to
+			// go back to, so it stays without a depth.
+			isOpen && depth === 0 ? null : { [SHEET_DEPTH]: depth + 1 },
 			"",
 			addressWith({ sheet: next })
 		);
@@ -61,8 +73,9 @@ export function usePersonState() {
 
 	const closeSheet = useCallback(() => {
 		// Opened here: going back closes it, so Forward opens it again.
-		if (window.history.state?.[OPENED_HERE]) {
-			window.history.back();
+		const depth = sheetDepth();
+		if (depth > 0) {
+			window.history.go(-depth);
 			return;
 		}
 		window.history.replaceState(null, "", addressWith({ sheet: null }));

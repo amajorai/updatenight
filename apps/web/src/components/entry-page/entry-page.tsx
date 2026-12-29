@@ -11,10 +11,12 @@ import type { ReactNode } from "react";
 import { EntryHeader } from "@/src/components/entry-page/entry-header";
 import type { OverflowItem } from "@/src/components/entry-page/overflow-row";
 import { ImageCarousel } from "@/src/components/image-carousel";
+import { MediaGallery } from "@/src/components/media-gallery/media-gallery";
 import { OriginMark } from "@/src/components/origin-mark";
 import { PAGE_FRAME, PAGE_TOP } from "@/src/components/page-shell";
 import { SidePanelButton } from "@/src/components/shell/side-panel-button";
 import { TagLinks } from "@/src/components/tags/tag-links";
+import { entryMedia } from "@/src/lib/entry-media";
 import type { EntryDetail } from "@/src/lib/fetch-entry-detail";
 import { categoryChipHref } from "@/src/lib/seo/landings";
 import { outboundRel } from "@/src/lib/seo/links";
@@ -145,7 +147,14 @@ function Facts({ entry }: { entry: EntryDetail }) {
 	);
 }
 
-/** Picture area: real screenshots in a frame, or the repo tile for GitHub-only. */
+/** The frame of the pictures: edge to edge on phones, rounded on desktop. */
+const SHOWCASE_FRAME =
+	"overflow-hidden sm:rounded-2xl shadow-[0_1px_2px_rgb(0_0_0/0.05),0_20px_40px_-20px_rgb(0_0_0/0.28)] ring-1 ring-black/[0.05] dark:ring-white/[0.07]";
+
+/**
+ * Picture area: every picture and video of the entry's source, else its
+ * stored screenshots, or the repo tile for GitHub-only.
+ */
 function Showcase({ entry }: { entry: EntryDetail }) {
 	const all = [
 		...(entry.ogImage ? [entry.ogImage] : []),
@@ -165,6 +174,19 @@ function Showcase({ entry }: { entry: EntryDetail }) {
 			<RepoTile name={entry.name} repo={repo} stars={entry.github?.stars} />
 		</div>
 	) : null;
+	if (entry.media?.length) {
+		return (
+			<div className="-mx-4 sm:mx-0">
+				<MediaGallery
+					fallback={banner}
+					frameClassName={SHOWCASE_FRAME}
+					media={entryMedia(entry)}
+					name={entry.name}
+					playerSurface="var(--frame)"
+				/>
+			</div>
+		);
+	}
 	if (real.length === 0) {
 		return banner;
 	}
@@ -174,7 +196,7 @@ function Showcase({ entry }: { entry: EntryDetail }) {
 			    matching the directory gallery cards. */}
 			<ImageCarousel
 				fallback={banner}
-				frameClassName="overflow-hidden sm:rounded-2xl shadow-[0_1px_2px_rgb(0_0_0/0.05),0_20px_40px_-20px_rgb(0_0_0/0.28)] ring-1 ring-black/[0.05] dark:ring-white/[0.07]"
+				frameClassName={SHOWCASE_FRAME}
 				images={real}
 				name={entry.name}
 				playerSurface="var(--frame)"

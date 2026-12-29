@@ -1,5 +1,6 @@
 "use client";
 
+import { VerifiedBadge } from "@updatenight/ui/components/verified-badge";
 import { cn } from "@updatenight/ui/lib/utils";
 import { Check, CircleAlert, Clock, Copy, RefreshCw } from "lucide-react";
 import { useEffect, useState } from "react";
@@ -21,15 +22,7 @@ const METHOD_LABEL = {
 /** The status pill of a domain. */
 export function DomainStatus({ status }: { status: OrgDomain["status"] }) {
 	if (status === "verified") {
-		return (
-			<span
-				className={cn(TAG, "h-6 bg-foreground text-background")}
-				data-testid="domain-status"
-			>
-				<Check aria-hidden="true" className="size-3" />
-				Verified
-			</span>
-		);
+		return <VerifiedBadge data-testid="domain-status" />;
 	}
 	if (status === "lapsed") {
 		return (
@@ -85,7 +78,12 @@ function useCheckedLine(value: string | null): string | null {
 	return value ? timeAgo(value, now) : null;
 }
 
-function statusLine(domain: OrgDomain, checked: string | null): string {
+function statusLine(
+	domain: OrgDomain,
+	checked: string | null,
+	dns: boolean
+): string {
+	const wait = dns ? " DNS changes can take a few minutes to show." : "";
 	if (domain.status === "verified") {
 		const how = domain.method ? ` by ${METHOD_LABEL[domain.method]}` : "";
 		const when = checked ? ` Last checked ${checked}.` : "";
@@ -99,32 +97,80 @@ function statusLine(domain: OrgDomain, checked: string | null): string {
 		return "The proof was gone two checks in a row, so the badge was removed. Put it back, then check again.";
 	}
 	if (checked) {
-		return `Not found yet (checked ${checked}). DNS changes can take a few minutes to show.`;
+		return `Not found yet (checked ${checked}).${wait}`;
 	}
-	return "Add the record below, then check. DNS changes can take a few minutes to show.";
+	return `Add ${dns ? "the record" : "the tag or the file"} below, then check.${wait}`;
+}
+
+/** The two ways to prove a domain on the website itself. */
+function SiteProof({ domain }: { domain: OrgDomain }) {
+	return (
+		<>
+			<p>Put this tag in the head of {domain.proof.homeUrls.join(" or ")}:</p>
+			<CopyRow label="Tag" value={domain.proof.metaTag} />
+			<p className="pt-1">Or serve a text file holding the value at:</p>
+			<CopyRow label="File" value={domain.proof.fileUrl} />
+			<CopyRow label="Value" value={domain.proof.value} />
+		</>
+	);
+}
+
+/** The DNS record first, the tag and the file one step further. */
+function DnsProof({ domain }: { domain: OrgDomain }) {
+	const [subdomain] = domain.proof.dnsNames.slice(1);
+	return (
+		<>
+			<p className="text-[13.5px] text-foreground/70">
+				Add a TXT record at your DNS provider. Keep it there: we check it every
+				day.
+			</p>
+			<div className="space-y-2">
+				<CopyRow label="Type" value="TXT" />
+				<CopyRow label="Name" value={subdomain ?? domain.domain} />
+				<CopyRow label="Value" value={domain.proof.value} />
+			</div>
+			{subdomain && (
+				<p className="text-[12.5px] text-foreground/45">
+					The record also counts on {domain.domain} itself (Name @).
+				</p>
+			)}
+			{domain.proof.homeUrls.length > 0 && (
+				<details className="rounded-xl bg-background/60 p-3">
+					<summary className="cursor-pointer select-none text-[13.5px] text-foreground/70 hover:text-foreground">
+						No DNS access? Use a meta tag or a file
+					</summary>
+					<div className="mt-3 space-y-2 text-[13.5px] text-foreground/70">
+						<SiteProof domain={domain} />
+					</div>
+				</details>
+			)}
+		</>
+	);
 }
 
 /**
- * One domain of the team: its status, what to publish to prove it and the
- * buttons to check now or remove it. The setup steps stay open until the
- * domain is verified.
+ * One domain of a team or a person: its status, what to publish to prove it
+ * and the buttons to check now or remove it. The setup steps stay open until
+ * the domain is verified. On a shared host there is no DNS to edit (`dns`
+ * false), so only the tag and the file show.
  */
 export function DomainCard({
 	domain,
 	canManage,
 	checking,
+	dns = true,
 	onCheck,
 	onRemove,
 }: {
 	domain: OrgDomain;
 	canManage: boolean;
 	checking: boolean;
+	dns?: boolean;
 	onCheck: () => void;
 	onRemove: () => void;
 }) {
 	const checked = useCheckedLine(domain.lastCheckedAt);
 	const verified = domain.status === "verified";
-	const [subdomain] = domain.proof.dnsNames.slice(1);
 	return (
 		<li
 			className="rounded-2xl bg-frame p-4 sm:p-5"
@@ -162,39 +208,20 @@ export function DomainCard({
 				aria-live="polite"
 				className="mt-2 text-[13.5px] text-foreground/60 leading-relaxed"
 			>
-				{statusLine(domain, checked)}
+				{statusLine(domain, checked, dns)}
 			</p>
 			<details className="group mt-4" open={!verified}>
 				<summary className="cursor-pointer select-none text-[13.5px] text-foreground/70 hover:text-foreground">
 					{verified ? "How it was proved" : "Set up"}
 				</summary>
 				<div className="mt-3 space-y-3">
-					<p className="text-[13.5px] text-foreground/70">
-						Add a TXT record at your DNS provider. Keep it there: we check it
-						every day.
-					</p>
-					<div className="space-y-2">
-						<CopyRow label="Type" value="TXT" />
-						<CopyRow label="Name" value={subdomain ?? domain.domain} />
-						<CopyRow label="Value" value={domain.proof.value} />
-					</div>
-					<p className="text-[12.5px] text-foreground/45">
-						The record also counts on {domain.domain} itself (Name @).
-					</p>
-					<details className="rounded-xl bg-background/60 p-3">
-						<summary className="cursor-pointer select-none text-[13.5px] text-foreground/70 hover:text-foreground">
-							No DNS access? Use a meta tag or a file
-						</summary>
-						<div className="mt-3 space-y-2 text-[13.5px] text-foreground/70">
-							<p>
-								Put this tag in the head of https://{domain.domain}/ or
-								https://www.{domain.domain}/:
-							</p>
-							<CopyRow label="Tag" value={domain.proof.metaTag} />
-							<p className="pt-1">Or serve a text file holding the value at:</p>
-							<CopyRow label="File" value={domain.proof.fileUrl} />
+					{dns ? (
+						<DnsProof domain={domain} />
+					) : (
+						<div className="space-y-2 text-[13.5px] text-foreground/70">
+							<SiteProof domain={domain} />
 						</div>
-					</details>
+					)}
 				</div>
 			</details>
 		</li>

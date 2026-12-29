@@ -10,6 +10,7 @@ export type ScrapeSourceKind =
 	| "telegram"
 	| "component-library"
 	| "feed"
+	| "reference"
 	| "trending";
 
 export interface RawCandidate {

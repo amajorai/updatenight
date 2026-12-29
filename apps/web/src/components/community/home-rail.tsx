@@ -4,6 +4,7 @@ import type {
 	ShowcaseProject,
 } from "@updatenight/types";
 import { LocalTime } from "@updatenight/ui/components/time-zone";
+import { VerifiedMark } from "@updatenight/ui/components/verified-badge";
 import Link from "next/link";
 import { AVATAR } from "@/src/components/gallery/gallery-classes";
 import { HoverPreview } from "@/src/components/hover-cards/hover-preview";
@@ -137,7 +138,18 @@ export function HomeRail({
 							key={project.id}
 						>
 							<RailLogo name={project.title} />
-							<RowText line={project.tagline} name={project.title} />
+							<RowText
+								line={project.tagline}
+								mark={
+									project.verified && (
+										<VerifiedMark
+											className="size-3.5"
+											domain={project.verified.domain}
+										/>
+									)
+								}
+								name={project.title}
+							/>
 						</Link>
 					))}
 				</RailSection>

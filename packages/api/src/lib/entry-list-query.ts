@@ -51,9 +51,10 @@ export const ENTRY_LIST_FIELDS =
 
 /**
  * An entry row of the home feeds (For you, Trending) also carries its stored
- * gallery, which the row shows as a carousel when it has 2 or more pictures.
+ * gallery, which the row shows as a carousel when it has 2 or more pictures,
+ * and the pictures and videos of its source.
  */
-export const FEED_ENTRY_FIELDS = `${ENTRY_LIST_FIELDS} screenshots`;
+export const FEED_ENTRY_FIELDS = `${ENTRY_LIST_FIELDS} screenshots media`;
 
 /**
  * Internal fields the public detail response leaves out. `source.kind` stays

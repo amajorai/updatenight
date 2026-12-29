@@ -6,7 +6,9 @@ import {
 	PopoverDrawerTitle,
 	PopoverDrawerTrigger,
 } from "@updatenight/ui/components/popover-drawer";
+import Link from "next/link";
 import { useEffect, useRef, useState } from "react";
+import { ARTICLE_DRAFTS_PATH, NEW_ARTICLE_PATH } from "@/src/lib/articles";
 import { DraftsList } from "./drafts-list";
 import type { ComposeForm } from "./use-compose-form";
 import type { DockDraft } from "./use-dock-draft";
@@ -17,7 +19,8 @@ const BUTTON =
 
 /**
  * The drafts of a new post, at the right of the tabs: Save draft once
- * something is written, and Drafts, the list of what was saved. The list is a
+ * something is written, a way to a long article before that, and Drafts, the
+ * list of what was saved. The list is a
  * popover over the dock, and a bottom drawer on phones.
  */
 export function DraftBar({
@@ -58,6 +61,11 @@ export function DraftBar({
 
 	return (
 		<>
+			{!form.started && (
+				<Link className={BUTTON} href={NEW_ARTICLE_PATH}>
+					Article
+				</Link>
+			)}
 			{form.started && (
 				<button
 					className={BUTTON}
@@ -102,6 +110,13 @@ export function DraftBar({
 						onRetry={saved.load}
 						problem={saved.problem}
 					/>
+					<Link
+						className="mt-1 block border-border border-t px-3 py-3 text-[13.5px] text-foreground/60 outline-none transition-colors hover:text-foreground focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-inset"
+						href={ARTICLE_DRAFTS_PATH}
+						onClick={() => show(false)}
+					>
+						Your article drafts
+					</Link>
 				</PopoverDrawerContent>
 			</PopoverDrawer>
 		</>

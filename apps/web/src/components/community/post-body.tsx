@@ -32,11 +32,22 @@ function shortAddress(href: string): string {
 		: short;
 }
 
-function Inline({ tokens }: { tokens: InlineToken[] }): ReactNode {
+/** Words with their styling and links; an article uses it too. */
+export function Inline({ tokens }: { tokens: InlineToken[] }): ReactNode {
 	return tokens.map((token, index) => {
 		const key = `${index}-${token.kind}`;
 		if (token.kind === "text") {
 			return token.text;
+		}
+		if (token.kind === "code") {
+			return (
+				<code
+					className="rounded-md bg-frame px-1.5 py-0.5 font-mono text-[0.88em]"
+					key={key}
+				>
+					{token.text}
+				</code>
+			);
 		}
 		if (token.kind === "link") {
 			const only = token.children.length === 1 ? token.children[0] : undefined;
@@ -76,7 +87,8 @@ function Inline({ tokens }: { tokens: InlineToken[] }): ReactNode {
 	});
 }
 
-function Block({ block }: { block: BlockToken }) {
+/** A paragraph, a quote or a list; an article uses it too. */
+export function Block({ block }: { block: BlockToken }) {
 	if (block.kind === "quote") {
 		return (
 			<blockquote className="whitespace-pre-wrap">

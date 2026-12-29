@@ -1,7 +1,7 @@
 "use client";
 
 import type { PublicBuilderProfile } from "@updatenight/types";
-import { Globe2, PenLine, Plus } from "lucide-react";
+import { Download, Globe2, PenLine, Plus } from "lucide-react";
 import { useRouter } from "next/navigation";
 import { useState } from "react";
 import { toast } from "sonner";
@@ -24,6 +24,21 @@ export function EditProfileButton() {
 		>
 			<PenLine aria-hidden="true" className="size-4" />
 			Edit profile
+		</button>
+	);
+}
+
+/** Opens the import: the profile filled from GitHub or a link. */
+export function ImportProfileButton() {
+	const { openSheet } = usePersonState();
+	return (
+		<button
+			className={SECONDARY_ACTION}
+			onClick={() => openSheet("import")}
+			type="button"
+		>
+			<Download aria-hidden="true" className="size-4" />
+			Fill from GitHub or a link
 		</button>
 	);
 }

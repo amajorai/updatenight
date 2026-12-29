@@ -6,6 +6,9 @@ import type { BuilderProfileRecord } from "@updatenight/db";
  */
 export const LISTED = { status: "published", ownerPublic: true } as const;
 
+/** The posts that stand for a long-form article (lib/articles.ts). */
+export const ARTICLE_POSTS = { article: { $ne: null } } as const;
+
 /**
  * The user's public builder profile, or null when the user has none. The
  * write routes answer 409 without one; the message is theirs.

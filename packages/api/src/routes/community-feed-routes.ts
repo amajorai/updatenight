@@ -26,6 +26,7 @@ import {
 import { NEW_POSTS_MAX_AGE, newPostsSince } from "../lib/new-posts.ts";
 import { pageSkip } from "../lib/paged-find.ts";
 import { notReported, reportedPostIds } from "../lib/reported-posts.ts";
+import { queueCrossPosts } from "../lib/social-links/queue.ts";
 import { requireUserMiddleware } from "../middleware/guards.ts";
 import type { AppEnv } from "../types.ts";
 import { publicPost } from "./community-public-shapes.ts";
@@ -120,12 +121,20 @@ community.post(
 		}
 
 		try {
-			const { draftKey, ...input } = c.req.valid("json");
+			const { crossPostTo, draftKey, ...input } = c.req.valid("json");
 			const created = await createCommunityPost(user.id, input);
 			// Only a post that went through takes its draft with it.
 			const removed =
 				draftKey === undefined || (await removePostedDraft(user.id, draftKey));
-			return c.json(removed ? created : { ...created, draftKept: true }, 201);
+			// Never fails the post, which is up already.
+			const copies =
+				crossPostTo && !(input.replyToId || input.target)
+					? await queueCrossPosts(user.id, created.id, crossPostTo)
+					: {};
+			return c.json(
+				{ ...created, ...copies, ...(!removed && { draftKept: true }) },
+				201
+			);
 		} catch (error) {
 			if (!(error instanceof PostWriteError)) {
 				throw error;

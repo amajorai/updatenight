@@ -107,6 +107,8 @@ describe("isOfflinePage", () => {
 		for (const path of [
 			"/profile",
 			"/portfolio",
+			"/messages",
+			"/messages/requests",
 			"/login",
 			"/signup",
 			"/sponsorships/onboard",

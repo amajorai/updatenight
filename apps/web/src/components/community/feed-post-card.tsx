@@ -6,6 +6,7 @@ import { cn } from "@updatenight/ui/lib/utils";
 import { ArrowUpRight } from "lucide-react";
 import Link from "next/link";
 import { useMemo, useState } from "react";
+import { ArticleCard } from "@/src/components/articles/article-card";
 import {
 	CardFeedbackMenu,
 	feedbackMotion,
@@ -15,6 +16,7 @@ import {
 import { TAG } from "@/src/components/gallery/gallery-classes";
 import { HoverPreview } from "@/src/components/hover-cards/hover-preview";
 import { TimeAgo } from "@/src/components/time-ago";
+import { postPagePath } from "@/src/lib/articles";
 import { postStatsPath } from "@/src/lib/follows";
 import { recordSignal, useCardSignals } from "@/src/lib/for-you-signals";
 import { useCountsOnScreen } from "@/src/lib/live-counts";
@@ -37,7 +39,6 @@ import {
 	usePostLike,
 	ViewCount,
 } from "./thread/post-actions";
-import { postPath } from "./thread/thread-model";
 
 const postTypeLabels: Record<CommunityPost["type"], string> = {
 	launch: "Just launched",
@@ -112,28 +113,33 @@ function PostCard({
 	const signals = useCardSignals({ id: initialPost.id, type: "post" });
 	// Its photos, then the YouTube and Vimeo videos its text links to.
 	const photos = useMemo(
-		() => postMedia(initialPost.attachments ?? [], initialPost.body),
-		[initialPost.attachments, initialPost.body]
+		() =>
+			initialPost.article
+				? []
+				: postMedia(initialPost.attachments ?? [], initialPost.body),
+		[initialPost.article, initialPost.attachments, initialPost.body]
 	);
 	const like = usePostLike(initialPost, authenticated, "/");
 	// The author's own post: its eye opens the post's stats.
 	const mine = isOwnHandle(useOwnHandle(), initialPost.author.handle);
 	const [expanded, setExpanded] = useState(false);
-	const path = postPath(initialPost.id);
+	const path = postPagePath(initialPost);
 	const replyCount =
 		useLiveState(postReplyCounts, initialPost.id) ?? initialPost.replyCount;
 	const onScreen = useCountsOnScreen(`post:${initialPost.id}`);
 	const topReply = initialPost.topReply ?? null;
 
-	const typeLabel = postTypeLabels[initialPost.type];
+	const { article } = initialPost;
+	const typeLabel = article ? "Article" : postTypeLabels[initialPost.type];
 	// A hashtag written in the post already shows there, so only the tags
 	// that are not in the words get a pill of their own.
 	const written = new Set(hashtagsOf(initialPost.body));
 	const extraTags = initialPost.tags.filter((tag) => !written.has(tag));
 
 	const long =
-		initialPost.body.length > LONG_LETTERS ||
-		initialPost.body.split("\n").length > LONG_LINES;
+		!article &&
+		(initialPost.body.length > LONG_LETTERS ||
+			initialPost.body.split("\n").length > LONG_LINES);
 	const folded = long && !expanded;
 
 	if (feedback.gone) {
@@ -190,10 +196,10 @@ function PostCard({
 						<CardFeedbackMenu
 							className={FEED_ROW_MENU}
 							feedback={feedback}
-							label={`More for ${initialPost.author.name}'s post`}
+							label={`More for ${initialPost.author.name}'s ${article ? "article" : "post"}`}
 							reason={reason}
 							report={{
-								noun: "post",
+								noun: article ? "article" : "post",
 								targetId: initialPost.id,
 								targetType: "post",
 							}}
@@ -209,22 +215,33 @@ function PostCard({
 						</div>
 					)}
 
-					<DoubleTapLike
-						className={cn("mt-1", folded && "max-h-[13.5rem] overflow-hidden")}
-						disabled={!authenticated}
-						onLike={like.likeOnce}
-					>
-						<PostBody
-							body={initialPost.body}
-							className="text-foreground/85 [&_blockquote]:bg-frame"
+					{article ? (
+						<ArticleCard
+							article={article}
+							className="mt-2"
+							id={initialPost.id}
 						/>
-						{folded && (
-							<div
-								aria-hidden="true"
-								className="pointer-events-none absolute inset-x-0 bottom-0 h-16 bg-gradient-to-t from-background to-transparent"
+					) : (
+						<DoubleTapLike
+							className={cn(
+								"mt-1",
+								folded && "max-h-[13.5rem] overflow-hidden"
+							)}
+							disabled={!authenticated}
+							onLike={like.likeOnce}
+						>
+							<PostBody
+								body={initialPost.body}
+								className="text-foreground/85 [&_blockquote]:bg-frame"
 							/>
-						)}
-					</DoubleTapLike>
+							{folded && (
+								<div
+									aria-hidden="true"
+									className="pointer-events-none absolute inset-x-0 bottom-0 h-16 bg-gradient-to-t from-background to-transparent"
+								/>
+							)}
+						</DoubleTapLike>
+					)}
 					{long && (
 						<button
 							aria-expanded={!folded}

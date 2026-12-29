@@ -1,8 +1,13 @@
-import type { FollowState, PublicPersonResult } from "@updatenight/types";
+import type {
+	CommunityPost,
+	FollowState,
+	PublicPersonResult,
+} from "@updatenight/types";
 import type { TodoListResult } from "@updatenight/types/todos";
 import { UserAvatar } from "@updatenight/ui/components/user-avatar";
 import { ArrowUpRight, Globe2, Lock, Sparkles } from "lucide-react";
 import type { Metadata } from "next";
+import Link from "next/link";
 import { notFound, redirect } from "next/navigation";
 import type { ReactNode } from "react";
 import { cache } from "react";
@@ -11,6 +16,7 @@ import { CARD, CARD_TEXT } from "@/src/components/community/home-rail-parts";
 import {
 	AddProjectTile,
 	EditProfileButton,
+	ImportProfileButton,
 	MakePublicButton,
 } from "@/src/components/community/person/person-actions";
 import { PersonPosts } from "@/src/components/community/person/person-posts";
@@ -23,15 +29,19 @@ import type { ThreadViewer } from "@/src/components/community/thread/thread-post
 import { TodoList } from "@/src/components/community/todos/todo-list";
 import { FollowBar } from "@/src/components/follows/follow-bar";
 import {
+	pillClass,
 	SECONDARY_ACTION,
 	SECTION_TITLE,
 	TAG,
 } from "@/src/components/gallery/gallery-classes";
+import { MessageButton } from "@/src/components/messages/message-button";
 import { NetworkLayout } from "@/src/components/network-layout";
 import { PageShare } from "@/src/components/share/page-share";
 import { UsageCard } from "@/src/components/usage/usage-card";
+import { ARTICLE_DRAFTS_PATH, NEW_ARTICLE_PATH } from "@/src/lib/articles";
 import { getServerSession } from "@/src/lib/auth-server";
 import { followApiPath } from "@/src/lib/follows";
+import { areMessagesOn } from "@/src/lib/messages-server";
 import { getOwnProfile } from "@/src/lib/own-profile";
 import {
 	OWN_DRAFT_HANDLE,
@@ -191,10 +201,12 @@ async function DraftPage({ search }: { search: Awaited<PersonSearch> }) {
 				<OnlyYouTag />
 			</div>
 			<p className="mt-6 max-w-2xl text-[17px] text-foreground/75 leading-relaxed">
-				Make your profile to show your projects, posts, todos and replies here.
+				Make your profile to show your projects, posts, articles, todos and
+				replies here.
 			</p>
-			<div className="mt-5">
+			<div className="mt-5 flex flex-wrap gap-2">
 				<EditProfileButton />
+				<ImportProfileButton />
 			</div>
 			<PersonSheets
 				defaultHandle={suggestHandle(session.user.username || name)}
@@ -255,9 +267,38 @@ function EmptyNote({ children }: { children: ReactNode }) {
 	);
 }
 
-/** What each tab shows: projects (with Add project for the owner), posts, todos, replies. */
+/** Their articles, with the way to write one for the owner. */
+function ArticlesPanel({
+	articles,
+	own,
+}: {
+	articles: CommunityPost[];
+	own: boolean;
+}) {
+	return (
+		<>
+			{own && (
+				<div className="mb-4 flex flex-wrap gap-2">
+					<Link className={pillClass(false)} href={NEW_ARTICLE_PATH}>
+						Write an article
+					</Link>
+					<Link className={pillClass(false)} href={ARTICLE_DRAFTS_PATH}>
+						Your drafts
+					</Link>
+				</div>
+			)}
+			{articles.length > 0 ? (
+				<PersonPosts posts={articles} />
+			) : (
+				<EmptyNote>No articles yet.</EmptyNote>
+			)}
+		</>
+	);
+}
+
+/** What each tab shows: projects (with Add project for the owner), posts, articles, todos, replies. */
 function personPanels(
-	{ own, posts, profile, projects, replies }: PublicPersonResult,
+	{ articles = [], own, posts, profile, projects, replies }: PublicPersonResult,
 	viewer: ThreadViewer | null,
 	todos: TodoListResult | null
 ): Record<PersonTab, ReactNode> {
@@ -281,6 +322,7 @@ function personPanels(
 		);
 	}
 	return {
+		articles: <ArticlesPanel articles={articles} own={own} />,
 		projects: projectsPanel,
 		posts:
 			posts.length > 0 ? (
@@ -309,6 +351,8 @@ export default async function PersonPage({
 	if (handle === OWN_DRAFT_HANDLE) {
 		return <DraftPage search={await searchParams} />;
 	}
+	// Asked with the reads below, not after them.
+	const messagesAsked = areMessagesOn();
 	const [result, viewer, usage, follows, signedInHint, todos] =
 		await Promise.all([
 			getPerson(handle),
@@ -321,6 +365,7 @@ export default async function PersonPage({
 	if (!result) {
 		notFound();
 	}
+	const messagesOn = await messagesAsked;
 	const usageSummary = usage?.summary ?? null;
 	const { counts, image, own, profile, streak } = result;
 	const hidden = !profile.isPublic;
@@ -369,12 +414,24 @@ export default async function PersonPage({
 			<div className="mt-5 flex flex-wrap items-center gap-2">
 				{own && <EditProfileButton />}
 				{own && hidden && <MakePublicButton profile={profile} />}
+				{own && !hidden && result.projects.length > 0 && (
+					<Link className={SECONDARY_ACTION} href="/launches/new">
+						Schedule a launch
+					</Link>
+				)}
 				<FollowBar
 					initial={follows}
 					kind="person"
 					signedInHint={signedInHint}
 					targetKey={profile.handle}
 				/>
+				{messagesOn && !(own || hidden) && (
+					<MessageButton
+						handle={profile.handle}
+						name={profile.displayName}
+						signedInHint={signedInHint}
+					/>
+				)}
 				{!hidden && (
 					<PageShare
 						kind="person"
@@ -394,7 +451,11 @@ export default async function PersonPage({
 			)}
 
 			<PersonTabs
-				counts={{ ...counts, todos: todoCount }}
+				counts={{
+					...counts,
+					articles: counts.articles ?? 0,
+					todos: todoCount,
+				}}
 				panels={personPanels(result, viewer, todos)}
 			/>
 

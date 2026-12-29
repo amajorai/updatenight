@@ -71,6 +71,13 @@ const Job = {
 			Promise.resolve(jobs.find((j) => j.slug === filter.slug) ?? null),
 	}),
 };
+const posters = new Set<string>();
+mock.module("../lib/job-posters.ts", () => ({
+	verifiedPosterJobs: (listed: { _id: string }[]) =>
+		Promise.resolve(
+			new Set(listed.map((job) => job._id).filter((id) => posters.has(id)))
+		),
+}));
 mock.module("../lib/connected-db.ts", () => ({
 	connectedDb: () => Promise.resolve({ Job }),
 }));
@@ -260,4 +267,21 @@ test("open to work turns on and off, and needs a profile", async () => {
 		["user-1", true],
 		["user-1", false],
 	]);
+});
+
+test("a job says whether its poster is verified, never who that is", async () => {
+	jobs = [row({ createdBy: "64b7f0c2a1b2c3d4e5f60701" })];
+	const read = async (path: string) => (await app.request(path)).text();
+	expect(await read("/jobs")).toContain('"posterVerified":false');
+	posters.add("j1");
+	const answers = [
+		await read("/jobs"),
+		await read("/jobs/frontend-engineer-abc123"),
+	];
+	posters.clear();
+	for (const text of answers) {
+		expect(text).toContain('"posterVerified":true');
+		expect(text).not.toContain("createdBy");
+		expect(text).not.toContain("64b7f0c2a1b2c3d4e5f60701");
+	}
 });

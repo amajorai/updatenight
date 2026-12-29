@@ -5,10 +5,12 @@ import {
 	app as apiApp,
 	startAlertsInServer,
 	startAutoScrapeInServer,
+	startCrossPostsInServer,
 	startDomainRecheckInServer,
 	startNewsletterInServer,
 	startOutreachInServer,
 	startProDiscordInServer,
+	startReferenceImportInServer,
 	startTodoGithubInServer,
 } from "@updatenight/api";
 import { auth } from "@updatenight/auth";
@@ -74,6 +76,8 @@ startAutoScrapeInServer().catch(console.error);
 startNewsletterInServer().catch(console.error);
 // Outreach send tick and daily finder, only when OUTREACH_SCHEDULER_ENABLED.
 startOutreachInServer().catch(console.error);
+// Tools linked in public posts, only when REFERENCE_IMPORT_ENABLED is "true".
+startReferenceImportInServer().catch(console.error);
 // Verified domains read again, so a badge goes when its proof goes; on
 // unless DOMAIN_RECHECK_ENABLED is "false".
 startDomainRecheckInServer().catch(console.error);
@@ -84,6 +88,9 @@ startTodoGithubInServer().catch(console.error);
 // WEB_PUSH_ENABLED is set with its keys: checks digests, and sets the bot
 // webhook only with TELEGRAM_SET_WEBHOOK=1 (the relay worker may own it).
 startAlertsInServer().catch(console.error);
+// Copies of posts for linked accounts, when SOCIAL_LINKS_ENABLED is set with
+// its key; picks up what a restart left behind.
+startCrossPostsInServer();
 // Places in the private Discord group of Pro, only when DISCORD_PRO_ENABLED
 // is set with its settings: gives them, and takes them back after Pro ends.
 startProDiscordInServer().catch(console.error);

@@ -73,6 +73,11 @@ export { AgentPendingAction } from "./models/agent-pending-action.model.ts";
 export { AgentSettings } from "./models/agent-settings.model.ts";
 export type { AlertSettingsRecord } from "./models/alert-settings.model.ts";
 export { AlertSettings } from "./models/alert-settings.model.ts";
+export type {
+	ArticleDraftRecord,
+	ArticleRecord,
+} from "./models/article.model.ts";
+export { Article, ArticleDraft } from "./models/article.model.ts";
 export { AuditLog } from "./models/audit-log.model.ts";
 export { Account, Session, User, Verification } from "./models/auth.model.ts";
 export { Brand } from "./models/brand.model.ts";
@@ -94,7 +99,12 @@ export {
 	CONTENT_VIEW_KINDS,
 	ContentView,
 } from "./models/content-view.model.ts";
+export { CrossPostJob } from "./models/cross-post-job.model.ts";
 export { Deal } from "./models/deal.model.ts";
+export type { DirectConversationRecord } from "./models/direct-conversation.model.ts";
+export { DirectConversation } from "./models/direct-conversation.model.ts";
+export type { DirectMessageRecord } from "./models/direct-message.model.ts";
+export { DirectMessage } from "./models/direct-message.model.ts";
 export type { DomainVerificationRecord } from "./models/domain-verification.model.ts";
 export { DomainVerification } from "./models/domain-verification.model.ts";
 export { ENTRY_TEXT_INDEX, Entry } from "./models/entry.model.ts";
@@ -118,9 +128,14 @@ export {
 } from "./models/item-reaction.model.ts";
 export type { JobRecord } from "./models/job.model.ts";
 export { Job } from "./models/job.model.ts";
+export type { LaunchRecord } from "./models/launch.model.ts";
+export { Launch } from "./models/launch.model.ts";
 export type { LibraryItemRecord } from "./models/library-item.model.ts";
 export { LibraryItem } from "./models/library-item.model.ts";
+export { LinkedSocialAccount } from "./models/linked-social-account.model.ts";
+export { MastodonApp } from "./models/mastodon-app.model.ts";
 export { MerchantContact } from "./models/merchant-contact.model.ts";
+export { MessageSettings } from "./models/message-settings.model.ts";
 export { NEWS_TEXT_INDEX, News } from "./models/news.model.ts";
 export { NewsletterDelivery } from "./models/newsletter-delivery.model.ts";
 export { NewsletterIssue } from "./models/newsletter-issue.model.ts";
@@ -160,6 +175,7 @@ export { SharedStack } from "./models/shared-stack.model.ts";
 export type { ShowcaseProjectRecord } from "./models/showcase-project.model.ts";
 export { ShowcaseProject } from "./models/showcase-project.model.ts";
 export { SocialDispatch } from "./models/social-dispatch.model.ts";
+export { SocialLinkState } from "./models/social-link-state.model.ts";
 export { Sponsorship } from "./models/sponsorship.model.ts";
 export { Subscription } from "./models/subscription.model.ts";
 export type { TodoGithubRecord } from "./models/todo-github.model.ts";
@@ -179,6 +195,7 @@ export {
 } from "./models/update-request.model.ts";
 export type { UsageDayRecord } from "./models/usage-day.model.ts";
 export { UsageDay } from "./models/usage-day.model.ts";
+export { UserBlock } from "./models/user-block.model.ts";
 export { View } from "./models/view.model.ts";
 export { Waitlist } from "./models/waitlist.model.ts";
 export {

@@ -20,10 +20,15 @@ import { ApiError } from "@/src/lib/api-error";
 export interface ReportTarget {
 	/** The word for it in the menu and the dialog: "post", "story", "tool". */
 	noun: string;
+	/**
+	 * Where a direct message is reported: at its own address, which checks that
+	 * the viewer can see it. Everything else goes to /api/reports.
+	 */
+	path?: string;
 	/** The post that holds a reply; only for a reply. */
 	postId?: string;
 	targetId: string;
-	targetType: "entry" | "news" | "post" | "reply" | "todo";
+	targetType: "entry" | "message" | "news" | "post" | "reply" | "todo";
 }
 
 /** The reasons, in the order X and Threads ask them. */
@@ -100,6 +105,7 @@ export function ReportDialog({
 	const [note, setNote] = useState("");
 	const [sending, setSending] = useState(false);
 	const name = useId();
+	const isMessage = target.targetType === "message";
 
 	async function send() {
 		if (!reason) {
@@ -107,17 +113,21 @@ export function ReportDialog({
 		}
 		setSending(true);
 		try {
-			await apiPost("/api/reports", {
-				note: note.trim() || undefined,
-				postId: target.postId,
-				reason,
-				targetId: target.targetId,
-				targetType: target.targetType,
-			});
+			const why = { note: note.trim() || undefined, reason };
+			await (target.path
+				? apiPost(target.path, why)
+				: apiPost("/api/reports", {
+						...why,
+						postId: target.postId,
+						targetId: target.targetId,
+						targetType: target.targetType,
+					}));
 			onOpenChange(false);
 			onReported();
 			toast.success(
-				`Thanks for telling us. We'll review this ${target.noun}, and you won't see it again.`
+				isMessage
+					? "Thanks for telling us. We'll review this message."
+					: `Thanks for telling us. We'll review this ${target.noun}, and you won't see it again.`
 			);
 		} catch (error) {
 			if (error instanceof ApiError && error.status === HTTP_UNAUTHORIZED) {
@@ -140,8 +150,9 @@ export function ReportDialog({
 				<CredenzaHeader>
 					<CredenzaTitle>Report this {target.noun}</CredenzaTitle>
 					<CredenzaDescription>
-						Why are you reporting it? Admins check every report. The person who
-						posted it is not told who reported.
+						{isMessage
+							? "Why are you reporting it? Admins get a copy of this message and up to three before it. The person who sent it is not told."
+							: "Why are you reporting it? Admins check every report. The person who posted it is not told who reported."}
 					</CredenzaDescription>
 				</CredenzaHeader>
 				<fieldset className="-mx-2 max-h-[46vh] space-y-0.5 overflow-y-auto">

@@ -75,6 +75,19 @@ The q, type, and category filters are optional. Project types are app, tool, web
 - GET /api/community/projects/:projectId returns one public project.
 - POST /api/community/projects creates a published project for the signed-in user's public profile.
 
+A project whose website is on a proven domain has verified, with the domain and the date it was proven (since). It is left out for every other project.
+
+### Verify a project's domain
+
+Only the owner of the project can call these. The domain is always the one of the project's demoUrl.
+
+- GET /api/community/projects/:projectId/domain returns the domain, the owner's proof (record) and the current badge (verified).
+- POST /api/community/projects/:projectId/domain starts a proof. The record holds the DNS TXT value, the meta tag and the file address; publish one of them. The tag counts only in the head of the home page.
+- POST /api/community/projects/:projectId/domain/check looks for the proof now, at most once every 10 seconds.
+- DELETE /api/community/projects/:projectId/domain removes the proof and its badge.
+
+A team's verified domain also covers the projects of its members. On a hosting platform such as vercel.app only the project's full subdomain counts. A site that many people share, such as github.com, cannot be verified for a project.
+
 Create requests accept title, tagline, description, type, category, tags, coverStyle, demoUrl, and sourceUrl. Link URLs must use http or https and cannot contain embedded credentials.
 
 ## Profiles and talent
@@ -85,6 +98,18 @@ Create requests accept title, tagline, description, type, category, tags, coverS
 - PUT /api/community/profile/self creates or updates that user's public profile.
 
 accountType is builder or employer. Handles are 3 to 24 letters, digits, underscores, or hyphens. Profile fields include displayName, handle, headline, bio, location, skills, websiteUrl, openToWork, and isPublic. Email addresses are never included in public profile responses.
+
+### Fill a profile
+
+These need a signed-in user and only suggest values. Nothing is saved until you send it back.
+
+- GET /api/community/profile/import says which sources are ready: whether GitHub is connected, and whether resume reading is on.
+- POST /api/community/profile/import/github reads the GitHub account you connected and up to 12 of its public repositories. With username it reads only that public profile.
+- POST /api/community/profile/import/links reads up to 5 web addresses in links.
+- POST /api/community/profile/import/resume reads a PDF or text file of up to 2 MB, sent as file. The file is not kept. It answers 404 while the server has resume reading off.
+- POST /api/community/profile/import/projects adds up to 10 projects to your public profile. The answer lists each as added, existing, or later when your hourly project limit is used up.
+
+Send the fields you keep with PUT /api/community/profile/self. You can read 20 sources an hour.
 
 Changing isPublic also hides or restores that profile's published projects, posts, and hosted events.
 

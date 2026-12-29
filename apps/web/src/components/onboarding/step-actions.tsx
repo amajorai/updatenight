@@ -13,6 +13,7 @@ import {
 export function StepActions({
 	count,
 	disabled,
+	label,
 	last,
 	onContinue,
 	onSkip,
@@ -20,6 +21,8 @@ export function StepActions({
 	/** Picks so far, over all steps. */
 	count: number;
 	disabled: boolean;
+	/** Other words for the main action, when the step saves something. */
+	label?: string;
 	/** The last step opens the feed. */
 	last: boolean;
 	onContinue: () => void;
@@ -47,7 +50,7 @@ export function StepActions({
 				onClick={onContinue}
 				type="button"
 			>
-				{last ? "Show my feed" : "Continue"}
+				{label ?? (last ? "Show my feed" : "Continue")}
 			</button>
 		</div>
 	);

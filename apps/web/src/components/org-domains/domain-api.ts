@@ -1,6 +1,6 @@
 import { apiBase } from "@/src/lib/api-base";
 
-/** A domain a team proves it runs, as the API hands it to the team. */
+/** A domain a team or a person proves they run, as the API hands it to them. */
 export interface OrgDomain {
 	_id: string;
 	domain: string;
@@ -10,6 +10,8 @@ export interface OrgDomain {
 	proof: {
 		/** Names a TXT record may sit on: the domain, then _updatenight.<domain>. */
 		dnsNames: string[];
+		/** Pages the tag may be on; empty when only the DNS record counts. */
+		homeUrls: string[];
 		fileUrl: string;
 		metaTag: string;
 		token: string;
@@ -20,8 +22,9 @@ export interface OrgDomain {
 	verifiedAt: string | null;
 }
 
-async function call<T>(path: string, init?: RequestInit): Promise<T> {
-	const res = await fetch(`${apiBase()}/api/organizations/${path}`, {
+/** Calls the API as the signed-in person; throws its words when it refuses. */
+export async function callApi<T>(path: string, init?: RequestInit): Promise<T> {
+	const res = await fetch(`${apiBase()}${path}`, {
 		credentials: "include",
 		...init,
 	});
@@ -32,14 +35,15 @@ async function call<T>(path: string, init?: RequestInit): Promise<T> {
 	return body;
 }
 
-const orgPath = (orgId: string) => `${encodeURIComponent(orgId)}/domains`;
+const orgPath = (orgId: string) =>
+	`/api/organizations/${encodeURIComponent(orgId)}/domains`;
 
 export function listDomains(orgId: string): Promise<OrgDomain[]> {
-	return call<OrgDomain[]>(orgPath(orgId));
+	return callApi<OrgDomain[]>(orgPath(orgId));
 }
 
 export function addDomain(orgId: string, domain: string): Promise<OrgDomain> {
-	return call<OrgDomain>(orgPath(orgId), {
+	return callApi<OrgDomain>(orgPath(orgId), {
 		method: "POST",
 		headers: { "Content-Type": "application/json" },
 		body: JSON.stringify({ domain }),
@@ -50,13 +54,13 @@ export function checkDomainNow(
 	orgId: string,
 	id: string
 ): Promise<{ domain: OrgDomain; found: boolean }> {
-	return call(`${orgPath(orgId)}/${encodeURIComponent(id)}/check`, {
+	return callApi(`${orgPath(orgId)}/${encodeURIComponent(id)}/check`, {
 		method: "POST",
 	});
 }
 
 export function removeDomain(orgId: string, id: string): Promise<unknown> {
-	return call(`${orgPath(orgId)}/${encodeURIComponent(id)}`, {
+	return callApi(`${orgPath(orgId)}/${encodeURIComponent(id)}`, {
 		method: "DELETE",
 	});
 }

@@ -255,6 +255,15 @@ Members can propose deals at `/deals/submit` from the campaign's `inviteAt` on, 
 
 Set `GITHUB_WATCH_ENABLED=true` to turn the GitHub watch on (it is off by default). Then call `POST {API_URL}/api/cron/github-watch?limit=50` every hour or so with the header `x-cron-secret` set to `CRON_SECRET`. Each call checks at most `limit` entries (200 at most) whose repository was last checked six hours ago or more, reads the head commit from the public git endpoint (no GitHub API quota), and discovers the components of a component library again when its repository has new commits. On the operator machine the same run is `bun run bulk github-watch [--limit N]`.
 
+### Import tools from public posts
+
+With `REFERENCE_IMPORT_ENABLED=true` (off by default) the server looks every `REFERENCE_IMPORT_INTERVAL_HOURS` hours (4) for links in public posts and showcase projects of the last 7 days that the directory does not have, and takes at most `REFERENCE_IMPORT_LIMIT` of them (20) through the same AI stages as every other import. A link is read only from a published post or project of a person with a public profile. Libraries, stacks and onboarding picks are never read.
+
+The older links are a backfill that somebody starts by hand, with the header `x-cron-secret` set to `CRON_SECRET`:
+
+1. `POST {API_URL}/api/cron/reference-import?backfill=1&dryRun=1` answers the counts. It writes nothing, opens no page and asks no AI, and works while the switch is off.
+2. `POST {API_URL}/api/cron/reference-import?backfill=1&limit=50` starts one run of at most 50 links (200 at most) and answers its job id. Its counts are on that job under Admin, Scrape. Repeat until the dry run answers `newLinks: 0`.
+
 ---
 
 ## 7. Email through useSend (USESEND_API_KEY)

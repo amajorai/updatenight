@@ -1,3 +1,4 @@
+import type { NewsMedia } from "@updatenight/types/news";
 import type { ItemOrigin } from "@updatenight/types/origin";
 import { usableLibraryShots } from "@/src/components/library-shots";
 import { AGENT_SLUGS, agentPath, isAgentSlug } from "@/src/lib/agents/registry";
@@ -49,6 +50,8 @@ export interface ApiEntry {
 	kind: DiscoveryEntry["kind"];
 	/** Single components in a list across libraries: where each comes from. */
 	library?: Partial<ComponentLibraryRef> | null;
+	/** Its pictures and videos; sent where `screenshots` is. */
+	media?: NewsMedia[];
 	name: string;
 	ogImage?: string;
 	/** "curated" when a person picked it, "auto" when the automation found it. */

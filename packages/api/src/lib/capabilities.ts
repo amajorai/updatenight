@@ -1,3 +1,4 @@
+import { directMessagesEnabled } from "@updatenight/config/direct-messages";
 import { proDiscordOn } from "./pro-discord/config.ts";
 
 // Which optional features this deployment can serve. A feature that depends
@@ -9,6 +10,8 @@ import { proDiscordOn } from "./pro-discord/config.ts";
 export interface Capabilities {
 	/** AI chat (`/ai` and `/api/chat`). */
 	chat: boolean;
+	/** Direct messages (`/api/messages`). Only present while they are on. */
+	directMessages?: true;
 	/** The private Discord group of Pro members (`/api/pro-discord`). */
 	proDiscord: boolean;
 	/**
@@ -61,9 +64,17 @@ export function semanticSearchAvailable(
 	return provider && isSet(source.POSTGRES_URL);
 }
 
+/** The part of the answer about direct messages: nothing while they are off. */
+export function directMessagesCapability(
+	source: EnvSource = process.env
+): Pick<Capabilities, "directMessages"> {
+	return directMessagesEnabled(source) ? { directMessages: true } : {};
+}
+
 export function getCapabilities(source: EnvSource = process.env): Capabilities {
 	return {
 		chat: chatAvailable(source),
+		...directMessagesCapability(source),
 		proDiscord: proDiscordOn(source),
 		semanticSearch: semanticSearchAvailable(source),
 	};

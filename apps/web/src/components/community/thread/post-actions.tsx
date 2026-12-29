@@ -13,13 +13,14 @@ import { LikeHeart } from "@/src/components/motion/like-heart";
 import { RollingCount } from "@/src/components/motion/rolling-count";
 import { PageShare } from "@/src/components/share/page-share";
 import { apiPost } from "@/src/lib/api";
+import { postPagePath } from "@/src/lib/articles";
 import { compactCount } from "@/src/lib/home-rail-data";
 import { likeLabel } from "@/src/lib/like-label";
 import { postLikes, useLiveState } from "@/src/lib/live-state";
 import type { ShareSubject } from "@/src/lib/share/captions";
 import { postShareSubject } from "@/src/lib/share/subjects";
 import { ReplyIcon, ShareIcon } from "./action-icons";
-import { loginHref, postExcerpt, postPath } from "./thread-model";
+import { loginHref, postExcerpt } from "./thread-model";
 
 /**
  * A button under a post, a reply or a feed row (like, reply, share): close
@@ -213,19 +214,19 @@ const SHARE_TRIGGER = {
 export function PostShareButton({
 	post,
 }: {
-	post: Pick<CommunityPost, "author" | "body" | "id">;
+	post: Pick<CommunityPost, "article" | "author" | "body" | "id">;
 }) {
-	const excerpt = postExcerpt(post.body, 120);
-	const { author, body, id } = post;
+	const { article, author, body, id } = post;
+	const excerpt = article?.title ?? postExcerpt(body, 120);
 	const studio = useMemo(
-		() => postShareSubject({ author, body, id }),
-		[author, body, id]
+		() => postShareSubject({ article, author, body, id }),
+		[article, author, body, id]
 	);
 	return (
 		<PageShare
 			align="start"
 			kind="post"
-			path={postPath(post.id)}
+			path={postPagePath(post)}
 			studio={studio}
 			text={
 				excerpt

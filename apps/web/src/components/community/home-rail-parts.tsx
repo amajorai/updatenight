@@ -68,11 +68,21 @@ export function RailSection({
 }
 
 /** Name and one line under it, for a row of the rail. */
-export function RowText({ line, name }: { line: ReactNode; name: string }) {
+export function RowText({
+	line,
+	mark,
+	name,
+}: {
+	line: ReactNode;
+	/** A small mark after the name, which stays when the name is cut. */
+	mark?: ReactNode;
+	name: string;
+}) {
 	return (
 		<span className="min-w-0 flex-1">
-			<span className="block truncate font-medium text-[13.5px] leading-5">
-				{name}
+			<span className="flex items-center gap-1 font-medium text-[13.5px] leading-5">
+				<span className="truncate">{name}</span>
+				{mark}
 			</span>
 			<span className="block truncate text-[12.5px] text-foreground/50 leading-[18px]">
 				{line}

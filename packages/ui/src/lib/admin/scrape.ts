@@ -147,6 +147,7 @@ export const PURGE_KINDS = [
 	"text-paste",
 	"component-library",
 	"feed",
+	"reference",
 	"trending",
 ] as const;
 

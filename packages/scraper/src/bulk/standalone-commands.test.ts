@@ -67,6 +67,9 @@ test("a bad flag of a sweep stops before it touches the database", async () => {
 	await expect(runStandaloneCommand(["makers", "--force"])).rejects.toThrow(
 		"Unknown flag for makers: --force"
 	);
+	await expect(
+		runStandaloneCommand(["media-backfill", "--all"])
+	).rejects.toThrow("Unknown flag for media-backfill: --all");
 });
 
 test("failures reads only --resolve and refuses other flags before the database", async () => {

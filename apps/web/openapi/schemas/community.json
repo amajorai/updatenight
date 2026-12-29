@@ -395,6 +395,15 @@
       "type": {
         "type": "string",
         "enum": ["app", "tool", "website", "open-source"]
+      },
+      "verified": {
+        "type": "object",
+        "description": "Set when the domain of demoUrl is proven to be run by the owner or one of their teams.",
+        "properties": {
+          "domain": { "type": "string" },
+          "since": { "type": "string", "format": "date-time" }
+        },
+        "required": ["domain", "since"]
       }
     },
     "required": [

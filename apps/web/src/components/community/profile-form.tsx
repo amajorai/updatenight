@@ -14,6 +14,7 @@ import { toast } from "sonner";
 import { PRIMARY_ACTION } from "@/src/components/gallery/gallery-classes";
 import { apiPut } from "@/src/lib/api";
 import { commaList, formText } from "@/src/lib/form-values";
+import type { ProfileInput } from "@/src/lib/person-page";
 import { FieldLabel } from "./portfolio-project-fields";
 
 /**
@@ -25,6 +26,23 @@ const MARKED_FIELD =
 
 const MARKED_INPUT =
 	"min-w-0 flex-1 bg-transparent text-base outline-none placeholder:text-muted-foreground md:text-sm";
+
+/** What the form holds now, as the profile route takes it. */
+export function readProfileForm(formData: FormData): ProfileInput {
+	return {
+		accountType:
+			formData.get("accountType") === "employer" ? "employer" : "builder",
+		bio: formText(formData, "bio"),
+		displayName: formText(formData, "displayName"),
+		handle: formText(formData, "handle"),
+		headline: formText(formData, "headline"),
+		isPublic: formData.get("isPublic") === "on",
+		location: formText(formData, "location"),
+		openToWork: formData.get("openToWork") === "on",
+		skills: commaList(formText(formData, "skills")),
+		websiteUrl: formText(formData, "websiteUrl") || undefined,
+	};
+}
 
 /** The profile a person shows on their page, made or changed. */
 export function ProfileForm({
@@ -49,22 +67,7 @@ export function ProfileForm({
 		if (saving) {
 			return;
 		}
-		const formData = new FormData(event.currentTarget);
-		const websiteUrl = formText(formData, "websiteUrl");
-		const accountType =
-			formData.get("accountType") === "employer" ? "employer" : "builder";
-		const payload = {
-			accountType,
-			bio: formText(formData, "bio"),
-			displayName: formText(formData, "displayName"),
-			handle: formText(formData, "handle"),
-			headline: formText(formData, "headline"),
-			isPublic: formData.get("isPublic") === "on",
-			location: formText(formData, "location"),
-			openToWork: formData.get("openToWork") === "on",
-			skills: commaList(formText(formData, "skills")),
-			websiteUrl: websiteUrl || undefined,
-		};
+		const payload = readProfileForm(new FormData(event.currentTarget));
 
 		setSaving(true);
 		try {

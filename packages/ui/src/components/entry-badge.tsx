@@ -2,6 +2,7 @@ import type { CatalogEntryKind, PricingTier } from "@updatenight/types";
 import { BadgeCheck } from "lucide-react";
 import type * as React from "react";
 import { cn } from "../lib/utils";
+import { VERIFIED_TINT } from "./verified-badge";
 
 export const ENTRY_KIND_LABELS: Record<CatalogEntryKind, string> = {
 	tool: "Tool",
@@ -43,7 +44,7 @@ const VARIANT_STYLES: Record<Exclude<EntryBadgeVariant, "pricing">, string> = {
 	featured: "bg-primary text-primary-foreground",
 	sponsored:
 		"bg-amber-500/15 text-amber-800 ring-1 ring-amber-600/25 ring-inset dark:bg-amber-400/15 dark:text-amber-200 dark:ring-amber-300/25",
-	verified: "bg-sky-500/10 text-sky-700 dark:bg-sky-400/10 dark:text-sky-300",
+	verified: VERIFIED_TINT,
 	new: "bg-emerald-500/10 text-emerald-700 dark:bg-emerald-400/10 dark:text-emerald-300",
 };
 

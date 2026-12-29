@@ -4,6 +4,7 @@ import { Hono } from "hono";
 import { z } from "zod";
 import { connectedDb } from "../lib/connected-db.ts";
 import { matchJob } from "../lib/job-match.ts";
+import { verifiedPosterJobs } from "../lib/job-posters.ts";
 import { type JobRow, publicJob, stackKey } from "../lib/jobs.ts";
 import {
 	candidateState,
@@ -82,10 +83,13 @@ jobs.get("/", zValidator("query", listQuery), async (c) => {
 		{ createdAt: -1 },
 		{ page: query.page, limit: JOBS_PAGE_SIZE }
 	);
+	const posters = await verifiedPosterJobs(page.items);
 	c.header("Cache-Control", "public, max-age=60");
 	return c.json({
 		...page,
-		items: page.items.map((row) => publicJob(row, now)),
+		items: page.items.map((row) =>
+			publicJob(row, now, posters.has(String(row._id)))
+		),
 	});
 });
 
@@ -135,9 +139,12 @@ jobs.get("/:slug", async (c) => {
 	if (!row) {
 		return c.json({ error: "Not found" }, 404);
 	}
-	const verified = (await verifiedOrgIds()).includes(row.orgId);
-	const job: PublicJob = publicJob(row);
-	job.open = job.open && verified;
+	const [verifiedOrgs, posters] = await Promise.all([
+		verifiedOrgIds(),
+		verifiedPosterJobs([row]),
+	]);
+	const job: PublicJob = publicJob(row, new Date(), posters.size > 0);
+	job.open = job.open && verifiedOrgs.includes(row.orgId);
 	const user = c.get("user") as { id: string } | null | undefined;
 	if (!user) {
 		return c.json({ job, match: null, canEdit: false });

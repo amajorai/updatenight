@@ -3,8 +3,7 @@
  * logo or a site default, and copies in our storage. The first (lead) picture
  * is stored under `news/<news id>.<ext>`, the next ones under
  * `news/<news id>-<n>.<ext>`. Where the candidates come from is in
- * news-image-sources.ts. A story keeps at most `NEWS_MEDIA_MAX` pictures and
- * videos.
+ * news-image-sources.ts; the videos of a page are added by news-media.ts.
  */
 import { createHash } from "node:crypto";
 import type {
@@ -23,6 +22,7 @@ import {
 	planNewsImage,
 	xPostCandidates,
 } from "./news-image-sources.ts";
+import { storePicture } from "./store-picture.ts";
 
 export const NEWS_IMAGE_MAX_BYTES = 5 * 1024 * 1024;
 /**
@@ -105,6 +105,11 @@ export interface ImageSize {
 	width: number;
 }
 
+function isNearSquare({ width, height }: ImageSize): boolean {
+	const ratio = width / height;
+	return ratio > 0.85 && ratio < 1.18;
+}
+
 /** Why a picture of this size is no story picture, or undefined. */
 export function sizeProblem({
 	width,
@@ -116,8 +121,7 @@ export function sizeProblem({
 	if (width < NEWS_IMAGE_MIN_WIDTH || height < MIN_HEIGHT) {
 		return "too-small";
 	}
-	const ratio = width / height;
-	const nearSquare = ratio > 0.85 && ratio < 1.18;
+	const nearSquare = isNearSquare({ width, height });
 	if (nearSquare && Math.min(width, height) < MIN_SQUARE_SIDE) {
 		return "too-small";
 	}
@@ -308,17 +312,37 @@ async function candidatesOf(
 	return candidates.length > 0 ? candidates : "no-image";
 }
 
+/** Downloads one picture and checks it, or says why it is no use. */
+export async function downloadPicture(
+	deps: Pick<NewsImageDeps, "fetchBytes">,
+	url: string
+): Promise<ReadyImage | NewsImageSkip> {
+	let downloaded: { bytes: Uint8Array };
+	try {
+		downloaded = await deps.fetchBytes(url, {
+			accept: IMAGE_ACCEPT,
+			contentType: IMAGE_TYPE_RE,
+			maxBytes: NEWS_IMAGE_MAX_BYTES,
+		});
+	} catch (error) {
+		if ((error as { name?: unknown })?.name === "TooLargeError") {
+			return "too-large";
+		}
+		if ((error as { code?: unknown })?.code === "content-type") {
+			return "not-image";
+		}
+		return "fetch-failed";
+	}
+	return await prepareImage(downloaded.bytes);
+}
+
 /**
  * A near square picture in the article text is mostly a person's portrait
  * (the author, a quoted person), not a picture of the story, so it is left
  * out. A near square og picture is still kept: the site chose it.
  */
-function looksLikePortrait(ready: ReadyImage | NewsImageSkip): boolean {
-	if (typeof ready === "string") {
-		return false;
-	}
-	const ratio = ready.size.width / ready.size.height;
-	return ratio > 0.85 && ratio < 1.18;
+export function looksLikePortrait(ready: ReadyImage | NewsImageSkip): boolean {
+	return typeof ready !== "string" && isNearSquare(ready.size);
 }
 
 async function checkCandidate(
@@ -347,37 +371,10 @@ async function checkCandidate(
 			return "site-default";
 		}
 	}
-	let downloaded: { bytes: Uint8Array; contentType: string };
-	try {
-		downloaded = await deps.fetchBytes(candidate.url, {
-			accept: IMAGE_ACCEPT,
-			contentType: IMAGE_TYPE_RE,
-			maxBytes: NEWS_IMAGE_MAX_BYTES,
-		});
-	} catch (error) {
-		if ((error as { name?: unknown })?.name === "TooLargeError") {
-			return "too-large";
-		}
-		if ((error as { code?: unknown })?.code === "content-type") {
-			return "not-image";
-		}
-		return "fetch-failed";
-	}
-	const ready = await prepareImage(downloaded.bytes);
+	const ready = await downloadPicture(deps, candidate.url);
 	return candidate.source === "article" && looksLikePortrait(ready)
 		? "logo"
 		: ready;
-}
-
-/**
- * How many pictures a story of this plan keeps. A YouTube video and a GitHub
- * repository have one; the web plays the video from its address.
- */
-function mediaLimit(plan: ImagePlan): number {
-	if (plan.kind === "x-post" || (plan.kind === "page" && !plan.github)) {
-		return NEWS_MEDIA_MAX;
-	}
-	return 1;
 }
 
 /**
@@ -392,17 +389,9 @@ async function storePiece(
 	ready: ReadyImage,
 	index: number
 ): Promise<NewsMedia> {
-	const id = String(item._id);
-	const key =
-		index === 0
-			? `news/${id}.${ready.ext}`
-			: `news/${id}-${index + 1}.${ready.ext}`;
-	const stored = await deps.upload(ready.bytes, key, ready.contentType);
-	if (!stored?.startsWith("https://")) {
-		throw new Error(
-			"Image storage is not configured: set R2_ACCOUNT_ID, R2_ACCESS_KEY_ID, R2_SECRET_ACCESS_KEY, R2_BUCKET and an https R2_PUBLIC_URL"
-		);
-	}
+	const suffix = index === 0 ? "" : `-${index + 1}`;
+	const name = `news/${String(item._id)}${suffix}`;
+	const stored = await storePicture(deps, name, ready);
 	const size = { width: ready.size.width, height: ready.size.height };
 	return candidate.video
 		? { kind: "video", url: candidate.video, poster: stored, ...size }
@@ -410,10 +399,9 @@ async function storePiece(
 }
 
 /**
- * Finds the pictures of one story and, unless `dryRun`, stores copies: the
- * lead and up to `NEWS_MEDIA_MAX - 1` more, each a different picture (by its
- * bytes). A dry run stops at the lead. Never throws for a missing or bad
- * picture; an upload failure throws.
+ * Finds the pictures of one story and, unless `dryRun`, stores copies, each
+ * a different picture (by its bytes). A dry run stops at the lead. Never
+ * throws for a missing or bad picture; an upload failure throws.
  */
 export async function findNewsImage(
 	item: NewsImageInput,
@@ -425,7 +413,8 @@ export async function findNewsImage(
 	if (typeof found === "string") {
 		return { kind: "skip", reason: found };
 	}
-	const limit = mediaLimit(plan);
+	// The thumbnails of a YouTube video are one and the same picture.
+	const limit = plan.kind === "candidates" ? 1 : NEWS_MEDIA_MAX;
 	const media: NewsMedia[] = [];
 	const seenBytes = new Set<string>();
 	let lead:

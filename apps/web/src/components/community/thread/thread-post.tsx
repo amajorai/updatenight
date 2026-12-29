@@ -7,8 +7,10 @@ import Link from "next/link";
 import { useRouter } from "next/navigation";
 import type { MouseEvent, ReactNode } from "react";
 import { useMemo } from "react";
+import { ArticleCard } from "@/src/components/articles/article-card";
 import { HoverPreview } from "@/src/components/hover-cards/hover-preview";
 import { TimeAgo } from "@/src/components/time-ago";
+import { postPagePath } from "@/src/lib/articles";
 import { postStatsPath } from "@/src/lib/follows";
 import { useCountsOnScreen } from "@/src/lib/live-counts";
 import {
@@ -28,12 +30,7 @@ import {
 	ViewCount,
 } from "./post-actions";
 import { PostMenu } from "./post-menu";
-import {
-	GROUP_LINE,
-	postPath,
-	requestReply,
-	THREAD_LINE,
-} from "./thread-model";
+import { GROUP_LINE, requestReply, THREAD_LINE } from "./thread-model";
 
 /** Who reads the thread: null for a visitor. */
 export interface ThreadViewer {
@@ -170,12 +167,37 @@ function PostHead({
 			</span>
 			<Link
 				className="shrink-0 rounded-sm text-[14px] text-foreground/45 outline-none hover:underline focus-visible:ring-2 focus-visible:ring-ring"
-				href={postPath(post.id)}
+				href={postPagePath(post)}
 			>
 				<TimeAgo className="cursor-pointer" value={post.createdAt} />
 			</Link>
 			{menu}
 		</div>
+	);
+}
+
+/** The words of a post, or the card of an article. */
+function PostWords({
+	focused,
+	post,
+	small,
+}: {
+	focused: boolean;
+	post: CommunityPost;
+	small: boolean;
+}) {
+	if (post.article) {
+		return <ArticleCard article={post.article} className="mt-2" id={post.id} />;
+	}
+	return (
+		<PostBody
+			body={post.body}
+			className={cn(
+				"text-foreground/85 [&_blockquote]:bg-frame",
+				focused && "text-[17px] leading-relaxed",
+				small && "text-[14.5px]"
+			)}
+		/>
 	);
 }
 
@@ -214,14 +236,17 @@ export function ThreadPost({
 	variant: ThreadPostVariant;
 	viewer: ThreadViewer | null;
 }) {
-	const href = postPath(post.id);
+	const href = postPagePath(post);
 	const focused = variant === "focused";
 	const inDock = focused || replyInDock;
 	const small = variant === "nested";
 	const like = usePostLike(post, viewer !== null, href);
 	const gone = useGone(post);
 	const openOnTap = useOpenOnTap(href, !(focused || gone));
-	const media = useMemo(() => postMedia([], post.body), [post.body]);
+	const media = useMemo(
+		() => (post.article ? [] : postMedia([], post.body)),
+		[post.article, post.body]
+	);
 	const replyCount = useLiveState(postReplyCounts, post.id) ?? post.replyCount;
 	const onScreen = useCountsOnScreen(`post:${post.id}`);
 	// A reply's line runs beside its answers and ends with the last of them.
@@ -236,16 +261,7 @@ export function ThreadPost({
 	}
 
 	const mine = Boolean(viewer?.handle && viewer.handle === post.author.handle);
-	const body = (
-		<PostBody
-			body={post.body}
-			className={cn(
-				"text-foreground/85 [&_blockquote]:bg-frame",
-				focused && "text-[17px] leading-relaxed",
-				small && "text-[14.5px]"
-			)}
-		/>
-	);
+	const body = <PostWords focused={focused} post={post} small={small} />;
 
 	return (
 		// biome-ignore lint/a11y/useKeyWithClickEvents: the time is the keyboard's link to the same page

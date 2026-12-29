@@ -151,6 +151,13 @@ export async function admitFastTrackCheckout(userId: string): Promise<void> {
 	}
 	await admission("fast-track-checkout", hash(`user:${userId}`));
 }
+// The same for the checkout of a paid launch day.
+export async function admitLaunchCheckout(userId: string): Promise<void> {
+	if (!userId) {
+		throw new Error("Authentication required");
+	}
+	await admission("launch-checkout", hash(`user:${userId}`));
+}
 // Admits one counted share. The identity is the one of the other public
 // writes (publicWriteIdentity), nothing here reads a header. Throws
 // PublicWriteLimitError when the visitor or the whole day is over budget.
@@ -231,6 +238,14 @@ export async function admitUsageWrite(userId: string): Promise<void> {
 	}
 	await admission("usage-write", hash(`user:${userId}`));
 }
+// Admits one change of the linked accounts, or one more try of a copy, by a
+// signed-in user, or throws PublicWriteLimitError when a budget is used up.
+export async function admitSocialLinkWrite(userId: string): Promise<void> {
+	if (!userId) {
+		throw new Error("Authentication required");
+	}
+	await admission("social-link", hash(`user:${userId}`));
+}
 // Admits one newsletter request: a subscribe, or a request with a link or
 // of a member. The identity is visitorIdentity: each subscribe may send an
 // email, so a visitor must not get a new budget by writing a new header,
@@ -254,6 +269,8 @@ export type CommunityWriteKind =
 	| "event"
 	| "follow"
 	| "draft"
+	| "import"
+	| "launch"
 	| "todo";
 // Admits one community write of a signed-in user, or throws
 // PublicWriteLimitError when the user's hourly budget or the global daily

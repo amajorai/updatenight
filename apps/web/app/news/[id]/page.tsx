@@ -5,10 +5,10 @@ import Link from "next/link";
 import { notFound, permanentRedirect } from "next/navigation";
 import { cache } from "react";
 import { BackButton } from "@/src/components/back-button";
-import { AttachmentCarousel } from "@/src/components/community/attachment-carousel/attachment-carousel";
 import { ItemActions } from "@/src/components/community/item-actions";
 import { ItemReplies } from "@/src/components/community/thread/item-replies";
 import { JsonLd } from "@/src/components/json-ld";
+import { MediaGallery } from "@/src/components/media-gallery/media-gallery";
 import { MetaParts } from "@/src/components/meta-parts";
 import { NetworkLayout } from "@/src/components/network-layout";
 import { GoogleFavoritesPrompt } from "@/src/components/news/google-favorites-prompt";
@@ -21,7 +21,7 @@ import { ContentViewTracker } from "@/src/components/view-tracker";
 import { isNotFoundError } from "@/src/lib/api-error";
 import { getServerSession } from "@/src/lib/auth-server";
 import { compactCount } from "@/src/lib/home-rail-data";
-import { storyMedia } from "@/src/lib/media";
+import { allStoryMedia } from "@/src/lib/media";
 import { newsItemPath, sourceHost, withRef } from "@/src/lib/news";
 import { buildMetadata, NEWS_ITEMS_INDEXABLE } from "@/src/lib/seo/metadata";
 import { newsItemJsonLd, storyImageUrls } from "@/src/lib/seo/news-article";
@@ -98,7 +98,7 @@ export default async function NewsStoryPage({
 	if (story._id !== id) {
 		permanentRedirect(newsItemPath(story._id));
 	}
-	const media = storyMedia(story);
+	const media = allStoryMedia(story);
 	const alsoCovered = (story.extraSources ?? []).filter(
 		(extra) => extra.url && extra.url !== story.sourceUrl
 	);
@@ -158,10 +158,10 @@ export default async function NewsStoryPage({
 				</h1>
 				{media.length > 0 && (
 					<div className="mt-4">
-						<AttachmentCarousel
-							author={outletName(story)}
-							eager
-							photos={media}
+						<MediaGallery
+							frameClassName="overflow-hidden rounded-2xl"
+							media={media}
+							name={story.title}
 						/>
 					</div>
 				)}

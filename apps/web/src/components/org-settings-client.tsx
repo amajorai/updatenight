@@ -8,8 +8,9 @@ import {
 	TabsList,
 	TabsTrigger,
 } from "@updatenight/ui/components/tabs";
+import { VerifiedBadge } from "@updatenight/ui/components/verified-badge";
 import { getDiceBearUrl } from "@updatenight/ui/lib/avatar";
-import { ArrowUpRight, Check } from "lucide-react";
+import { ArrowUpRight } from "lucide-react";
 import Image from "next/image";
 import Link from "next/link";
 import { useParams, useSearchParams } from "next/navigation";
@@ -17,7 +18,6 @@ import { useEffect, useState } from "react";
 import {
 	PRIMARY_ACTION,
 	SECONDARY_ACTION,
-	TAG,
 } from "@/src/components/gallery/gallery-classes";
 import { PageShell } from "@/src/components/page-shell";
 import { authClient } from "@/src/lib/auth-client";
@@ -32,16 +32,6 @@ import { OrgSettingsSkeleton } from "./org-settings-skeleton";
 import type { FullOrg } from "./org-settings-types";
 
 const SETTINGS_TABS = ["general", "members", "invitations", "domains"] as const;
-
-/** The Verified pill, with the proved domain when the badge came from one. */
-function VerifiedTag({ domain }: { domain?: string }) {
-	return (
-		<span className={`${TAG} h-6`}>
-			<Check aria-hidden="true" className="size-3" />
-			{domain ? `Verified · ${domain}` : "Verified"}
-		</span>
-	);
-}
 
 function OrgAvatar({
 	name,
@@ -240,7 +230,9 @@ function PublisherHeader({
 								<span>@{page.slug}</span>
 								<span aria-hidden="true">·</span>
 								<span>Publisher settings</span>
-								{page.verified && <VerifiedTag domain={page.verifiedDomain} />}
+								{page.verified && (
+									<VerifiedBadge domain={page.verifiedDomain} />
+								)}
 							</>
 						) : (
 							<span>Publisher settings · no public page linked yet</span>

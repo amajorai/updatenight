@@ -3,6 +3,7 @@ import type { SourceContent } from "./content.ts";
 import { coverNewEntry } from "./covers.ts";
 import type { PipelineDeps } from "./deps.ts";
 import { EntryIndex } from "./entry-index.ts";
+import { attachEntryMedia } from "./entry-media.ts";
 import {
 	type BuiltEntry,
 	buildEntryFields,
@@ -256,6 +257,7 @@ export async function runExtract(
 		);
 		await notifyWritten(deps, entryId, built.fields);
 		await coverNewEntry(deps, entryId);
+		await attachEntryMedia(deps, entryId);
 	};
 
 	const extractItem = async (row: Row) => {

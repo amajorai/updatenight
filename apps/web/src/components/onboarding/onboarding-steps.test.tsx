@@ -1,6 +1,8 @@
 import { describe, expect, test } from "bun:test";
 import { renderToStaticMarkup } from "react-dom/server";
+import { IMPORT_STEP_COPY } from "@/src/lib/profile-import";
 import { type OnboardingCandidate, STEP_COPY } from "@/src/lib/self-library";
+import { ImportStep } from "./import-step";
 import { PickTile } from "./pick-tile";
 import { StepActions } from "./step-actions";
 
@@ -62,6 +64,27 @@ describe("the foot of an onboarding step", () => {
 
 	test("both buttons rest while the page leaves", () => {
 		expect(actions(true, true).match(/disabled=""/g)).toHaveLength(2);
+	});
+});
+
+describe("the profile step", () => {
+	const html = renderToStaticMarkup(
+		<ImportStep
+			heading={null}
+			importer={{ defaultHandle: "ada", defaultName: "Ada", profile: null }}
+			leaving={false}
+			onDone={noop}
+		/>
+	);
+
+	test("can be skipped, and opens the feed when nothing is chosen", () => {
+		expect(html).toContain(IMPORT_STEP_COPY.title);
+		expect(html).toContain(">Skip</button>");
+		expect(html).toContain(">Show my feed</button>");
+	});
+
+	test("says nothing of a resume before the server says it is on", () => {
+		expect(html.toLowerCase()).not.toContain("resume");
 	});
 });
 

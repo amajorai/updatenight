@@ -7,6 +7,7 @@ import type {
 import { isDuplicateKeyError } from "@updatenight/db/duplicate-key";
 import { isObjectId } from "@updatenight/db/object-id";
 import { Hono } from "hono";
+import { articlesAmong } from "../lib/articles.ts";
 import { publicProfileInputSchema } from "../lib/community-schemas.ts";
 import {
 	OPEN_POST,
@@ -16,11 +17,8 @@ import {
 import { postingStreak } from "../lib/posting-streak.ts";
 import { requireUserMiddleware } from "../middleware/guards.ts";
 import type { AppEnv } from "../types.ts";
-import {
-	publicPost,
-	publicProfile,
-	publicProject,
-} from "./community-public-shapes.ts";
+import { publicProjects } from "./community-project-verified.ts";
+import { publicPost, publicProfile } from "./community-public-shapes.ts";
 import { LISTED } from "./community-visibility.ts";
 
 // Own profile and public people pages. Mounted at "/" by community.ts.
@@ -43,7 +41,7 @@ community.get("/profile/self", requireUserMiddleware(), async (c) => {
 	]);
 	return c.json({
 		profile: profile ? publicProfile(profile) : null,
-		projects: projects.map(publicProject),
+		projects: await publicProjects(projects),
 	});
 });
 
@@ -146,6 +144,7 @@ community.put(
 /** How much of each tab a person's page shows. */
 const PROFILE_PROJECTS = 24;
 const PROFILE_POSTS = 20;
+const PROFILE_ARTICLES = 20;
 const PROFILE_REPLIES = 20;
 
 /** The account picture of a profile's owner, null when there is none. */
@@ -189,29 +188,33 @@ community.get("/people/:handle", async (c) => {
 		...OPEN_POST,
 		deletedAt: null,
 	};
-	const [projects, posts, replies, counts, image, streak] = await Promise.all([
-		ShowcaseProject.find(projectFilter)
-			.sort({ createdAt: -1 })
-			.limit(PROFILE_PROJECTS)
-			.lean<ShowcaseProjectRecord[]>(),
-		CommunityPost.find(postFilter)
-			.sort({ createdAt: -1 })
-			.limit(PROFILE_POSTS)
-			.lean<CommunityPostRecord[]>(),
-		profileReplies(profile.userId, PROFILE_REPLIES, viewerId),
-		Promise.all([
-			ShowcaseProject.countDocuments(projectFilter),
-			CommunityPost.countDocuments(postFilter),
-			CommunityPost.countDocuments(replyFilter),
-		]),
-		profileImage(profile.userId),
-		postingStreak(postFilter),
-	]);
+	const [projects, posts, replies, articles, counts, image, streak] =
+		await Promise.all([
+			ShowcaseProject.find(projectFilter)
+				.sort({ createdAt: -1 })
+				.limit(PROFILE_PROJECTS)
+				.lean<ShowcaseProjectRecord[]>(),
+			CommunityPost.find(postFilter)
+				.sort({ createdAt: -1 })
+				.limit(PROFILE_POSTS)
+				.lean<CommunityPostRecord[]>(),
+			profileReplies(profile.userId, PROFILE_REPLIES, viewerId),
+			articlesAmong(postFilter, PROFILE_ARTICLES, viewerId),
+			Promise.all([
+				ShowcaseProject.countDocuments(projectFilter),
+				CommunityPost.countDocuments(postFilter),
+				CommunityPost.countDocuments(replyFilter),
+			]),
+			profileImage(profile.userId),
+			postingStreak(postFilter),
+		]);
 	if (own) {
 		c.header("Cache-Control", "private, no-store");
 	}
 	return c.json({
+		articles: articles.items,
 		counts: {
+			articles: articles.total,
 			posts: counts[1] ?? posts.length,
 			projects: counts[0] ?? projects.length,
 			replies: counts[2] ?? replies.length,
@@ -219,7 +222,7 @@ community.get("/people/:handle", async (c) => {
 		image,
 		own,
 		profile: publicProfile(profile),
-		projects: projects.map(publicProject),
+		projects: await publicProjects(projects),
 		posts: posts.map((post) => publicPost(post, viewerId)),
 		replies,
 		streak,

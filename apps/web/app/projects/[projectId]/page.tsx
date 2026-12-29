@@ -12,6 +12,8 @@ import {
 	RowText,
 } from "@/src/components/community/home-rail-parts";
 import { ProjectArtwork } from "@/src/components/community/project-card";
+import { ProjectDomain } from "@/src/components/community/project-domain";
+import { ProjectVerified } from "@/src/components/community/project-verified";
 import { RailNote } from "@/src/components/community/rail-note";
 import {
 	AVATAR,
@@ -131,6 +133,11 @@ export default async function ProjectPage({
 						<p className="mt-3 max-w-xl text-[16px] text-foreground/60 leading-relaxed">
 							{project.tagline}
 						</p>
+						{project.verified && (
+							<div className="mt-4 flex">
+								<ProjectVerified verified={project.verified} />
+							</div>
+						)}
 					</div>
 					<div className="flex flex-wrap items-center gap-2">
 						{project.demoUrl && (
@@ -154,6 +161,12 @@ export default async function ProjectPage({
 								<Code2 aria-hidden="true" className="size-4" />
 								View source
 							</a>
+						)}
+						{project.canVerify && (
+							<ProjectDomain
+								projectId={project.id}
+								verified={Boolean(project.verified)}
+							/>
 						)}
 						<PageShare
 							kind="project"

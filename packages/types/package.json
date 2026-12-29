@@ -34,6 +34,9 @@
     "./entry-safety": {
       "default": "./src/entry-safety.ts"
     },
+    "./social-links": {
+      "default": "./src/social-links.ts"
+    },
     "./story-match": {
       "default": "./src/story-match.ts"
     },
@@ -49,6 +52,9 @@
     "./landings": {
       "default": "./src/landings.ts"
     },
+    "./launches": {
+      "default": "./src/launches.ts"
+    },
     "./origin": {
       "default": "./src/origin.ts"
     },
@@ -57,6 +63,9 @@
     },
     "./newsletter": {
       "default": "./src/newsletter.ts"
+    },
+    "./profile-import": {
+      "default": "./src/profile-import.ts"
     },
     "./pro-discord": {
       "default": "./src/pro-discord.ts"

@@ -57,6 +57,7 @@ export const NEWSLETTER_NAV: NavItem = {
 // The home feed is the logo, so it has no item here.
 export const COMMUNITY_NAV: readonly NavItem[] = [
 	{ label: "Projects", href: "/projects" },
+	{ label: "Launches", href: "/launches" },
 	{ label: "People", href: "/talent", match: ["/people"] },
 	{ label: "Stacks", href: "/stacks" },
 	{ label: "Challenges", href: "/events" },

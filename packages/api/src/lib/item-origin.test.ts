@@ -3,7 +3,7 @@ import { originFilter, withOrigin } from "./item-origin.ts";
 
 describe("withOrigin", () => {
 	it("answers the automation's finds as auto and drops source", () => {
-		for (const kind of ["feed", "trending", "agent"]) {
+		for (const kind of ["feed", "reference", "trending", "agent"]) {
 			const row = withOrigin({ name: "x", source: { kind, ref: "r" } });
 			expect(row).toEqual({ name: "x", origin: "auto" });
 		}
@@ -26,10 +26,10 @@ describe("withOrigin", () => {
 describe("originFilter", () => {
 	it("keeps one origin, or everything without one", () => {
 		expect(originFilter("auto")).toEqual({
-			"source.kind": { $in: ["feed", "trending", "agent"] },
+			"source.kind": { $in: ["feed", "reference", "trending", "agent"] },
 		});
 		expect(originFilter("curated")).toEqual({
-			"source.kind": { $nin: ["feed", "trending", "agent"] },
+			"source.kind": { $nin: ["feed", "reference", "trending", "agent"] },
 		});
 		expect(originFilter(undefined)).toEqual({});
 	});

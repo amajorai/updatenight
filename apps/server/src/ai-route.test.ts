@@ -18,9 +18,11 @@ mock.module("@updatenight/api", () => ({
 	app: new Hono(),
 	startAlertsInServer: () => Promise.resolve(),
 	startAutoScrapeInServer: () => Promise.resolve(),
+	startCrossPostsInServer: () => undefined,
 	startDomainRecheckInServer: () => Promise.resolve(),
 	startNewsletterInServer: () => Promise.resolve(),
 	startOutreachInServer: () => Promise.resolve(),
+	startReferenceImportInServer: () => Promise.resolve(),
 	startProDiscordInServer: () => Promise.resolve(),
 	startTodoGithubInServer: () => Promise.resolve(),
 }));

@@ -41,6 +41,7 @@ export function toEntry(raw: ApiEntry): DiscoveryEntry {
 		featured: raw.featured ?? false,
 		github: entryGithub(raw),
 		kind: raw.kind,
+		...(raw.media ? { media: raw.media } : {}),
 		name: raw.name,
 		ogImage: raw.ogImage,
 		logo: entryOwnLogo(raw),

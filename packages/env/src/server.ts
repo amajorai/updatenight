@@ -53,6 +53,14 @@ export const env = createEnv({
 		// answers reach the model, so it must never be able to read a private
 		// repository. Optional: without it GitHub allows 60 requests an hour.
 		GITHUB_PUBLIC_TOKEN: z.string().min(1).optional(),
+		// Imports tools that public posts and projects link to and the directory
+		// does not have (packages/scraper/src/references/config.ts). It spends
+		// AI and writes entries, so it is off unless exactly "true".
+		REFERENCE_IMPORT_ENABLED: z.enum(["true", "false"]).optional(),
+		// Most links one run takes, 1 to 200; unset means 20.
+		REFERENCE_IMPORT_LIMIT: z.string().optional(),
+		// Hours between two runs, 1 to 168; unset means 4.
+		REFERENCE_IMPORT_INTERVAL_HOURS: z.string().optional(),
 		// "true" lets members add their closed issues and merged pull requests
 		// of public repositories to their todo list. Needs GITHUB_PUBLIC_TOKEN
 		// and GitHub sign-in; off, the option does not show.
@@ -69,6 +77,10 @@ export const env = createEnv({
 		// Without it (or without POLAR_ACCESS_TOKEN) the fast-track route is
 		// not served: it answers 404 like any unknown route.
 		POLAR_PRODUCT_FAST_TRACK: z.string().min(1).optional(),
+		// Optional one-time price of a chosen launch day. Without it (or
+		// without POLAR_ACCESS_TOKEN) no page offers a paid launch day and
+		// POST /api/launches/checkout answers 404.
+		POLAR_LAUNCH_DATE_PRODUCT_ID: z.string().min(1).optional(),
 		POLAR_WEBHOOK_SECRET: z.string().min(1).optional(),
 		POLAR_PRODUCT_SPONSOR_STARTER: z.string().min(1).optional(),
 		POLAR_PRODUCT_SPONSOR_NEWSLETTER: z.string().min(1).optional(),
@@ -134,6 +146,12 @@ export const env = createEnv({
 		TREG_TOKEN: z.string().optional(),
 		// The Treg team of TREG_TOKEN when it is a personal key.
 		TREG_ORG_SLUG: z.string().optional(),
+		// Linked accounts (#136): members link Bluesky and Mastodon and their
+		// posts go there too. Off, /api/social-links answering 404, unless the
+		// switch is "true" and the key, which seals the saved sign-ins, holds
+		// at least 32 characters.
+		SOCIAL_LINKS_ENABLED: z.enum(["true", "false"]).optional(),
+		SOCIAL_LINKS_ENCRYPTION_KEY: z.string().optional(),
 		// Outreach (row OR): all optional. Without both useSend values
 		// nothing is sent; everything else (finder, import, queue, inbox,
 		// webhooks) still runs. Read by packages/scraper/src/outreach/config.ts.
@@ -156,6 +174,10 @@ export const env = createEnv({
 		// Until then the outreach kill switch stays on and nothing is sent.
 		OUTREACH_SENDING_APPROVED: z.enum(["true", "false"]).optional(),
 
+		// Direct messages (packages/config/src/direct-messages.ts). Off unless
+		// exactly "true"; while off, /api/messages answers 404 and no page shows.
+		DIRECT_MESSAGES_ENABLED: z.enum(["true", "false"]).optional(),
+
 		// Alerts (packages/api/src/lib/alerts/config.ts), all optional. Each
 		// channel is off unless its switch is exactly "true" and its keys are
 		// set; while both are off, /api/alerts answers 404 and the settings
@@ -172,6 +194,15 @@ export const env = createEnv({
 		VAPID_PRIVATE_KEY: z.string().min(1).optional(),
 		VAPID_SUBJECT: z.string().min(1).optional(),
 
+		// "true" lets members read a resume (PDF or text) into suggestions for
+		// their profile. Off until Security has reviewed the file reading;
+		// while off the route answers 404 and the web shows no file field.
+		RESUME_IMPORT_ENABLED: z.enum(["true", "false"]).optional(),
+		// Verified domains, both on unless "false", "0" or "off". The first is the
+		// proof and badge of projects (routes/community-project-verified.ts), the
+		// second reads every verified domain again from the API server.
+		PROJECT_DOMAINS_ENABLED: z.string().optional(),
+		DOMAIN_RECHECK_ENABLED: z.string().optional(),
 		// The private Discord group of Pro members
 		// (packages/api/src/lib/pro-discord/config.ts), all optional. Off unless
 		// the switch is exactly "true" and all five settings are there; while it

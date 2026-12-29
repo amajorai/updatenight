@@ -144,6 +144,22 @@ export function embedViewerUrl(embed: Embed): string {
 	return `https://player.vimeo.com/video/${embed.id}?${params}`;
 }
 
+/**
+ * The player on an item's own page: it starts muted, as in a card, and has
+ * the provider's controls, so the reader can turn the sound on or stop it.
+ */
+export function embedPageUrl(embed: Embed): string {
+	const url = new URL(embedPlayerUrl(embed, false));
+	if (embed.provider === "youtube") {
+		url.searchParams.set("controls", "1");
+		url.searchParams.set("disablekb", "0");
+	} else {
+		// Vimeo hides every control of a "background" player.
+		url.searchParams.delete("background");
+	}
+	return url.href;
+}
+
 /** The still of an embed when nothing better is stored. */
 export function embedPoster(embed: Embed): string | undefined {
 	return embed.provider === "youtube"
@@ -220,15 +236,17 @@ function olderStoryMedia(story: MediaStory): StackMedia[] {
 	return [{ alt: "", height: 0, kind: "image", url: story.image, width: 0 }];
 }
 
+/** A stored media list as the stack reads it, without unusable addresses. */
+export function listedMedia(list: NewsMedia[] | undefined): StackMedia[] {
+	return (list ?? []).flatMap((item) => fromNewsMedia(item) ?? []);
+}
+
 /**
- * The media a story leads with. Duplicates (the same address twice) are
- * dropped, and a story never shows more than `MEDIA_MAX`.
+ * Every picture and video of a story, for its own page. Duplicates (the same
+ * address twice) are dropped.
  */
-export function storyMedia(story: MediaStory): StackMedia[] {
-	const listed = (story.media ?? []).flatMap((item) => {
-		const media = fromNewsMedia(item);
-		return media ? [media] : [];
-	});
+export function allStoryMedia(story: MediaStory): StackMedia[] {
+	const listed = listedMedia(story.media);
 	const items = listed.length ? listed : olderStoryMedia(story);
 	const seen = new Set<string>();
 	return items
@@ -239,8 +257,12 @@ export function storyMedia(story: MediaStory): StackMedia[] {
 			seen.add(item.url);
 			return true;
 		})
-		.slice(0, MEDIA_MAX)
 		.map((item) => ({ ...item, alt: item.alt || story.title }));
+}
+
+/** The media a story leads with in a list: never more than `MEDIA_MAX`. */
+export function storyMedia(story: MediaStory): StackMedia[] {
+	return allStoryMedia(story).slice(0, MEDIA_MAX);
 }
 
 /** The YouTube and Vimeo videos a post's text links to, first ones first. */

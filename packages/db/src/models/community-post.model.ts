@@ -1,3 +1,4 @@
+import { ARTICLE_TITLE_MAX_LENGTH } from "@updatenight/types";
 import mongoose from "mongoose";
 
 const { Schema } = mongoose;
@@ -29,6 +30,26 @@ const migratedFromSchema = new Schema(
 );
 
 /**
+ * The card of a long-form article, on the post that stands for it in the
+ * feed. The article's text is in `articles`, under the id of this post.
+ */
+const articleCardSchema = new Schema(
+	{
+		title: {
+			type: String,
+			required: true,
+			trim: true,
+			maxlength: ARTICLE_TITLE_MAX_LENGTH,
+		},
+		cover: { type: String, default: null },
+		excerpt: { type: String, default: "" },
+		readingMinutes: { type: Number, required: true },
+		editedAt: { type: Date, default: null },
+	},
+	{ _id: false, versionKey: false }
+);
+
+/**
  * A post on the community feed. A reply is a post too: it names the post it
  * answers (`replyToId`) and its thread's first post (`rootId`), or, in a
  * thread under a news story or a tool, the item it hangs from (`target`).
@@ -46,6 +67,9 @@ const communityPostSchema = new Schema(
 		},
 		// Empty only on a deleted post kept so its replies stay in their thread.
 		body: { type: String, default: "", trim: true, maxlength: 2000 },
+		// Set only on the post of an article, whose `body` is then the title
+		// and the first words, for what reads posts as plain text.
+		article: { type: articleCardSchema, default: undefined },
 		projectId: { type: String },
 		tags: { type: [String], default: [] },
 		likedBy: { type: [String], default: [] },

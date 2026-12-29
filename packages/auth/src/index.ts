@@ -25,6 +25,7 @@ import {
 import { captchaPlugins } from "./captcha";
 import { sessionCookieDomain } from "./cookie-domain";
 import { polarClient, withAccountMetadata } from "./lib/payments";
+import { removeDirectMessages } from "./message-removal";
 import { passwordResetOptions } from "./password-reset";
 import { planCheckoutProducts } from "./plan-products";
 import { syncPolarCustomer } from "./polar-customer";
@@ -50,6 +51,14 @@ import {
 import { twoStepPlugins } from "./two-step/plugins";
 import { mongoTwoStepStore, type TwoStepAuthDatabase } from "./two-step/store";
 import { verifiedAddressHooks } from "./verified-address";
+
+const MEMBER_ONLY_COLLECTIONS = [
+	"article_drafts",
+	"cross_post_jobs",
+	"linked_social_accounts",
+	"post_drafts",
+	"social_link_states",
+];
 
 export function createAuth() {
 	const socialProviders = getConfiguredSocialProviders(
@@ -190,15 +199,19 @@ export function createAuth() {
 						}
 					},
 				},
-				// Drafts of posts are only for their writer, so they go with the
-				// account. Before the user row: a failure stops the removal, and
-				// trying again finishes both.
+				// What is only for this member goes with the account: drafts of
+				// posts and articles, linked accounts with their saved sign-ins,
+				// and direct messages. Before the user row: a failure stops the
+				// removal, and trying again finishes all of it.
 				delete: {
 					before: async (user) => {
-						await client
-							.db()
-							.collection("post_drafts")
-							.deleteMany({ userId: user.id });
+						const database = client.db();
+						await removeDirectMessages(database, user.id);
+						await Promise.all(
+							MEMBER_ONLY_COLLECTIONS.map((name) =>
+								database.collection(name).deleteMany({ userId: user.id })
+							)
+						);
 					},
 				},
 				// Removes an unproven password and the sessions when an address

@@ -103,10 +103,16 @@ const WRITE_BUDGETS = {
 	"community-follow": { perIdentityPerHour: 120, globalPerDay: 10_000 },
 	// Saving a post as a draft. Drafts are capped per account as well.
 	"community-draft": { perIdentityPerHour: 120, globalPerDay: 20_000 },
+	// Reading GitHub, links or a resume for profile suggestions. It stores
+	// nothing, but each one fetches from another site or reads a file.
+	"community-import": { perIdentityPerHour: 20, globalPerDay: 5000 },
+	// Scheduling, moving or canceling the launch of a project.
+	"community-launch": { perIdentityPerHour: 30, globalPerDay: 2000 },
 	// Adding, changing, ticking or removing an item of the own todo list.
 	"community-todo": { perIdentityPerHour: 120, globalPerDay: 20_000 },
 	// Each one creates a checkout session at the payment provider.
 	"fast-track-checkout": { perIdentityPerHour: 10, globalPerDay: 500 },
+	"launch-checkout": { perIdentityPerHour: 10, globalPerDay: 500 },
 	// Open to visitors, and each one stores a waiting sponsorship as well.
 	"sponsor-checkout": { perIdentityPerHour: 10, globalPerDay: 300 },
 	// A merchant with a valid form link; each one stores a draft deal.
@@ -128,6 +134,9 @@ const WRITE_BUDGETS = {
 	// Sharing a stack, or changing a shared one. A person shares a few and
 	// edits them now and then; each write reads up to a hundred entries.
 	"stack-share": { perIdentityPerHour: 30, globalPerDay: 2000 },
+	// Linking a Bluesky or Mastodon account, unlinking one, or sending a copy
+	// of a post again. Most of these ask the other network something.
+	"social-link": { perIdentityPerHour: 30, globalPerDay: 5000 },
 	// Join or Retry of the Pro Discord group: each one starts a sign-in at
 	// Discord and ends in a few calls there.
 	"pro-discord-join": { perIdentityPerHour: 10, globalPerDay: 2000 },

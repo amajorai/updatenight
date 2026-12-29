@@ -3,6 +3,7 @@ import type {
 	ComponentPreview,
 	PricingTier,
 } from "@updatenight/types";
+import type { NewsMedia } from "@updatenight/types/news";
 import type { ItemOrigin } from "@updatenight/types/origin";
 import { resolveEntryHref } from "@updatenight/ui/components/entry-card";
 import {
@@ -120,6 +121,8 @@ export interface DiscoveryEntry {
 	libraryShots?: LibraryPreviewShot[];
 	/** The entry's own logo, drawn when its maker has none. */
 	logo?: string;
+	/** Every picture and video of its website and README, for the feed row. */
+	media?: NewsMedia[];
 	name: string;
 	/** A publisher's published news stories, shown on its card when any. */
 	newsCount?: number;

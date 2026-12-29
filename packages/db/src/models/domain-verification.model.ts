@@ -7,10 +7,12 @@ const { Schema } = mongoose;
  * team puts the token in a DNS TXT record, a meta tag on its home page or a
  * file under /.well-known; a check reads one of them and marks the domain
  * verified. Verified domains are read again from time to time, and the badge
- * goes when the proof is gone.
+ * goes when the proof is gone. One person proves the domain of their own
+ * projects the same way, held under "user:<id>" instead of a team's id.
  */
 const domainVerificationSchema = new Schema(
 	{
+		/** The team, or "user:<id>" for one person's own proof. */
 		orgId: { type: String, required: true, index: true },
 		/** Lower case host name without "www.", e.g. "acme.com". */
 		domain: { type: String, required: true, lowercase: true, trim: true },

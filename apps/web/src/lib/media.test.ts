@@ -1,6 +1,8 @@
 import { describe, expect, it } from "bun:test";
 import {
+	allStoryMedia,
 	embedOf,
+	embedPageUrl,
 	embedPlayerUrl,
 	embedViewerUrl,
 	isVideoFile,
@@ -75,6 +77,21 @@ describe("embedViewerUrl", () => {
 	});
 });
 
+describe("embedPageUrl", () => {
+	it("starts muted and keeps the provider's controls", () => {
+		const youtube = new URL(
+			embedPageUrl({ id: "dQw4w9WgXcQ", provider: "youtube" })
+		).searchParams;
+		expect(youtube.get("autoplay")).toBe("1");
+		expect(youtube.get("mute")).toBe("1");
+		expect(youtube.get("controls")).toBe("1");
+		const vimeo = new URL(embedPageUrl({ id: "123456", provider: "vimeo" }))
+			.searchParams;
+		expect(vimeo.get("muted")).toBe("1");
+		expect(vimeo.has("background")).toBe(false);
+	});
+});
+
 describe("isVideoFile", () => {
 	it("knows video files by their ending", () => {
 		expect(isVideoFile("https://cdn.example.com/a/clip.mp4?x=1")).toBe(true);
@@ -98,6 +115,14 @@ describe("storyMedia", () => {
 		expect(items).toHaveLength(MEDIA_MAX);
 		expect(new Set(items.map((item) => item.url)).size).toBe(MEDIA_MAX);
 		expect(items[0]?.alt).toBe("Patch notes");
+	});
+
+	it("gives a story's own page the whole list", () => {
+		const media = Array.from({ length: MEDIA_MAX + 6 }, (_, index) => ({
+			kind: "image" as const,
+			url: `https://example.com/${index}.jpg`,
+		}));
+		expect(allStoryMedia({ ...base, media })).toHaveLength(MEDIA_MAX + 6);
 	});
 
 	it("gives listed videos a 16:9 frame when no size is stored", () => {

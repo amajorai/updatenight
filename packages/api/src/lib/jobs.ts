@@ -179,6 +179,8 @@ export interface JobRow {
 	companyLogo?: string | null;
 	companyName: string;
 	createdAt?: Date | string;
+	/** Who posted it; never leaves the API. */
+	createdBy?: string | null;
 	description: string;
 	expiresAt: Date | string;
 	location?: string | null;
@@ -203,8 +205,15 @@ export function isJobOpen(row: JobRow, now: Date = new Date()): boolean {
 	);
 }
 
-/** A job as anyone may see it. */
-export function publicJob(row: JobRow, now: Date = new Date()): PublicJob {
+/**
+ * A job as anyone may see it. `posterVerified` comes from job-posters.ts;
+ * without it nobody is said to be verified.
+ */
+export function publicJob(
+	row: JobRow,
+	now: Date = new Date(),
+	posterVerified = false
+): PublicJob {
 	return {
 		id: String(row._id),
 		slug: row.slug,
@@ -227,6 +236,7 @@ export function publicJob(row: JobRow, now: Date = new Date()): PublicJob {
 		createdAt: iso(row.createdAt),
 		expiresAt: iso(row.expiresAt),
 		open: isJobOpen(row, now),
+		posterVerified,
 	};
 }
 

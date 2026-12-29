@@ -28,12 +28,14 @@ describe("person page state", () => {
 		expect(personTabOf("posts")).toBe("posts");
 		expect(personTabOf("todos")).toBe("todos");
 		expect(personTabOf(["replies", "posts"])).toBe("replies");
+		expect(personTabOf("articles")).toBe("articles");
 		expect(personTabOf("other")).toBe("projects");
 		expect(personTabOf(undefined)).toBe("projects");
 	});
 
 	it("reads the sheet, none by default", () => {
 		expect(personSheetOf("edit")).toBe("edit");
+		expect(personSheetOf("import")).toBe("import");
 		expect(personSheetOf("project")).toBe("project");
 		expect(personSheetOf("settings")).toBeNull();
 		expect(personSheetOf(null)).toBeNull();
@@ -101,6 +103,17 @@ describe("ownProfileTarget", () => {
 				signedIn: true,
 			})
 		).toBe("/people/me?sheet=edit");
+	});
+
+	it("opens the import there when that was asked for", () => {
+		expect(
+			ownProfileTarget({
+				from: "/profile",
+				handle: null,
+				search: new URLSearchParams("sheet=import"),
+				signedIn: true,
+			})
+		).toBe("/people/me?sheet=import");
 	});
 });
 

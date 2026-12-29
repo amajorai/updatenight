@@ -6,6 +6,7 @@ import { PERSON_TABS, type PersonTab } from "@/src/lib/person-page";
 import { usePersonState } from "./use-person-state";
 
 const LABELS: Record<PersonTab, string> = {
+	articles: "Articles",
 	posts: "Posts",
 	projects: "Projects",
 	replies: "Replies",

@@ -3,11 +3,11 @@ import {
 	checkDomain,
 	type DomainCheck,
 	type DomainReaders,
-	hostOnDomain,
 	nextState,
 	websiteHost,
 } from "./domain-verify.ts";
 import { fetchPreview } from "./preview.ts";
+import { domainCovers } from "./shared-hosts.ts";
 
 /**
  * Domain verification against the database: runs a check, stores what it
@@ -82,7 +82,7 @@ export async function syncOrgBadges(orgId: string): Promise<number> {
 	for (const brand of brands) {
 		const host = websiteHost(brand.website);
 		const proved = host
-			? domains.find((row) => hostOnDomain(host, row.domain))?.domain
+			? domains.find((row) => domainCovers(row.domain, host))?.domain
 			: undefined;
 		let update: Record<string, unknown> | null = null;
 		if (proved) {

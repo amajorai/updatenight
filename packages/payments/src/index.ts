@@ -20,7 +20,8 @@ import {
 	CheckoutNotConfiguredError,
 	FastTrackRefusedError,
 } from "./checkout-errors.ts";
-import { applyDealSlotPaid, DEAL_SLOT_EVENT_TYPE } from "./deal-slots.ts";
+import { DEAL_SLOT_EVENT_TYPE } from "./deal-slots.ts";
+import { applyKeyedOrder } from "./keyed-orders.ts";
 import { getClient, setting } from "./polar-client.ts";
 import { noteReferralOrder, referralDiscountFor } from "./referral-rewards.ts";
 import { seasonalDiscountIdFor } from "./seasonal-discounts.ts";
@@ -658,10 +659,6 @@ async function handleProjectPackPaid(
 	);
 }
 
-function isDealSlotOrder(data: WebhookData): boolean {
-	return data.metadata?.type === DEAL_SLOT_EVENT_TYPE;
-}
-
 function isFastTrackOrder(data: WebhookData): boolean {
 	return data.metadata?.type === "fast-track";
 }
@@ -903,19 +900,17 @@ export async function applyVerifiedPolarEvent(
 async function applyBillingEvent(event: VerifiedPolarEvent): Promise<void> {
 	const { type, data } = event;
 
-	if (isDealSlotOrder(data)) {
-		// Nothing else may read an order that is marked as a deal slot. The
-		// deal, the slot and the campaign come from the stored row its key
-		// names, never from the event.
-		if (type === "order.paid") {
-			await applyDealSlotPaid({
-				id: data.id,
-				status: data.status,
-				productId: data.product?.id ?? data.product_id,
-				onboardToken: metadataText(data.metadata?.onboardToken),
-				buyerEmail: data.customer?.email,
-			});
-		}
+	// Nothing else may read an order that is marked as a deal slot or a launch
+	// day. What it gives comes from the stored row its key names, never from
+	// the event.
+	const keyed = await applyKeyedOrder(type, data.metadata?.type, {
+		id: data.id,
+		status: data.status,
+		productId: data.product?.id ?? data.product_id,
+		onboardToken: metadataText(data.metadata?.onboardToken),
+		buyerEmail: data.customer?.email,
+	});
+	if (keyed) {
 		return;
 	}
 	if (isSponsorshipEvent(data)) {

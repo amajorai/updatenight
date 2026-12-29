@@ -122,8 +122,10 @@ function getUsageBarClass(pct: number): string {
 
 export function AccountClient({
 	alerts = null,
+	messages = null,
 	discordGroup = null,
 	newsletter = null,
+	socials = null,
 	tokenUsage = null,
 	twoStep = null,
 	user,
@@ -131,10 +133,14 @@ export function AccountClient({
 }: {
 	/** The Alerts panel; null while the server has alerts off. */
 	alerts?: ReactNode;
+	/** The Messages panel; null while direct messages are off. */
+	messages?: ReactNode;
 	/** The Discord group of Pro; null while the server has it off. */
 	discordGroup?: ReactNode;
 	/** The Email panel; null while the newsletter is not public. */
 	newsletter?: ReactNode;
+	/** The Linked accounts panel; null while the server has it off. */
+	socials?: ReactNode;
 	/** Token usage sharing; null when the API could not say. */
 	tokenUsage?: MyUsage | null;
 	/** The Two-step sign-in panel. */
@@ -462,7 +468,11 @@ export function AccountClient({
 
 			{newsletter}
 
+			{socials}
+
 			{alerts}
+
+			{messages}
 
 			{tokenUsage && <TokenUsageSettings initial={tokenUsage} />}
 		</PageShell>

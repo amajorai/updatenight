@@ -15,20 +15,26 @@ const gitSha = buildGitSha(fileURLToPath(new URL("../../", import.meta.url)));
 // mongodb and bson external leaves one copy of each in the process.
 const sharedDriver = [/^mongoose(\/|$)/, /^mongodb(\/|$)/, /^bson(\/|$)/];
 
-// Three entries share one bundle and these rules: the server, and two commands
-// run in the server container: the internal newsletter test send
+// The PDF reader stays a package in node_modules too: it loads its own parts by
+// name, and only the resume reader process loads it. "bun" is the runtime.
+const pdfReader = /^unpdf(\/|$)/;
+
+// Four entries share one bundle and these rules: the server, two commands run
+// in the server container: the internal newsletter test send
 // (dist/newsletter-test-send.mjs) and two-step sign-in for admins
-// (dist/two-step.mjs).
+// (dist/two-step.mjs), and the process that reads the text of one PDF resume
+// (dist/resume-reader.mjs), which the server starts itself.
 export default defineConfig({
 	entry: [
 		"./src/index.ts",
 		"./src/newsletter-test-send.ts",
+		"./src/resume-reader.ts",
 		"./src/two-step.ts",
 	],
 	format: "esm",
 	outDir: "./dist",
 	clean: true,
 	noExternal: [/@updatenight\/.*/],
-	external: sharedDriver,
+	external: [...sharedDriver, pdfReader, "bun"],
 	define: { __UN_GIT_SHA__: JSON.stringify(gitSha ?? "") },
 });

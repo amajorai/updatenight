@@ -108,6 +108,10 @@ const newsSchema = new Schema(
 			],
 			default: undefined,
 		},
+		// When the source was last read for its whole list of pictures and
+		// videos. Unset on stories stored before; `bulk media-backfill` reads
+		// those.
+		mediaCheckedAt: { type: Date },
 	},
 	{ timestamps: true }
 );

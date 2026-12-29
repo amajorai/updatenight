@@ -12,6 +12,7 @@ import {
 	type UserMenuItem,
 	updateNightToolLinks,
 } from "@updatenight/ui/components/user-menu-content";
+import { cn } from "@updatenight/ui/lib/utils";
 import {
 	BarChart3,
 	BookMarked,
@@ -21,6 +22,7 @@ import {
 	Ellipsis,
 	Gift,
 	ListTodo,
+	Mail,
 	Megaphone,
 	MessageSquare,
 	Settings,
@@ -33,6 +35,7 @@ import { useRouter } from "next/navigation";
 import { useEffect, useState } from "react";
 import { toast } from "sonner";
 import { ONBOARD_AGENT_LABEL } from "@/src/components/agent-onboarding/agent-onboarding-button";
+import { useUnreadMessages } from "@/src/components/messages/use-unread-messages";
 import { accountIdentity, signOutLabel } from "@/src/lib/account-identity";
 import { ADS_ENABLED } from "@/src/lib/ads-flag";
 import { openAgentOnboarding } from "@/src/lib/agent-onboarding-events";
@@ -64,12 +67,14 @@ export type AccountMenuVariant = "avatar" | "chip" | "tab";
  * open on a profile row with the person's picture and name.
  * "Onboard your agent" opens its dialog from here in every place: the menu is
  * its home for a signed-in person. "Advertise" shows only while the
- * advertising plans are on (ads-flag).
+ * advertising plans are on (ads-flag), "Messages" only while direct messages
+ * are on: `unreadMessages` is null until then.
  */
 export function menuSections(
 	isAdmin: boolean,
 	variant: AccountMenuVariant,
-	ads = ADS_ENABLED
+	ads = ADS_ENABLED,
+	unreadMessages: number | null = null
 ): UserMenuItem<string>[][] {
 	const own: UserMenuItem<string>[] = [];
 	if (variant === "chip") {
@@ -83,6 +88,14 @@ export function menuSections(
 	}
 	if (variant === "avatar") {
 		own.push({ href: "/ai", icon: MessageSquare, label: "AI chat" });
+	}
+	if (unreadMessages !== null) {
+		own.push({
+			badge: unreadMessages,
+			href: "/messages",
+			icon: Mail,
+			label: placeName("/messages"),
+		});
 	}
 	// Your page (Profile) holds your projects too, so there is no row of its
 	// own for them.
@@ -135,12 +148,32 @@ const PHONE_MENU_GAP = 40;
 
 const TRIGGER: Record<AccountMenuVariant, string> = {
 	avatar:
-		"flex size-9 cursor-pointer items-center justify-center rounded-full border-0 bg-transparent p-0 outline-none ring-offset-2 ring-offset-background focus-visible:ring-2 focus-visible:ring-ring",
+		"relative flex size-9 cursor-pointer items-center justify-center rounded-full border-0 bg-transparent p-0 outline-none ring-offset-2 ring-offset-background focus-visible:ring-2 focus-visible:ring-ring",
 	// The closed rail shows the picture alone, in a 48px circle; the name and
 	// the dots beside it come in with the open rail (`rail-label`).
-	chip: "flex w-full cursor-pointer items-center rounded-full p-1 text-left outline-none transition-colors hover:bg-frame focus-visible:ring-2 focus-visible:ring-ring aria-expanded:bg-frame",
-	tab: "flex w-full cursor-pointer flex-col items-center gap-1 rounded-xl py-1 text-foreground/75 outline-none transition-colors duration-150 [-webkit-tap-highlight-color:transparent] hover:text-foreground focus-visible:text-foreground focus-visible:ring-2 focus-visible:ring-ring aria-expanded:text-foreground",
+	chip: "relative flex w-full cursor-pointer items-center rounded-full p-1 text-left outline-none transition-colors hover:bg-frame focus-visible:ring-2 focus-visible:ring-ring aria-expanded:bg-frame",
+	tab: "relative flex w-full cursor-pointer flex-col items-center gap-1 rounded-xl py-1 text-foreground/75 outline-none transition-colors duration-150 [-webkit-tap-highlight-color:transparent] hover:text-foreground focus-visible:text-foreground focus-visible:ring-2 focus-visible:ring-ring aria-expanded:text-foreground",
 };
+
+/** Where the dot of unread messages sits on the picture of each trigger. */
+const DOT: Record<AccountMenuVariant, string> = {
+	avatar: "top-0.5 right-0.5",
+	chip: "top-1 left-9",
+	tab: "top-0.5 left-1/2 ml-2",
+};
+
+function UnreadDot({ variant }: { variant: AccountMenuVariant }) {
+	return (
+		<span
+			className={cn(
+				"absolute size-2.5 rounded-full bg-red-500 ring-2 ring-background",
+				DOT[variant]
+			)}
+		>
+			<span className="sr-only">Unread messages</span>
+		</span>
+	);
+}
 
 function TriggerFace({
 	user,
@@ -195,6 +228,7 @@ export function AccountMenu({
 	variant?: AccountMenuVariant;
 }) {
 	const router = useRouter();
+	const unreadMessages = useUnreadMessages();
 
 	const handleSignOut = async () => {
 		// Pages and data kept for offline use belong to this visitor: they are
@@ -232,13 +266,18 @@ export function AccountMenu({
 	const role = user.role ?? "user";
 	const isAdmin = role === "admin" || role === "editor";
 
+	const triggerLabel = unreadMessages
+		? "Account menu, unread messages"
+		: "Account menu";
+
 	return (
 		<DropDrawer>
 			<DropDrawerTrigger
-				aria-label={variant === "tab" ? undefined : "Account menu"}
+				aria-label={variant === "tab" ? undefined : triggerLabel}
 				className={TRIGGER[variant]}
 			>
 				<TriggerFace user={user} variant={variant} />
+				{unreadMessages ? <UnreadDot variant={variant} /> : null}
 			</DropDrawerTrigger>
 			<UserMenuContent
 				align={variant === "chip" ? "start" : "end"}
@@ -247,7 +286,7 @@ export function AccountMenu({
 				// The chip already shows who is signed in, right under the menu: no
 				// second copy on top of it. Its Profile link is a row of the menu.
 				profileHref={variant === "chip" ? undefined : "/profile"}
-				sections={menuSections(isAdmin, variant)}
+				sections={menuSections(isAdmin, variant, ADS_ENABLED, unreadMessages)}
 				side={variant === "avatar" ? undefined : "top"}
 				// The round Home button of the phone bar stands higher than the tabs:
 				// the menu of the "You" tab opens clear of it.

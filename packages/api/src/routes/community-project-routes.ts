@@ -14,7 +14,11 @@ import { anyFieldContains } from "../lib/keyword-search.ts";
 import { findPage } from "../lib/paged-find.ts";
 import { requireUserMiddleware } from "../middleware/guards.ts";
 import type { AppEnv } from "../types.ts";
-import { publicProfile, publicProject } from "./community-public-shapes.ts";
+import {
+	projectDomainsOn,
+	publicProjects,
+} from "./community-project-verified.ts";
+import { publicProfile } from "./community-public-shapes.ts";
 import { LISTED, publicProfileOf } from "./community-visibility.ts";
 import { overWriteBudget, TOO_MANY_WRITES } from "./community-write-budget.ts";
 
@@ -49,7 +53,7 @@ community.get(
 			{ createdAt: -1 },
 			{ limit, page }
 		);
-		return c.json({ ...found, items: found.items.map(publicProject) });
+		return c.json({ ...found, items: await publicProjects(found.items) });
 	}
 );
 
@@ -104,7 +108,13 @@ community.get("/projects/:projectId", async (c) => {
 	if (!project) {
 		return c.json({ error: "Project not found." }, 404);
 	}
-	return c.json(publicProject(project));
+	const [shape] = await publicProjects([project]);
+	const own = project.ownerId === viewerId;
+	if (own) {
+		c.header("Cache-Control", "private, no-store");
+	}
+	const canVerify = own && Boolean(project.demoUrl) && projectDomainsOn();
+	return c.json({ ...shape, ...(canVerify ? { canVerify } : {}) });
 });
 
 community.get("/talent", zValidator("query", talentQuerySchema), async (c) => {

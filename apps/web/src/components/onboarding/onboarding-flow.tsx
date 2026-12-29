@@ -3,9 +3,18 @@
 import { cn } from "@updatenight/ui/lib/utils";
 import { useRouter } from "next/navigation";
 import { useEffect, useMemo, useRef, useState } from "react";
+import { ImportStep } from "@/src/components/onboarding/import-step";
 import { PickTile } from "@/src/components/onboarding/pick-tile";
 import { StepActions } from "@/src/components/onboarding/step-actions";
+import {
+	STEP_LEAD,
+	STEP_TITLE,
+} from "@/src/components/onboarding/step-classes";
 import { PAGE_TOP } from "@/src/components/page-shell";
+import {
+	IMPORT_STEP_COPY,
+	type OnboardingImporter,
+} from "@/src/lib/profile-import";
 import {
 	candidateKey,
 	FOR_YOU_PATH,
@@ -61,9 +70,17 @@ function gridSlots(
 /**
  * Minimal onboarding: three calm grids of tools, building blocks and news
  * sources. Tap to pick, Continue or Skip on every step, and the last one
- * opens For you with the picks in it.
+ * opens For you with the picks in it. A member gets one more step after the
+ * grids, to fill their profile; the picks are saved before it.
  */
-export function OnboardingFlow({ pools }: { pools: OnboardingPool[] }) {
+export function OnboardingFlow({
+	importer,
+	pools,
+}: {
+	/** Null for a visitor, who has no profile to fill. */
+	importer: OnboardingImporter | null;
+	pools: OnboardingPool[];
+}) {
 	const router = useRouter();
 	const library = useSelfLibrary();
 	const [index, setIndex] = useState(0);
@@ -73,8 +90,13 @@ export function OnboardingFlow({ pools }: { pools: OnboardingPool[] }) {
 	const heading = useRef<HTMLHeadingElement>(null);
 	const grid = useRef<HTMLUListElement>(null);
 
-	const current = pools[index];
-	const last = index === pools.length - 1;
+	const isImport = index === pools.length;
+	const current = pools[Math.min(index, pools.length - 1)];
+	const isLastPool = index === pools.length - 1;
+	const titles = [
+		...pools.map(({ step }) => STEP_COPY[step].title),
+		...(importer ? [IMPORT_STEP_COPY.title] : []),
+	];
 	const copy = STEP_COPY[current.step];
 
 	// A logo that does not load takes its tile out, as a removed one would,
@@ -121,17 +143,19 @@ export function OnboardingFlow({ pools }: { pools: OnboardingPool[] }) {
 		dropCandidate(candidate);
 	}
 
-	function finish() {
+	function leave() {
 		setLeaving(true);
-		completeOnboarding();
-		savePicks();
 		router.push(FOR_YOU_PATH);
 	}
 
 	function next() {
-		if (last) {
-			finish();
-			return;
+		if (isLastPool) {
+			completeOnboarding();
+			savePicks();
+			if (!importer) {
+				leave();
+				return;
+			}
 		}
 		setIndex(index + 1);
 		window.requestAnimationFrame(() => {
@@ -156,71 +180,74 @@ export function OnboardingFlow({ pools }: { pools: OnboardingPool[] }) {
 			className={cn("mx-auto w-full max-w-3xl px-4 sm:px-8", PAGE_TOP, "pb-10")}
 		>
 			<ol aria-label="Steps" className="flex items-center gap-1.5">
-				{pools.map((each, at) => (
+				{titles.map((title, at) => (
 					<li
 						aria-current={at === index ? "step" : undefined}
 						className={cn(
 							"h-1 w-6 rounded-full transition-colors duration-300",
 							at <= index ? "bg-foreground" : "bg-frame-hover"
 						)}
-						key={each.step}
+						key={title}
 					>
 						<span className="sr-only">
-							Step {at + 1} of {pools.length}: {STEP_COPY[each.step].title}
+							Step {at + 1} of {titles.length}: {title}
 							{at < index ? " (done)" : ""}
 						</span>
 					</li>
 				))}
 			</ol>
 
-			<div className="un-arrive mt-6" key={current.step}>
-				<h1
-					className="max-w-[18ch] font-display font-normal text-[36px] text-foreground leading-[0.98] tracking-[-0.02em] outline-none sm:text-[48px]"
-					ref={heading}
-					tabIndex={-1}
-				>
-					{copy.title}
-				</h1>
-				{copy.lead && (
-					<p className="mt-2.5 text-[15px] text-foreground/60 leading-relaxed">
-						{copy.lead}
-					</p>
-				)}
+			{isImport && importer ? (
+				<ImportStep
+					heading={heading}
+					importer={importer}
+					leaving={leaving}
+					onDone={leave}
+				/>
+			) : (
+				<>
+					<div className="un-arrive mt-6" key={current.step}>
+						<h1 className={STEP_TITLE} ref={heading} tabIndex={-1}>
+							{copy.title}
+						</h1>
+						{copy.lead && <p className={STEP_LEAD}>{copy.lead}</p>}
 
-				<ul
-					aria-label={copy.title}
-					className="mt-6 grid grid-cols-2 gap-2.5 sm:grid-cols-3 sm:gap-3 md:grid-cols-4"
-					ref={grid}
-				>
-					{slots.map((candidate, slot) => {
-						const key = candidateKey(candidate);
-						return (
-							<PickTile
-								candidate={candidate}
-								fresh={fresh.has(key)}
-								key={key}
-								onBroken={() =>
-									setBroken((prev) =>
-										prev.has(key) ? prev : new Set(prev).add(key)
-									)
-								}
-								onRemove={() => remove(candidate, slot)}
-								onToggle={() => togglePick(candidate)}
-								picked={picked.has(key)}
-								slot={slot}
-							/>
-						);
-					})}
-				</ul>
-			</div>
+						<ul
+							aria-label={copy.title}
+							className="mt-6 grid grid-cols-2 gap-2.5 sm:grid-cols-3 sm:gap-3 md:grid-cols-4"
+							ref={grid}
+						>
+							{slots.map((candidate, slot) => {
+								const key = candidateKey(candidate);
+								return (
+									<PickTile
+										candidate={candidate}
+										fresh={fresh.has(key)}
+										key={key}
+										onBroken={() =>
+											setBroken((prev) =>
+												prev.has(key) ? prev : new Set(prev).add(key)
+											)
+										}
+										onRemove={() => remove(candidate, slot)}
+										onToggle={() => togglePick(candidate)}
+										picked={picked.has(key)}
+										slot={slot}
+									/>
+								);
+							})}
+						</ul>
+					</div>
 
-			<StepActions
-				count={library.picks.length}
-				disabled={leaving}
-				last={last}
-				onContinue={onContinue}
-				onSkip={onSkip}
-			/>
+					<StepActions
+						count={library.picks.length}
+						disabled={leaving}
+						last={isLastPool && !importer}
+						onContinue={onContinue}
+						onSkip={onSkip}
+					/>
+				</>
+			)}
 		</div>
 	);
 }

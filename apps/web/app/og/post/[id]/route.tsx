@@ -30,7 +30,10 @@ async function fetchPost(id: string) {
 	}
 }
 
-/** The share card of a post or a reply: who wrote it and its first words. */
+/**
+ * The share card of a post or a reply: who wrote it and its first words. An
+ * article shows its title and its writer.
+ */
 export async function GET(
 	_req: Request,
 	{ params }: { params: Promise<{ id: string }> }
@@ -39,6 +42,12 @@ export async function GET(
 	const post = await fetchPost(id);
 	if (!post || post.gone) {
 		notFound();
+	}
+	if (post.article) {
+		return renderSiteImage({
+			subtitle: `An article by ${post.author.name}`,
+			title: post.article.title,
+		});
 	}
 	return renderSiteImage({
 		subtitle: postExcerpt(post.body, 140) || `@${post.author.handle}`,

@@ -9,6 +9,7 @@ import {
 	REPLY_SORTS,
 	REPLY_TARGET_TYPES,
 } from "@updatenight/types";
+import { MAX_LINKED_ACCOUNTS } from "@updatenight/types/social-links";
 import { z } from "zod";
 
 const MAX_TAGS = 8;
@@ -97,6 +98,8 @@ const objectIdSchema = z.string().regex(/^[a-f\d]{24}$/i);
  */
 export const newPostInputSchema = postInputSchema
 	.extend({
+		/** The linked accounts a new post goes to as well, by id. */
+		crossPostTo: z.array(objectIdSchema).max(MAX_LINKED_ACCOUNTS).optional(),
 		/** The saved draft this post was written from; it goes once this posts. */
 		draftKey: z.uuid().optional(),
 		replyToId: objectIdSchema.optional(),

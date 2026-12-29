@@ -9,6 +9,7 @@ import {
 	newDomainToken,
 	nextState,
 	normalizeDomain,
+	proofPlaces,
 	proofValue,
 	RECHECK_MISS_MS,
 	RECHECK_OK_MS,
@@ -187,6 +188,50 @@ describe("checkDomain", () => {
 			method: null,
 		});
 		expect(r.asked).toEqual([]);
+	});
+
+	const file = "/.well-known/updatenight-verification.txt";
+	const tag = `<meta name="updatenight-verification" content="${TOKEN}">`;
+
+	test("a platform is proven by its own DNS record, never by a page or a name on it", async () => {
+		for (const domain of ["pages.dev", "github.com"]) {
+			const others = readers({
+				txt: { [`_updatenight.${domain}`]: [[proofValue(TOKEN)]] },
+				pages: {
+					[`https://${domain}${file}`]: TOKEN,
+					[`https://${domain}/`]: tag,
+					[`https://www.${domain}/`]: tag,
+				},
+			});
+			expect((await checkDomain(domain, TOKEN, others)).ok).toBe(false);
+			expect(others.asked).toEqual([`dns:${domain}`]);
+			const own = readers({ txt: { [domain]: [[proofValue(TOKEN)]] } });
+			expect((await checkDomain(domain, TOKEN, own)).method).toBe("dns");
+		}
+	});
+
+	test("a customer's subdomain is proven on that name only", async () => {
+		const domain = "ada.pages.dev";
+		const allowed: boolean[] = [];
+		const other: DomainReaders = {
+			resolveTxt: () => Promise.resolve([]),
+			fetchText: (_url, _accept, allowHost) => {
+				allowed.push(
+					allowHost(domain),
+					allowHost(`www.${domain}`),
+					allowHost("bob.pages.dev")
+				);
+				return Promise.reject(new Error("not found"));
+			},
+		};
+		expect((await checkDomain(domain, TOKEN, other)).ok).toBe(false);
+		expect(allowed).toEqual([true, false, false, true, false, false]);
+		expect(proofPlaces(domain)).toEqual({
+			dnsNames: [domain],
+			homeUrls: [`https://${domain}/`],
+		});
+		const own = readers({ pages: { [`https://${domain}/`]: tag } });
+		expect((await checkDomain(domain, TOKEN, own)).method).toBe("meta");
 	});
 
 	test("a reader that throws counts as not found", async () => {

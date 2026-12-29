@@ -67,6 +67,7 @@ export const OFFLINE_PAGE_PREFIXES: readonly string[] =
 export const OFFLINE_PAGE_BLOCKED: readonly string[] = [
 	"/admin",
 	"/account",
+	"/messages",
 	"/settings",
 	"/dashboard",
 	"/org",

@@ -60,10 +60,8 @@ const OFFLINE_PATH = "/offline";
 const HEADER_CACHED_AT = "x-un-cached-at";
 const HEADER_TITLE = "x-un-title";
 const HEADER_SAVED = "x-un-saved";
-/**
- * Set by proxy.ts on the page sections that may be kept on a device. Read
- * from the response only: a request can never set it.
- */
+// Set by proxy.ts on the page sections that may be kept on a device. Read
+// from the response only: a request can never set it.
 const HEADER_OFFLINE_ALLOWED = "x-un-offline";
 
 /**
@@ -77,6 +75,7 @@ const NEVER_CACHE_PATHS = [
 	// Private pages.
 	"/admin",
 	"/account",
+	"/messages",
 	"/settings",
 	"/dashboard",
 	"/org",
@@ -90,6 +89,7 @@ const NEVER_CACHE_PATHS = [
 	"/api/checkout",
 	"/api/chat",
 	"/api/keys",
+	"/api/messages",
 	"/api/org",
 	"/api/organizations",
 	"/api/profile",

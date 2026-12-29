@@ -2,6 +2,7 @@ import { zValidator } from "@hono/zod-validator";
 import { isObjectId } from "@updatenight/db/object-id";
 import { Hono } from "hono";
 import { connectedDb } from "../lib/connected-db.ts";
+import { verifiedPosterJobs } from "../lib/job-posters.ts";
 import {
 	type JobRow,
 	jobFormIssue,
@@ -49,9 +50,13 @@ async function atOpenLimit(orgId: string): Promise<boolean> {
 	return open >= MAX_OPEN_JOBS;
 }
 
-/** A job as its team's settings show it. */
-function teamJob(row: JobRow) {
-	return { ...publicJob(row), status: row.status };
+/** Jobs as their team's settings show them. */
+async function teamJobs(rows: JobRow[]) {
+	const posters = await verifiedPosterJobs(rows);
+	return rows.map((row) => ({
+		...publicJob(row, new Date(), posters.has(String(row._id))),
+		status: row.status,
+	}));
 }
 
 // GET /organizations/:orgId/jobs lists the team's jobs, newest first.
@@ -66,7 +71,7 @@ orgJobs.get("/:orgId/jobs", async (c) => {
 		.sort({ createdAt: -1 })
 		.limit(200)
 		.lean<JobRow[]>();
-	return c.json({ jobs: rows.map(teamJob) });
+	return c.json({ jobs: await teamJobs(rows) });
 });
 
 // POST /organizations/:orgId/jobs posts a job.
@@ -104,7 +109,8 @@ orgJobs.post(
 			createdBy: user.id,
 		});
 		forgetJobCount();
-		return c.json(teamJob(created.toObject() as JobRow), 201);
+		const [job] = await teamJobs([created.toObject() as JobRow]);
+		return c.json(job, 201);
 	}
 );
 
@@ -175,7 +181,8 @@ orgJobs.patch(
 			{ new: true }
 		).lean<JobRow | null>();
 		forgetJobCount();
-		return c.json(teamJob(fresh ?? row));
+		const [job] = await teamJobs([fresh ?? row]);
+		return c.json(job);
 	}
 );
 

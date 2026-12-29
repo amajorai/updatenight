@@ -30,14 +30,15 @@ export const API_SITEMAP_PARTS = [
 	"publishers",
 	"news",
 	"people",
+	"articles",
 ] as const;
 export type ApiSitemapPart = (typeof API_SITEMAP_PARTS)[number];
 
 /**
- * Parts that are only listed while their pages are indexable. People pages
- * are part of the community, which is not launched yet.
+ * Parts that are only listed while their pages are indexable. People and
+ * article pages are part of the community, which is not launched yet.
  */
-const COMMUNITY_PARTS: readonly ApiSitemapPart[] = ["people"];
+const COMMUNITY_PARTS: readonly ApiSitemapPart[] = ["people", "articles"];
 
 /** News item pages, listed while NEWS_ITEMS_INDEXABLE is on. */
 const NEWS_PARTS: readonly ApiSitemapPart[] = ["news"];

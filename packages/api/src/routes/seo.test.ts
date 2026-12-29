@@ -71,10 +71,30 @@ const findNews = mock((filter: Record<string, unknown>) => {
 	);
 });
 
+const findArticles = mock((_filter: Record<string, unknown>) =>
+	fakeQuery(
+		[
+			{
+				_id: "cc0000000000000000000001",
+				article: { editedAt: new Date("2026-02-02T00:00:00.000Z") },
+				createdAt: new Date("2026-02-01T00:00:00.000Z"),
+			},
+			{
+				_id: "cc0000000000000000000002",
+				article: { editedAt: null },
+				createdAt: new Date("2026-02-01T00:00:00.000Z"),
+			},
+		],
+		{}
+	)
+);
+const countArticles = mock(async (_filter: Record<string, unknown>) => 2);
+
 mock.module("@updatenight/db", () => ({
 	connectMongo: async () => undefined,
 	Brand: { countDocuments: countBrands, find: findBrands },
 	BuilderProfile: { countDocuments: countProfiles, find: findProfiles },
+	CommunityPost: { countDocuments: countArticles, find: findArticles },
 	Entry: {
 		countDocuments: countEntries,
 		distinct: distinctEntries,
@@ -209,6 +229,29 @@ describe("sitemap JSON for the web host", () => {
 		expect(entryFilter).toEqual({ status: "published" });
 	});
 
+	it("lists the articles anyone may read, with the day of the last edit", async () => {
+		const response = await seo.request("/sitemap.json?part=articles");
+		expect(findArticles.mock.calls.at(-1)?.[0]).toEqual({
+			article: { $ne: null },
+			deletedAt: null,
+			ownerPublic: true,
+			status: "published",
+		});
+		expect(await response.json()).toMatchObject({
+			items: [
+				{
+					lastmod: "2026-02-02T00:00:00.000Z",
+					path: "/articles/cc0000000000000000000001",
+				},
+				{
+					lastmod: "2026-02-01T00:00:00.000Z",
+					path: "/articles/cc0000000000000000000002",
+				},
+			],
+			part: "articles",
+		});
+	});
+
 	it("counts the published URLs of every part", async () => {
 		const response = await seo.request("/sitemap.json?part=index");
 		expect(response.status).toBe(200);
@@ -216,6 +259,7 @@ describe("sitemap JSON for the web host", () => {
 		expect(await response.json()).toEqual({
 			pageSize: SITEMAP_PAGE_SIZE,
 			counts: {
+				articles: 2,
 				tools: 90_001,
 				skills: 2,
 				mcp: 2,

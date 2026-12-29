@@ -10,12 +10,17 @@ export const BULK_KINDS = [
 	"telegram",
 	"github",
 	"feed",
+	"reference",
 	"trending",
 ] as const satisfies readonly ShareKind[];
 
-/** The kinds `bulk auto` stores and runs through the AI stages itself. */
+/**
+ * The kinds a run of its own stores and takes through the AI stages: `bulk
+ * auto`, and the reference import (src/references).
+ */
 export const AUTO_KINDS = [
 	"feed",
+	"reference",
 	"trending",
 ] as const satisfies readonly ShareKind[];
 

@@ -97,6 +97,7 @@ Used for checkout, subscription management, and webhooks. Create an account at [
 | `POLAR_PRODUCT_PRO_MONTHLY` | Yes | Polar product ID for Pro, monthly ($9 per month) |
 | `POLAR_PRODUCT_LIFETIME` | Yes | Polar product ID for Lifetime access ($149 once, 500 accounts) |
 | `POLAR_PRODUCT_FAST_TRACK` | No | Optional feature. One-time product for the fast-track review of a submitted tool ($19). Fast-track turns on when this and `POLAR_ACCESS_TOKEN` are set; while either is empty, `POST /api/tool-requests/:id/fast-track` is not served and answers `404` like any unknown route. |
+| `POLAR_LAUNCH_DATE_PRODUCT_ID` | No | Optional feature. One-time product for a paid place on a launch day. Paid places turn on when this and `POLAR_ACCESS_TOKEN` are set; while either is empty, launches are free only and `POST /api/launches/checkout` answers `404`. |
 | `POLAR_PRODUCT_STUDIO` | No | Legacy. Studio (yearly) is no longer sold. Keep it set while Studio subscribers exist, so their renewals are recognized. |
 | `POLAR_PRODUCT_STUDIO_MONTHLY` | No | Legacy. Studio (monthly), as above. |
 | `POLAR_PRODUCT_TEAM` | No | Legacy. Team is no longer sold. Keep it set while Team subscribers exist. |
@@ -183,6 +184,14 @@ Used for storing images and file assets. Create a bucket and API token at [dash.
 
 Enable public access on your R2 bucket and configure a custom domain or use the default `r2.dev` URL.
 
+### Direct messages
+
+Members can write to each other under `/messages`. A first message from somebody the receiver does not follow waits as a request. While the switch is off, `/api/messages` answers `404` and the site shows no button, page or setting for it. Only the API server needs the variable: the web app asks `/api/capabilities`. Messages are stored as plain text in your database, not end-to-end encrypted.
+
+| Variable | Required | Description |
+|----------|----------|-------------|
+| `DIRECT_MESSAGES_ENABLED` | No | Set to `true` to turn direct messages on. Default is off. |
+
 ### Alerts (Telegram and browser push)
 
 Members can get short alerts (replies, new followers, new posts from people they follow, a new digest) in a Telegram chat or as browser notifications. Each channel is off unless its switch is exactly `true` and its keys are set. While both are off, `/api/alerts` answers `404` and the account page shows no alerts section. The digest alert is offered only while `NEWSLETTER_PUBLIC_ENABLED` is `true`.
@@ -200,6 +209,35 @@ Members can get short alerts (replies, new followers, new posts from people they
 | `VAPID_SUBJECT` | No | A `mailto:` or `https:` address the push services can reach |
 
 **Telegram alerts through the relay.** Sending alerts needs only the bot token, so the bot can stay with the Telegram relay worker (`TG_RELAY_URL`), which owns its webhook for the channel feed. Linking a chat (`/start <code>` and `/stop`) needs the bot's private messages: have the relay forward each `message` update unchanged to `BETTER_AUTH_URL` + `/api/alerts/telegram/webhook` with the header `X-Telegram-Bot-Api-Secret-Token` set to `TELEGRAM_WEBHOOK_SECRET`. The server sends its replies as calls of their own, so it does not matter what the relay answers Telegram. Set `TELEGRAM_SET_WEBHOOK=1` only for a bot used for alerts alone: moving the webhook cuts the relay's channel feed.
+
+### Profile import
+
+Members can fill their profile from GitHub and links without any setting.
+
+| Variable | Required | Description |
+|----------|----------|-------------|
+| `RESUME_IMPORT_ENABLED` | No | `true` lets members also read a resume (PDF or text). Off by default: the choice does not show and the route answers 404 |
+| `GITHUB_PUBLIC_TOKEN` | No | Raises GitHub's hourly request limit for reading public profiles. Read access to public repositories only |
+
+### Linked accounts (Bluesky and Mastodon)
+
+Pro members can link their own Bluesky and Mastodon accounts, and pick in the composer where a new post also goes. Off unless the switch is exactly `true` and the key is set. While off, `/api/social-links` answers `404`, and neither the account page nor the composer shows it.
+
+| Variable | Required | Description |
+|----------|----------|-------------|
+| `SOCIAL_LINKS_ENABLED` | No | `true` turns linked accounts on |
+| `SOCIAL_LINKS_ENCRYPTION_KEY` | No | At least 32 random characters (`openssl rand -hex 32`). Seals the saved sign-ins, so after a change members have to link again |
+
+Mastodon needs no key of its own: the server registers itself with each member's server, which sends the member back to `SITE_URL` + `/api/social-links/mastodon/callback`.
+
+### Verified domains
+
+Teams prove their domains in their settings, and the owner of a project proves the domain of its website on the project's page. Neither switch needs a key.
+
+| Variable | Required | Description |
+|---|---|---|
+| `PROJECT_DOMAINS_ENABLED` | No | On unless set to `false`, `0` or `off`. While it is off, the project domain routes answer `404`, the button does not show and no project shows the Verified badge. Proofs that were made stay stored. |
+| `DOMAIN_RECHECK_ENABLED` | No | On unless set to `false`, `0` or `off`. The API server reads each verified domain again once a day, and the badge goes after two misses in a row. While it is off, `POST /api/cron/domain-recheck` still does the same when you call it. |
 
 ### Discord group of Pro members
 

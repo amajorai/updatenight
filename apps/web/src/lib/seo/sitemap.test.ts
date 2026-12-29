@@ -55,6 +55,16 @@ describe("sitemap ids", () => {
 		).toEqual(["static", "people-0"]);
 	});
 
+	test("articles are listed only while community pages are indexable", () => {
+		const counts = { articles: 2 };
+		expect(
+			sitemapIds(counts, { communityIndexable: false, extraCount: 0 })
+		).toEqual(["static"]);
+		expect(
+			sitemapIds(counts, { communityIndexable: true, extraCount: 0 })
+		).toEqual(["static", "articles-0"]);
+	});
+
 	test("programmatic pages of SITEMAP_EXTRA get their own files", () => {
 		expect(sitemapIds({}, { extraCount: 4, pageSize: 3 })).toEqual([
 			"static",
