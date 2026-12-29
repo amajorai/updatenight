@@ -1,4 +1,5 @@
 import type { FollowState, PublicPersonResult } from "@updatenight/types";
+import type { TodoListResult } from "@updatenight/types/todos";
 import { UserAvatar } from "@updatenight/ui/components/user-avatar";
 import { ArrowUpRight, Globe2, Lock, Sparkles } from "lucide-react";
 import type { Metadata } from "next";
@@ -19,6 +20,7 @@ import { PersonTabs } from "@/src/components/community/person/person-tabs";
 import { ProjectCard } from "@/src/components/community/project-card";
 import { ProfileReplies } from "@/src/components/community/thread/profile-replies";
 import type { ThreadViewer } from "@/src/components/community/thread/thread-post";
+import { TodoList } from "@/src/components/community/todos/todo-list";
 import { FollowBar } from "@/src/components/follows/follow-bar";
 import {
 	SECONDARY_ACTION,
@@ -106,6 +108,17 @@ async function getFollows(handle: string): Promise<FollowState | null> {
 	}
 }
 
+/** Their public todos, null when they could not load. */
+async function getTodos(handle: string): Promise<TodoListResult | null> {
+	try {
+		return await serverFetch<TodoListResult>(
+			`/api/todos/people/${encodeURIComponent(handle)}`
+		);
+	} catch {
+		return null;
+	}
+}
+
 /** The quiet mark of a page only its owner can see. */
 function OnlyYouTag() {
 	return (
@@ -178,7 +191,7 @@ async function DraftPage({ search }: { search: Awaited<PersonSearch> }) {
 				<OnlyYouTag />
 			</div>
 			<p className="mt-6 max-w-2xl text-[17px] text-foreground/75 leading-relaxed">
-				Make your profile to show your projects, posts and replies here.
+				Make your profile to show your projects, posts, todos and replies here.
 			</p>
 			<div className="mt-5">
 				<EditProfileButton />
@@ -242,10 +255,11 @@ function EmptyNote({ children }: { children: ReactNode }) {
 	);
 }
 
-/** What each tab shows: projects (with Add project for the owner), posts, replies. */
+/** What each tab shows: projects (with Add project for the owner), posts, todos, replies. */
 function personPanels(
-	{ own, posts, projects, replies }: PublicPersonResult,
-	viewer: ThreadViewer | null
+	{ own, posts, profile, projects, replies }: PublicPersonResult,
+	viewer: ThreadViewer | null,
+	todos: TodoListResult | null
 ): Record<PersonTab, ReactNode> {
 	let projectsPanel: ReactNode = (
 		<EmptyState
@@ -280,6 +294,7 @@ function personPanels(
 			) : (
 				<EmptyNote>No replies yet.</EmptyNote>
 			),
+		todos: <TodoList handle={profile.handle} initial={todos} />,
 	};
 }
 
@@ -294,19 +309,22 @@ export default async function PersonPage({
 	if (handle === OWN_DRAFT_HANDLE) {
 		return <DraftPage search={await searchParams} />;
 	}
-	const [result, viewer, usage, follows, signedInHint] = await Promise.all([
-		getPerson(handle),
-		getThreadViewer(),
-		getUsage(handle),
-		getFollows(handle),
-		hasSessionCookie(),
-	]);
+	const [result, viewer, usage, follows, signedInHint, todos] =
+		await Promise.all([
+			getPerson(handle),
+			getThreadViewer(),
+			getUsage(handle),
+			getFollows(handle),
+			hasSessionCookie(),
+			getTodos(handle),
+		]);
 	if (!result) {
 		notFound();
 	}
 	const usageSummary = usage?.summary ?? null;
 	const { counts, image, own, profile, streak } = result;
 	const hidden = !profile.isPublic;
+	const todoCount = todos ? todos.counts.open + todos.counts.done : 0;
 
 	const facts = [
 		profile.accountType === "employer" ? "Employer" : "Builder",
@@ -375,7 +393,10 @@ export default async function PersonPage({
 				</div>
 			)}
 
-			<PersonTabs counts={counts} panels={personPanels(result, viewer)} />
+			<PersonTabs
+				counts={{ ...counts, todos: todoCount }}
+				panels={personPanels(result, viewer, todos)}
+			/>
 
 			{own && (
 				<PersonSheets

@@ -2,7 +2,13 @@
  * What a person can report, why, and where a report stands. Kept apart from
  * the model so the API can validate input without loading mongoose models.
  */
-export const REPORT_TARGETS = ["post", "reply", "news", "entry"] as const;
+export const REPORT_TARGETS = [
+	"post",
+	"reply",
+	"news",
+	"entry",
+	"todo",
+] as const;
 
 export const REPORT_REASONS = [
 	"spam",

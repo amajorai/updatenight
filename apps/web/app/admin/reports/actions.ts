@@ -8,7 +8,7 @@ import {
 } from "@/src/lib/server-action";
 
 export type ReportStatus = "open" | "resolved" | "dismissed";
-export type ReportTargetType = "post" | "reply" | "news" | "entry";
+export type ReportTargetType = "post" | "reply" | "news" | "entry" | "todo";
 export type ReportAction = "dismiss" | "resolve" | "hide";
 
 /** What the API shows of a reported target; null when it is gone. */

@@ -13,6 +13,7 @@ import { LocalTime } from "@updatenight/ui/components/time-zone";
 import { useState } from "react";
 import { toast } from "sonner";
 import { entryHref } from "@/src/lib/catalog-entry";
+import { personPagePath } from "@/src/lib/person-page";
 import { guardActions } from "@/src/lib/two-step/confirm";
 import type {
 	ReportAction,
@@ -38,6 +39,7 @@ const TYPE_LABELS: Record<ReportTargetType, string> = {
 	reply: "Reply",
 	news: "News",
 	entry: "Entry",
+	todo: "Todo",
 };
 
 const TYPE_COLORS: Record<ReportTargetType, string> = {
@@ -45,6 +47,7 @@ const TYPE_COLORS: Record<ReportTargetType, string> = {
 	reply: "bg-violet-500/15 text-violet-400",
 	news: "bg-amber-500/15 text-amber-400",
 	entry: "bg-emerald-500/15 text-emerald-400",
+	todo: "bg-rose-500/15 text-rose-400",
 };
 
 const DONE_MESSAGES: Record<ReportAction, string> = {
@@ -73,6 +76,10 @@ function targetHref(row: ReportGroupRow): string | null {
 						slug: preview.slug,
 						componentSlug: preview.componentSlug,
 					})
+				: null;
+		case "todo":
+			return preview.authorHandle
+				? personPagePath(preview.authorHandle, { tab: "todos" })
 				: null;
 		default:
 			return null;
@@ -103,7 +110,10 @@ function ReportCard({
 	row: ReportGroupRow;
 }) {
 	const href = targetHref(row);
-	const canHide = row.targetType === "post" || row.targetType === "reply";
+	const canHide =
+		row.targetType === "post" ||
+		row.targetType === "reply" ||
+		row.targetType === "todo";
 	const external = row.targetType === "news";
 	return (
 		<li className="flex flex-col gap-3 rounded-2xl border border-border p-4">

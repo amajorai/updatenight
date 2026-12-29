@@ -12,6 +12,7 @@ import {
 	type StoredReport,
 	withPreviews,
 } from "../lib/report-groups.ts";
+import { hideTodo } from "../lib/todo-reports.ts";
 import type { AppEnv } from "../types.ts";
 
 /** Most reports read for one review page, and most targets shown. */
@@ -31,6 +32,9 @@ async function hideTarget(
 	targetType: ReportTarget,
 	targetId: string
 ): Promise<boolean> {
+	if (targetType === "todo") {
+		return hideTodo(targetId);
+	}
 	if (
 		!((targetType === "post" || targetType === "reply") && isObjectId(targetId))
 	) {

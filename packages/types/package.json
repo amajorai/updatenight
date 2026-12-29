@@ -73,6 +73,9 @@
     "./taxonomy": {
       "default": "./src/taxonomy.ts"
     },
+    "./todos": {
+      "default": "./src/todos.ts"
+    },
     "./tool-request": {
       "default": "./src/tool-request.ts"
     }

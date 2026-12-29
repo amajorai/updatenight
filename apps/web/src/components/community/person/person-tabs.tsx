@@ -9,6 +9,7 @@ const LABELS: Record<PersonTab, string> = {
 	posts: "Posts",
 	projects: "Projects",
 	replies: "Replies",
+	todos: "Todos",
 };
 
 /**

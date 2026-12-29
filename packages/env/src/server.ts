@@ -53,6 +53,10 @@ export const env = createEnv({
 		// answers reach the model, so it must never be able to read a private
 		// repository. Optional: without it GitHub allows 60 requests an hour.
 		GITHUB_PUBLIC_TOKEN: z.string().min(1).optional(),
+		// "true" lets members add their closed issues and merged pull requests
+		// of public repositories to their todo list. Needs GITHUB_PUBLIC_TOKEN
+		// and GitHub sign-in; off, the option does not show.
+		TODO_GITHUB_ENABLED: z.enum(["true", "false"]).optional(),
 
 		// Billing (Polar) — optional, billing flows disabled when absent
 		POLAR_ACCESS_TOKEN: z.string().min(1).optional(),

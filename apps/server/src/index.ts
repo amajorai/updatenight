@@ -8,6 +8,7 @@ import {
 	startDomainRecheckInServer,
 	startNewsletterInServer,
 	startOutreachInServer,
+	startTodoGithubInServer,
 } from "@updatenight/api";
 import { auth } from "@updatenight/auth";
 import { legacyApexCookieClears } from "@updatenight/auth/cookie-domain";
@@ -75,6 +76,9 @@ startOutreachInServer().catch(console.error);
 // Verified domains read again, so a badge goes when its proof goes; on
 // unless DOMAIN_RECHECK_ENABLED is "false".
 startDomainRecheckInServer().catch(console.error);
+// Closed issues and merged pull requests of members who asked for it, onto
+// their todo lists; only when TODO_GITHUB_ENABLED is "true" with its token.
+startTodoGithubInServer().catch(console.error);
 // Telegram and browser alerts, only when TELEGRAM_ALERTS_ENABLED or
 // WEB_PUSH_ENABLED is set with its keys: checks digests, and sets the bot
 // webhook only with TELEGRAM_SET_WEBHOOK=1 (the relay worker may own it).

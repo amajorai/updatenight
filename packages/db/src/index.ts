@@ -160,6 +160,10 @@ export { ShowcaseProject } from "./models/showcase-project.model.ts";
 export { SocialDispatch } from "./models/social-dispatch.model.ts";
 export { Sponsorship } from "./models/sponsorship.model.ts";
 export { Subscription } from "./models/subscription.model.ts";
+export type { TodoGithubRecord } from "./models/todo-github.model.ts";
+export { TodoGithub } from "./models/todo-github.model.ts";
+export type { TodoItemRecord } from "./models/todo-item.model.ts";
+export { TodoItem } from "./models/todo-item.model.ts";
 export { ToolRequest } from "./models/tool-request.model.ts";
 export type { TregSocialPlatform } from "./models/treg-config.model.ts";
 export {

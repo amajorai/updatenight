@@ -20,6 +20,7 @@ import {
 	Building2,
 	Ellipsis,
 	Gift,
+	ListTodo,
 	Megaphone,
 	MessageSquare,
 	Settings,
@@ -86,6 +87,7 @@ export function menuSections(
 	// Your page (Profile) holds your projects too, so there is no row of its
 	// own for them.
 	own.push(
+		{ href: "/profile?tab=todos", icon: ListTodo, label: "Your todos" },
 		// Followers and the views of your posts over time.
 		{
 			href: "/portfolio/stats",

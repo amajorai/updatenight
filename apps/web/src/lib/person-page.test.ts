@@ -26,6 +26,7 @@ describe("suggestHandle", () => {
 describe("person page state", () => {
 	it("reads the tab, Projects by default", () => {
 		expect(personTabOf("posts")).toBe("posts");
+		expect(personTabOf("todos")).toBe("todos");
 		expect(personTabOf(["replies", "posts"])).toBe("replies");
 		expect(personTabOf("other")).toBe("projects");
 		expect(personTabOf(undefined)).toBe("projects");
@@ -78,6 +79,17 @@ describe("ownProfileTarget", () => {
 				signedIn: true,
 			})
 		).toBe("/people/ada?sheet=project");
+	});
+
+	it("keeps the Todos tab of the menu's link", () => {
+		expect(
+			ownProfileTarget({
+				from: "/profile?tab=todos",
+				handle: "ada",
+				search: new URLSearchParams("tab=todos"),
+				signedIn: true,
+			})
+		).toBe("/people/ada?tab=todos");
 	});
 
 	it("opens the Edit sheet on your page to be when you have no profile", () => {

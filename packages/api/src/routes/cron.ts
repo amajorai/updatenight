@@ -310,6 +310,29 @@ cron.post("/domain-recheck", async (c) => {
 	});
 });
 
+// Adds the closed issues and merged pull requests of members who switched
+// that on to their todo lists, and hides imported items of repositories that
+// are no longer public (the server does this by itself every ten minutes).
+// `?limit=` caps the members per call.
+cron.post("/todo-github", async (c) => {
+	const rawLimit = Number(c.req.query("limit") ?? "");
+	const limit =
+		Number.isInteger(rawLimit) && rawLimit > 0 ? Math.min(rawLimit, 200) : 50;
+	const { todoGithubOn } = await import("../lib/todo-github.ts");
+	if (!todoGithubOn(process.env)) {
+		return c.json({ ok: true, enabled: false });
+	}
+	await connectedDb();
+	const { liveTodoSyncDeps, syncDueTodos } = await import(
+		"../lib/todo-github-sync.ts"
+	);
+	return c.json({
+		ok: true,
+		enabled: true,
+		...(await syncDueTodos(liveTodoSyncDeps(process.env), limit)),
+	});
+});
+
 cron.post("/embed-backfill", async (c) => {
 	try {
 		const { connectMongo, Entry, embeddedEntryIds } = await import(

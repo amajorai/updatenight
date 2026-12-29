@@ -23,7 +23,7 @@ export interface ReportTarget {
 	/** The post that holds a reply; only for a reply. */
 	postId?: string;
 	targetId: string;
-	targetType: "entry" | "news" | "post" | "reply";
+	targetType: "entry" | "news" | "post" | "reply" | "todo";
 }
 
 /** The reasons, in the order X and Threads ask them. */

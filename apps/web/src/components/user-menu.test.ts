@@ -53,6 +53,14 @@ describe("the account menu and your stats", () => {
 	});
 });
 
+describe("the account menu and your todos", () => {
+	test("every menu leads to the Todos tab of your page", () => {
+		for (const variant of VARIANTS) {
+			expect(hrefs(false, variant, false)).toContain("/profile?tab=todos");
+		}
+	});
+});
+
 describe("the account menu and your page", () => {
 	test("has one way to your page: no separate portfolio row", () => {
 		for (const variant of VARIANTS) {

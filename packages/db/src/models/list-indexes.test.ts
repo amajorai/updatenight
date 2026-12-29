@@ -4,6 +4,8 @@ import { CommunityPost } from "./community-post.model";
 import { Entry } from "./entry.model";
 import { News } from "./news.model";
 import { SharedStack } from "./shared-stack.model";
+import { TodoGithub } from "./todo-github.model";
+import { TodoItem } from "./todo-item.model";
 
 const keysOf = (model: typeof Entry) =>
 	model.schema.indexes().map(([keys]) => JSON.stringify(keys));
@@ -60,5 +62,22 @@ describe("indexes behind the public list queries", () => {
 		expect(indexes.map(([keys]) => JSON.stringify(keys))).toContain(
 			JSON.stringify({ ownerId: 1, updatedAt: -1 })
 		);
+	});
+
+	it("lists a member's todos, and imports an issue once per member", () => {
+		const indexes = TodoItem.schema.indexes();
+		const source = indexes.find(
+			([keys]) =>
+				JSON.stringify(keys) === JSON.stringify({ userId: 1, sourceKey: 1 })
+		);
+
+		expect(indexes.map(([keys]) => JSON.stringify(keys))).toContain(
+			JSON.stringify({ userId: 1, doneAt: -1, _id: -1 })
+		);
+		expect(source?.[1]).toMatchObject({
+			unique: true,
+			partialFilterExpression: { sourceKey: { $type: "string" } },
+		});
+		expect(keysOf(TodoGithub)).toContain(JSON.stringify({ nextRunAt: 1 }));
 	});
 });

@@ -103,6 +103,8 @@ const WRITE_BUDGETS = {
 	"community-follow": { perIdentityPerHour: 120, globalPerDay: 10_000 },
 	// Saving a post as a draft. Drafts are capped per account as well.
 	"community-draft": { perIdentityPerHour: 120, globalPerDay: 20_000 },
+	// Adding, changing, ticking or removing an item of the own todo list.
+	"community-todo": { perIdentityPerHour: 120, globalPerDay: 20_000 },
 	// Each one creates a checkout session at the payment provider.
 	"fast-track-checkout": { perIdentityPerHour: 10, globalPerDay: 500 },
 	// Open to visitors, and each one stores a waiting sponsorship as well.

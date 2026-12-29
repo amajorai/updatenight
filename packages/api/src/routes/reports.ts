@@ -4,6 +4,7 @@ import { isObjectId } from "@updatenight/db/object-id";
 import { REPORT_REASONS, REPORT_TARGETS } from "@updatenight/db/report-kinds";
 import { Hono } from "hono";
 import { z } from "zod";
+import { isListedTodo } from "../lib/todo-reports.ts";
 import { requireUserMiddleware } from "../middleware/guards.ts";
 import type { AppEnv } from "../types.ts";
 
@@ -42,8 +43,8 @@ function reportUpdate(input: ReportInput) {
 }
 
 /**
- * Reports of posts, replies, news stories and catalog entries, filed by
- * signed-in people. Admins review them under /admin/reports.
+ * Reports of posts, replies, news stories, catalog entries and todo items,
+ * filed by signed-in people. Admins review them under /admin/reports.
  */
 const reports = new Hono<AppEnv>();
 
@@ -72,6 +73,9 @@ reports.post(
 			if (!post) {
 				return c.json({ error: "Not found" }, 404);
 			}
+		}
+		if (input.targetType === "todo" && !(await isListedTodo(input.targetId))) {
+			return c.json({ error: "Not found" }, 404);
 		}
 		const filter = {
 			reporterId: user.id,

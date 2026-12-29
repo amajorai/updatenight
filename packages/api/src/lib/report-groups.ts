@@ -4,6 +4,7 @@ import type {
 	ReportStatus,
 	ReportTarget,
 } from "@updatenight/db/report-kinds";
+import { todoPreviews } from "./todo-reports.ts";
 
 /** Most notes shown per reported target, newest first. */
 export const NOTES_PER_GROUP = 5;
@@ -167,11 +168,15 @@ export async function withPreviews(
 	const postIds = idsOf(groups, ["post", "reply"]);
 	const newsIds = idsOf(groups, ["news"]);
 	const entryIds = idsOf(groups, ["entry"]);
-	if (postIds.length + newsIds.length + entryIds.length === 0) {
+	const todoIds = idsOf(groups, ["todo"]);
+	if (
+		postIds.length + newsIds.length + entryIds.length + todoIds.length ===
+		0
+	) {
 		return groups;
 	}
 	const { CommunityPost, Entry, News } = await import("@updatenight/db");
-	const [posts, stories, entries] = await Promise.all([
+	const [posts, stories, entries, todos] = await Promise.all([
 		postIds.length > 0
 			? CommunityPost.find({ _id: { $in: postIds } })
 					.select("authorName authorHandle body deletedAt status")
@@ -187,6 +192,7 @@ export async function withPreviews(
 					.select("name kind slug componentSlug")
 					.lean<StoredEntry[]>()
 			: [],
+		todoIds.length > 0 ? todoPreviews(todoIds) : [],
 	]);
 	const postMap = new Map(posts.map((post) => [post._id.toString(), post]));
 	const others = new Map<string, ReportPreview>();
@@ -203,6 +209,9 @@ export async function withPreviews(
 			slug: entry.slug,
 			...(entry.componentSlug ? { componentSlug: entry.componentSlug } : {}),
 		});
+	}
+	for (const { id, preview } of todos) {
+		others.set(groupKey("todo", id), preview);
 	}
 	return groups.map((group) => ({
 		...group,
