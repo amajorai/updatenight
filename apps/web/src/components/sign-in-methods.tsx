@@ -9,8 +9,6 @@ import {
 	PANEL_ACTION,
 	SECTION_TITLE,
 } from "@/src/components/gallery/gallery-classes";
-import { ContentSkeleton } from "@/src/components/skeletons/content-skeleton";
-import { MethodRowsSample } from "@/src/components/skeletons/samples";
 import {
 	HIDDEN_CHECK_TIMEOUT_MS,
 	useTurnstile,
@@ -243,9 +241,7 @@ export function SignInMethods({ email }: { email: string }) {
 				</div>
 			)}
 			{!(loadError || accounts) && (
-				<ContentSkeleton label="Loading your sign-in methods">
-					<MethodRowsSample rows={3} />
-				</ContentSkeleton>
+				<p className="text-[14px] text-muted-foreground">Loading…</p>
 			)}
 			{/* Rows are set apart by room alone: no rules between them. */}
 			<ul className="space-y-4">
