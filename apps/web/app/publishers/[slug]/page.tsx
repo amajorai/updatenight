@@ -4,7 +4,7 @@ import type { Metadata } from "next";
 import { headers } from "next/headers";
 import { notFound } from "next/navigation";
 import { cache, Fragment, Suspense } from "react";
-import type { DiscoveryEntry } from "@/src/components/discovery";
+import { ErrorState } from "@/src/components/error-state";
 import { FollowBar } from "@/src/components/follows/follow-bar";
 import {
 	PRIMARY_ACTION,
@@ -16,9 +16,7 @@ import { PageShell } from "@/src/components/page-shell";
 import { OEmbedLink } from "@/src/components/share/oembed-link";
 import { PageShare } from "@/src/components/share/page-share";
 import { PublisherShare } from "@/src/components/share/publisher-share";
-import { isNotFoundError } from "@/src/lib/api-error";
 import { authClient } from "@/src/lib/auth-client";
-import { entryGithub, entryMaker, entryOwnLogo } from "@/src/lib/catalog-entry";
 import { followApiPath } from "@/src/lib/follows";
 import { publisherCountLabels, storyPages } from "@/src/lib/publisher-counts";
 import { outboundRel } from "@/src/lib/seo/links";
@@ -32,6 +30,7 @@ import { BrandEntries } from "./brand-entries";
 import { BrandStories } from "./brand-stories";
 import { LogoBanner, PublisherBanner } from "./publisher-banner";
 import { PublisherDashboard } from "./publisher-dashboard";
+import { loadPublisher } from "./publisher-data";
 
 const PROTOCOL_RE = /^https?:\/\//;
 
@@ -41,87 +40,8 @@ interface Props {
 	searchParams: Promise<SearchParams>;
 }
 
-interface ApiEntry {
-	_id: string;
-	categories: string[];
-	featured: boolean;
-	kind: "tool" | "skill" | "mcp";
-	name: string;
-	ogImage?: string;
-	pricing: string;
-	screenshots?: string[];
-	slug: string;
-	sponsored: boolean;
-	tagline: string;
-}
-
-interface ApiBrand {
-	_id: string;
-	description?: string;
-	entryCount?: number;
-	logo?: string;
-	name: string;
-	/** Published news stories from this publisher as an outlet. */
-	newsCount?: number;
-	orgId?: string;
-	slug: string;
-	verified: boolean;
-	/** The domain the team proved, when the badge came from it. */
-	verifiedDomain?: string;
-	website?: string;
-}
-
-const fetchPublisher = cache(async function fetchPublisher(slug: string) {
-	try {
-		const [brand, entries] = await Promise.all([
-			serverFetch<ApiBrand>(`/api/brands/${slug}`),
-			serverFetch<ApiEntry[]>(`/api/brands/${slug}/entries`),
-		]);
-
-		// Every entry here is this publisher's, so its cards carry the publisher
-		// as maker. A gallery card's logo tile shows the maker's logo, and an
-		// entry without one would otherwise fall back to a letter.
-		const maker = entryMaker({ brand });
-
-		return {
-			publisher: {
-				_id: brand._id,
-				name: brand.name,
-				slug: brand.slug,
-				logo: brand.logo,
-				website: brand.website,
-				description: brand.description,
-				verified: brand.verified,
-				verifiedDomain: brand.verifiedDomain,
-				orgId: brand.orgId,
-			},
-			stories: brand.newsCount ?? 0,
-			entries: entries.map(
-				(e): DiscoveryEntry => ({
-					_id: e._id,
-					kind: e.kind,
-					slug: e.slug,
-					name: e.name,
-					tagline: e.tagline,
-					pricing: e.pricing as DiscoveryEntry["pricing"],
-					categories: e.categories,
-					ogImage: e.ogImage,
-					logo: entryOwnLogo(e),
-					github: entryGithub(e),
-					sponsored: e.sponsored,
-					featured: e.featured,
-					brand: maker,
-				})
-			),
-		};
-	} catch (error) {
-		// Only a 404 is a missing publisher; other failures reach the error state.
-		if (isNotFoundError(error)) {
-			return null;
-		}
-		throw error;
-	}
-});
+/** One read per render, for the metadata and the page. */
+const fetchPublisher = cache((slug: string) => loadPublisher(slug));
 
 export async function generateMetadata({
 	params,
@@ -133,7 +53,7 @@ export async function generateMetadata({
 		return NOT_FOUND_METADATA;
 	}
 	return publisherMetadata(data.publisher, {
-		entries: data.entries.length,
+		entries: data.entryCount,
 		page: listPageNumber(query),
 		pages: storyPages(data.stories),
 		stories: data.stories,
@@ -212,11 +132,11 @@ export default async function PublisherPage({ params, searchParams }: Props) {
 		notFound();
 	}
 
-	const { publisher, entries, stories } = data;
+	const { publisher, entries, entryCount, stories } = data;
 	const isClaimed = !!publisher.orgId;
 	// An outlet with stories and no entries shows only its stories, not
 	// "No published entries yet".
-	const showEntries = entries.length > 0 || stories === 0;
+	const showEntries = entryCount > 0 || stories === 0;
 
 	let websiteHref: string | null = null;
 	if (publisher.website) {
@@ -231,7 +151,7 @@ export default async function PublisherPage({ params, searchParams }: Props) {
 			<PageShell className="pb-0 sm:px-8">
 				<Suspense fallback={<LogoBanner publisher={publisher} />}>
 					<PublisherBanner
-						entryPictures={entries.flatMap((e) =>
+						entryPictures={(entries ?? []).flatMap((e) =>
 							e.ogImage ? [e.ogImage] : []
 						)}
 						publisher={publisher}
@@ -246,7 +166,7 @@ export default async function PublisherPage({ params, searchParams }: Props) {
 						</h1>
 						<p className="mt-3 flex flex-wrap items-center gap-2 text-[14px] text-foreground/45">
 							<span>@{publisher.slug}</span>
-							{publisherCountLabels(entries.length, stories).map((label) => (
+							{publisherCountLabels(entryCount, stories).map((label) => (
 								<Fragment key={label}>
 									<span aria-hidden="true">·</span>
 									<span>{label}</span>
@@ -320,7 +240,11 @@ export default async function PublisherPage({ params, searchParams }: Props) {
 
 			{showEntries && (
 				<div className="mt-4">
-					<BrandEntries entries={entries} />
+					{entries ? (
+						<BrandEntries entries={entries} />
+					) : (
+						<ErrorState description="We could not load this publisher's entries right now. The problem is on our side. Try again in a moment." />
+					)}
 				</div>
 			)}
 			<div className={showEntries ? undefined : "mt-8"}>
@@ -344,7 +268,7 @@ export default async function PublisherPage({ params, searchParams }: Props) {
 						orgId={publisher.orgId}
 						share={{
 							description: publisher.description,
-							entries,
+							entries: entries ?? [],
 							logo: publisher.logo,
 							name: publisher.name,
 							slug: publisher.slug,

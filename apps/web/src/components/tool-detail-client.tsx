@@ -89,6 +89,12 @@ export function ToolDetailClient({
 				return;
 			}
 			setSubmitted(true);
+		} catch {
+			// The request never got an answer: no connection, or this tab is from
+			// before a release. The text stays in the form.
+			setError(
+				"Your request was not sent. Please try again. If it fails again, copy your comment and reload the page."
+			);
 		} finally {
 			setSubmitting(false);
 		}

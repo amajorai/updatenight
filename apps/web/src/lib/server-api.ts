@@ -36,6 +36,23 @@ function answerError(status: number, path: string, body: unknown): ApiError {
 	);
 }
 
+/**
+ * A timeout says only that something took too long. This one names the
+ * request, so the server log and the error's digest tell which read stalled.
+ * The query is left out, as it can hold what a visitor typed.
+ */
+function namedTimeout(error: unknown, method: string, path: string): unknown {
+	if (!(error instanceof Error && error.name === "TimeoutError")) {
+		return error;
+	}
+	const named = new Error(
+		`The API did not answer in time: ${method} ${path.split("?")[0]}`,
+		{ cause: error }
+	);
+	named.name = "TimeoutError";
+	return named;
+}
+
 export async function serverFetch<T>(
 	path: string,
 	init?: RequestInit
@@ -50,16 +67,21 @@ export async function serverFetch<T>(
 	}
 	const method = (init?.method ?? "GET").toUpperCase();
 	const isRead = method === "GET" || method === "HEAD";
-	const res = await fetch(`${process.env.NEXT_PUBLIC_SERVER_URL}${path}`, {
-		...init,
-		headers: requestHeaders,
-		cache: "no-store",
-		signal:
-			init?.signal ??
-			(isRead ? AbortSignal.timeout(SERVER_READ_TIMEOUT_MS) : undefined),
-	});
-	if (!res.ok) {
-		throw answerError(res.status, path, await errorBody(res));
+	try {
+		const res = await fetch(`${process.env.NEXT_PUBLIC_SERVER_URL}${path}`, {
+			...init,
+			headers: requestHeaders,
+			cache: "no-store",
+			signal:
+				init?.signal ??
+				(isRead ? AbortSignal.timeout(SERVER_READ_TIMEOUT_MS) : undefined),
+		});
+		if (!res.ok) {
+			throw answerError(res.status, path, await errorBody(res));
+		}
+		// Awaited here, as the limit also ends an answer that stalls half way.
+		return (await res.json()) as T;
+	} catch (error) {
+		throw namedTimeout(error, method, path);
 	}
-	return res.json() as T;
 }

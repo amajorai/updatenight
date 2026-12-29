@@ -50,11 +50,15 @@ export function PublisherShare({
 
 	useEffect(() => {
 		let live = true;
-		fetchPublisherShareCounts(slug).then((result) => {
-			if (live) {
-				setCounts(result);
-			}
-		});
+		fetchPublisherShareCounts(slug)
+			.then((result) => {
+				if (live) {
+					setCounts(result);
+				}
+			})
+			.catch(() => {
+				// The panel works without the counts.
+			});
 		return () => {
 			live = false;
 		};

@@ -21,7 +21,7 @@ export function searchRequestHeaders(
 	// network address otherwise. Without the address of the visitor, every
 	// visitor of this page would count as one caller, this Next server, and
 	// one of them could use up the limit of all. Same forwarding as the view
-	// counter (src/lib/track-view.ts).
+	// counter (src/lib/visitor-post.ts).
 	const address =
 		visitor.get("x-forwarded-for")?.trim() || visitor.get("x-real-ip")?.trim();
 	if (address) {

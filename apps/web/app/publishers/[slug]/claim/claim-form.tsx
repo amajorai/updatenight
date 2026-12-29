@@ -9,6 +9,7 @@ import { Textarea } from "@updatenight/ui/components/textarea";
 import { useRouter } from "next/navigation";
 import { useEffect, useState } from "react";
 import { toast } from "sonner";
+import { ContentSkeleton } from "@/src/components/skeletons/content-skeleton";
 import { authClient } from "@/src/lib/auth-client";
 import { submitBrandClaimAction } from "./actions";
 
@@ -61,6 +62,11 @@ export function ClaimForm({ publisherSlug }: ClaimFormProps) {
 			}
 			toast.success("Claim submitted! We'll review it and get back to you.");
 			router.push(`/publishers/${publisherSlug}`);
+		} catch {
+			// No answer: no connection, or this tab is from before a release.
+			toast.error("Your claim was not sent. Please try again.", {
+				description: "If it fails again, copy your note and reload the page.",
+			});
 		} finally {
 			setBusy(false);
 		}
@@ -76,7 +82,9 @@ export function ClaimForm({ publisherSlug }: ClaimFormProps) {
 					Publisher team
 				</label>
 				{orgsLoading && (
-					<div className="h-9 animate-pulse rounded-md bg-foreground/5" />
+					<ContentSkeleton label="Loading your publisher teams">
+						<div className="h-9 w-full rounded-3xl bg-frame" />
+					</ContentSkeleton>
 				)}
 				{!orgsLoading && orgs.length === 0 && (
 					<p className="text-foreground/50 text-sm">

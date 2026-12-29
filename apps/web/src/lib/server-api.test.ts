@@ -41,6 +41,35 @@ describe("serverFetch", () => {
 		expect(seen?.signal).toBeUndefined();
 	});
 
+	it("names the request that timed out, without its query", async () => {
+		const timeout = new DOMException("timed out", "TimeoutError");
+		const stalledFetch = () => Promise.reject(timeout);
+		// The headers came in time and the rest of the answer did not.
+		const stalledBody = () =>
+			Promise.resolve({ json: () => Promise.reject(timeout), ok: true });
+		for (const stalled of [stalledFetch, stalledBody]) {
+			globalThis.fetch = stalled as unknown as typeof fetch;
+			const error = await serverFetch("/api/brands/x/news?q=secret").catch(
+				(failure: unknown) => failure
+			);
+			const { cause, message, name } = error as Error;
+			expect(cause).toBe(timeout);
+			expect(name).toBe("TimeoutError");
+			expect(message).toContain("GET /api/brands/x/news");
+			expect(message).not.toContain("secret");
+		}
+	});
+
+	it("leaves every other failure as it is", async () => {
+		const refused = new TypeError("fetch failed");
+		globalThis.fetch = (() =>
+			Promise.reject(refused)) as unknown as typeof fetch;
+		const error = await serverFetch("/api/brands/x").catch(
+			(failure: unknown) => failure
+		);
+		expect(error).toBe(refused);
+	});
+
 	it("carries a second-step refusal in the text and the digest", async () => {
 		const answer = {
 			action: "PATCH /admin/users/1/role",
