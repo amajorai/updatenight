@@ -1,14 +1,10 @@
 "use client";
 
 import { cn } from "@updatenight/ui/lib/utils";
-import { ArrowRight } from "lucide-react";
 import { useRouter } from "next/navigation";
 import { useEffect, useMemo, useRef, useState } from "react";
-import {
-	PRIMARY_ACTION,
-	SECONDARY_ACTION,
-} from "@/src/components/gallery/gallery-classes";
 import { PickTile } from "@/src/components/onboarding/pick-tile";
+import { StepActions } from "@/src/components/onboarding/step-actions";
 import { PAGE_TOP } from "@/src/components/page-shell";
 import {
 	candidateKey,
@@ -60,13 +56,6 @@ function gridSlots(
 		}
 	}
 	return slots;
-}
-
-function countLabel(count: number): string {
-	if (count === 0) {
-		return "Tap a few to tune For you";
-	}
-	return count === 1 ? "1 selected" : `${count} selected`;
 }
 
 /**
@@ -162,48 +151,29 @@ export function OnboardingFlow({ pools }: { pools: OnboardingPool[] }) {
 		next();
 	}
 
-	function notNow() {
-		for (const rest of pools.slice(index)) {
-			markStepSkipped(rest.step);
-		}
-		finish();
-	}
-
-	const count = library.picks.length;
-
 	return (
 		<div
 			className={cn("mx-auto w-full max-w-3xl px-4 sm:px-8", PAGE_TOP, "pb-10")}
 		>
-			<div className="flex items-center justify-between gap-4">
-				<ol aria-label="Steps" className="flex items-center gap-1.5">
-					{pools.map((each, at) => (
-						<li
-							aria-current={at === index ? "step" : undefined}
-							className={cn(
-								"h-1 w-10 rounded-full transition-colors duration-300 sm:w-14",
-								at <= index ? "bg-foreground" : "bg-frame-hover"
-							)}
-							key={each.step}
-						>
-							<span className="sr-only">
-								Step {at + 1} of {pools.length}: {STEP_COPY[each.step].title}
-								{at < index ? " (done)" : ""}
-							</span>
-						</li>
-					))}
-				</ol>
-				<button
-					className="h-8 shrink-0 cursor-pointer rounded-full px-3 text-[13px] text-foreground/50 outline-none transition-colors hover:bg-frame hover:text-foreground focus-visible:ring-2 focus-visible:ring-ring"
-					disabled={leaving}
-					onClick={notNow}
-					type="button"
-				>
-					Not now
-				</button>
-			</div>
+			<ol aria-label="Steps" className="flex items-center gap-1.5">
+				{pools.map((each, at) => (
+					<li
+						aria-current={at === index ? "step" : undefined}
+						className={cn(
+							"h-1 w-6 rounded-full transition-colors duration-300",
+							at <= index ? "bg-foreground" : "bg-frame-hover"
+						)}
+						key={each.step}
+					>
+						<span className="sr-only">
+							Step {at + 1} of {pools.length}: {STEP_COPY[each.step].title}
+							{at < index ? " (done)" : ""}
+						</span>
+					</li>
+				))}
+			</ol>
 
-			<div className="un-arrive mt-8 sm:mt-12" key={current.step}>
+			<div className="un-arrive mt-6" key={current.step}>
 				<h1
 					className="max-w-[18ch] font-display font-normal text-[36px] text-foreground leading-[0.98] tracking-[-0.02em] outline-none sm:text-[48px]"
 					ref={heading}
@@ -211,13 +181,15 @@ export function OnboardingFlow({ pools }: { pools: OnboardingPool[] }) {
 				>
 					{copy.title}
 				</h1>
-				<p className="mt-2.5 max-w-md text-[15px] text-foreground/55 leading-relaxed">
-					{copy.lead}
-				</p>
+				{copy.lead && (
+					<p className="mt-2.5 text-[15px] text-foreground/60 leading-relaxed">
+						{copy.lead}
+					</p>
+				)}
 
 				<ul
 					aria-label={copy.title}
-					className="mt-8 grid grid-cols-2 gap-2.5 sm:grid-cols-3 sm:gap-3 md:grid-cols-4"
+					className="mt-6 grid grid-cols-2 gap-2.5 sm:grid-cols-3 sm:gap-3 md:grid-cols-4"
 					ref={grid}
 				>
 					{slots.map((candidate, slot) => {
@@ -242,45 +214,13 @@ export function OnboardingFlow({ pools }: { pools: OnboardingPool[] }) {
 				</ul>
 			</div>
 
-			<div className="sticky bottom-[calc(5.25rem+env(safe-area-inset-bottom))] z-20 mt-8 lg:bottom-6">
-				<div className="flex items-center gap-2 rounded-full bg-popover/95 p-1.5 pl-4 shadow-[0_14px_36px_-16px_rgb(0_0_0/0.3)] ring-1 ring-foreground/8 backdrop-blur-md sm:gap-3">
-					<p
-						aria-live="polite"
-						className={cn(
-							"min-w-0 flex-1 truncate text-[13.5px] tabular-nums",
-							count > 0 ? "font-medium text-foreground" : "text-foreground/50"
-						)}
-					>
-						{countLabel(count)}
-					</p>
-					<button
-						className={cn(
-							SECONDARY_ACTION,
-							"h-9 shrink-0 cursor-pointer bg-transparent px-3.5 text-[13.5px] text-foreground/60 hover:bg-frame hover:text-foreground"
-						)}
-						disabled={leaving}
-						onClick={onSkip}
-						type="button"
-					>
-						Skip
-					</button>
-					<button
-						className={cn(
-							PRIMARY_ACTION,
-							"h-9 shrink-0 cursor-pointer px-4 text-[13.5px]"
-						)}
-						disabled={leaving}
-						onClick={onContinue}
-						type="button"
-					>
-						{last ? "Show my feed" : "Continue"}
-						<ArrowRight
-							aria-hidden="true"
-							className="hidden size-3.5 min-[400px]:block"
-						/>
-					</button>
-				</div>
-			</div>
+			<StepActions
+				count={library.picks.length}
+				disabled={leaving}
+				last={last}
+				onContinue={onContinue}
+				onSkip={onSkip}
+			/>
 		</div>
 	);
 }

@@ -177,8 +177,7 @@ Response 200: the same shape as `GET /api/me/picks`.
 
 Called:
 - on Continue at every step;
-- at the end of the onboarding (the last Continue, Skip on the last step, or
-  "Not now").
+- at the end of the onboarding (the last Continue, or Skip on the last step).
 
 Fallback: the browser copy. Nothing is shown to the person.
 
@@ -336,11 +335,11 @@ All props are exact. `?` marks an optional prop.
   stays in that place.
 - A tile whose logo fails to load is swapped the same way, without being
   recorded as dropped.
-- The header has step progress and "Not now". "Not now" skips the rest and
-  opens For you.
-- A sticky bar has a live count ("Tap a few to tune For you", "1 selected",
-  "N selected"), Skip and Continue. On the last step Continue reads "Show my
-  feed".
+- Each step has short progress marks and one question. Only the first step has
+  a line under it.
+- `StepActions` (`step-actions.tsx`) stays at the foot with Skip and Continue.
+  On the last step Continue reads "Show my feed". The count ("N selected") is
+  read out to screen readers and not shown.
 - The end goes to `/?sort=for-you` (For you). The old `/?sort=trending`
   now opens the Trending tab, or For you while Trending is hidden.
 

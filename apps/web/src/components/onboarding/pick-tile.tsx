@@ -110,7 +110,7 @@ export function PickTile({
 			>
 				<PickLogo
 					candidate={candidate}
-					className="size-11 sm:size-12"
+					className="size-11 ring-0 sm:size-12 dark:ring-0"
 					onBroken={onBroken}
 				/>
 				<span className="w-full truncate font-medium text-[14px] leading-snug tracking-[-0.01em]">
@@ -120,19 +120,19 @@ export function PickTile({
 			{picked ? (
 				<span
 					aria-hidden="true"
-					className="un-pick-check pointer-events-none absolute top-2.5 right-2.5 flex size-5 items-center justify-center rounded-full bg-background text-foreground sm:top-3 sm:right-3"
+					className="un-pick-check pointer-events-none absolute top-3 right-3 text-background"
 				>
-					<Check className="size-3" strokeWidth={3} />
+					<Check className="size-5" />
 				</span>
 			) : (
 				<button
 					aria-label={`Hide ${candidate.name} and show another`}
-					className="absolute top-2 right-2 flex size-6 cursor-pointer items-center justify-center rounded-full bg-background/80 text-foreground/50 opacity-0 pointer-coarse:opacity-100 outline-none transition-[opacity,background-color,color] hover:bg-background hover:text-foreground focus-visible:opacity-100 focus-visible:ring-2 focus-visible:ring-ring group-hover/tile:opacity-100"
+					className="absolute top-0 right-0 flex size-11 cursor-pointer items-center justify-center rounded-full text-foreground/50 opacity-0 pointer-coarse:opacity-100 outline-none transition-[opacity,color] hover:text-foreground focus-visible:opacity-100 focus-visible:ring-2 focus-visible:ring-ring group-hover/tile:opacity-100"
 					data-pick-remove=""
 					onClick={onRemove}
 					type="button"
 				>
-					<X aria-hidden="true" className="size-3" />
+					<X aria-hidden="true" className="size-3.5" />
 				</button>
 			)}
 		</li>

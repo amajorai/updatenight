@@ -117,24 +117,22 @@ export const PICK_KIND_LABEL: Record<PickKind, string> = {
 	tool: "Tool",
 };
 
-/** What each step asks, and which kinds its grid holds. */
+/** What each step asks, and which kinds its grid holds. Only the first explains. */
 export const STEP_COPY: Record<
 	OnboardingStepId,
-	{ kinds: PickKind[]; lead: string; title: string }
+	{ kinds: PickKind[]; lead?: string; title: string }
 > = {
 	tools: {
 		kinds: ["tool", "mcp"],
-		lead: "Tap the ones you use or want to try. For you follows them.",
+		lead: "Pick a few. For you follows them.",
 		title: "Which tools do you love?",
 	},
 	build: {
 		kinds: ["skill", "component-library"],
-		lead: "Agent skills and component libraries you build with.",
 		title: "What do you build with?",
 	},
 	news: {
 		kinds: ["outlet"],
-		lead: "Their stories go to the top of For you.",
 		title: "Where do you read the news?",
 	},
 };
