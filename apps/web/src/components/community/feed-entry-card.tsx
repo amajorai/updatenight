@@ -1,7 +1,10 @@
 "use client";
 
 import { CARD_PICTURE } from "@updatenight/ui/components/entry-card";
-import { RepoTile } from "@updatenight/ui/components/entry-card-media";
+import {
+	type GithubRepoRef,
+	RepoTile,
+} from "@updatenight/ui/components/entry-card-media";
 import { entryLogoSrc } from "@updatenight/ui/lib/entry-logo";
 import { cn } from "@updatenight/ui/lib/utils";
 import Link from "next/link";
@@ -17,8 +20,10 @@ import { PickLogo } from "@/src/components/onboarding/pick-tile";
 import { OriginMark } from "@/src/components/origin-mark";
 import { SavePopover } from "@/src/components/save-popover";
 import { type DiscoveryEntry, entryHref } from "@/src/lib/catalog-entry";
+import { entryMedia } from "@/src/lib/entry-media";
 import { entryPictures, githubCardRepo } from "@/src/lib/entry-pictures";
 import { useCardSignals } from "@/src/lib/for-you-signals";
+import { MEDIA_MAX } from "@/src/lib/media";
 import type { CardFeedbackSurface } from "@/src/lib/self-library";
 import {
 	type EntryShareKind,
@@ -72,12 +77,46 @@ function feedPictureUrl(src: string): string {
 }
 
 /**
+ * The pictures and videos of an entry's row, as the stack reads them, or the
+ * repository to draw the repo tile of when GitHub's own card is all it has.
+ */
+function entryPhotos(entry: DiscoveryEntry): {
+	photos: CarouselPhoto[];
+	repo?: GithubRepoRef;
+} {
+	const media = entry.media?.length ? entryMedia(entry) : [];
+	if (media.length > 0) {
+		return {
+			photos: media
+				.slice(0, MEDIA_MAX)
+				.map((piece) =>
+					piece.kind === "image"
+						? { ...piece, url: feedPictureUrl(piece.url) }
+						: piece
+				),
+		};
+	}
+	const pictures = entryPictures(entry);
+	// No size comes with the pictures: the stack reads their shape as they load.
+	return {
+		photos: pictures.map((src) => ({
+			alt: `A picture of ${entry.name}`,
+			height: 0,
+			url: feedPictureUrl(src),
+			width: 0,
+		})),
+		repo: pictures[0] ? githubCardRepo(pictures[0], entry.github) : undefined,
+	};
+}
+
+/**
  * A catalog entry in the For you feed, as a row like a story: the logo where
  * a person's picture would be, the name and what it is, then its pictures
  * the width of the column (the same stack a story's pictures stand in, so
  * the same tallest height and the same space round it): its gallery when it
  * has 2 or more real pictures, else its one picture, else, with nothing but
- * GitHub's own card, the repo tile. Then its tagline.
+ * GitHub's own card, the repo tile. An entry whose source was read for videos
+ * too shows those first, playing. Then its tagline.
  * The whole row opens its page; a picture opens whole in the viewer; the
  * "..." takes "Not interested" and "More like this". Under it the heart is
  * Like, and the bookmark at the far right is Save.
@@ -110,21 +149,7 @@ export function FeedEntryCard({
 	);
 	const signals = useCardSignals({ id: entry._id, type: "entry" });
 	const [logoBroken, setLogoBroken] = useState(false);
-	// No size comes with the pictures: the stack reads their shape as they load.
-	const { photos, repo } = useMemo(() => {
-		const pictures = entryPictures(entry);
-		return {
-			photos: pictures.map(
-				(src): CarouselPhoto => ({
-					alt: `A picture of ${entry.name}`,
-					height: 0,
-					url: feedPictureUrl(src),
-					width: 0,
-				})
-			),
-			repo: pictures[0] && githubCardRepo(pictures[0], entry.github),
-		};
-	}, [entry]);
+	const { photos, repo } = useMemo(() => entryPhotos(entry), [entry]);
 	const share = useMemo(() => {
 		const kind = entry.href ? undefined : SHARE_KINDS[entry.kind];
 		return kind ? entryShareSubject(kind, entry) : undefined;

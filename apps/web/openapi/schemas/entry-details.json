@@ -145,6 +145,37 @@
         },
         "description": "Screenshot URLs."
       },
+      "media": {
+        "type": "array",
+        "description": "The pictures and videos of the website and README, videos first. Missing when the source was not read yet.",
+        "items": {
+          "type": "object",
+          "properties": {
+            "kind": {
+              "type": "string",
+              "enum": ["image", "video", "embed"],
+              "description": "A picture, a video file, or the page of a YouTube or Vimeo video."
+            },
+            "url": {
+              "type": "string"
+            },
+            "poster": {
+              "type": "string",
+              "description": "The still of a video."
+            },
+            "width": {
+              "type": "integer"
+            },
+            "height": {
+              "type": "integer"
+            },
+            "alt": {
+              "type": "string"
+            }
+          },
+          "required": ["kind", "url"]
+        }
+      },
       "github": {
         "type": "object",
         "description": "The GitHub record of the entry, when the repository was checked.",
@@ -351,6 +382,37 @@
           "type": "string"
         },
         "description": "Screenshot URLs."
+      },
+      "media": {
+        "type": "array",
+        "description": "The pictures and videos of the website and README, videos first. Missing when the source was not read yet.",
+        "items": {
+          "type": "object",
+          "properties": {
+            "kind": {
+              "type": "string",
+              "enum": ["image", "video", "embed"],
+              "description": "A picture, a video file, or the page of a YouTube or Vimeo video."
+            },
+            "url": {
+              "type": "string"
+            },
+            "poster": {
+              "type": "string",
+              "description": "The still of a video."
+            },
+            "width": {
+              "type": "integer"
+            },
+            "height": {
+              "type": "integer"
+            },
+            "alt": {
+              "type": "string"
+            }
+          },
+          "required": ["kind", "url"]
+        }
       },
       "github": {
         "type": "object",

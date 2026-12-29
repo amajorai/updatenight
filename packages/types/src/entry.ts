@@ -1,3 +1,4 @@
+import type { NewsMedia } from "./news.ts";
 import type { ItemOrigin } from "./origin.ts";
 
 export const ENTRY_KINDS = ["tool", "skill", "mcp"] as const;
@@ -199,6 +200,10 @@ export interface Entry {
 	homepageUrl: string;
 	installSnippet?: string;
 	kind: CatalogEntryKind;
+	/** Every picture and video of the website and the README. */
+	media?: NewsMedia[];
+	/** When the website and the README were last read for `media`. */
+	mediaCheckedAt?: Date;
 	name: string;
 	ogImage?: string;
 	/**

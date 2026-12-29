@@ -72,7 +72,7 @@ export function parseRepairArgs(
 	return options;
 }
 
-/** The sweeps: each links the rows that have no publisher profile yet. */
+/** The sweeps: each fills in what the rows stored earlier do not have yet. */
 const SWEEPS: Record<
 	string,
 	(options: SweepOptions) => Promise<{ errors: number }>
@@ -81,6 +81,11 @@ const SWEEPS: Record<
 	outlets: runOutletBackfill,
 	// The maker of every tool that is not a component.
 	makers: runMakerBackfill,
+	// Every picture and video of the sources read before the media lists.
+	"media-backfill": async (options) => {
+		const { runMediaBackfill } = await import("./media-backfill.ts");
+		return await runMediaBackfill(options);
+	},
 };
 
 /** `failures [--resolve]`: true with --resolve, false without. */

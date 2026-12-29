@@ -9,10 +9,13 @@
 import type { NewsImageSkip, NewsImageSource } from "@updatenight/types/news";
 import { attribute, readPageMeta, safeImageUrl } from "./page-text.ts";
 
-/** At most this many pictures and videos are kept for one story. */
-export const NEWS_MEDIA_MAX = 4;
-/** A page gives at most this many candidates, so a long article stays cheap. */
-export const PAGE_CANDIDATES_MAX = 8;
+/**
+ * Every picture and video of a source is kept. This bound only stops a page
+ * with hundreds of pictures from filling the storage.
+ */
+export const NEWS_MEDIA_MAX = 24;
+/** How many pictures of one page are looked at, for the same reason. */
+export const PAGE_CANDIDATES_MAX = 40;
 /** A picture narrower than this is no story picture. */
 export const NEWS_IMAGE_MIN_WIDTH = 400;
 
@@ -29,6 +32,10 @@ const GITHUB_CUSTOM_PREVIEW_HOST = "repository-images.githubusercontent.com";
 const ARTICLE_RE = /<article\b[^>]*>([\s\S]*?)<\/article>/i;
 const MAIN_RE = /<main\b[^>]*>([\s\S]*?)<\/main>/i;
 const IMG_TAG_RE = /<img\b[^>]*>/gi;
+// The sizes of a srcset are parted by a comma and a space; a comma inside an
+// address has no space after it.
+const SRCSET_PARTS_RE = /,\s+/;
+const SPACES_RE = /\s+/;
 const PIXEL_SIZES_RE = /^\s*(\d+)px\s*$/i;
 const IMAGE_FILE_RE = /\.(?:png|jpe?g|webp|gif|avif)$/i;
 
@@ -137,13 +144,31 @@ function drawnSmall(tag: string): boolean {
 	);
 }
 
+/** The story's own part of its page: its `<article>`, else its `<main>`. */
+export function storyBody(html: string): string | undefined {
+	return ARTICLE_RE.exec(html)?.[1] ?? MAIN_RE.exec(html)?.[1];
+}
+
+/** The widest address of a `srcset`, for a picture without a plain address. */
+function widestOfSrcset(value: string | undefined): string | undefined {
+	let widest: { size: number; url: string } | undefined;
+	for (const part of (value ?? "").split(SRCSET_PARTS_RE)) {
+		const [url = "", descriptor = ""] = part.trim().split(SPACES_RE);
+		const size = Number.parseFloat(descriptor) || 1;
+		if (url && !url.startsWith("data:") && size > (widest?.size ?? 0)) {
+			widest = { size, url };
+		}
+	}
+	return widest?.url;
+}
+
 /**
- * The pictures inside the story's own text: the `<img>` tags of its
- * `<article>`, else of its `<main>`. A lazy loaded picture gives its
- * `data-src`; one drawn narrower than a story picture is left out.
+ * The pictures inside the story's own text. A lazy loaded picture gives its
+ * `data-src`, or the widest of its `srcset`; one drawn narrower than a story
+ * picture is left out.
  */
 function articleImages(html: string, pageUrl: string): string[] {
-	const body = ARTICLE_RE.exec(html)?.[1] ?? MAIN_RE.exec(html)?.[1];
+	const body = storyBody(html);
 	if (!body) {
 		return [];
 	}
@@ -151,9 +176,10 @@ function articleImages(html: string, pageUrl: string): string[] {
 		if (drawnSmall(tag)) {
 			return [];
 		}
-		const raw = [attribute(tag, "data-src"), attribute(tag, "src")].find(
-			(value) => value && !value.startsWith("data:")
-		);
+		const raw =
+			[attribute(tag, "data-src"), attribute(tag, "src")].find(
+				(value) => value && !value.startsWith("data:")
+			) ?? widestOfSrcset(attribute(tag, "srcset"));
 		return safeImageUrl(raw, pageUrl) ?? [];
 	});
 }
@@ -162,7 +188,7 @@ function articleImages(html: string, pageUrl: string): string[] {
  * The same picture file in another crop or size has the same address up to
  * its query, so a file named like a picture is known by its path alone.
  */
-function pictureKey(value: string): string {
+export function pictureKey(value: string): string {
 	try {
 		const url = new URL(value);
 		return IMAGE_FILE_RE.test(url.pathname)
@@ -210,18 +236,26 @@ export function pageImageCandidates(
 		.slice(0, PAGE_CANDIDATES_MAX);
 }
 
-/** Only a social preview the owner uploaded; never the generated card. */
-export function githubCandidates(html: string, pageUrl: string) {
-	return pageImageCandidates(html, pageUrl)
-		.filter((candidate) => {
-			try {
-				return new URL(candidate.url).hostname === GITHUB_CUSTOM_PREVIEW_HOST;
-			} catch {
-				return false;
-			}
-		})
-		.slice(0, 1)
-		.map((candidate) => ({ ...candidate, source: "github-card" as const }));
+/**
+ * A social preview the owner uploaded, never the generated card, and then
+ * the pictures of the README on the page.
+ */
+export function githubCandidates(
+	html: string,
+	pageUrl: string
+): ImageCandidate[] {
+	const found = pageImageCandidates(html, pageUrl);
+	const preview = found.find((candidate) => {
+		try {
+			return new URL(candidate.url).hostname === GITHUB_CUSTOM_PREVIEW_HOST;
+		} catch {
+			return false;
+		}
+	});
+	return [
+		...(preview ? [{ ...preview, source: "github-card" as const }] : []),
+		...found.filter((candidate) => candidate.source === "article"),
+	];
 }
 
 interface FxMedia {

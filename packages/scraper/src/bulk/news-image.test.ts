@@ -249,7 +249,7 @@ describe("finding and storing the picture of one story", () => {
 		expect(calls.uploads).toEqual([{ key: "news/n1.png", type: "image/png" }]);
 	});
 
-	it("stores the article pictures after the lead, each picture once, four at most", async () => {
+	it("stores every article picture after the lead, each picture once", async () => {
 		const html = `${PAGE}<article><p>Intro</p>
 			<img src="https://cdn.e.com/a1.png" width="1000">
 			<img src="data:image/gif;base64,R0lGOD" data-src="/a2.png">
@@ -277,6 +277,7 @@ describe("finding and storing the picture of one story", () => {
 			"news/n1-2.png",
 			"news/n1-3.png",
 			"news/n1-4.png",
+			"news/n1-5.png",
 		]);
 		expect(result.kind === "stored" && result.image).toBe(
 			"https://images.example.com/news/n1.png"
@@ -289,9 +290,8 @@ describe("finding and storing the picture of one story", () => {
 			["https://images.example.com/news/n1-2.png", 1000],
 			["https://images.example.com/news/n1-3.png", 900],
 			["https://images.example.com/news/n1-4.png", 800],
+			["https://images.example.com/news/n1-5.png", 820],
 		]);
-		// The fourth picture fills the story, so the last one is never fetched.
-		expect(calls.bytes).not.toContain("https://cdn.e.com/a4.png");
 	});
 
 	it("leaves out a near square article picture, mostly a person's portrait", async () => {

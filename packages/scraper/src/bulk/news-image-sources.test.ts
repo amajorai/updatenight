@@ -126,12 +126,26 @@ describe("picture candidates of a page", () => {
 			},
 		]);
 		const many = `<main>${Array.from(
-			{ length: 20 },
+			{ length: PAGE_CANDIDATES_MAX + 5 },
 			(_, index) => `<img src="/p${index}.jpg">`
 		).join("")}</main>`;
 		expect(pageImageCandidates(many, "https://e.com/a")).toHaveLength(
 			PAGE_CANDIDATES_MAX
 		);
+	});
+
+	it("reads the widest srcset address of a picture without a plain one", () => {
+		const html = `<article>
+			<img srcset="/s-480.jpg 480w, https://cdn.e.com/w_1200,h_800/s.jpg 1200w, /s-800.jpg 800w">
+			<img src="data:image/gif;base64,R0lGOD" data-srcset="/d.jpg 1x, /d@2x.jpg 2x">
+			<img src="data:image/gif;base64,R0lGOD">
+		</article>`;
+		expect(
+			pageImageCandidates(html, "https://e.com/a").map((found) => found.url)
+		).toEqual([
+			"https://cdn.e.com/w_1200,h_800/s.jpg",
+			"https://e.com/d@2x.jpg",
+		]);
 	});
 
 	it("keeps an uploaded GitHub social preview and drops the generated card", () => {
@@ -148,6 +162,12 @@ describe("picture candidates of a page", () => {
 				},
 			]
 		);
+		const readme = `${uploaded}<article><img src="/owner/repo/raw/main/demo.png"></article>`;
+		expect(
+			githubCandidates(readme, "https://github.com/owner/repo").map(
+				(found) => found.source
+			)
+		).toEqual(["github-card", "article"]);
 	});
 
 	it("takes photos and video thumbnails of a post, never the author pictures", () => {

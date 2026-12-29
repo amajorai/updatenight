@@ -1,12 +1,12 @@
 import type { NewsImageSkip, NewsImageSource } from "@updatenight/types/news";
 import { errorText } from "../error-text.ts";
 import type { PipelineDeps } from "./deps.ts";
+import type { NewsImageDeps, NewsImageResult } from "./news-image.ts";
 import {
-	findNewsImage,
-	type NewsImageDeps,
-	type NewsImageResult,
-	newsImageUpdate,
-} from "./news-image.ts";
+	findNewsMedia,
+	type NewsMediaResult,
+	newsMediaUpdate,
+} from "./news-media.ts";
 import { runPool } from "./run-pool.ts";
 
 export const NEWS_IMAGES_CONCURRENCY = 4;
@@ -89,9 +89,9 @@ export async function runNewsImages(
 		rows,
 		options.concurrency ?? NEWS_IMAGES_CONCURRENCY,
 		async (row) => {
-			let result: NewsImageResult;
+			let result: NewsMediaResult;
 			try {
-				result = await findNewsImage(row, imageDeps, {
+				result = await findNewsMedia(row, imageDeps, {
 					dryRun: options.dryRun,
 				});
 			} catch (error) {
@@ -114,7 +114,7 @@ export async function runNewsImages(
 			if (!options.dryRun) {
 				await News.updateOne(
 					{ _id: row._id },
-					newsImageUpdate(result, deps.now())
+					newsMediaUpdate(result, deps.now())
 				);
 			}
 		},
@@ -134,10 +134,10 @@ export async function attachNewsImage(
 	news: { _id: unknown; sourceUrl: string }
 ): Promise<void> {
 	try {
-		const result = await findNewsImage(news, imageDeps);
+		const result = await findNewsMedia(news, imageDeps);
 		await deps.models.News.updateOne(
 			{ _id: news._id },
-			newsImageUpdate(result, deps.now())
+			newsMediaUpdate(result, deps.now())
 		);
 	} catch (error) {
 		deps.log(`news: no picture for ${news._id}: ${errorText(error)}`);

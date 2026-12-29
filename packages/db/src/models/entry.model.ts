@@ -5,6 +5,7 @@ import {
 	COVER_SOURCES,
 	GITHUB_WATCH_STATUSES,
 } from "@updatenight/types/entry";
+import { NEWS_MEDIA_KINDS } from "@updatenight/types/news";
 import mongoose from "mongoose";
 import { addEntryDedupeHooks } from "./entry-dedupe-hooks.ts";
 
@@ -75,6 +76,24 @@ const entrySchema = new Schema(
 		discountValue: { type: String },
 		screenshots: { type: [String], default: [] },
 		ogImage: { type: String },
+		// Every picture and video of the entry's website and README, in the
+		// shape a news story keeps them (images are our own copies, videos and
+		// embeds play from the source), and when they were last read.
+		media: {
+			type: [
+				{
+					_id: false,
+					kind: { type: String, enum: NEWS_MEDIA_KINDS, required: true },
+					url: { type: String, required: true },
+					poster: { type: String },
+					width: { type: Number },
+					height: { type: Number },
+					alt: { type: String },
+				},
+			],
+			default: undefined,
+		},
+		mediaCheckedAt: { type: Date },
 		// The entry's own logo (an https image URL), for an entry whose maker
 		// has no logo and that has no GitHub owner to show. A component takes
 		// its library's logo when it has none (see the component sync).
