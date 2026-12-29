@@ -23,16 +23,16 @@ fi
 # scripts/file-lines-baseline.json)
 bun scripts/check-file-lines.ts
 
-# Run formatter
-bun x ultracite fix
-FORMAT_EXIT_CODE=$?
+# Format and check the staged files only. Several people can work in one folder,
+# and somebody else's half-written file must not be rewritten or block this
+# commit. NUL-separated, so a name like [slug] stays a name.
+FORMAT_EXIT_CODE=0
+git diff --cached --name-only --diff-filter=ACMR -z |
+  xargs -0 bun x ultracite fix || FORMAT_EXIT_CODE=$?
 
 # Re-stage files that were already staged
-echo "$STAGED_FILES" | while IFS= read -r file; do
-  if [ -f "$file" ]; then
-    git add "$file"
-  fi
-done
+git diff --cached --name-only --diff-filter=ACMR -z |
+  xargs -0 git --literal-pathspecs add --
 
 if [ $FORMAT_EXIT_CODE -ne 0 ]; then
   echo "Ultracite found issues that could not be auto-fixed."
