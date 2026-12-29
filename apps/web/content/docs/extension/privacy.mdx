@@ -3,7 +3,7 @@ title: Browser extension privacy
 description: What the Update Night browser extension sends, what it keeps on your computer, and how to turn each part off.
 ---
 
-The Update Night extension for Chrome and Firefox does three things: it saves pages to your private Update Night library, it tells you when the site you are on is listed on Update Night, and it lets you suggest a site for the directory. This page lists every piece of data it sends for each of those, and where it goes.
+The Update Night extension for Chrome and Firefox does four things: it saves pages to your private Update Night library, it tells you when the site you are on is listed on Update Night, it lets you suggest a site for the directory, and it shows news, new tools and your saves on a new tab. This page lists every piece of data it sends for each of those, and where it goes.
 
 The extension only talks to Update Night: `updatenight.com` for sign-in and your library, and `api.updatenight.com` for everything else. It has no ads, no analytics and no tracking, and it never sells or shares your data.
 
@@ -36,9 +36,20 @@ The check is sent without your sign-in, so it is not tied to your account, and U
 
 When you press **Send suggestion**, the extension sends the page address, its title, description and preview image address, and the name, kind and note you entered. It is sent with your account so a person at Update Night can review it.
 
+## When you open a new tab
+
+The new tab page asks Update Night for the newest news and tools. This request has no details about you or your tabs and is sent without your sign-in. A feed that is less than 5 minutes old is not asked for again. When you are signed in, the page also asks for your account and your newest saves, as the popup does.
+
+Pictures load from where they are stored. For most news and tools that is Update Night's own storage. For some tools, and for your saves, it is the site or service the picture comes from, which then sees that a picture was asked for, as with any web page.
+
+To get your browser's own new tab page back:
+
+- In Chrome, open the extension's settings and turn off **Update Night on new tabs**.
+- In Firefox, open Firefox's settings, search for "New tabs" and pick Firefox Home.
+
 ## When you search
 
-Words you type in the popup's **Search** tab are sent to Update Night to search the directory. Searching from the address bar (`un` then a space) or from the right-click menu opens the search page on `updatenight.com`.
+Words you type in the popup's **Search** tab are sent to Update Night to search the directory. Words you type on the new tab page are sent when you press Enter, to search the directory and the news. Searching from the address bar (`un` then a space) or from the right-click menu opens the search page on `updatenight.com`.
 
 ## What stays on your computer
 
@@ -46,17 +57,18 @@ The extension keeps these in your browser's extension storage and nowhere else:
 
 - your sign-in token and the name and email of your account
 - your settings, and the cards you closed (each stays hidden for 30 days)
+- the last news and tools the new tab page showed, so it has something to show at once
 - the last folder you saved to
 
 ## Permissions
 
 | Permission | Why the extension needs it |
 | --- | --- |
-| Storage | Keeps your sign-in and settings on this computer. |
+| Storage | Keeps your sign-in, your settings and the last news and tools of the new tab page on this computer. |
 | Context menus | Adds the Save and Search items to the right-click menu. |
 | Active tab | Reads the page you are on when you open the popup or press the shortcut, so it can be saved. |
 | Scripting | Reads the title and preview of that page when the page itself does not answer. |
-| Access to `api.updatenight.com` | Sends your saves, searches and suggestions. |
+| Access to `api.updatenight.com` | Sends your saves, searches and suggestions, and loads news and new tools. |
 | Content script on web pages | Draws the card and the save confirmation, and reads the page details for a save. |
 
 ## Sign out and remove

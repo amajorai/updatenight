@@ -177,6 +177,29 @@ export default function Options() {
         </div>
       </section>
 
+      <section className="opt-section" aria-labelledby="opt-newtabs" aria-busy={!ready}>
+        <h2 id="opt-newtabs">New tabs</h2>
+        {import.meta.env.FIREFOX ? (
+          <div className="opt-row">
+            <div className="opt-row-text">
+              <p className="opt-label">Update Night on new tabs</p>
+              <p className="opt-detail">
+                Firefox itself decides what a new tab shows. To change it, open Firefox's settings, search for "New
+                tabs" and pick Firefox Home. The rest of the extension keeps working.
+              </p>
+            </div>
+          </div>
+        ) : (
+          <Toggle
+            id="opt-newtab"
+            label="Update Night on new tabs"
+            detail="A new tab shows a search, recent news and tools, and your saves. When this is off, your browser's own new tab page opens."
+            checked={settings.newTab}
+            onChange={(newTab) => change({ newTab })}
+          />
+        )}
+      </section>
+
       <section className="opt-section" aria-labelledby="opt-keys">
         <h2 id="opt-keys">Shortcuts</h2>
         <div className="opt-row">

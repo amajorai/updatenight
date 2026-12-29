@@ -5,15 +5,16 @@ import { activeDismissals, DEFAULT_SETTINGS, DISMISS_DAYS, mergeSettings } from 
 const DAY = 24 * 60 * 60 * 1000;
 
 describe("extension settings", () => {
-	it("shows the card and hides link marks by default", () => {
-		expect(DEFAULT_SETTINGS).toEqual({ pageCard: true, linkHints: false });
+	it("shows the card and the new tab page, and hides link marks by default", () => {
+		expect(DEFAULT_SETTINGS).toEqual({ pageCard: true, linkHints: false, newTab: true });
 		expect(mergeSettings(undefined)).toEqual(DEFAULT_SETTINGS);
 		expect(mergeSettings("junk")).toEqual(DEFAULT_SETTINGS);
 	});
 
 	it("keeps stored choices and ignores values of the wrong type", () => {
-		expect(mergeSettings({ pageCard: false, linkHints: true })).toEqual({ pageCard: false, linkHints: true });
-		expect(mergeSettings({ pageCard: "no", linkHints: 1 })).toEqual(DEFAULT_SETTINGS);
+		const chosen = { pageCard: false, linkHints: true, newTab: false };
+		expect(mergeSettings(chosen)).toEqual(chosen);
+		expect(mergeSettings({ pageCard: "no", linkHints: 1, newTab: null })).toEqual(DEFAULT_SETTINGS);
 	});
 
 	it("forgets a closed card after the dismiss period", () => {

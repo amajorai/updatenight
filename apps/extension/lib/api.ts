@@ -4,11 +4,36 @@ import type { Entry, NewsItem, SavedEntry } from "./types";
 
 export { API_BASE };
 
+/** An answer from the API that is not a success, with its status. */
+export class ApiError extends Error {
+  readonly status: number;
+
+  constructor(status: number, message: string) {
+    super(message);
+    this.name = "ApiError";
+    this.status = status;
+  }
+}
+
+/**
+ * Does this failed session check mean the sign-in is over? Only when the
+ * server refuses it. No network, a busy server or a server fault say nothing
+ * about the sign-in, and the new tab page asks far more often than the popup.
+ */
+export function endsSignIn(error: unknown): boolean {
+  return error instanceof ApiError && (error.status === 401 || error.status === 403);
+}
+
+interface RequestOptions extends RequestInit {
+  /** Leave the sign-in out, so the call is not tied to the account. */
+  anonymous?: boolean;
+}
+
 async function request<T>(
   path: string,
-  options: RequestInit = {}
+  { anonymous = false, ...options }: RequestOptions = {}
 ): Promise<T> {
-  const token = await getToken();
+  const token = anonymous ? null : await getToken();
   const headers: Record<string, string> = {
     "Content-Type": "application/json",
     ...((options.headers as Record<string, string>) ?? {}),
@@ -19,13 +44,14 @@ async function request<T>(
   const res = await fetch(`${API_BASE}${path}`, { ...options, headers });
   if (!res.ok) {
     const err = await res.json().catch(() => ({ error: res.statusText }));
-    throw new Error((err as { error?: string }).error ?? res.statusText);
+    throw new ApiError(res.status, (err as { error?: string }).error ?? res.statusText);
   }
   return res.json() as Promise<T>;
 }
 
+/** The session of the stored sign-in, or null when the server knows none for it. */
 export async function getSession() {
-  return request<{
+  return request<null | {
     session: { id: string } | null;
     user: {
       id: string;
@@ -47,12 +73,26 @@ export async function searchEntries(q: string, kind?: string) {
   );
 }
 
-export async function getNews(days = 7) {
+export async function getNews(days = 7, options?: RequestOptions) {
   return request<{ items: NewsItem[]; total: number }>(
-    `/api/news?days=${days}&limit=30`
+    `/api/news?days=${days}&limit=30`,
+    options
   );
 }
 
+/** Stories from the whole archive that have these words. */
+export async function searchNews(q: string, limit = 6) {
+  const params = new URLSearchParams({ q, limit: String(limit) });
+  return request<{ items: NewsItem[] }>(`/api/news?${params}`);
+}
+
+/** The newest tools in the directory. */
+export async function getNewTools(limit = 5, options?: RequestOptions) {
+  return request<{ items: Entry[] }>(
+    `/api/entries?kind=tool&sort=newest&withTotal=false&limit=${limit}`,
+    options
+  );
+}
 
 export async function saveEntry(entryId: string) {
   return request<SavedEntry>("/api/library/saves", {

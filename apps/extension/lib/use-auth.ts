@@ -2,7 +2,7 @@
 // flow: the website shows the code, the background waits for the approval.
 
 import { useCallback, useEffect, useState } from "react";
-import { getSession } from "./api";
+import { endsSignIn, getSession } from "./api";
 import { startDeviceFlow } from "./auth";
 import { clearAuth, getToken, getUser, setToken, setUser } from "./storage";
 import type { User } from "./types";
@@ -32,7 +32,7 @@ export function useAuth(): AuthState {
     }
     try {
       const data = await getSession();
-      if (data.user) {
+      if (data?.user) {
         await setUser(data.user);
         setUserState(data.user);
       } else {
@@ -40,15 +40,13 @@ export function useAuth(): AuthState {
         setUserState(null);
       }
     } catch (err) {
-      // No network (offline, server unreachable): keep the person signed in
-      // with what was stored last time, so the Save view can say so. Any
-      // answer from the server that is not a session still signs out.
-      const cached = await getUser();
-      if (err instanceof TypeError && cached) {
-        setUserState(cached);
-      } else {
+      // Offline, or the server could not answer: keep the person signed in
+      // with what was stored last time, so each view can say what is wrong.
+      if (endsSignIn(err)) {
         await clearAuth();
         setUserState(null);
+      } else {
+        setUserState(await getUser());
       }
     } finally {
       setLoading(false);

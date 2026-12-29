@@ -4,7 +4,17 @@ Chrome and Firefox extension (WXT, React, Manifest V3).
 
 - Popup: save the page to your private library, suggest it for the directory, search, news, and your library.
 - "On Update Night" card on pages whose site is listed. Turn it off on the options page.
-- Options page: account, page card and link marks, shortcuts, privacy.
+- New tab page: search tools and news, the newest news and tools, and your newest saves.
+- Options page: account, page card and link marks, new tabs, shortcuts, privacy.
+
+## New tab page
+
+`entrypoints/newtab` replaces the browser's new tab page in both builds. Neither browser lets an extension turn that off again, so each has its own way out:
+
+- Chrome: the switch on the options page. When it is off, our page sends its tab on to `chrome://new-tab-page/`. This needs no permission.
+- Firefox: no switch, because an add-on may not open Firefox's own new tab page. People change it in Firefox's settings, and the options page says where.
+
+The page shows the feed it kept from last time (`un_newtab_feed` in the extension's storage), then loads a newer one when that feed is more than 5 minutes old. The feed is asked for without the sign-in. Saves are never stored.
 
 ## Hosts
 

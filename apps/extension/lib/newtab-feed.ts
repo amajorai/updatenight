@@ -1,0 +1,143 @@
+// The feed of the new tab page: the newest stories and tools, trimmed to what
+// the page shows. The last one is kept in the extension's storage, so a new
+// tab has something to read at once, also without a network.
+
+import { getCatalogEntryUrl } from "./catalog";
+
+export interface FeedStory {
+	id: string;
+	title: string;
+	summary: string;
+	url: string;
+	source: string;
+	postedAt: string;
+	image: string | null;
+}
+
+export interface FeedEntry {
+	id: string;
+	kind: string;
+	name: string;
+	tagline: string;
+	url: string;
+	image: string | null;
+	logo: string | null;
+}
+
+export interface Feed {
+	/** When both parts last loaded together. */
+	at: number;
+	news: FeedStory[];
+	tools: FeedEntry[];
+}
+
+export const NEWS_COUNT = 6;
+export const TOOL_COUNT = 5;
+/** A feed younger than this is not asked for again by the next new tab. */
+export const FRESH_MS = 5 * 60 * 1000;
+const FEED_KEY = "un_newtab_feed";
+
+const text = (value: unknown): string => (typeof value === "string" ? value.trim() : "");
+
+/** The address when it is a web address, else null. */
+function webUrl(value: unknown): string | null {
+	try {
+		const url = new URL(text(value));
+		return url.protocol === "https:" || url.protocol === "http:" ? url.href : null;
+	} catch {
+		return null;
+	}
+}
+
+function records(value: unknown): Record<string, unknown>[] {
+	if (!Array.isArray(value)) return [];
+	return value.filter((item) => typeof item === "object" && item !== null);
+}
+
+/** Stories from the API, newest first. One without a title or an address is left out. */
+export function toStories(items: unknown, limit = NEWS_COUNT): FeedStory[] {
+	const stories: FeedStory[] = [];
+	for (const item of records(items)) {
+		const url = webUrl(item.sourceUrl);
+		const id = text(item._id);
+		const title = text(item.title);
+		if (!url || !id || !title) continue;
+		stories.push({
+			id,
+			title,
+			url,
+			summary: text(item.summary).slice(0, 280),
+			source: text(item.sourceName) || new URL(url).hostname.replace(/^www\./, ""),
+			postedAt: text(item.postedAt),
+			image: webUrl(item.image),
+		});
+	}
+	const time = (story: FeedStory) => new Date(story.postedAt).getTime() || 0;
+	return stories.sort((a, b) => time(b) - time(a)).slice(0, limit);
+}
+
+/** Entries from the API that have a page on Update Night, in the order given. */
+export function toEntries(items: unknown, limit = TOOL_COUNT): FeedEntry[] {
+	const entries: FeedEntry[] = [];
+	for (const item of records(items)) {
+		const kind = text(item.kind);
+		const url = getCatalogEntryUrl(kind, text(item.slug));
+		const id = text(item._id);
+		const name = text(item.name);
+		if (!url || !id || !name) continue;
+		entries.push({
+			id,
+			kind,
+			name,
+			url,
+			tagline: text(item.tagline),
+			image: webUrl(item.ogImage),
+			logo: webUrl(item.logo),
+		});
+	}
+	return entries.slice(0, limit);
+}
+
+/** What storage held, or null when it is not a feed this version can show. */
+export function parseFeed(stored: unknown): Feed | null {
+	if (typeof stored !== "object" || stored === null) return null;
+	const { at, news, tools } = stored as Partial<Feed>;
+	if (typeof at !== "number" || !Array.isArray(news) || !Array.isArray(tools)) return null;
+	const hasText = (item: object, keys: string[]) =>
+		keys.every((key) => typeof (item as Record<string, unknown>)[key] === "string");
+	return {
+		at,
+		news: records(news).filter((s) => hasText(s, ["id", "title", "summary", "url", "source", "postedAt"])) as unknown as FeedStory[],
+		tools: records(tools).filter((t) => hasText(t, ["id", "kind", "name", "tagline", "url"])) as unknown as FeedEntry[],
+	};
+}
+
+/**
+ * The feed after a refresh. A part that failed (null) keeps what was there,
+ * and then the feed keeps its old time too, so the next new tab asks again.
+ */
+export function mergeFeed(
+	old: Feed | null,
+	loaded: { news: FeedStory[] | null; tools: FeedEntry[] | null },
+	now: number
+): Feed {
+	return {
+		at: loaded.news && loaded.tools ? now : (old?.at ?? 0),
+		news: loaded.news ?? old?.news ?? [],
+		tools: loaded.tools ?? old?.tools ?? [],
+	};
+}
+
+export function isFresh(feed: Feed | null, now: number): boolean {
+	// A clock set back would leave a time in the future: that is not fresh.
+	return feed !== null && feed.at <= now && now - feed.at < FRESH_MS;
+}
+
+export async function readFeed(): Promise<Feed | null> {
+	const result = await browser.storage.local.get(FEED_KEY);
+	return parseFeed(result[FEED_KEY]);
+}
+
+export async function writeFeed(feed: Feed): Promise<void> {
+	await browser.storage.local.set({ [FEED_KEY]: feed });
+}

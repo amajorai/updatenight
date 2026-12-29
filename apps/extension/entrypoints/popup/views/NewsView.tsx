@@ -1,16 +1,8 @@
 import { useCallback, useEffect, useState } from "react";
 import { getNews } from "@/lib/api";
+import { timeAgo } from "@/lib/time-ago";
 import type { NewsItem } from "@/lib/types";
 import { LoadError } from "./LoadError";
-
-function timeAgo(dateStr: string) {
-  const diff = Date.now() - new Date(dateStr).getTime();
-  const h = Math.floor(diff / 3600000);
-  if (h < 1) return "just now";
-  if (h < 24) return `${h}h ago`;
-  const d = Math.floor(h / 24);
-  return `${d}d ago`;
-}
 
 export function NewsView() {
   const [items, setItems] = useState<NewsItem[]>([]);

@@ -1,9 +1,9 @@
 import { type FormEvent, useCallback, useEffect, useState } from "react";
-import { domainOf, saveTypeLabel } from "@/lib/page-meta";
 import { describeLibraryError, LIBRARY_URL, type LibraryItem, listLibraryItems } from "@/lib/self-library";
 import { Icon } from "../Icon";
 import { LoadError } from "./LoadError";
-import { openTab, Thumb } from "./save-parts";
+import { LinkRows, libraryRow } from "./LinkRows";
+import { openTab } from "./save-parts";
 
 /** The newest saves of the private library, with a search, and a way to the full library. */
 export function LibraryView() {
@@ -68,22 +68,7 @@ export function LibraryView() {
           </div>
         </div>
       ) : (
-        <ul className="lib-list">
-          {items.map((item) => (
-            <li key={item._id}>
-              <a className="lib-item" href={item.url} target="_blank" rel="noreferrer">
-                <Thumb cover={item.cover} favicon={item.favicon} name={item.title || domainOf(item.url)} />
-                <span className="lib-text">
-                  <span className="lib-title">{item.title || item.url}</span>
-                  <span className="lib-meta">
-                    {saveTypeLabel(item.type)} · {item.siteName || domainOf(item.url)}
-                    {item.folder ? ` · ${item.folder.name}` : ""}
-                  </span>
-                </span>
-              </a>
-            </li>
-          ))}
-        </ul>
+        <LinkRows rows={items.map(libraryRow)} newTab />
       )}
 
       <div className="lib-footer">

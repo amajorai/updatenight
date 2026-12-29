@@ -18,7 +18,7 @@ export default defineConfig({
   manifest: {
     name: "Update Night",
     description:
-      "Save any page to your private Update Night library, and see when the site you are on is listed on Update Night.",
+      "Save pages to your private Update Night library, see when a site is listed, and get news, tools and your saves on new tabs.",
     homepage_url: hosts.webUrl,
     permissions: ["storage", "contextMenus", "activeTab", "scripting"],
     host_permissions: [hostPermission(hosts.apiUrl)],
@@ -46,7 +46,8 @@ export default defineConfig({
       // AMO needs a fixed id and the data the add-on sends, stated up front.
       // The extension sends the address of the page you are on (browsing
       // activity), when you save, its title and text (website content), and
-      // what you search for in the popup or after "un" in the address bar.
+      // what you search for in the popup, on the new tab page or after "un" in
+      // the address bar.
       (manifest as Record<string, unknown>).browser_specific_settings = {
         gecko: {
           id: "extension@updatenight.com",

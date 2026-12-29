@@ -15,6 +15,7 @@ export interface Entry {
   categories: string[];
   pricing: string;
   ogImage: string | null;
+  logo?: string | null;
   homepageUrl: string;
   score?: number;
 }
@@ -29,6 +30,7 @@ export interface NewsItem {
   category: string;
   sentiment: string;
   whyItMatters?: string;
+  image?: string | null;
 }
 
 export interface SavedEntry {

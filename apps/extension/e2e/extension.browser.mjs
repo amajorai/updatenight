@@ -1,7 +1,8 @@
 // Loads the built extension unpacked in Chromium and walks the 1.0 flows
 // against a stand-in Update Night on this computer: sign in with the device
 // code, the "On Update Night" card on a listed page, save from the card and
-// from the popup, suggest a page, the private library, and the options page.
+// from the popup, suggest a page, the private library, the options page, and
+// the new tab page (its cases are in newtab-cases.mjs).
 //
 // Run with `bun run test:browser`, which builds with WXT_API_URL and
 // WXT_WEB_URL pointing at the stand-in. Test pages live on *.test names that
@@ -16,11 +17,9 @@ import { tmpdir } from "node:os";
 import { join, resolve } from "node:path";
 import { after, before, describe, it } from "node:test";
 import { chromium } from "playwright";
+import { newTools, picture, signedInNewTab, signedOutNewTab, stories } from "./newtab-cases.mjs";
+import { API, API_PORT, WEB, WEB_PORT } from "./ports.mjs";
 
-export const API_PORT = 47811;
-export const WEB_PORT = 47812;
-const API = `http://127.0.0.1:${API_PORT}`;
-const WEB = `http://127.0.0.1:${WEB_PORT}`;
 const buildRoot = resolve(import.meta.dirname, "../.output/chrome-mv3");
 const SHOTS_DIR = process.env.SHOTS_DIR;
 const STORE_DIR = process.env.STORE_DIR;
@@ -39,7 +38,9 @@ const inkpad = {
 	homepageUrl: LISTED,
 	ogImage: null,
 };
-const state = { approved: false, items: [], requests: [], toolRequests: [] };
+// down: the feed, the search and the library answer 503. hold: the feed waits for this promise.
+const state = { approved: false, items: [], requests: [], toolRequests: [], down: false, hold: null };
+const NEEDS_UP = ["/api/news", "/api/entries", "/api/search", "/api/me/library/items"];
 const servers = [];
 let context;
 let extensionId;
@@ -85,6 +86,7 @@ async function api(req, res) {
 	const body = req.method === "POST" ? await readBody(req) : null;
 	state.requests.push({ method: req.method, path: url.pathname, body, auth: req.headers.authorization ?? null });
 	if (req.method === "OPTIONS") return send(res, 204, "", "text/plain");
+	if (state.down && NEEDS_UP.includes(url.pathname)) return send(res, 503, { error: "Down for the test" });
 	switch (`${req.method} ${url.pathname}`) {
 		case "POST /api/auth/device/code":
 			return send(res, 200, {
@@ -109,7 +111,11 @@ async function api(req, res) {
 		case "POST /api/search":
 			return send(res, 200, { items: [inkpad], total: 1, blurred: false });
 		case "GET /api/news":
-			return send(res, 200, { items: [], total: 0 });
+			await state.hold;
+			return send(res, 200, { items: url.searchParams.has("q") ? stories.slice(1, 4) : stories, total: stories.length });
+		case "GET /api/entries":
+			await state.hold;
+			return send(res, 200, { items: newTools });
 		case "GET /api/me/folders":
 			return send(res, 200, { folders: [{ _id: "f-1", name: "Research", itemCount: 0 }] });
 		case "GET /api/me/library/lookup": {
@@ -164,6 +170,7 @@ function web(req, res) {
 			'<meta property="og:title" content="Ledger MCP server"><meta property="og:description" content="Read and reconcile your bookkeeping from any MCP client."><meta property="og:site_name" content="Ledger MCP">',
 			'<header>Ledger MCP</header><main><h1>Your books, for any agent</h1><p>An MCP server that reads and reconciles your bookkeeping from Claude, Cursor or any MCP client.</p><a class="cta" href="#">Install the server</a></main>'), "text/html");
 	}
+	if (url.pathname.startsWith("/pictures/")) return send(res, 200, picture(url.pathname), "image/svg+xml");
 	if (url.pathname === "/device") {
 		state.approved = true; // The stand-in for approving the code on the website.
 		return send(res, 200, page("Approve sign-in", "", "<main><h1>Device approved</h1><p>You can close this tab.</p></main>"), "text/html");
@@ -245,7 +252,11 @@ after(async () => {
 	for (const server of servers) server.close();
 });
 
+const newTab = { state, shoot, openPage, until, worker: () => worker, extensionId: () => extensionId };
+
 describe("Update Night extension, loaded unpacked", () => {
+	signedOutNewTab(newTab);
+
 	it("signs in with the device code approved on the website", async () => {
 		const tab = await popup();
 		await tab.getByRole("button", { name: "Sign in", exact: true }).waitFor();
@@ -355,6 +366,8 @@ describe("Update Night extension, loaded unpacked", () => {
 		await shoot(tab, "popup-search");
 		await tab.close();
 	});
+
+	signedInNewTab(newTab);
 
 	it("turns the card off and back on from the options page", async () => {
 		const options = await openPage(`chrome-extension://${extensionId}/options.html`);

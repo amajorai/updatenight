@@ -9,11 +9,17 @@ export interface Settings {
 	pageCard: boolean;
 	/** Mark links to listed tools on a page. Sends up to 30 link addresses per page. */
 	linkHints: boolean;
+	/**
+	 * Show Update Night on new tabs. Chrome only: Firefox does not let an
+	 * extension hand a new tab back, so there it is a choice in Firefox itself.
+	 */
+	newTab: boolean;
 }
 
 export const DEFAULT_SETTINGS: Settings = {
 	pageCard: true,
 	linkHints: false,
+	newTab: true,
 };
 
 const SETTINGS_KEY = "un_settings";
@@ -27,6 +33,7 @@ export function mergeSettings(stored: unknown): Settings {
 	return {
 		pageCard: typeof value.pageCard === "boolean" ? value.pageCard : DEFAULT_SETTINGS.pageCard,
 		linkHints: typeof value.linkHints === "boolean" ? value.linkHints : DEFAULT_SETTINGS.linkHints,
+		newTab: typeof value.newTab === "boolean" ? value.newTab : DEFAULT_SETTINGS.newTab,
 	};
 }
 

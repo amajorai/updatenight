@@ -5,7 +5,7 @@ const originalFetch = globalThis.fetch;
 const getToken = mock(async () => "extension-token");
 mock.module("./storage", () => ({ getToken }));
 
-const { saveEntry, searchEntries } = await import("./api.ts");
+const { ApiError, endsSignIn, getNews, saveEntry, searchEntries, searchNews } = await import("./api.ts");
 
 beforeEach(() => {
 	getToken.mockClear();
@@ -50,6 +50,35 @@ describe("extension API workflows", () => {
 				body: JSON.stringify({ q: "pixel art", kind: "tool", limit: 20 }),
 			})
 		);
+	});
+
+	it("asks for the feed without the sign-in, and searches the news with it", async () => {
+		const fetchMock = Object.assign(mock(
+			async (_input: RequestInfo | URL, _options?: RequestInit) =>
+				new Response(JSON.stringify({ items: [] }), { status: 200 })
+		), { preconnect: () => undefined });
+		globalThis.fetch = fetchMock;
+
+		await getNews(7, { anonymous: true });
+		expect(getToken).not.toHaveBeenCalled();
+		expect(fetchMock.mock.calls[0]?.[1]?.headers).toEqual({ "Content-Type": "application/json" });
+
+		await searchNews("voice & video", 6);
+		expect(fetchMock.mock.calls[1]?.[0]).toBe("https://api.updatenight.com/api/news?q=voice+%26+video&limit=6");
+		expect(fetchMock.mock.calls[1]?.[1]?.headers).toHaveProperty("Authorization");
+	});
+
+	it("ends the sign-in only when the server refuses it", async () => {
+		globalThis.fetch = Object.assign(mock(
+			async () => new Response(JSON.stringify({ error: "Busy" }), { status: 503 })
+		), { preconnect: () => undefined });
+		const failure = await getNews().catch((error: unknown) => error);
+		expect(failure).toBeInstanceOf(ApiError);
+		expect(failure).toHaveProperty("message", "Busy");
+		expect(endsSignIn(failure)).toBe(false);
+		expect(endsSignIn(new ApiError(429, "Slow down"))).toBe(false);
+		expect(endsSignIn(new TypeError("Failed to fetch"))).toBe(false);
+		expect(endsSignIn(new ApiError(401, "Unauthorized"))).toBe(true);
 	});
 
 	it("saves the selected catalog entry by its actual entry ID", async () => {
