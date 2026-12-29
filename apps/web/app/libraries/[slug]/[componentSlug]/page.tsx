@@ -11,6 +11,7 @@ import { PageHeader } from "@/src/components/page-header";
 import { PageShell } from "@/src/components/page-shell";
 import { SavePopover } from "@/src/components/save-popover";
 import { PageShare } from "@/src/components/share/page-share";
+import { SidePanelButton } from "@/src/components/shell/side-panel-button";
 import {
 	fetchComponentLibrary,
 	fetchComponentPage,
@@ -91,8 +92,92 @@ export default async function ComponentPage({
 	const libraryPath = `/libraries/${encodeURIComponent(library.slug)}`;
 	const path = `${libraryPath}/${encodeURIComponent(componentSlug)}`;
 
+	// Beside the page, and in the drawer on phones.
+	const panel = (
+		<>
+			<div className="rounded-2xl bg-frame p-5">
+				<h2 className="font-semibold text-sm">Get this component</h2>
+				<p className="mt-1 text-muted-foreground text-xs leading-relaxed">
+					Use the source package or install command from {library.name}.
+				</p>
+				{component.installSnippet && (
+					<pre className="mt-4 whitespace-pre-wrap rounded-lg bg-background p-3 font-sans text-xs leading-relaxed [overflow-wrap:anywhere]">
+						<code className="font-sans">{component.installSnippet}</code>
+					</pre>
+				)}
+				<div className="mt-4 flex flex-wrap gap-2">
+					{homepageUrl && (
+						<a
+							className={buttonVariants({ variant: "default", size: "sm" })}
+							href={appendRef(homepageUrl)}
+							rel={outboundRel()}
+							target="_blank"
+						>
+							<ExternalLink data-icon="inline-start" />
+							Visit library
+						</a>
+					)}
+					{repoUrl && (
+						<a
+							className={SOFT_BUTTON}
+							href={appendRef(repoUrl)}
+							rel={outboundRel()}
+							target="_blank"
+						>
+							<Code2 data-icon="inline-start" />
+							Source
+						</a>
+					)}
+					{docsUrl && (
+						<a
+							className={SOFT_BUTTON}
+							href={appendRef(docsUrl)}
+							rel={outboundRel()}
+							target="_blank"
+						>
+							<ExternalLink data-icon="inline-start" />
+							Docs
+						</a>
+					)}
+				</div>
+			</div>
+			{component.categories.length > 0 && (
+				<div className="rounded-2xl bg-frame p-5">
+					<h2 className="font-semibold text-sm">Categories</h2>
+					<div className="mt-3 flex flex-wrap gap-2">
+						{component.categories.map((category) => (
+							<span
+								className="rounded-full bg-background px-2.5 py-1 text-muted-foreground text-xs"
+								key={category}
+							>
+								{category}
+							</span>
+						))}
+					</div>
+				</div>
+			)}
+			{component.tags.length > 0 && (
+				<div className="rounded-2xl bg-frame p-5">
+					<h2 className="font-semibold text-sm">Tags</h2>
+					<div className="mt-3 flex flex-wrap gap-2">
+						{component.tags.slice(0, 12).map((tag) => (
+							<span
+								className="rounded-full bg-background px-2.5 py-1 text-muted-foreground text-xs"
+								key={tag}
+							>
+								{tag}
+							</span>
+						))}
+					</div>
+				</div>
+			)}
+		</>
+	);
 	return (
 		<PageShell>
+			<SidePanelButton>
+				<div className="space-y-4">{panel}</div>
+			</SidePanelButton>
 			<JsonLd
 				data={[
 					entryJsonLd({
@@ -184,84 +269,7 @@ export default async function ComponentPage({
 						)}
 				</section>
 
-				<aside className="flex flex-col gap-4 lg:pt-1">
-					<div className="rounded-2xl bg-frame p-5">
-						<h2 className="font-semibold text-sm">Get this component</h2>
-						<p className="mt-1 text-muted-foreground text-xs leading-relaxed">
-							Use the source package or install command from {library.name}.
-						</p>
-						{component.installSnippet && (
-							<pre className="mt-4 whitespace-pre-wrap rounded-lg bg-background p-3 font-sans text-xs leading-relaxed [overflow-wrap:anywhere]">
-								<code className="font-sans">{component.installSnippet}</code>
-							</pre>
-						)}
-						<div className="mt-4 flex flex-wrap gap-2">
-							{homepageUrl && (
-								<a
-									className={buttonVariants({ variant: "default", size: "sm" })}
-									href={appendRef(homepageUrl)}
-									rel={outboundRel()}
-									target="_blank"
-								>
-									<ExternalLink data-icon="inline-start" />
-									Visit library
-								</a>
-							)}
-							{repoUrl && (
-								<a
-									className={SOFT_BUTTON}
-									href={appendRef(repoUrl)}
-									rel={outboundRel()}
-									target="_blank"
-								>
-									<Code2 data-icon="inline-start" />
-									Source
-								</a>
-							)}
-							{docsUrl && (
-								<a
-									className={SOFT_BUTTON}
-									href={appendRef(docsUrl)}
-									rel={outboundRel()}
-									target="_blank"
-								>
-									<ExternalLink data-icon="inline-start" />
-									Docs
-								</a>
-							)}
-						</div>
-					</div>
-					{component.categories.length > 0 && (
-						<div className="rounded-2xl bg-frame p-5">
-							<h2 className="font-semibold text-sm">Categories</h2>
-							<div className="mt-3 flex flex-wrap gap-2">
-								{component.categories.map((category) => (
-									<span
-										className="rounded-full bg-background px-2.5 py-1 text-muted-foreground text-xs"
-										key={category}
-									>
-										{category}
-									</span>
-								))}
-							</div>
-						</div>
-					)}
-					{component.tags.length > 0 && (
-						<div className="rounded-2xl bg-frame p-5">
-							<h2 className="font-semibold text-sm">Tags</h2>
-							<div className="mt-3 flex flex-wrap gap-2">
-								{component.tags.slice(0, 12).map((tag) => (
-									<span
-										className="rounded-full bg-background px-2.5 py-1 text-muted-foreground text-xs"
-										key={tag}
-									>
-										{tag}
-									</span>
-								))}
-							</div>
-						</div>
-					)}
-				</aside>
+				<aside className="flex flex-col gap-4 lg:pt-1">{panel}</aside>
 			</div>
 			<ItemReplies
 				className="mt-14"

@@ -12,6 +12,7 @@ import type { OverflowItem } from "@/src/components/entry-page/overflow-row";
 import { ImageCarousel } from "@/src/components/image-carousel";
 import { OriginMark } from "@/src/components/origin-mark";
 import { PAGE_FRAME, PAGE_TOP } from "@/src/components/page-shell";
+import { SidePanelButton } from "@/src/components/shell/side-panel-button";
 import type { EntryDetail } from "@/src/lib/fetch-entry-detail";
 import { categoryChipHref } from "@/src/lib/seo/landings";
 import { outboundRel } from "@/src/lib/seo/links";
@@ -210,8 +211,30 @@ export function EntryPage({
 				]
 			: []),
 	];
+	// Beside the page, and in the drawer on phones.
+	const panel = (
+		<>
+			<Facts entry={entry} />
+			{entry.categories.length > 0 && (
+				<div className="flex flex-wrap gap-1.5">
+					{entry.categories.map((category) => (
+						<Link
+							className="inline-flex h-8 items-center rounded-full bg-frame px-3 text-[13px] text-foreground/70 transition-colors hover:bg-frame-hover hover:text-foreground"
+							href={categoryChipHref(kind, category)}
+							key={category}
+						>
+							{category}
+						</Link>
+					))}
+				</div>
+			)}
+		</>
+	);
 	return (
 		<div className={`${PAGE_FRAME} ${PAGE_TOP} pb-20`}>
+			<SidePanelButton>
+				<div className="space-y-5">{panel}</div>
+			</SidePanelButton>
 			<EntryHeader
 				actions={actions}
 				crumbs={crumbs}
@@ -284,20 +307,7 @@ export function EntryPage({
 					)}
 				</div>
 				<aside className="min-w-0 space-y-5 lg:sticky lg:top-6 lg:self-start">
-					<Facts entry={entry} />
-					{entry.categories.length > 0 && (
-						<div className="flex flex-wrap gap-1.5">
-							{entry.categories.map((category) => (
-								<Link
-									className="inline-flex h-8 items-center rounded-full bg-frame px-3 text-[13px] text-foreground/70 transition-colors hover:bg-frame-hover hover:text-foreground"
-									href={categoryChipHref(kind, category)}
-									key={category}
-								>
-									{category}
-								</Link>
-							))}
-						</div>
-					)}
+					{panel}
 				</aside>
 			</div>
 			{children}

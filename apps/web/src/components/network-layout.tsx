@@ -4,6 +4,7 @@ import { cn } from "@updatenight/ui/lib/utils";
 import { Search } from "lucide-react";
 import type { ReactNode } from "react";
 import { PAGE_FRAME, PAGE_TOP } from "@/src/components/page-shell";
+import { SidePanelButton } from "@/src/components/shell/side-panel-button";
 import { StickyRail } from "@/src/components/shell/sticky-rail";
 import { openSearch } from "@/src/lib/search-events";
 
@@ -37,7 +38,9 @@ function RailSearch() {
  * line as every other page and the right column ends on its right line.
  * The right column shows from 1280px at one width, 350px, so its cards are
  * as wide on a laptop as on a big screen; under that the centre column keeps
- * the reading width on the left line of the frame.
+ * the reading width on the left line of the frame. On phones a button at the
+ * top opens the cards of the right column in a drawer; the search is in the
+ * tab bar there, so a page with the search alone has no button.
  */
 export function NetworkLayout({
 	active,
@@ -54,6 +57,7 @@ export function NetworkLayout({
 			data-section={active}
 		>
 			<div className="w-full min-w-0 max-w-3xl flex-1 xl:max-w-none">
+				<SidePanelButton>{rightRail}</SidePanelButton>
 				{children}
 			</div>
 			<aside className="hidden w-[350px] shrink-0 xl:block">

@@ -192,6 +192,11 @@ async function DraftPage({ search }: { search: Awaited<PersonSearch> }) {
 	);
 }
 
+/** Whether the profile has anything for the right rail. */
+function hasPersonRail(profile: PublicPersonResult["profile"]): boolean {
+	return profile.skills.length > 0 || Boolean(profile.websiteUrl);
+}
+
 /** Skills and the personal website, in the right rail. */
 function PersonRail({ profile }: { profile: PublicPersonResult["profile"] }) {
 	return (
@@ -309,7 +314,12 @@ export default async function PersonPage({
 	];
 
 	return (
-		<NetworkLayout active="talent" rightRail={<PersonRail profile={profile} />}>
+		<NetworkLayout
+			active="talent"
+			rightRail={
+				hasPersonRail(profile) ? <PersonRail profile={profile} /> : undefined
+			}
+		>
 			<PersonHeader
 				handle={profile.handle}
 				image={image}

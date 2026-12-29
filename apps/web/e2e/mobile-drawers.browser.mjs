@@ -81,6 +81,16 @@ const CASES = [
 			page.getByRole("button", { exact: true, name: "Browse" }).click(),
 	},
 	{
+		name: "side-panel",
+		role: null,
+		path: "/",
+		on: ["phone"],
+		open: (page) =>
+			page
+				.getByRole("button", { exact: true, name: "Open side panel" })
+				.click(),
+	},
+	{
 		name: "onboard-dialog",
 		role: null,
 		path: "/",
