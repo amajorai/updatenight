@@ -1,5 +1,6 @@
 import { describe, expect, it } from "bun:test";
 import { Brand } from "./brand.model";
+import { CommunityPost } from "./community-post.model";
 import { Entry } from "./entry.model";
 import { News } from "./news.model";
 import { SharedStack } from "./shared-stack.model";
@@ -27,6 +28,12 @@ describe("indexes behind the public list queries", () => {
 	it("covers the stories of one outlet, newest first", () => {
 		expect(keysOf(News)).toContain(
 			JSON.stringify({ brandId: 1, status: 1, postedAt: -1 })
+		);
+	});
+
+	it("covers one person's posts, newest first", () => {
+		expect(keysOf(CommunityPost)).toContain(
+			JSON.stringify({ authorId: 1, createdAt: -1 })
 		);
 	});
 

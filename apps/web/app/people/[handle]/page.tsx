@@ -14,6 +14,7 @@ import {
 } from "@/src/components/community/person/person-actions";
 import { PersonPosts } from "@/src/components/community/person/person-posts";
 import { PersonSheets } from "@/src/components/community/person/person-sheets";
+import { PersonStreak } from "@/src/components/community/person/person-streak";
 import { PersonTabs } from "@/src/components/community/person/person-tabs";
 import { ProjectCard } from "@/src/components/community/project-card";
 import { ProfileReplies } from "@/src/components/community/thread/profile-replies";
@@ -299,7 +300,7 @@ export default async function PersonPage({
 		notFound();
 	}
 	const usageSummary = usage?.summary ?? null;
-	const { counts, image, own, profile } = result;
+	const { counts, image, own, profile, streak } = result;
 	const hidden = !profile.isPublic;
 
 	const facts = [
@@ -355,6 +356,8 @@ export default async function PersonPage({
 					/>
 				)}
 			</div>
+
+			<PersonStreak own={own} streak={streak} />
 
 			{hasUsage(usageSummary) && (
 				<div className="mt-10">

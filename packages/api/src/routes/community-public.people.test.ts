@@ -48,6 +48,10 @@ describe("public people pages", () => {
 		results["BuilderProfile.findOne"] = publicProfile;
 		results["ShowcaseProject.find"] = [storedProject];
 		results["CommunityPost.find"] = [storedPost];
+		results["CommunityPost.aggregate"] = [
+			{ _id: "2026-05-31" },
+			{ _id: "2026-06-01" },
+		];
 		countsOf(1, 1, 4);
 		const response = await send("GET", "/people/Ada-Builds");
 		const text = await response.text();
@@ -90,6 +94,11 @@ describe("public people pages", () => {
 			type: "reply",
 		});
 		expect(body.counts).toEqual({ posts: 1, projects: 1, replies: 4 });
+		// The streak counts the days of the posts the page lists.
+		expect(calls["CommunityPost.aggregate"]?.[0]?.[0]).toContainEqual({
+			$match: calls["CommunityPost.find"]?.[0]?.[0],
+		});
+		expect(body.streak).toEqual({ current: 2, longest: 2, postedToday: true });
 		expect(body.own).toBe(false);
 		expect(body.image).toBeNull();
 		expect(response.headers.get("Cache-Control")).toBeNull();

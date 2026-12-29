@@ -231,6 +231,14 @@ export interface BuilderPortfolioResult {
 	projects: ShowcaseProject[];
 }
 
+/** UTC days in a row with a post on the feed; replies do not count. */
+export interface PostingStreak {
+	/** 0 once a whole day went by without a post. */
+	current: number;
+	longest: number;
+	postedToday: boolean;
+}
+
 export interface PublicPersonResult {
 	/** How many projects, posts and replies each tab holds in all. */
 	counts: { posts: number; projects: number; replies: number };
@@ -243,6 +251,8 @@ export interface PublicPersonResult {
 	projects: ShowcaseProject[];
 	/** The person's latest replies, each under the post it answers. */
 	replies: ProfileReply[];
+	/** Older servers leave it out. */
+	streak?: PostingStreak;
 }
 
 /** A person in the composer's quick search: never an email or a user id. */

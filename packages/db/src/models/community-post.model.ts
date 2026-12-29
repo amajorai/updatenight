@@ -75,6 +75,8 @@ communityPostSchema.index({
 	likedBy: 1,
 	createdAt: -1,
 });
+// A person's own posts, newest first: their page and their posting streak.
+communityPostSchema.index({ authorId: 1, createdAt: -1 });
 communityPostSchema.index({ rootId: 1, createdAt: 1 });
 communityPostSchema.index({ replyToId: 1, createdAt: 1 });
 communityPostSchema.index({

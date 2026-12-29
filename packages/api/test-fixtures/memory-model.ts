@@ -32,6 +32,12 @@ function groupKeyOf(row: Doc, spec: unknown): unknown {
 		return valueAtPath(row, spec.slice(1));
 	}
 	if (spec && typeof spec === "object") {
+		if ("$dateToString" in spec) {
+			// Only the UTC day, "%Y-%m-%d".
+			const { date } = spec.$dateToString as { date: string };
+			const value = groupKeyOf(row, date);
+			return value instanceof Date ? value.toISOString().slice(0, 10) : null;
+		}
 		return Object.fromEntries(
 			Object.entries(spec as Doc).map(([key, path]) => [
 				key,

@@ -118,6 +118,22 @@
           "$ref": "#/components/schemas/ProfileReply"
         },
         "description": "Up to 10 published replies, newest first, each with the post or item it answers."
+      },
+      "streak": {
+        "type": "object",
+        "description": "Days in a row, in UTC, with a listed post that starts a thread. `current` is 0 once a whole day went by without one.",
+        "properties": {
+          "current": {
+            "type": "integer"
+          },
+          "longest": {
+            "type": "integer"
+          },
+          "postedToday": {
+            "type": "boolean"
+          }
+        },
+        "required": ["current", "longest", "postedToday"]
       }
     },
     "required": ["profile", "projects", "posts", "replies"]

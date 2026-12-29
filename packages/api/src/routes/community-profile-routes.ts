@@ -13,6 +13,7 @@ import {
 	profileReplies,
 	THREAD_STARTS,
 } from "../lib/community-threads.ts";
+import { postingStreak } from "../lib/posting-streak.ts";
 import { requireUserMiddleware } from "../middleware/guards.ts";
 import type { AppEnv } from "../types.ts";
 import {
@@ -188,7 +189,7 @@ community.get("/people/:handle", async (c) => {
 		...OPEN_POST,
 		deletedAt: null,
 	};
-	const [projects, posts, replies, counts, image] = await Promise.all([
+	const [projects, posts, replies, counts, image, streak] = await Promise.all([
 		ShowcaseProject.find(projectFilter)
 			.sort({ createdAt: -1 })
 			.limit(PROFILE_PROJECTS)
@@ -204,6 +205,7 @@ community.get("/people/:handle", async (c) => {
 			CommunityPost.countDocuments(replyFilter),
 		]),
 		profileImage(profile.userId),
+		postingStreak(postFilter),
 	]);
 	if (own) {
 		c.header("Cache-Control", "private, no-store");
@@ -220,6 +222,7 @@ community.get("/people/:handle", async (c) => {
 		projects: projects.map(publicProject),
 		posts: posts.map((post) => publicPost(post, viewerId)),
 		replies,
+		streak,
 	});
 });
 

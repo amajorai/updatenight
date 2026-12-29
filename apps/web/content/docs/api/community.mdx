@@ -80,7 +80,7 @@ Create requests accept title, tagline, description, type, category, tags, coverS
 ## Profiles and talent
 
 - GET /api/community/talent?q=typescript&skill=typescript&openToWork=true lists public builder profiles.
-- GET /api/community/people/:handle returns one public profile, its projects, recent posts, and recent replies. Each reply comes with the post or item it answers.
+- GET /api/community/people/:handle returns one public profile, its projects, recent posts, and recent replies. Each reply comes with the post or item it answers. streak holds the current and longest run of days in a row with a post, counted in UTC.
 - GET /api/community/profile/self returns the signed-in user's profile and projects.
 - PUT /api/community/profile/self creates or updates that user's public profile.
 
