@@ -7,7 +7,8 @@
 
 const AMPERSAND_RE = /&/g;
 const TAG_INVALID_RE = /[^a-z0-9]+/g;
-const TAG_EDGES_RE = /^-+|-+$/g;
+// One hyphen at each end is enough: TAG_INVALID_RE leaves no two in a row.
+const TAG_EDGES_RE = /^-|-$/g;
 const TAG_MAX_LENGTH = 40;
 
 /** Names whose symbols carry the meaning; without this, C++ and C# are "c". */
