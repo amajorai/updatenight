@@ -94,6 +94,7 @@ export {
 	CONTENT_VIEW_KINDS,
 	ContentView,
 } from "./models/content-view.model.ts";
+export { CrossPostJob } from "./models/cross-post-job.model.ts";
 export { Deal } from "./models/deal.model.ts";
 export type { DomainVerificationRecord } from "./models/domain-verification.model.ts";
 export { DomainVerification } from "./models/domain-verification.model.ts";
@@ -122,6 +123,8 @@ export type { LaunchRecord } from "./models/launch.model.ts";
 export { Launch } from "./models/launch.model.ts";
 export type { LibraryItemRecord } from "./models/library-item.model.ts";
 export { LibraryItem } from "./models/library-item.model.ts";
+export { LinkedSocialAccount } from "./models/linked-social-account.model.ts";
+export { MastodonApp } from "./models/mastodon-app.model.ts";
 export { MerchantContact } from "./models/merchant-contact.model.ts";
 export { NEWS_TEXT_INDEX, News } from "./models/news.model.ts";
 export { NewsletterDelivery } from "./models/newsletter-delivery.model.ts";
@@ -162,6 +165,7 @@ export { SharedStack } from "./models/shared-stack.model.ts";
 export type { ShowcaseProjectRecord } from "./models/showcase-project.model.ts";
 export { ShowcaseProject } from "./models/showcase-project.model.ts";
 export { SocialDispatch } from "./models/social-dispatch.model.ts";
+export { SocialLinkState } from "./models/social-link-state.model.ts";
 export { Sponsorship } from "./models/sponsorship.model.ts";
 export { Subscription } from "./models/subscription.model.ts";
 export type { TodoGithubRecord } from "./models/todo-github.model.ts";

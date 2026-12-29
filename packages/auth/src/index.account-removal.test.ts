@@ -2,7 +2,7 @@ import { describe, expect, it } from "bun:test";
 import { configure, deleted } from "./index.fixtures.ts";
 
 describe("removing an account", () => {
-	it("deletes the drafts of that member, and of nobody else", async () => {
+	it("deletes the drafts and linked accounts of that member only", async () => {
 		const { auth } = configure();
 
 		await auth.databaseHooks.user.delete.before({
@@ -10,6 +10,12 @@ describe("removing an account", () => {
 			id: "user-1",
 		});
 
-		expect(deleted).toEqual({ post_drafts: [{ userId: "user-1" }] });
+		const own = [{ userId: "user-1" }];
+		expect(deleted).toEqual({
+			cross_post_jobs: own,
+			linked_social_accounts: own,
+			post_drafts: own,
+			social_link_states: own,
+		});
 	});
 });

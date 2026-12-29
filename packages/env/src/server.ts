@@ -138,6 +138,12 @@ export const env = createEnv({
 		TREG_TOKEN: z.string().optional(),
 		// The Treg team of TREG_TOKEN when it is a personal key.
 		TREG_ORG_SLUG: z.string().optional(),
+		// Linked accounts (#136): members link Bluesky and Mastodon and their
+		// posts go there too. Off, /api/social-links answering 404, unless the
+		// switch is "true" and the key, which seals the saved sign-ins, holds
+		// at least 32 characters.
+		SOCIAL_LINKS_ENABLED: z.enum(["true", "false"]).optional(),
+		SOCIAL_LINKS_ENCRYPTION_KEY: z.string().optional(),
 		// Outreach (row OR): all optional. Without both useSend values
 		// nothing is sent; everything else (finder, import, queue, inbox,
 		// webhooks) still runs. Read by packages/scraper/src/outreach/config.ts.

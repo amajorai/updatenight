@@ -45,6 +45,7 @@ import { search } from "./routes/search.ts";
 import { seo } from "./routes/seo.ts";
 import { share } from "./routes/share.ts";
 import { signInProviders } from "./routes/sign-in-providers.ts";
+import { socialLinks } from "./routes/social-links.ts";
 import { sponsorships } from "./routes/sponsorships.ts";
 import { stacks } from "./routes/stacks.ts";
 import { todos } from "./routes/todos.ts";
@@ -143,6 +144,8 @@ app.route("/usage", usage);
 app.route("/progress-drafts", progressDrafts);
 // Telegram and browser alerts; every route is a 404 while its switch is off.
 app.route("/alerts", alerts);
+// Linked Bluesky and Mastodon accounts; a 404 while the switch is off.
+app.route("/social-links", socialLinks);
 // The private Discord group of Pro; every route is a 404 while it is off.
 app.route("/pro-discord", proDiscord);
 app.route("/", share);
@@ -156,6 +159,7 @@ export { startDomainRecheckInServer } from "./lib/domain-recheck.ts";
 export { startNewsletterInServer } from "./lib/newsletter-scheduler.ts";
 export { startOutreachInServer } from "./lib/outreach/scheduler.ts";
 export { startProDiscordInServer } from "./lib/pro-discord/server.ts";
+export { startCrossPostsInServer } from "./lib/social-links/server.ts";
 export { startTodoGithubInServer } from "./lib/todo-github-scheduler.ts";
 export { app };
 export type AppType = typeof app;

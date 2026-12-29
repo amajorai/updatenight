@@ -124,6 +124,7 @@ export function AccountClient({
 	alerts = null,
 	discordGroup = null,
 	newsletter = null,
+	socials = null,
 	tokenUsage = null,
 	twoStep = null,
 	user,
@@ -135,6 +136,8 @@ export function AccountClient({
 	discordGroup?: ReactNode;
 	/** The Email panel; null while the newsletter is not public. */
 	newsletter?: ReactNode;
+	/** The Linked accounts panel; null while the server has it off. */
+	socials?: ReactNode;
 	/** Token usage sharing; null when the API could not say. */
 	tokenUsage?: MyUsage | null;
 	/** The Two-step sign-in panel. */
@@ -461,6 +464,8 @@ export function AccountClient({
 			<TimeZoneSettings />
 
 			{newsletter}
+
+			{socials}
 
 			{alerts}
 

@@ -34,6 +34,9 @@
     "./entry-safety": {
       "default": "./src/entry-safety.ts"
     },
+    "./social-links": {
+      "default": "./src/social-links.ts"
+    },
     "./story-match": {
       "default": "./src/story-match.ts"
     },

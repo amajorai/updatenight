@@ -13,6 +13,7 @@ import { PhotoPickerButton } from "../community/post-photos/photo-picker-button"
 import { carriesFiles, filesOf } from "../community/post-photos/photo-rules";
 import { PhotoStrip } from "../community/post-photos/photo-strip";
 import type { ComposerViewer } from "./composer-model";
+import { CrossPostPicker } from "./cross-post-picker";
 import { QUIET_BUTTON, ReplyChip, SOLID_BUTTON } from "./dock-parts";
 import { modePanelId } from "./mode-row";
 import { PillSelect } from "./pill-select";
@@ -175,6 +176,7 @@ export function PostPanel({
 					value={choices.projectId || NO_PROJECT}
 				/>
 			)}
+			<CrossPostPicker onHeldChange={onHeldChange("cross-post")} />
 		</>
 	) : undefined;
 

@@ -19,6 +19,7 @@ import {
 } from "../community/post-photos/photo-rules";
 import { usePostPhotos } from "../community/post-photos/use-post-photos";
 import { loginHref, type ReplyTo } from "../community/thread/thread-model";
+import { crossPostTo } from "./cross-post-choice";
 
 export const POST_MAX_LENGTH = 2000;
 /** The count only shows once the limit is in sight. */
@@ -60,6 +61,7 @@ function payloadOf(
 				type: target.type,
 			}),
 			...(target.draftKey && { draftKey: target.draftKey }),
+			crossPostTo: crossPostTo(),
 		};
 	}
 	const attachments = attachmentsOf(photos);
@@ -69,6 +71,13 @@ function payloadOf(
 		...target.to,
 		...(attachments.length > 0 && { attachments }),
 	};
+}
+
+function postedText(reply: boolean, crossPosts = 0): string {
+	if (crossPosts > 0) {
+		return "Posted here, and on its way to your linked accounts";
+	}
+	return reply ? "Reply posted" : "Posted";
 }
 
 /** Says why a post or reply did not go, or sends the user where to fix it. */
@@ -143,17 +152,24 @@ export function useComposeForm() {
 		try {
 			const payload = payloadOf(target, draft, photos.photos);
 			const result = await apiPost<{
+				crossPostFailed?: boolean;
+				crossPosts?: number;
 				draftKept?: boolean;
 				id: string;
 				post?: CommunityPost;
 			}>("/api/community/feed", payload);
 			clear(false);
+			if (result.crossPostFailed) {
+				toast.warning(
+					"Posted here, but not to all of your linked accounts. Check them in your account settings."
+				);
+			}
 			if (result.draftKept) {
 				toast.warning(
 					"Posted, but its draft is still in Drafts. Delete it there."
 				);
-			} else {
-				toast.success(reply ? "Reply posted" : "Posted");
+			} else if (!result.crossPostFailed) {
+				toast.success(postedText(reply, result.crossPosts));
 			}
 			return { post: result.post ?? null };
 		} catch (error) {

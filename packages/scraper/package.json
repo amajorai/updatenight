@@ -7,6 +7,9 @@
     ".": {
       "default": "./src/index.ts"
     },
+    "./guarded-fetch": {
+      "default": "./src/bulk/guarded-fetch.ts"
+    },
     "./newsletter-test-send": {
       "default": "./src/newsletter/internal-test-send.ts"
     },

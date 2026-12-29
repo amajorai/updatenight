@@ -4,6 +4,7 @@ import { AccountClient, type UsageData } from "@/src/components/account-client";
 import { AlertSettings } from "@/src/components/alerts/alert-settings";
 import { EmailSettings } from "@/src/components/newsletter/email-settings";
 import { ProDiscordCard } from "@/src/components/pro-discord/pro-discord-card";
+import { SocialLinkSettings } from "@/src/components/social-links/social-link-settings";
 import { TwoStepSettings } from "@/src/components/two-step/two-step-settings";
 import { VerifyEmailPanel } from "@/src/components/verify-email";
 import { readMyAlerts } from "@/src/lib/alerts";
@@ -13,12 +14,23 @@ import { readMyNewsletter } from "@/src/lib/newsletter";
 import { isNewsletterPublic } from "@/src/lib/newsletter-public";
 import { readMyProDiscord } from "@/src/lib/pro-discord";
 import { serverFetch } from "@/src/lib/server-api";
+import { readMySocialLinks } from "@/src/lib/social-links";
 import type { MyUsage } from "@/src/lib/usage";
 import { isUsageSyncOn } from "@/src/lib/usage-server";
 
 export const metadata: Metadata = {
 	title: "Account",
 };
+
+/** Linked accounts, left out while they are off: the server answers 404 then. */
+function socialLinkSection(result: PromiseSettledResult<unknown>) {
+	if (result.status === "fulfilled") {
+		return <SocialLinkSettings initial={readMySocialLinks(result.value)} />;
+	}
+	return isNotFoundError(result.reason) ? null : (
+		<SocialLinkSettings initial={null} />
+	);
+}
 
 // The Discord group of Pro answers 404 while it is off, and the section is
 // left out. The card itself stays out for a member without Pro and a place.
@@ -52,6 +64,7 @@ export default async function AccountPage() {
 		newsletterResult,
 		alertsResult,
 		twoStepResult,
+		socialLinksResult,
 		discordResult,
 	] = await Promise.allSettled([
 		serverFetch<{ tier: string }>("/api/billing/subscription"),
@@ -65,6 +78,7 @@ export default async function AccountPage() {
 			: Promise.resolve(null),
 		serverFetch<unknown>("/api/alerts/me"),
 		serverFetch<TwoStepStatus>("/api/two-step"),
+		serverFetch<unknown>("/api/social-links/me"),
 		serverFetch<unknown>("/api/pro-discord/me"),
 	]);
 
@@ -123,6 +137,7 @@ export default async function AccountPage() {
 			alerts={alerts}
 			discordGroup={discordSection(discordResult, user.tier)}
 			newsletter={emailSection}
+			socials={socialLinkSection(socialLinksResult)}
 			tokenUsage={tokenUsage}
 			twoStep={
 				<TwoStepSettings
