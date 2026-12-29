@@ -40,8 +40,11 @@ const TRANSACTIONS_UNSUPPORTED_MESSAGE =
 let transactionsSupported: boolean | null = null;
 let freeFolderSlotIndex: Promise<unknown> | null = null;
 
+// The MongoDB driver (since 7) hides that answer behind an error of its own
+// about retryable writes, without a code, and keeps it as originalError.
 function transactionsUnsupported(error: unknown): boolean {
-	const { code, message } = (error ?? {}) as {
+	const { originalError } = (error ?? {}) as { originalError?: unknown };
+	const { code, message } = (originalError ?? error ?? {}) as {
 		code?: unknown;
 		message?: unknown;
 	};

@@ -1,6 +1,7 @@
 import { beforeEach, describe, expect, it } from "bun:test";
 import { QUOTAS } from "@updatenight/config";
 import {
+	asDriverError,
 	createIndex,
 	createPersonalCollection,
 	createPersonalSave,
@@ -32,6 +33,9 @@ describe("personal library on a MongoDB without transactions", () => {
 		for (const failure of [
 			Object.assign(new Error("WriteConflict"), { code: 112 }),
 			Object.assign(new Error("Some other illegal operation"), { code: 20 }),
+			asDriverError(
+				Object.assign(new Error("Some other illegal operation"), { code: 20 })
+			),
 			new Error(
 				"Transaction numbers are only allowed on a replica set member or mongos"
 			),
@@ -42,7 +46,7 @@ describe("personal library on a MongoDB without transactions", () => {
 			).rejects.toBe(failure);
 		}
 		expect(saves).toHaveLength(0);
-		expect(startSession).toHaveBeenCalledTimes(3);
+		expect(startSession).toHaveBeenCalledTimes(4);
 	});
 
 	it("detects the standalone server on the first refusal and stops asking for transactions", async () => {

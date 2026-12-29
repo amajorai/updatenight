@@ -12,12 +12,24 @@ import {
 
 export type Row = Record<string, unknown> & { _id: string };
 
-const STANDALONE_REFUSAL = Object.assign(
-	new Error(
-		"Transaction numbers are only allowed on a replica set member or mongos"
-	),
-	{ code: 20, codeName: "IllegalOperation" }
+// The answer of the server, inside the error the MongoDB driver makes of it.
+const STANDALONE_REFUSAL = asDriverError(
+	Object.assign(
+		new Error(
+			"Transaction numbers are only allowed on a replica set member or mongos"
+		),
+		{ code: 20, codeName: "IllegalOperation" }
+	)
 );
+
+export function asDriverError(originalError: Error) {
+	return Object.assign(
+		new Error(
+			"This MongoDB deployment does not support retryable writes. Please add retryWrites=false to your connection string."
+		),
+		{ originalError }
+	);
+}
 
 export let saves: Row[] = [];
 export let folders: Row[] = [];
