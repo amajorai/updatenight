@@ -5,7 +5,9 @@ import {
 } from "@updatenight/config/pricing-tiers";
 import { DESCRIPTION_MAX, NOINDEX_FOLLOW } from "./metadata";
 import {
+	directoryPageMetadata,
 	homeMetadata,
+	newsListMetadata,
 	pricingMetadata,
 	publisherMetadata,
 	toolsListMetadata,
@@ -31,6 +33,50 @@ describe("page metadata", () => {
 				{ url: "/rss.xml", title: "Update Night news" },
 			],
 		});
+	});
+
+	test("a directory type is its own canonical, on later pages too", async () => {
+		const one = await directoryPageMetadata({
+			searchParams: Promise.resolve({ type: "mcp", utm_source: "x" }),
+		});
+		expect(one.alternates?.canonical).toBe("/directory?type=mcp");
+		expect(one.robots).toEqual({ index: true, follow: true });
+		const two = await directoryPageMetadata(
+			{ searchParams: Promise.resolve({ page: "2", type: "mcp" }) },
+			() => Promise.resolve(48)
+		);
+		expect(two.alternates?.canonical).toBe("/directory?type=mcp&page=2");
+		expect(two.title).toBe("MCP servers (page 2)");
+		expect(two.robots).toEqual({ index: true, follow: true });
+	});
+
+	test("a page number that is none shows the first page", async () => {
+		for (const page of ["1.5", "-2", "x"]) {
+			const data = await directoryPageMetadata({
+				searchParams: Promise.resolve({ page }),
+			});
+			expect(data.alternates?.canonical).toBe("/directory");
+			expect(data.title).toBe("Tools, skills, MCP servers and components");
+		}
+	});
+
+	test("a page past the last one is not indexed", async () => {
+		for (const metadata of [directoryPageMetadata, newsListMetadata]) {
+			const past = await metadata(
+				{ searchParams: Promise.resolve({ page: "900" }) },
+				() => Promise.resolve(0)
+			);
+			expect(past.robots).toEqual(NOINDEX_FOLLOW);
+			const endless = await metadata({
+				searchParams: Promise.resolve({ page: "99999999" }),
+			});
+			expect(endless.robots).toEqual(NOINDEX_FOLLOW);
+			const failed = await metadata(
+				{ searchParams: Promise.resolve({ page: "2" }) },
+				() => Promise.reject(new Error("down"))
+			);
+			expect(failed.robots).toEqual({ index: true, follow: true });
+		}
 	});
 
 	test("static pages carry their own canonical and og url", () => {

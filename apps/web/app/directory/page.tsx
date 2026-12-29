@@ -1,4 +1,5 @@
 import { EmptyState } from "@updatenight/ui/components/empty";
+import { cache } from "react";
 import { CatalogEntryCard } from "@/src/components/catalog-entry-card";
 import { ComponentListCard } from "@/src/components/directory/component-list-card";
 import { ComponentsViewSwitch } from "@/src/components/directory/components-view-switch";
@@ -7,10 +8,10 @@ import { LANDING_SUBTITLE } from "@/src/components/directory/directory-intro";
 import { DirectorySortMenu } from "@/src/components/directory/directory-sort-menu";
 import { HomeSpotlight } from "@/src/components/home/home-spotlight";
 import { InfiniteList } from "@/src/components/infinite-list";
+import { JsonLd } from "@/src/components/json-ld";
 import { ListingError } from "@/src/components/listing-error";
 import { PageHeader } from "@/src/components/page-header";
 import { PAGE_FRAME, PAGE_TOP } from "@/src/components/page-shell";
-import { CatalogListJsonLd } from "@/src/components/seo/list-json-ld";
 import { ListShare } from "@/src/components/share/list-share";
 import {
 	type ComponentsView,
@@ -37,24 +38,30 @@ import {
 	toListedComponent,
 } from "@/src/lib/directory-entries";
 import { isNewsletterPublic } from "@/src/lib/newsletter-public";
+import type { SearchParams } from "@/src/lib/seo/metadata";
+import { directoryListJsonLd } from "@/src/lib/seo/page-lists";
 import { directoryPageMetadata } from "@/src/lib/seo/pages";
-import type { ListJsonLdKind } from "@/src/lib/seo/structured-data";
 import { serverFetch } from "@/src/lib/server-api";
 import { loadDirectoryPage } from "./actions";
 
-export const generateMetadata = directoryPageMetadata;
+/** One read per visit: the head of a later page and its list share it. */
+const fetchList = cache((path: string) => serverFetch<ApiList>(path));
+
+export async function generateMetadata(props: {
+	searchParams: Promise<SearchParams>;
+}) {
+	const type = parseDirectoryType(first((await props.searchParams).type));
+	return directoryPageMetadata(props, async (page) => {
+		const { items } = await fetchList(
+			entriesQuery({ kind: type.kind, limit: DIRECTORY_PAGE_SIZE, page })
+		);
+		return items.length;
+	});
+}
 
 /** How many of the newest entries of a type name its category pills. */
 const CATEGORY_SAMPLE = 200;
 const MAX_CATEGORY_PILLS = 14;
-
-/** The ItemList structured data each type view carries. */
-const LIST_JSON_LD: Partial<Record<DirectoryTypeId, ListJsonLdKind>> = {
-	tools: "tool",
-	skills: "skill",
-	mcp: "mcp",
-	components: "library",
-};
 
 function first(value: string | string[] | undefined): string | undefined {
 	const raw = Array.isArray(value) ? value[0] : value;
@@ -122,7 +129,7 @@ async function fetchDirectory(input: {
 	const everyComponent = view === "all";
 	const counted = DIRECTORY_TYPES.filter((option) => option.kind);
 	const [list, sample, typeTotals, showcase, libraries] = await Promise.all([
-		serverFetch<ApiList>(
+		fetchList(
 			everyComponent
 				? componentsQuery({ page, q, sort })
 				: entriesQuery({
@@ -204,6 +211,18 @@ async function fetchDirectory(input: {
 	};
 }
 
+/** Structured data of the entries the plain list of a type shows. */
+function ShownEntriesJsonLd({
+	entries,
+	type,
+}: {
+	entries: ReturnType<typeof toEntry>[];
+	type: DirectoryTypeId;
+}) {
+	const data = directoryListJsonLd(type, entries);
+	return data && <JsonLd data={data} />;
+}
+
 export default async function DirectoryPage({
 	searchParams,
 }: {
@@ -220,9 +239,10 @@ export default async function DirectoryPage({
 	const view = parseComponentsView(type.id, first(params.view));
 	const sorts = directorySorts(type.id, view);
 	const sort = parseDirectorySort(type.id, view, first(params.sort));
-	// The landing view: everything, first page, no filters, the usual order.
-	const landing =
-		type.id === "all" && !category && !q && page === 1 && sort === sorts[0];
+	// The first page of a type, no filters, the usual order.
+	const plain = !(category || q) && page === 1 && sort === sorts[0];
+	// The landing view: the same of everything.
+	const landing = type.id === "all" && plain;
 	const title = type.id === "all" ? "Directory" : type.label;
 	const everyComponent = view === "all";
 	// In the order of the last change, each card says when that was.
@@ -242,13 +262,12 @@ export default async function DirectoryPage({
 	}
 
 	const noun = listNoun(type, view);
-	const listJsonLd = LIST_JSON_LD[type.id];
 	const shown = data.items.length + data.components.length;
 	const countLine = `${data.total.toLocaleString("en-US")} ${noun}`;
 
 	return (
 		<div className={`${PAGE_FRAME} ${PAGE_TOP} pb-20`}>
-			{listJsonLd && <CatalogListJsonLd kind={listJsonLd} />}
+			{plain && <ShownEntriesJsonLd entries={data.items} type={type.id} />}
 			{landing ? (
 				<HomeSpotlight
 					digest={isNewsletterPublic()}

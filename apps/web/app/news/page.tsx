@@ -2,6 +2,7 @@ import type { ItemOrigin } from "@updatenight/types/origin";
 import { EmptyState } from "@updatenight/ui/components/empty";
 import { Newspaper } from "lucide-react";
 import { InfiniteList } from "@/src/components/infinite-list";
+import { JsonLd } from "@/src/components/json-ld";
 import { ListingError } from "@/src/components/listing-error";
 import {
 	NewsCard,
@@ -27,11 +28,21 @@ import {
 	newsOrigin,
 } from "@/src/lib/news-list";
 import { splitTopStories } from "@/src/lib/news-top";
+import type { SearchParams } from "@/src/lib/seo/metadata";
+import { newsListJsonLd } from "@/src/lib/seo/page-lists";
 import { newsListMetadata } from "@/src/lib/seo/pages";
 import { serverFetch } from "@/src/lib/server-api";
 import { loadNewsPage } from "./actions";
 
-export const generateMetadata = newsListMetadata;
+export function generateMetadata(props: {
+	searchParams: Promise<SearchParams>;
+}) {
+	return newsListMetadata(
+		props,
+		async (page) =>
+			(await fetchNewsPage(undefined, page, undefined)).items.length
+	);
+}
 
 interface NewsPageData {
 	categories: NewsCategoryCount[];
@@ -81,9 +92,12 @@ export default async function NewsPage({
 	// The top stories are the newest ones that have a picture.
 	const { rest, top } = splitTopStories(stories);
 	const all = categories.reduce((sum, c) => sum + c.count, 0);
+	const plain = page === 1 && !category && !origin;
+	const listJsonLd = plain ? newsListJsonLd(stories) : null;
 
 	return (
 		<PageShell>
+			{listJsonLd && <JsonLd data={listJsonLd} />}
 			<PageHeader
 				actions={<NewsOriginSwitch category={category} origin={origin} />}
 				className="mb-7"

@@ -1,4 +1,5 @@
 import type { ItemOrigin } from "@updatenight/types/origin";
+import { cache } from "react";
 import type { NewsStory } from "@/src/components/news/news-card";
 import { NEWS_CATEGORY_LABELS } from "@/src/lib/news";
 import { serverFetch } from "@/src/lib/server-api";
@@ -26,8 +27,11 @@ export function newsOrigin(value: unknown): "curated" | undefined {
 	return value === "curated" ? value : undefined;
 }
 
-/** One page of the news list, newest first. Throws when the API fails. */
-export function fetchNewsPage(
+/**
+ * One page of the news list, newest first. Throws when the API fails. One
+ * read per visit: the head of a later page and its list share it.
+ */
+export const fetchNewsPage = cache(function readNewsPage(
 	category: string | undefined,
 	page: number,
 	origin?: ItemOrigin
@@ -46,4 +50,4 @@ export function fetchNewsPage(
 	return serverFetch<{ items: NewsStory[]; total: number }>(
 		`/api/news?${query}`
 	);
-}
+});

@@ -1,10 +1,13 @@
 import { PRICING_DESCRIPTION } from "@updatenight/config/pricing-tiers";
 import type { Metadata } from "next";
+import { MAX_LIST_PAGE } from "@/src/lib/list-page";
 import {
 	type BuildMetadataInput,
 	buildListMetadata,
 	buildMetadata,
+	isListVariant,
 	type ListMetadataInput,
+	listPageNumber,
 	type SearchParams,
 	SITE_NAME,
 } from "./metadata";
@@ -25,6 +28,30 @@ export function listPageMetadata(input: ListMetadataInput) {
 	}: ListPageProps): Promise<Metadata> {
 		return buildListMetadata(input, searchParams ? await searchParams : {});
 	};
+}
+
+/** How many items one page of a list shows. */
+type ItemsOnPage = (page: number) => Promise<number>;
+
+/**
+ * True for a page number after the last page of a list, which shows nothing.
+ * Page 1 asks nothing, and a failed call never takes a page out of the index.
+ */
+async function isPastLastPage(
+	page: number,
+	itemsOnPage: ItemsOnPage | undefined
+): Promise<boolean> {
+	if (page > MAX_LIST_PAGE) {
+		return true;
+	}
+	if (page === 1 || !itemsOnPage) {
+		return false;
+	}
+	try {
+		return (await itemsOnPage(page)) === 0;
+	} catch {
+		return false;
+	}
 }
 
 export const TOOLS_FEED = "/tools/feed.xml";
@@ -81,7 +108,18 @@ export const toolsListMetadata = listPageMetadata(LIST_PAGES.tools);
 export const skillsListMetadata = listPageMetadata(LIST_PAGES.skills);
 export const mcpListMetadata = listPageMetadata(LIST_PAGES.mcp);
 export const librariesListMetadata = listPageMetadata(LIST_PAGES.libraries);
-export const newsListMetadata = listPageMetadata(LIST_PAGES.news);
+
+/** Metadata of the news page; a page past the last one is not indexed. */
+export async function newsListMetadata(
+	{ searchParams }: ListPageProps,
+	itemsOnPage?: ItemsOnPage
+): Promise<Metadata> {
+	const params = searchParams ? await searchParams : {};
+	const empty =
+		!isListVariant(params) &&
+		(await isPastLastPage(listPageNumber(params), itemsOnPage));
+	return buildListMetadata({ ...LIST_PAGES.news, empty }, params);
+}
 
 export const publishersListMetadata = listPageMetadata({
 	title: "Publishers",
@@ -209,17 +247,19 @@ const DIRECTORY_TYPE_PAGES: Record<string, ListMetadataInput> = {
  * (/directory?type=tools), so the redirected list pages keep their place in
  * search. A category or search view repeats a type view and is not indexed,
  * and neither is the list of every component: each component has a page.
+ * Nor is a page past the last one of a type.
  */
-export async function directoryPageMetadata({
-	searchParams,
-}: ListPageProps): Promise<Metadata> {
+export async function directoryPageMetadata(
+	{ searchParams }: ListPageProps,
+	itemsOnPage?: ItemsOnPage
+): Promise<Metadata> {
 	const params = searchParams ? await searchParams : {};
 	const first = (value: SearchParams[string]) =>
 		Array.isArray(value) ? value[0] : value;
 	const typeId = first(params.type);
 	const typePage = typeId ? DIRECTORY_TYPE_PAGES[typeId] : undefined;
 	const type = typePage ? typeId : undefined;
-	const page = Number(first(params.page)) || 1;
+	const page = listPageNumber(params);
 	const variant = Boolean(
 		first(params.q) ||
 			first(params.category) ||
@@ -240,7 +280,7 @@ export async function directoryPageMetadata({
 		...base,
 		title: page > 1 && !variant ? `${base.title} (page ${page})` : base.title,
 		path: "/directory",
-		noindex: variant,
+		noindex: variant || (await isPastLastPage(page, itemsOnPage)),
 	});
 	return {
 		...metadata,

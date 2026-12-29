@@ -11,6 +11,7 @@ import { ListingShareExtras } from "@/src/components/share/listing-share-extras"
 import { PageShare } from "@/src/components/share/page-share";
 import { fetchEntryDetail } from "@/src/lib/fetch-entry-detail";
 import { catalogEntryJsonLd } from "@/src/lib/json-ld";
+import { entryMetadata } from "@/src/lib/seo/entry-metadata";
 import { entryShareSubject } from "@/src/lib/share/subjects";
 import { NOT_FOUND_METADATA } from "@/src/lib/site";
 
@@ -24,31 +25,7 @@ export async function generateMetadata({
 	if (!entry) {
 		return NOT_FOUND_METADATA;
 	}
-	return {
-		title: entry.name,
-		description: entry.tagline,
-		alternates: { canonical: `/mcp/${entry.slug}` },
-		openGraph: {
-			type: "website",
-			url: `/mcp/${entry.slug}`,
-			title: entry.name,
-			description: entry.tagline,
-			images: [
-				{
-					url: `/og/mcp/${entry.slug}`,
-					width: 1200,
-					height: 630,
-					alt: entry.name,
-				},
-			],
-		},
-		twitter: {
-			card: "summary_large_image",
-			title: entry.name,
-			description: entry.tagline,
-			images: [`/og/mcp/${entry.slug}`],
-		},
-	};
+	return entryMetadata("mcp", entry);
 }
 
 export default async function McpPage({

@@ -54,6 +54,8 @@ export function offersFor(pricing: string | null | undefined) {
 	return;
 }
 
+const HTTP_URL = /^https?:\/\//i;
+
 interface EntryJsonLdInput {
 	codeRepository?: string;
 	description?: string;
@@ -62,6 +64,10 @@ interface EntryJsonLdInput {
 	/** Offer from a pricing tier that states the price, else none. */
 	offers?: ReturnType<typeof offersFor>;
 	path: string;
+	/** The maker the page names, with its publisher page here. */
+	publisher?: { name: string; slug: string } | null;
+	/** The entry's own addresses, such as its website and repository. */
+	sameAs?: (string | undefined)[];
 	/** schema.org type: SoftwareApplication for tools and MCP servers. */
 	type: "SoftwareApplication" | "SoftwareSourceCode";
 }
@@ -76,10 +82,23 @@ export function entryJsonLd(input: EntryJsonLdInput) {
 		image: input.image ? absoluteUrl(input.image) : undefined,
 	};
 	if (input.type === "SoftwareApplication") {
+		const sameAs = [...new Set(input.sameAs)].filter(
+			(url): url is string => url !== undefined && HTTP_URL.test(url)
+		);
 		return {
 			...base,
 			applicationCategory: "DeveloperApplication",
 			offers: input.offers,
+			publisher: input.publisher
+				? {
+						"@type": "Organization",
+						name: input.publisher.name,
+						url: absoluteUrl(
+							`/publishers/${encodeURIComponent(input.publisher.slug)}`
+						),
+					}
+				: undefined,
+			sameAs: sameAs.length > 0 ? sameAs : undefined,
 		};
 	}
 	return { ...base, codeRepository: input.codeRepository };
@@ -93,6 +112,8 @@ const CATALOG_KINDS = {
 
 /** Entry and breadcrumb structured data for a tool, skill or MCP page. */
 export function catalogEntryJsonLd(entry: {
+	brand?: { name: string; slug: string } | null;
+	homepageUrl?: string;
 	kind: keyof typeof CATALOG_KINDS;
 	name: string;
 	pricing?: string;
@@ -109,7 +130,8 @@ export function catalogEntryJsonLd(entry: {
 			description: entry.tagline,
 			path,
 			image: `/og/${entry.kind}/${entry.slug}`,
-			codeRepository: entry.repoUrl,
+			publisher: entry.brand,
+			sameAs: [entry.homepageUrl, entry.repoUrl],
 			offers: offersFor(entry.pricing),
 		}),
 		breadcrumbJsonLd([

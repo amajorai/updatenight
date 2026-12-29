@@ -169,6 +169,8 @@ describe("list pages", () => {
 		expect(isListVariant({ category: "" })).toBe(false);
 		expect(isListVariant({ page: "3" })).toBe(false);
 		expect(isListVariant({ sort: "new" })).toBe(true);
+		expect(isListVariant({ ref: "x", utm_source: "newsletter" })).toBe(false);
+		expect(isListVariant({ category: "ai", utm_source: "x" })).toBe(true);
 		expect(isListVariant({ q: ["a"] })).toBe(true);
 		expect(listPageNumber({ page: "0" })).toBe(1);
 		expect(listPageNumber({ page: "x" })).toBe(1);

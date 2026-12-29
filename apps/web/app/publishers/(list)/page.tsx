@@ -1,6 +1,8 @@
 import type { DiscoveryEntry } from "@/src/components/discovery";
+import { JsonLd } from "@/src/components/json-ld";
 import { ListingError } from "@/src/components/listing-error";
 import { ListShare } from "@/src/components/share/list-share";
+import { publishersListJsonLd } from "@/src/lib/seo/page-lists";
 import { publishersListMetadata } from "@/src/lib/seo/pages";
 import { serverFetch } from "@/src/lib/server-api";
 import { type PublisherKind, publisherKind } from "./publisher-kind-filter";
@@ -60,8 +62,13 @@ export default async function PublishersPage({
 		return <ListingError title="Publishers" />;
 	}
 
+	// The plain list, which is the canonical one, names the tool makers.
+	const listJsonLd =
+		kind === "makers" ? publishersListJsonLd(publishers) : null;
+
 	return (
 		<>
+			{listJsonLd && <JsonLd data={listJsonLd} />}
 			<PublishersClient
 				kind={kind}
 				publishers={publishers.map(toDiscoveryEntry)}

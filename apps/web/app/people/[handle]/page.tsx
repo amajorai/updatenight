@@ -41,6 +41,7 @@ import {
 	personTabOf,
 	suggestHandle,
 } from "@/src/lib/person-page";
+import { personMetadata } from "@/src/lib/seo/person-metadata";
 import { serverFetch } from "@/src/lib/server-api";
 import { personShareSubject } from "@/src/lib/share/subjects";
 import { hasSessionCookie } from "@/src/lib/shell-viewer";
@@ -76,10 +77,9 @@ export async function generateMetadata({
 		return { robots: NO_INDEX, title: "Your page" };
 	}
 	const person = await getPerson(handle);
-	return {
-		robots: NO_INDEX,
-		title: person?.profile.displayName || "Page not found",
-	};
+	return person
+		? personMetadata(person.profile)
+		: { robots: NO_INDEX, title: "Page not found" };
 }
 
 /**

@@ -2,6 +2,7 @@ import { describe, expect, test } from "bun:test";
 import {
 	absoluteUrl,
 	breadcrumbJsonLd,
+	catalogEntryJsonLd,
 	entryJsonLd,
 	serializeJsonLd,
 } from "./json-ld";
@@ -61,5 +62,37 @@ describe("JSON-LD builders", () => {
 			applicationCategory: "DeveloperApplication",
 			url: `${SITE_URL}/tools/x`,
 		});
+	});
+
+	test("a catalog entry names its maker and its own addresses", () => {
+		const [entry] = catalogEntryJsonLd({
+			brand: { name: "Acme", slug: "acme" },
+			homepageUrl: "https://github.com/acme/x",
+			kind: "mcp",
+			name: "X",
+			repoUrl: "https://github.com/acme/x",
+			slug: "x",
+		});
+		expect(entry).toMatchObject({
+			publisher: {
+				"@type": "Organization",
+				name: "Acme",
+				url: `${SITE_URL}/publishers/acme`,
+			},
+			sameAs: ["https://github.com/acme/x"],
+		});
+	});
+
+	test("an entry without a maker or address claims neither", () => {
+		const [entry] = catalogEntryJsonLd({
+			brand: null,
+			homepageUrl: "",
+			kind: "tool",
+			name: "X",
+			slug: "x",
+		});
+		const written = JSON.parse(serializeJsonLd(entry));
+		expect(written).not.toHaveProperty("publisher");
+		expect(written).not.toHaveProperty("sameAs");
 	});
 });

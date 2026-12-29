@@ -84,6 +84,8 @@ export interface AlternativesData {
 }
 
 export interface EntryNewsItem {
+	/** The story, for its own page here. */
+	id?: string;
 	/** The outlet's profile, when the story is linked to one. */
 	outlet?: NewsOutlet;
 	postedAt: string | null;
@@ -394,9 +396,11 @@ export function readEntryNews(data: unknown): EntryNewsItem[] {
 		if (!(title && HTTP_URL.test(sourceUrl))) {
 			return [];
 		}
+		const id = text(item._id);
 		const outlet = outletOf(item.outlet);
 		return [
 			{
+				...(id ? { id } : {}),
 				title,
 				sourceUrl,
 				sourceName: text(item.sourceName),

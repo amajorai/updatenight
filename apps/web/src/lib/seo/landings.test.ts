@@ -343,6 +343,17 @@ describe("readers tolerate older or partial answers", () => {
 		expect("outlet" in (items[2] ?? {})).toBe(false);
 	});
 
+	test("news keep the id of their own page here", () => {
+		const items = readEntryNews({
+			items: [
+				{ _id: "s1", title: "A", sourceUrl: "https://example.com/a" },
+				{ title: "B", sourceUrl: "https://example.com/b" },
+			],
+		});
+		expect(items[0]?.id).toBe("s1");
+		expect("id" in (items[1] ?? {})).toBe(false);
+	});
+
 	test("news need a title and an http source", () => {
 		expect(readEntryNews(undefined)).toEqual([]);
 		expect(

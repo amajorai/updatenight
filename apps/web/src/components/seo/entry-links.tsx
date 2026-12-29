@@ -9,6 +9,8 @@ import {
 	SECTION_TITLE,
 } from "@/src/components/gallery/gallery-classes";
 import { OutletLink, outletName } from "@/src/components/news/outlet-link";
+import { TimeAgo } from "@/src/components/time-ago";
+import { newsItemPath } from "@/src/lib/news";
 import { publisherHref } from "@/src/lib/publisher-counts";
 import {
 	fetchAlternatives,
@@ -138,6 +140,16 @@ export async function EntryLinks({ entry, kind }: EntryLinksProps) {
 										{" "}
 										(<OutletLink story={item} />)
 									</span>
+								)}
+								{item.id && item.postedAt && (
+									<Link
+										className="ml-1.5 rounded-sm text-[13px] text-foreground/50 outline-none hover:underline focus-visible:ring-2 focus-visible:ring-ring"
+										href={newsItemPath(item.id)}
+										prefetch={false}
+									>
+										<TimeAgo className="cursor-pointer" value={item.postedAt} />
+										<span className="sr-only"> on Update Night</span>
+									</Link>
 								)}
 							</li>
 						))}

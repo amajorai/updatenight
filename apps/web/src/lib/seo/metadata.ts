@@ -79,6 +79,9 @@ const WHITESPACE = /\s+/g;
 const QUERY_OR_HASH = /[?#].*$/;
 const TRAILING_SLASHES = /\/+$/;
 const PAGE_QUERY = /\?page=\d+$/;
+/** Query keys other sites and mailers add to a link; the page ignores them. */
+const TRACKING_KEY =
+	/^(?:utm_[a-z_]+|ref|fbclid|gclid|msclkid|mc_cid|mc_eid)$/i;
 const TRAILING_PUNCTUATION = /[\s,.;:]+$/;
 
 /** Collapse whitespace and cut at a word boundary near DESCRIPTION_MAX. */
@@ -186,14 +189,16 @@ export function listPageNumber(searchParams: SearchParams | undefined): number {
 /**
  * True when a list page is shown with a filter, sort or search. Those
  * variants repeat entries of the main list, so they are not indexed and
- * their canonical is the main list. The page number alone is no variant.
+ * their canonical is the main list. The page number alone is no variant, and
+ * neither is a tracking key: `/news?utm_source=x` shows the plain list.
  */
 export function isListVariant(searchParams: SearchParams | undefined): boolean {
 	if (!searchParams) {
 		return false;
 	}
 	return Object.entries(searchParams).some(
-		([key, value]) => key !== "page" && Boolean(firstValue(value))
+		([key, value]) =>
+			key !== "page" && !TRACKING_KEY.test(key) && Boolean(firstValue(value))
 	);
 }
 

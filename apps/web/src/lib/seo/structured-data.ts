@@ -78,25 +78,21 @@ export const CATALOG_LISTS = {
 		name: "Tools",
 		path: "/tools",
 		listPath: "/directory?type=tools",
-		api: "kind=tool",
 	},
 	skill: {
 		name: "Agent skills",
 		path: "/skills",
 		listPath: "/directory?type=skills",
-		api: "kind=skill",
 	},
 	mcp: {
 		name: "MCP servers",
 		path: "/mcp",
 		listPath: "/directory?type=mcp",
-		api: "kind=mcp",
 	},
 	library: {
 		name: "UI component libraries",
 		path: "/libraries",
 		listPath: "/directory?type=components",
-		api: "kind=component-library",
 	},
 } as const;
 
