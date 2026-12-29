@@ -27,7 +27,7 @@ import {
 const LABEL = "font-medium text-foreground text-sm";
 export const HINT = "text-foreground/60 text-xs";
 
-function Field({
+export function Field({
 	children,
 	error,
 	hint,
@@ -125,11 +125,14 @@ function CountryPicker({
 export function DealFields({
 	context,
 	errors,
+	merchantFields,
 	onChange,
 	state,
 }: {
 	context: DealFormContext;
 	errors: Record<string, string>;
+	/** Inputs for the merchant; without them it is the one of the link. */
+	merchantFields?: ReactNode;
 	onChange: (patch: Partial<DealFormState>) => void;
 	state: DealFormState;
 }) {
@@ -139,14 +142,16 @@ export function DealFields({
 	const max = isoToZonedInput(campaign.endsAt, zone);
 	return (
 		<>
-			<div className="grid gap-4 sm:grid-cols-2">
-				<Field htmlFor="merchantName" label="Merchant">
-					<Input disabled id="merchantName" readOnly value={merchant.name} />
-				</Field>
-				<Field htmlFor="merchantUrl" label="Website">
-					<Input disabled id="merchantUrl" readOnly value={merchant.url} />
-				</Field>
-			</div>
+			{merchantFields ?? (
+				<div className="grid gap-4 sm:grid-cols-2">
+					<Field htmlFor="merchantName" label="Merchant">
+						<Input disabled id="merchantName" readOnly value={merchant.name} />
+					</Field>
+					<Field htmlFor="merchantUrl" label="Website">
+						<Input disabled id="merchantUrl" readOnly value={merchant.url} />
+					</Field>
+				</div>
+			)}
 
 			<Field
 				error={errors.headline}

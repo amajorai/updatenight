@@ -164,10 +164,11 @@ export async function admitSponsorCheckout(identity: string): Promise<void> {
 }
 // Deal submits one form link may make in an hour.
 export const DEAL_SUBMITS_PER_LINK_PER_HOUR = 5;
-// Admits one deal submit of a merchant form link. The link's own budget is
-// checked first, so one link can never use up the budget of all callers;
-// then the budget per address and across all callers applies. `scope`
-// names the link by its contact and campaign, never by the token.
+// Admits one deal submit of a merchant form link or of a signed-in member.
+// The link's own budget is checked first, so one link can never use up the
+// budget of all callers; then the budget per caller and across all callers
+// applies. `scope` names the link by its contact and campaign, never by the
+// token, or the member by its account and campaign.
 export async function admitDealSubmit(
 	scope: string,
 	identity: string

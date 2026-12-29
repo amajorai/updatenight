@@ -41,6 +41,7 @@ export const DEAL_STATUS_OPTIONS = [
 export const DEAL_SOURCE_OPTIONS = [
 	{ value: "scraped", label: "Scraped" },
 	{ value: "owner", label: "Owner" },
+	{ value: "member", label: "Member" },
 	{ value: "admin", label: "Admin" },
 ] as const satisfies readonly { label: string; value: DealSource }[];
 

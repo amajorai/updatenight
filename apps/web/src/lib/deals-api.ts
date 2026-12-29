@@ -1,4 +1,5 @@
 import { cache } from "react";
+import type { CalendarSeason, DealProposals } from "@/src/lib/deal-proposal";
 import {
 	type CampaignView,
 	DEALS_PAGE_SIZE,
@@ -28,6 +29,27 @@ export const fetchCampaigns = cache(
 		}
 	}
 );
+
+/** The coming sales, the soonest first (GET /api/campaigns/calendar). */
+export async function fetchDealsCalendar(): Promise<CalendarSeason[] | null> {
+	try {
+		const { seasons } = await serverFetch<{ seasons: CalendarSeason[] }>(
+			"/api/campaigns/calendar"
+		);
+		return seasons;
+	} catch {
+		return null;
+	}
+}
+
+/** The sales a signed-in member can propose a deal for, and its proposals. */
+export async function fetchDealProposals(): Promise<DealProposals | null> {
+	try {
+		return await serverFetch<DealProposals>("/api/deals/propose");
+	} catch {
+		return null;
+	}
+}
 
 /** One page of published deals (GET /api/deals) for a resolved campaign. */
 export async function fetchDeals(

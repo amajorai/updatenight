@@ -145,6 +145,8 @@ export function resetDealsFixtures() {
 		{
 			_id: UPCOMING,
 			slug: "bfcm-2027",
+			name: "Black Friday",
+			inviteAt: at(270),
 			status: "upcoming",
 			startsAt: at(300),
 			endsAt: at(304),
@@ -152,6 +154,8 @@ export function resetDealsFixtures() {
 		{
 			_id: OPEN,
 			slug: "12-12-2026",
+			name: "12.12",
+			inviteAt: at(-20),
 			status: "open",
 			startsAt: at(10),
 			endsAt: at(11),
@@ -159,6 +163,7 @@ export function resetDealsFixtures() {
 		{
 			_id: CLOSED,
 			slug: "closed-by-admin",
+			inviteAt: at(-29),
 			status: "closed",
 			startsAt: at(1),
 			endsAt: at(20),
@@ -166,6 +171,7 @@ export function resetDealsFixtures() {
 		{
 			_id: ENDED,
 			slug: "ended-not-yet-closed",
+			inviteAt: at(-40),
 			status: "open",
 			startsAt: at(-10),
 			endsAt: at(-1),

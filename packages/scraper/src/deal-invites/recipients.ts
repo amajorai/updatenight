@@ -78,7 +78,8 @@ export function merchantKey(url: string): string {
  * A merchant counts as listed when it has a deal in the campaign that is
  * published, or that it (or an admin) submitted and nobody rejected.
  * A scraped draft does not count: inviting the merchant to list its own
- * deal is the point of the invite.
+ * deal is the point of the invite. A member's draft does not count either:
+ * anybody can propose one, so it must not keep the merchant from its invite.
  */
 export function listedMerchantKeys(deals: CampaignDealRef[]): Set<string> {
 	const keys = new Set<string>();
@@ -86,7 +87,10 @@ export function listedMerchantKeys(deals: CampaignDealRef[]): Set<string> {
 		if (deal.rejected) {
 			continue;
 		}
-		if (deal.status === "published" || deal.source !== "scraped") {
+		if (
+			deal.status === "published" ||
+			!(deal.source === "scraped" || deal.source === "member")
+		) {
 			keys.add(merchantKey(deal.merchantUrl));
 		}
 	}

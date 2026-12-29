@@ -14,19 +14,24 @@ const updateOne = mock(
 	}
 );
 mock.module("./models/campaign.model.ts", () => ({
-	Campaign: { updateOne },
+	Campaign: {
+		updateOne,
+		exists: ({ slug }: { slug: string }) =>
+			Promise.resolve(stored.has(slug) ? { _id: slug } : null),
+	},
 }));
 
 const { campaignStatusAt } = await import("./deals-calendar.ts");
-const { campaignSeedDocument, DEAL_CAMPAIGN_SEEDS, seedDealCampaigns } =
+const { campaignSeedDocument, describeCampaignSeed, seedDealCampaigns } =
 	await import("./deals-seed.ts");
+const { upcomingSeasons } = await import("./deals-seasons.ts");
 const { isLocalDatabaseUrl, SAMPLE_DEALS, SAMPLE_MERCHANT_URL_PATTERN } =
 	await import("./deals-sample.ts");
 
 const SEED_TIME = new Date("2026-11-29T08:30:00.000Z");
 
 function seedBySlug(slug: string) {
-	const seed = DEAL_CAMPAIGN_SEEDS.find((item) => item.slug === slug);
+	const seed = upcomingSeasons(SEED_TIME).find((item) => item.slug === slug);
 	if (!seed) {
 		throw new Error(`no seed ${slug}`);
 	}
@@ -61,6 +66,7 @@ describe("campaign seeds", () => {
 		stored.clear();
 		const first = await seedDealCampaigns(SEED_TIME);
 		expect(first).toEqual({
+			dryRun: false,
 			inserted: ["12-12-2026", "bfcm-2027"],
 			existing: [],
 		});
@@ -70,11 +76,29 @@ describe("campaign seeds", () => {
 		}
 		const second = await seedDealCampaigns(SEED_TIME);
 		expect(second).toEqual({
+			dryRun: false,
 			inserted: [],
 			existing: ["12-12-2026", "bfcm-2027"],
 		});
 		expect(stored.get("12-12-2026")?.name).toBe("Edited by an admin");
 		expect(stored.size).toBe(2);
+	});
+
+	it("counts in a dry run and writes nothing", async () => {
+		stored.clear();
+		stored.set("12-12-2026", { slug: "12-12-2026" });
+		updateOne.mockClear();
+		const result = await seedDealCampaigns(SEED_TIME, true);
+		expect(result).toEqual({
+			dryRun: true,
+			inserted: ["bfcm-2027"],
+			existing: ["12-12-2026"],
+		});
+		expect(updateOne).not.toHaveBeenCalled();
+		expect(stored.size).toBe(1);
+		expect(describeCampaignSeed(result)).toBe(
+			"Deal campaigns: 1 would be inserted (bfcm-2027), 1 already there (12-12-2026)."
+		);
 	});
 });
 

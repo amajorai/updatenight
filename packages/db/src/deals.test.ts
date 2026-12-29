@@ -126,8 +126,8 @@ describe("campaignSchedule", () => {
 });
 
 describe("buildDealDocument", () => {
-	it("keeps scraped and owner deals in draft whatever status they ask for", () => {
-		for (const source of ["scraped", "owner"] as const) {
+	it("keeps scraped, owner and member deals in draft whatever status they ask for", () => {
+		for (const source of ["scraped", "owner", "member"] as const) {
 			const fields = buildDealDocument(
 				input({ status: "published", featured: "hero" }),
 				{ source, now: NOW }
@@ -137,6 +137,16 @@ describe("buildDealDocument", () => {
 			expect(fields.publishedAt).toBeUndefined();
 			expect(fields.source).toBe(source);
 		}
+	});
+
+	it("keeps who proposed a member deal, and only for a member deal", () => {
+		const options = { now: NOW, proposedBy: "user-1" };
+		expect(
+			buildDealDocument(input(), { ...options, source: "member" }).proposedBy
+		).toBe("user-1");
+		expect(
+			buildDealDocument(input(), { ...options, source: "owner" }).proposedBy
+		).toBeUndefined();
 	});
 
 	it("lets an admin publish, feature and link a sponsorship", () => {

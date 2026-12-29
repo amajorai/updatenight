@@ -375,7 +375,7 @@ export function AdminDealsClient({
 		<div className="flex min-h-0 flex-1 flex-col gap-6">
 			<PageHeader
 				actions={<PageMeta>{plural(shown.length, "deal")} shown</PageMeta>}
-				subtitle="Review scraped and owner deals before they go live. Open the source page to check the discount."
+				subtitle="Review scraped, owner and member deals before they go live. Open the source page to check the discount."
 				title="Deals"
 			/>
 
@@ -436,7 +436,7 @@ export function AdminDealsClient({
 
 			{shown.length === 0 ? (
 				<EmptyState
-					description="No deal matches these filters. Scraped and owner deals arrive here as drafts."
+					description="No deal matches these filters. Scraped, owner and member deals arrive here as drafts."
 					title="No deals"
 				/>
 			) : (

@@ -1,4 +1,5 @@
 import { zValidator } from "@hono/zod-validator";
+import type { CalendarCampaign } from "@updatenight/db/deals-seasons";
 import { DEAL_KINDS, type DealPublic } from "@updatenight/types/deals";
 import { Hono } from "hono";
 import { z } from "zod";
@@ -46,6 +47,27 @@ campaigns.get("/", async (c) => {
 		.lean()) as Row[];
 	c.header("Cache-Control", PUBLIC_CACHE);
 	return c.json({ campaigns: rows.map(withStringId) });
+});
+
+// The coming sales, the soonest first: the campaigns that are not over, and
+// the yearly seasons nobody created a campaign for yet. Each with the date
+// deals can be proposed from.
+campaigns.get("/calendar", async (c) => {
+	const now = new Date();
+	const [{ Campaign }, { dealsCalendar, upcomingSeasons }] = await Promise.all([
+		import("@updatenight/db"),
+		import("@updatenight/db/deals-seasons"),
+	]);
+	const rows = (await Campaign.find({
+		$or: [
+			{ endsAt: { $gt: now } },
+			{ slug: { $in: upcomingSeasons(now).map((season) => season.slug) } },
+		],
+	})
+		.select(`${CAMPAIGN_FIELDS} inviteAt`)
+		.lean()) as unknown as CalendarCampaign[];
+	c.header("Cache-Control", PUBLIC_CACHE);
+	return c.json({ seasons: dealsCalendar(rows, now) });
 });
 
 const listQuery = z.object({

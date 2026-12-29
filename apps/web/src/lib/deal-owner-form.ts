@@ -4,7 +4,7 @@
  * decides everything that matters (merchant, campaign, status, position);
  * the checks here only help the merchant before the request.
  */
-import { zonedInputToIso } from "@updatenight/ui/lib/time-zone";
+import { moveZonedInput, zonedInputToIso } from "@updatenight/ui/lib/time-zone";
 
 export const WORLDWIDE = "WW";
 
@@ -126,37 +126,45 @@ export function initialDealForm(context: DealFormContext): DealFormState {
 	};
 }
 
+/** The form with its dates in another zone, at the same instants. */
+export function moveDealForm(
+	state: DealFormState,
+	from: string,
+	to: string
+): DealFormState {
+	return {
+		...state,
+		endsAt: moveZonedInput(state.endsAt, from, to),
+		startsAt: moveZonedInput(state.startsAt, from, to),
+	};
+}
+
 const WHOLE_NUMBER_RE = /^\d{1,3}$/;
 
-export interface DealFormBody {
+/** The deal's own fields of a submit. */
+export interface DealBody {
 	code?: string;
 	countries: string[];
 	dealUrl: string;
 	discountPercent?: number;
 	endsAt?: string;
 	headline: string;
-	inviteMe: boolean;
 	kind?: DealKind;
 	startsAt?: string;
+}
+
+export interface DealFormBody extends DealBody {
+	inviteMe: boolean;
 	token: string;
 }
 
-/**
- * The body of a submit. Nothing about the merchant or the campaign is in
- * it: the server reads both from the signed link. `zone` is the zone the
- * dates were typed in.
- */
-export function dealFormBody(
-	token: string,
-	state: DealFormState,
-	zone: string
-): DealFormBody {
+/** The deal's own fields; `zone` is the zone the dates were typed in. */
+export function dealBody(state: DealFormState, zone: string): DealBody {
 	const discount = state.discountPercent.trim();
 	const code = state.code.trim();
 	const startsAt = zonedInputToIso(state.startsAt, zone);
 	const endsAt = zonedInputToIso(state.endsAt, zone);
 	return {
-		token,
 		headline: state.headline.trim(),
 		...(WHOLE_NUMBER_RE.test(discount)
 			? { discountPercent: Number(discount) }
@@ -167,8 +175,19 @@ export function dealFormBody(
 		...(endsAt ? { endsAt } : {}),
 		dealUrl: state.dealUrl.trim(),
 		...(state.kind ? { kind: state.kind } : {}),
-		inviteMe: state.inviteMe,
 	};
+}
+
+/**
+ * The body of a submit. Nothing about the merchant or the campaign is in
+ * it: the server reads both from the signed link.
+ */
+export function dealFormBody(
+	token: string,
+	state: DealFormState,
+	zone: string
+): DealFormBody {
+	return { token, ...dealBody(state, zone), inviteMe: state.inviteMe };
 }
 
 /**

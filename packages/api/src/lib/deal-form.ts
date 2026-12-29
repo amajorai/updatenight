@@ -55,7 +55,7 @@ const DELETE_CHAR = 127;
 const SPACING_CODES = new Set([9, 10, 13]);
 
 /** True for a control character other than spacing (an escape, a NUL). */
-function hasControlCharacter(value: string): boolean {
+export function hasControlCharacter(value: string): boolean {
 	for (let i = 0; i < value.length; i++) {
 		const code = value.charCodeAt(i);
 		if (SPACING_CODES.has(code)) {
@@ -304,7 +304,7 @@ export function campaignTakesDeals(campaign: FormCampaign, now: Date): boolean {
 	);
 }
 
-/** The input createDeal gets for a form submit, source "owner". */
+/** The input createDeal gets for a form submit, source "owner" or "member". */
 export interface OwnerDealInput {
 	campaignId: string;
 	code?: string;

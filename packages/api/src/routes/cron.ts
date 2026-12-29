@@ -143,6 +143,22 @@ cron.post("/deals-calendar", async (c) => {
 	return c.json({ ok: true, ...result });
 });
 
+// Puts the next yearly sales (Black Friday, 12.12) in as campaigns when they
+// are missing. Started by hand; it never changes a campaign that is there.
+// `?dryRun=1` lists what it would insert and writes nothing.
+cron.post("/deals-seasons", async (c) => {
+	await connectedDb();
+	const { describeCampaignSeed, seedDealCampaigns } = await import(
+		"@updatenight/db/deals-seed"
+	);
+	const result = await seedDealCampaigns(
+		new Date(),
+		c.req.query("dryRun") === "1"
+	);
+	console.log(describeCampaignSeed(result));
+	return c.json({ ok: true, ...result });
+});
+
 // Grants the referral rewards whose 14 day wait is over. While
 // REFERRAL_REWARDS_ENABLED is not "true" this only counts them: nothing is
 // granted and no subscription changes.

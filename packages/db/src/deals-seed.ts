@@ -1,56 +1,20 @@
 /**
- * Seeds the deals campaigns: 12.12 2026 and BFCM 2027. Safe to run again
- * and again: a campaign is only inserted when its slug is not there yet, so
- * an admin's later edits stay. Runs against DATABASE_URL.
+ * Seeds the deals campaigns: the next Black Friday and the next 12.12 (dates
+ * in deals-seasons.ts). Safe to run again and again: a campaign is only
+ * inserted when its slug is not there yet, so an admin's later edits stay.
  *
- *   bun run packages/db/src/deals-seed.ts
+ * On the operator machine (DATABASE_URL set):
+ *   bun run packages/db/src/deals-seed.ts [--dry-run]
+ * On the prod host the same run is POST /api/cron/deals-seasons with the
+ * x-cron-secret header (see SETUP.md, "Deals seasons"), because the server
+ * image holds only the built API, not this source file.
  */
-import {
-	type CampaignStatus,
-	type DealKind,
-	SEA_COUNTRIES,
-	WORLDWIDE,
-} from "@updatenight/types/deals";
+import type { CampaignStatus } from "@updatenight/types/deals";
 import { runWhenStarted, withMongo } from "./db-script.ts";
 import { campaignSchedule } from "./deals.ts";
 import { campaignStatusAt } from "./deals-calendar.ts";
+import { type CampaignSeed, upcomingSeasons } from "./deals-seasons.ts";
 import { Campaign } from "./models/campaign.model.ts";
-
-export interface CampaignSeed {
-	countries: string[];
-	description: string;
-	endsAt: Date;
-	kinds: DealKind[];
-	name: string;
-	slug: string;
-	startsAt: Date;
-}
-
-export const DEAL_CAMPAIGN_SEEDS: readonly CampaignSeed[] = [
-	{
-		slug: "12-12-2026",
-		name: "12.12 2026",
-		description:
-			"The 12.12 sale in Singapore and Southeast Asia: software and shop deals for 12 December.",
-		// 12 Dec 2026, 00:00 to 24:00 Singapore time (UTC+8).
-		startsAt: new Date("2026-12-11T16:00:00.000Z"),
-		endsAt: new Date("2026-12-12T16:00:00.000Z"),
-		countries: [...SEA_COUNTRIES],
-		kinds: ["software", "shop"],
-	},
-	{
-		slug: "bfcm-2027",
-		name: "Black Friday and Cyber Monday 2027",
-		description:
-			"Black Friday to Cyber Monday, worldwide: software and shop deals from Friday 26 to Monday 29 November 2027.",
-		// Friday 26 Nov 2027 00:00 UTC to the end of Monday 29 Nov in US
-		// Pacific time (UTC-8), so the whole Cyber Monday is in.
-		startsAt: new Date("2027-11-26T00:00:00.000Z"),
-		endsAt: new Date("2027-11-30T08:00:00.000Z"),
-		countries: [WORLDWIDE],
-		kinds: ["software", "shop"],
-	},
-];
 
 /** The document a seed inserts, with its invite and reminder times. */
 export function campaignSeedDocument(
@@ -75,34 +39,49 @@ export function campaignSeedDocument(
 }
 
 export interface CampaignSeedResult {
+	dryRun: boolean;
 	existing: string[];
+	/** Campaigns inserted (or that would be, in a dry run). */
 	inserted: string[];
 }
 
-/** Inserts the campaigns whose slug is missing. The caller connects first. */
+/**
+ * Inserts the next seasons whose slug is missing. The caller connects first.
+ * A dry run only looks and writes nothing.
+ */
 export async function seedDealCampaigns(
 	now: Date = new Date(),
-	seeds: readonly CampaignSeed[] = DEAL_CAMPAIGN_SEEDS
+	dryRun = false
 ): Promise<CampaignSeedResult> {
-	const result: CampaignSeedResult = { inserted: [], existing: [] };
-	for (const seed of seeds) {
-		const write = await Campaign.updateOne(
-			{ slug: seed.slug },
-			{ $setOnInsert: campaignSeedDocument(seed, now) },
-			{ upsert: true }
-		);
-		(write.upsertedCount > 0 ? result.inserted : result.existing).push(
-			seed.slug
-		);
+	const result: CampaignSeedResult = { dryRun, inserted: [], existing: [] };
+	for (const seed of upcomingSeasons(now)) {
+		let missing: boolean;
+		if (dryRun) {
+			missing = !(await Campaign.exists({ slug: seed.slug }));
+		} else {
+			const write = await Campaign.updateOne(
+				{ slug: seed.slug },
+				{ $setOnInsert: campaignSeedDocument(seed, now) },
+				{ upsert: true }
+			);
+			missing = write.upsertedCount > 0;
+		}
+		(missing ? result.inserted : result.existing).push(seed.slug);
 	}
 	return result;
 }
 
+/** One log line with what a run inserted, or would insert. */
+export function describeCampaignSeed(result: CampaignSeedResult): string {
+	const verb = result.dryRun ? "would be inserted" : "inserted";
+	return `Deal campaigns: ${result.inserted.length} ${verb} (${result.inserted.join(", ") || "none"}), ${result.existing.length} already there (${result.existing.join(", ") || "none"}).`;
+}
+
 runWhenStarted(import.meta.filename, () =>
 	withMongo(async () => {
-		const result = await seedDealCampaigns();
+		const dryRun = process.argv.includes("--dry-run");
 		console.log(
-			`Deal campaigns: ${result.inserted.length} inserted (${result.inserted.join(", ") || "none"}), ${result.existing.length} already there (${result.existing.join(", ") || "none"}).`
+			describeCampaignSeed(await seedDealCampaigns(new Date(), dryRun))
 		);
 	})
 );

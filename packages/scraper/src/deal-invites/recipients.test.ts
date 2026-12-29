@@ -197,7 +197,7 @@ describe("cold path off switch", () => {
 });
 
 describe("listedMerchantKeys", () => {
-	it("counts published and owner deals, not scraped drafts or rejected ones", () => {
+	it("counts published and owner deals, not scraped or member drafts or rejected ones", () => {
 		const keys = listedMerchantKeys([
 			{
 				merchantUrl: "https://pub.io",
@@ -215,6 +215,12 @@ describe("listedMerchantKeys", () => {
 				merchantUrl: "https://scraped.io",
 				status: "draft",
 				source: "scraped",
+				rejected: false,
+			},
+			{
+				merchantUrl: "https://member.io",
+				status: "draft",
+				source: "member",
 				rejected: false,
 			},
 			{

@@ -15,7 +15,6 @@ import {
 	useTimeZone,
 	ViewerZoneName,
 } from "@updatenight/ui/components/time-zone";
-import { moveZonedInput } from "@updatenight/ui/lib/time-zone";
 import { useSearchParams } from "next/navigation";
 import { type FormEvent, type ReactNode, useEffect, useState } from "react";
 import { PageHeader } from "@/src/components/page-header";
@@ -27,6 +26,7 @@ import {
 	dealFormBody,
 	dealFormProblems,
 	initialDealForm,
+	moveDealForm,
 	refusalMessage,
 	slotPriceLabel,
 } from "@/src/lib/deal-owner-form";
@@ -186,11 +186,7 @@ export function DealSubmitForm() {
 		// The zone changed while the form was open: keep the same instants.
 		setFormZone(zone);
 		if (form) {
-			setForm({
-				...form,
-				endsAt: moveZonedInput(form.endsAt, formZone, zone),
-				startsAt: moveZonedInput(form.startsAt, formZone, zone),
-			});
+			setForm(moveDealForm(form, formZone, zone));
 		}
 	}
 

@@ -38,6 +38,8 @@ const dealSchema = new Schema(
 		startsAt: { type: Date, required: true },
 		endsAt: { type: Date, required: true },
 		source: { type: String, enum: DEAL_SOURCES, required: true },
+		// The account of the member that proposed it (source "member").
+		proposedBy: { type: String },
 		// The page the scraper found the deal on.
 		sourcePageUrl: { type: String },
 		status: { type: String, enum: DEAL_STATUSES, default: "draft" },
@@ -60,6 +62,11 @@ dealSchema.index({ campaignId: 1, dealUrl: 1 }, { unique: true });
 // The calendar job: published deals past their end.
 dealSchema.index({ status: 1, endsAt: 1 });
 dealSchema.index({ entryId: 1 }, { sparse: true });
+// A member's own proposals, and how many it made for a campaign.
+dealSchema.index(
+	{ proposedBy: 1, campaignId: 1 },
+	{ partialFilterExpression: { proposedBy: { $exists: true } } }
+);
 
 const Deal = mongoose.models.Deal ?? mongoose.model("Deal", dealSchema);
 

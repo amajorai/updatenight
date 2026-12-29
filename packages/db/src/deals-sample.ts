@@ -39,14 +39,14 @@ type SampleDeal = Omit<CreateDealInput, "campaignId"> & {
 	campaignSlug: string;
 };
 
-const DECEMBER_START = "2026-12-01T00:00:00.000Z";
-const DECEMBER_END = "2026-12-12T16:00:00.000Z";
+const DECEMBER_START = "2027-12-01T00:00:00.000Z";
+const DECEMBER_END = "2027-12-12T16:00:00.000Z";
 const BFCM_START = "2027-11-26T00:00:00.000Z";
 const BFCM_END = "2027-11-30T08:00:00.000Z";
 
 export const SAMPLE_DEALS: readonly SampleDeal[] = [
 	{
-		campaignSlug: "12-12-2026",
+		campaignSlug: "12-12-2027",
 		merchantName: "Sample Notes",
 		merchantUrl: "https://notes.example/",
 		dealUrl: "https://notes.example/pricing?sale=1212",
@@ -62,7 +62,7 @@ export const SAMPLE_DEALS: readonly SampleDeal[] = [
 		endsAt: DECEMBER_END,
 	},
 	{
-		campaignSlug: "12-12-2026",
+		campaignSlug: "12-12-2027",
 		merchantName: "Sample Kopi Roasters",
 		merchantUrl: "https://kopi.example/",
 		dealUrl: "https://kopi.example/shop/1212",
@@ -78,7 +78,7 @@ export const SAMPLE_DEALS: readonly SampleDeal[] = [
 		endsAt: DECEMBER_END,
 	},
 	{
-		campaignSlug: "12-12-2026",
+		campaignSlug: "12-12-2027",
 		merchantName: "Sample Deploy",
 		merchantUrl: "https://deploy.example/",
 		dealUrl: "https://deploy.example/1212",
@@ -92,7 +92,7 @@ export const SAMPLE_DEALS: readonly SampleDeal[] = [
 		endsAt: DECEMBER_END,
 	},
 	{
-		campaignSlug: "12-12-2026",
+		campaignSlug: "12-12-2027",
 		merchantName: "Sample Batik House",
 		merchantUrl: "https://batik.example/",
 		dealUrl: "https://batik.example/sale",
@@ -106,7 +106,7 @@ export const SAMPLE_DEALS: readonly SampleDeal[] = [
 		endsAt: DECEMBER_END,
 	},
 	{
-		campaignSlug: "12-12-2026",
+		campaignSlug: "12-12-2027",
 		merchantName: "Sample Design Kit",
 		merchantUrl: "https://designkit.example/",
 		dealUrl: "https://designkit.example/deal",
@@ -121,7 +121,7 @@ export const SAMPLE_DEALS: readonly SampleDeal[] = [
 		endsAt: DECEMBER_END,
 	},
 	{
-		campaignSlug: "12-12-2026",
+		campaignSlug: "12-12-2027",
 		merchantName: "Sample Draft Merchant",
 		merchantUrl: "https://draft.example/",
 		dealUrl: "https://draft.example/offer",
@@ -135,7 +135,7 @@ export const SAMPLE_DEALS: readonly SampleDeal[] = [
 		endsAt: DECEMBER_END,
 	},
 	{
-		campaignSlug: "12-12-2026",
+		campaignSlug: "12-12-2027",
 		merchantName: "Sample Ended Sale",
 		merchantUrl: "https://ended.example/",
 		dealUrl: "https://ended.example/early-bird",

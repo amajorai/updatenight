@@ -1,7 +1,6 @@
 import { WORLDWIDE } from "@updatenight/types/deals";
 import { EmptyState } from "@updatenight/ui/components/empty";
-import { LocalTime } from "@updatenight/ui/components/time-zone";
-import { ArrowRight, CalendarClock } from "lucide-react";
+import { CalendarClock } from "lucide-react";
 import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound } from "next/navigation";
@@ -10,6 +9,11 @@ import { CountryPicker } from "@/src/components/deals/country-picker";
 import { DealCard } from "@/src/components/deals/deal-card";
 import { DealFilters } from "@/src/components/deals/deal-filters";
 import { DealShare } from "@/src/components/deals/deal-share";
+import {
+	DealsCalendar,
+	ListDealAction,
+	UpcomingNote,
+} from "@/src/components/deals/deals-calendar";
 import { DealsLoadMore } from "@/src/components/deals/deals-load-more";
 import { DealsPricing } from "@/src/components/deals/deals-pricing";
 import { HeroSlots } from "@/src/components/deals/hero-slots";
@@ -19,6 +23,7 @@ import { JsonLd } from "@/src/components/json-ld";
 import { ListingError } from "@/src/components/listing-error";
 import { PageHeader } from "@/src/components/page-header";
 import { PAGE_FRAME, PAGE_TOP, PageShell } from "@/src/components/page-shell";
+import { type CalendarSeason, submitHref } from "@/src/lib/deal-proposal";
 import {
 	type CampaignView,
 	canonicalDealsPath,
@@ -37,11 +42,12 @@ import {
 	pickCampaign,
 	splitHeroDeals,
 } from "@/src/lib/deals";
-import { fetchCampaigns, fetchDeals } from "@/src/lib/deals-api";
+import {
+	fetchCampaigns,
+	fetchDeals,
+	fetchDealsCalendar,
+} from "@/src/lib/deals-api";
 import { absoluteUrl } from "@/src/lib/json-ld";
-
-/** Where merchants list a deal (built by the deals-owner branch). */
-export const SUBMIT_HREF = "/deals/submit";
 
 const DEFAULT_TAGLINE =
 	"Software and shop deals, sorted by where you live. Codes, countries and end dates on every ticket.";
@@ -133,10 +139,14 @@ function NoDeals({
 	campaign,
 	country,
 	filtered,
+	now,
+	season,
 }: {
 	campaign: CampaignView;
 	country: string;
 	filtered: boolean;
+	now: number;
+	season?: CalendarSeason;
 }) {
 	const place =
 		country === WORLDWIDE ? "worldwide" : `for ${countryName(country)}`;
@@ -151,35 +161,14 @@ function NoDeals({
 					: "Deals show up here as merchants list them. "}
 				Run a product or a shop that sells {place}?
 			</p>
-			<Link
-				className="mt-4 inline-flex h-10 items-center gap-2 rounded-full bg-foreground px-4 font-medium text-[14px] text-background outline-none transition-colors hover:bg-foreground/85 focus-visible:ring-2 focus-visible:ring-ring"
-				href={SUBMIT_HREF}
-			>
-				List your deal, free
-				<ArrowRight aria-hidden="true" className="size-4" />
-			</Link>
-		</div>
-	);
-}
-
-function UpcomingNote({ campaign }: { campaign: CampaignView }) {
-	return (
-		<p className="rounded-2xl bg-foreground/[0.04] px-4 py-3 text-[14px] text-foreground/70">
-			<CalendarClock
-				aria-hidden="true"
-				className="mr-2 inline size-4 align-[-3px]"
+			<ListDealAction
+				campaign={campaign}
+				className="mt-4"
+				label="List your deal, free"
+				now={now}
+				season={season}
 			/>
-			{campaign.name} opens on{" "}
-			<LocalTime format="date" value={campaign.startsAt} />. Run a product or a
-			shop?{" "}
-			<Link
-				className="font-medium text-foreground underline underline-offset-2"
-				href={SUBMIT_HREF}
-			>
-				List your deal now
-			</Link>
-			, free.
-		</p>
+		</div>
 	);
 }
 
@@ -187,10 +176,14 @@ function Sellers({
 	campaign,
 	country,
 	heroLeft,
+	now,
+	season,
 }: {
 	campaign: CampaignView;
 	country: string;
 	heroLeft: number;
+	now: number;
+	season?: CalendarSeason;
 }) {
 	return (
 		<section
@@ -210,13 +203,12 @@ function Sellers({
 						Running a {campaign.name} sale? List it here.
 					</h2>
 				</div>
-				<Link
-					className="inline-flex h-11 w-fit shrink-0 items-center gap-2 rounded-full bg-foreground px-5 font-medium text-[14.5px] text-background outline-none transition-colors hover:bg-foreground/85 focus-visible:ring-2 focus-visible:ring-ring"
-					href={SUBMIT_HREF}
-				>
-					List a deal, free
-					<ArrowRight aria-hidden="true" className="size-4" />
-				</Link>
+				<ListDealAction
+					campaign={campaign}
+					label="List a deal, free"
+					now={now}
+					season={season}
+				/>
 			</div>
 			<DealsPricing country={country} heroLeft={heroLeft} />
 		</section>
@@ -236,6 +228,43 @@ function placeDeals(deals: readonly DealView[], firstPage: boolean) {
 	};
 }
 
+/** /deals while no campaign is there: the coming sales and their dates. */
+async function NoCampaign() {
+	const seasons = await fetchDealsCalendar();
+	if (!seasons) {
+		return <ListingError title="Deals" />;
+	}
+	return (
+		<PageShell>
+			<PageHeader
+				className="mb-8"
+				face="sans"
+				subtitle="No sale is running right now. These are the next ones, with the date each starts to take deals."
+				title="Deals"
+			/>
+			{seasons.length > 0 ? (
+				<DealsCalendar now={Date.now()} seasons={seasons} />
+			) : (
+				<EmptyState
+					description="The next sale shows up here when it is announced."
+					icon={<CalendarClock aria-hidden="true" className="size-5" />}
+					title="No sale is planned yet"
+				/>
+			)}
+			<p className="mt-6 text-[14px] text-foreground/70">
+				Run a product or a shop?{" "}
+				<Link
+					className="font-medium text-foreground underline underline-offset-2"
+					href={submitHref()}
+				>
+					Propose a deal
+				</Link>{" "}
+				once a sale takes submissions, free.
+			</p>
+		</PageShell>
+	);
+}
+
 /** The /deals page body for /deals and /deals/[campaign]. */
 export async function DealsRoute(input: DealsRouteInput) {
 	const resolved = await resolveDealsRoute(input);
@@ -246,30 +275,17 @@ export async function DealsRoute(input: DealsRouteInput) {
 		return <ListingError title="Deals" />;
 	}
 	if (resolved.state === "none") {
-		return (
-			<PageShell>
-				<PageHeader className="mb-8" face="sans" title="Deals" />
-				<EmptyState
-					action={
-						<Link
-							className="font-medium text-foreground text-sm underline underline-offset-2"
-							href={SUBMIT_HREF}
-						>
-							List your deal
-						</Link>
-					}
-					description="The next deal campaign shows up here when it is announced. Merchants can already list a deal."
-					icon={<CalendarClock aria-hidden="true" className="size-5" />}
-					title="No deal campaign right now"
-				/>
-			</PageShell>
-		);
+		return <NoCampaign />;
 	}
 
 	const { campaign, campaigns, country, filters } = resolved;
 	const now = Date.now();
 	const apiFilters = { ...filters, campaign: campaign.slug, country };
-	const page = await fetchDeals(apiFilters);
+	const [page, seasons] = await Promise.all([
+		fetchDeals(apiFilters),
+		fetchDealsCalendar(),
+	]);
+	const season = seasons?.find((item) => item.slug === campaign.slug);
 	const { title } = dealsPageText(campaign, filters.country);
 	const pageUrl = absoluteUrl(dealsHref(filters));
 	const dealUrl = (deal: DealView) =>
@@ -336,7 +352,9 @@ export async function DealsRoute(input: DealsRouteInput) {
 					</div>
 				</div>
 
-				{campaign.status === "upcoming" && <UpcomingNote campaign={campaign} />}
+				{campaign.status === "upcoming" && (
+					<UpcomingNote campaign={campaign} now={now} season={season} />
+				)}
 
 				<div className="border-t pt-5">
 					<DealFilters
@@ -355,6 +373,8 @@ export async function DealsRoute(input: DealsRouteInput) {
 								campaign={campaign}
 								country={country}
 								filtered={filtered}
+								now={now}
+								season={season}
 							/>
 						)}
 						{grid.length > 0 && (
@@ -391,6 +411,13 @@ export async function DealsRoute(input: DealsRouteInput) {
 				campaign={campaign}
 				country={country}
 				heroLeft={HERO_SLOTS_PER_COUNTRY - banners.length}
+				now={now}
+				season={season}
+			/>
+			<DealsCalendar
+				className="mt-20"
+				now={now}
+				seasons={(seasons ?? []).filter((item) => item !== season)}
 			/>
 		</div>
 	);

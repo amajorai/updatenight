@@ -33,6 +33,37 @@ describe("GET /api/campaigns", () => {
 	});
 });
 
+describe("GET /api/campaigns/calendar", () => {
+	it("lists the campaigns that are not over with the date submissions open", async () => {
+		const response = await campaigns.request("/calendar");
+		const body = (await response.json()) as { seasons: Row[] };
+		expect(response.status).toBe(200);
+		const stored = body.seasons.filter((season) => season.page);
+		expect(stored.map((season) => season.slug)).toEqual([
+			"12-12-2026",
+			"bfcm-2027",
+		]);
+		expect(stored.map((season) => season.takesProposals)).toEqual([
+			true,
+			false,
+		]);
+		expect(stored[1]?.submissionsOpenAt).toBe(at(270).toISOString());
+	});
+
+	it("adds the yearly seasons that have no campaign yet", async () => {
+		const response = await campaigns.request("/calendar");
+		const { seasons } = (await response.json()) as { seasons: Row[] };
+		const planned = seasons.filter((season) => !season.page);
+		expect(planned.length).toBeGreaterThan(0);
+		for (const season of planned) {
+			expect(season.takesProposals).toBe(false);
+			expect(String(season.submissionsOpenAt) < String(season.startsAt)).toBe(
+				true
+			);
+		}
+	});
+});
+
 describe("GET /api/deals filters", () => {
 	it("returns only published deals that have not ended", async () => {
 		stubs.dealRows = [

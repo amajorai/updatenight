@@ -31,8 +31,11 @@ export type DealKind = (typeof DEAL_KINDS)[number];
 export const DEAL_STATUSES = ["draft", "published", "expired"] as const;
 export type DealStatus = (typeof DEAL_STATUSES)[number];
 
-/** Who put the deal in: the scraper, the merchant's own form, or an admin. */
-export const DEAL_SOURCES = ["scraped", "owner", "admin"] as const;
+/**
+ * Who put the deal in: the scraper, the merchant's own form, a signed-in
+ * member's proposal, or an admin.
+ */
+export const DEAL_SOURCES = ["scraped", "owner", "member", "admin"] as const;
 export type DealSource = (typeof DEAL_SOURCES)[number];
 
 /**
@@ -129,6 +132,8 @@ export interface Deal {
 	kind: DealKind;
 	merchantName: string;
 	merchantUrl: string;
+	/** The account of the member that proposed it, for source "member". */
+	proposedBy?: string;
 	/** When an admin (or the owner check) published it. */
 	publishedAt?: Date;
 	/** Set when an admin rejects it; the scraper does not draft it again. */

@@ -1,7 +1,7 @@
 /**
  * The one way a deal goes into the database: the owner form, the admin API
  * and the scraper all call createDeal. It checks and normalizes the input,
- * keeps scraped and owner deals in draft until somebody verifies them, and
+ * keeps every deal that is not an admin's in draft until somebody verifies it, and
  * never puts a second deal in for the same link and campaign.
  */
 import {
@@ -60,13 +60,15 @@ export interface CreateDealInput {
 	sourcePageUrl?: string;
 	sponsorshipId?: string;
 	startsAt: DateInput;
-	/** Only an admin picks the status; scraped and owner deals are drafts. */
+	/** Only an admin picks the status; every other deal starts as a draft. */
 	status?: DealStatus;
 }
 
 export interface CreateDealOptions {
 	/** The time the deal is created at (tests pass a fixed one). */
 	now?: Date;
+	/** The account of the member that proposed it, for source "member". */
+	proposedBy?: string;
 	source: DealSource;
 }
 
@@ -87,6 +89,7 @@ export interface DealDocumentFields {
 	kind: DealKind;
 	merchantName: string;
 	merchantUrl: string;
+	proposedBy?: string;
 	publishedAt?: Date;
 	source: DealSource;
 	sourcePageUrl?: string;
@@ -215,7 +218,7 @@ function oneOf<T extends string>(
 	return value as T;
 }
 
-/** Scraped and owner deals wait in draft; an admin picks the status. */
+/** Every deal that is not an admin's waits in draft for one to check it. */
 export function initialDealStatus(
 	source: DealSource,
 	requested?: DealStatus
@@ -248,7 +251,7 @@ function stripUndefined<T extends object>(value: T): T {
  */
 export function buildDealDocument(
 	input: CreateDealInput,
-	{ source, now = new Date() }: CreateDealOptions
+	{ source, proposedBy, now = new Date() }: CreateDealOptions
 ): DealDocumentFields {
 	const status = initialDealStatus(source, input.status);
 	const isAdmin = source === "admin";
@@ -276,6 +279,7 @@ export function buildDealDocument(
 		sourcePageUrl: optionalWebUrl("sourcePageUrl", input.sourcePageUrl),
 		...dealWindow(input),
 		source,
+		proposedBy: source === "member" ? proposedBy : undefined,
 		status,
 		publishedAt: status === "published" ? now : undefined,
 		featured,

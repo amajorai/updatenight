@@ -245,6 +245,12 @@ On the production host, a crontab line like this runs it at 00:05 Singapore time
 
 where `/etc/updatenight/cron-secret.header` holds the single line `x-cron-secret: <CRON_SECRET>` (mode 600). On the operator machine the same run is `bun run packages/db/src/deals-calendar-job.ts [--dry-run]` with `DATABASE_URL` set.
 
+### Deals seasons
+
+The next Black Friday and the next 12.12 are on the public calendar at `/deals` without any setup, because their dates follow a rule. A season takes deals only once it is a campaign. To create the missing campaigns, call `POST {API_URL}/api/cron/deals-seasons` with the header `x-cron-secret` set to `CRON_SECRET`. Call it with `?dryRun=1` first: that lists what it would insert and writes nothing. It only inserts a season whose slug is missing, never changes a campaign that is there, and needs one run a year, after 12.12. On the operator machine the same run is `bun run packages/db/src/deals-seed.ts [--dry-run]` with `DATABASE_URL` set.
+
+Members can propose deals at `/deals/submit` from the campaign's `inviteAt` on, or earlier when an admin sets the campaign to Open. Every proposal is a draft with the source Member in `/admin/deals` until an admin publishes it. Other sales, such as 11.11, are created in the admin and then show on the calendar too.
+
 ### Watch GitHub repositories
 
 Set `GITHUB_WATCH_ENABLED=true` to turn the GitHub watch on (it is off by default). Then call `POST {API_URL}/api/cron/github-watch?limit=50` every hour or so with the header `x-cron-secret` set to `CRON_SECRET`. Each call checks at most `limit` entries (200 at most) whose repository was last checked six hours ago or more, reads the head commit from the public git endpoint (no GitHub API quota), and discovers the components of a component library again when its repository has new commits. On the operator machine the same run is `bun run bulk github-watch [--limit N]`.

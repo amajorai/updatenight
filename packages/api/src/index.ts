@@ -19,6 +19,7 @@ import { community } from "./routes/community.ts";
 import { cron } from "./routes/cron.ts";
 import { campaigns, deals } from "./routes/deals.ts";
 import { dealsOwner } from "./routes/deals-owner.ts";
+import { dealsPropose } from "./routes/deals-propose.ts";
 import { entries } from "./routes/entries.ts";
 import { follows } from "./routes/follows.ts";
 import { forYouFeed, me } from "./routes/for-you.ts";
@@ -91,6 +92,8 @@ app.route("/deals", deals);
 // The merchant form, unsubscribe and the email provider webhook. Its paths
 // are words, so they never meet the id paths of the public deals routes.
 app.route("/deals", dealsOwner);
+// Deals a signed-in member proposes, and where its proposals stand.
+app.route("/deals", dealsPropose);
 app.route("/library", library);
 app.route("/jobs", jobs);
 // Domains a team proves (DNS, meta tag or file) for its Verified badge.
