@@ -1,0 +1,111 @@
+"use client";
+
+import { cn } from "@updatenight/ui/lib/utils";
+import {
+	Bold,
+	Code,
+	Heading2,
+	Heading3,
+	ImagePlus,
+	Italic,
+	Link2,
+	List,
+	ListOrdered,
+	type LucideIcon,
+	Quote,
+} from "lucide-react";
+import { toolButtonClass } from "@/src/components/community/composer-tool";
+import {
+	insertCode,
+	type LineStyle,
+	type Selected,
+	type TextEdit,
+	toggleLines,
+	toggleMark,
+} from "@/src/lib/article-edits";
+
+export type EditText = (change: (selected: Selected) => TextEdit) => void;
+
+interface Tool {
+	icon: LucideIcon;
+	label: string;
+	run: (selected: Selected) => TextEdit;
+}
+
+export const makeBold = (selected: Selected) =>
+	toggleMark(selected, "**", "bold text");
+export const makeItalic = (selected: Selected) =>
+	toggleMark(selected, "*", "italic text");
+
+const lines = (style: LineStyle) => (selected: Selected) =>
+	toggleLines(selected, style);
+
+const WORDS: Tool[] = [
+	{ icon: Heading2, label: "Heading", run: lines("heading") },
+	{ icon: Bold, label: "Bold", run: makeBold },
+	{ icon: Italic, label: "Italic", run: makeItalic },
+];
+
+const BLOCKS: Tool[] = [
+	{ icon: List, label: "Bulleted list", run: lines("bullets") },
+	{ icon: ListOrdered, label: "Numbered list", run: lines("numbers") },
+	{ icon: Quote, label: "Quote", run: lines("quote") },
+	{ icon: Heading3, label: "Small heading", run: lines("small") },
+	{ icon: Code, label: "Code", run: insertCode },
+];
+
+function ToolButton({
+	icon: Icon,
+	label,
+	onClick,
+}: {
+	icon: LucideIcon;
+	label: string;
+	onClick: () => void;
+}) {
+	return (
+		<button
+			aria-label={label}
+			className={cn(toolButtonClass(), "pointer-coarse:size-10")}
+			onClick={onClick}
+			// The words stay selected while a button is pressed.
+			onMouseDown={(event) => event.preventDefault()}
+			title={label}
+			type="button"
+		>
+			<Icon aria-hidden="true" className="size-[17px]" />
+		</button>
+	);
+}
+
+/** The buttons above the text. On a narrow screen the row scrolls sideways. */
+export function ArticleToolbar({
+	edit,
+	onLink,
+	onPicture,
+}: {
+	edit: EditText;
+	onLink: () => void;
+	onPicture: () => void;
+}) {
+	const button = (tool: Tool) => (
+		<ToolButton
+			icon={tool.icon}
+			key={tool.label}
+			label={tool.label}
+			onClick={() => edit(tool.run)}
+		/>
+	);
+	return (
+		<div
+			aria-label="Text tools"
+			className="flex w-fit max-w-full items-center gap-0.5 overflow-x-auto rounded-full bg-frame p-1"
+			role="toolbar"
+		>
+			{WORDS.map(button)}
+			<ToolButton icon={Link2} label="Link" onClick={onLink} />
+			<ToolButton icon={ImagePlus} label="Picture" onClick={onPicture} />
+			{BLOCKS.map(button)}
+		</div>
+	);
+}

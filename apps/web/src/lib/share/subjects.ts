@@ -1,15 +1,18 @@
-import {
-	postExcerpt,
-	postPath,
-} from "@/src/components/community/thread/thread-model";
+import type { ArticleCard } from "@updatenight/types";
+import { postExcerpt } from "@/src/components/community/thread/thread-model";
+import { postPagePath } from "@/src/lib/articles";
 import { newsItemPath } from "@/src/lib/news";
 import type { ShareSubject } from "./captions";
 
 /** Longest piece of a post's text a caption starts from; each network cuts it further. */
 const POST_TEXT_MAX = 700;
 
-/** A post or a reply in Share Studio: its words, by its author. */
+/**
+ * A post or a reply in Share Studio: its words, by its author. An article is
+ * its title, and links to its own page.
+ */
 export function postShareSubject(post: {
+	article?: ArticleCard;
 	author: { name: string };
 	body: string;
 	id: string;
@@ -18,8 +21,8 @@ export function postShareSubject(post: {
 		byline: post.author.name,
 		card: `/og/post/${post.id}`,
 		kind: "post",
-		path: postPath(post.id),
-		text: postExcerpt(post.body, POST_TEXT_MAX),
+		path: postPagePath(post),
+		text: post.article?.title ?? postExcerpt(post.body, POST_TEXT_MAX),
 		title: post.author.name,
 	};
 }

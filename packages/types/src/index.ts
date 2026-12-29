@@ -1,4 +1,5 @@
 export * from "./agent.ts";
+export * from "./article.ts";
 export * from "./auto-scrape.ts";
 export * from "./billing.ts";
 export * from "./catalog-store.ts";

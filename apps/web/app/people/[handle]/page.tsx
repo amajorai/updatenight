@@ -1,4 +1,8 @@
-import type { FollowState, PublicPersonResult } from "@updatenight/types";
+import type {
+	CommunityPost,
+	FollowState,
+	PublicPersonResult,
+} from "@updatenight/types";
 import type { TodoListResult } from "@updatenight/types/todos";
 import { UserAvatar } from "@updatenight/ui/components/user-avatar";
 import { ArrowUpRight, Globe2, Lock, Sparkles } from "lucide-react";
@@ -24,6 +28,7 @@ import type { ThreadViewer } from "@/src/components/community/thread/thread-post
 import { TodoList } from "@/src/components/community/todos/todo-list";
 import { FollowBar } from "@/src/components/follows/follow-bar";
 import {
+	pillClass,
 	SECONDARY_ACTION,
 	SECTION_TITLE,
 	TAG,
@@ -31,6 +36,7 @@ import {
 import { NetworkLayout } from "@/src/components/network-layout";
 import { PageShare } from "@/src/components/share/page-share";
 import { UsageCard } from "@/src/components/usage/usage-card";
+import { ARTICLE_DRAFTS_PATH, NEW_ARTICLE_PATH } from "@/src/lib/articles";
 import { getServerSession } from "@/src/lib/auth-server";
 import { followApiPath } from "@/src/lib/follows";
 import { getOwnProfile } from "@/src/lib/own-profile";
@@ -192,7 +198,8 @@ async function DraftPage({ search }: { search: Awaited<PersonSearch> }) {
 				<OnlyYouTag />
 			</div>
 			<p className="mt-6 max-w-2xl text-[17px] text-foreground/75 leading-relaxed">
-				Make your profile to show your projects, posts, todos and replies here.
+				Make your profile to show your projects, posts, articles, todos and
+				replies here.
 			</p>
 			<div className="mt-5">
 				<EditProfileButton />
@@ -256,9 +263,38 @@ function EmptyNote({ children }: { children: ReactNode }) {
 	);
 }
 
-/** What each tab shows: projects (with Add project for the owner), posts, todos, replies. */
+/** Their articles, with the way to write one for the owner. */
+function ArticlesPanel({
+	articles,
+	own,
+}: {
+	articles: CommunityPost[];
+	own: boolean;
+}) {
+	return (
+		<>
+			{own && (
+				<div className="mb-4 flex flex-wrap gap-2">
+					<Link className={pillClass(false)} href={NEW_ARTICLE_PATH}>
+						Write an article
+					</Link>
+					<Link className={pillClass(false)} href={ARTICLE_DRAFTS_PATH}>
+						Your drafts
+					</Link>
+				</div>
+			)}
+			{articles.length > 0 ? (
+				<PersonPosts posts={articles} />
+			) : (
+				<EmptyNote>No articles yet.</EmptyNote>
+			)}
+		</>
+	);
+}
+
+/** What each tab shows: projects (with Add project for the owner), posts, articles, todos, replies. */
 function personPanels(
-	{ own, posts, profile, projects, replies }: PublicPersonResult,
+	{ articles = [], own, posts, profile, projects, replies }: PublicPersonResult,
 	viewer: ThreadViewer | null,
 	todos: TodoListResult | null
 ): Record<PersonTab, ReactNode> {
@@ -282,6 +318,7 @@ function personPanels(
 		);
 	}
 	return {
+		articles: <ArticlesPanel articles={articles} own={own} />,
 		projects: projectsPanel,
 		posts:
 			posts.length > 0 ? (
@@ -400,7 +437,11 @@ export default async function PersonPage({
 			)}
 
 			<PersonTabs
-				counts={{ ...counts, todos: todoCount }}
+				counts={{
+					...counts,
+					articles: counts.articles ?? 0,
+					todos: todoCount,
+				}}
 				panels={personPanels(result, viewer, todos)}
 			/>
 

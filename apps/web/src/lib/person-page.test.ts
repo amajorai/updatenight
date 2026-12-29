@@ -28,6 +28,7 @@ describe("person page state", () => {
 		expect(personTabOf("posts")).toBe("posts");
 		expect(personTabOf("todos")).toBe("todos");
 		expect(personTabOf(["replies", "posts"])).toBe("replies");
+		expect(personTabOf("articles")).toBe("articles");
 		expect(personTabOf("other")).toBe("projects");
 		expect(personTabOf(undefined)).toBe("projects");
 	});

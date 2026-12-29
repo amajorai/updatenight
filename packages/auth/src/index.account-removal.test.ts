@@ -12,6 +12,7 @@ describe("removing an account", () => {
 
 		const own = [{ userId: "user-1" }];
 		expect(deleted).toEqual({
+			article_drafts: own,
 			cross_post_jobs: own,
 			linked_social_accounts: own,
 			post_drafts: own,

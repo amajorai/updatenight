@@ -38,9 +38,14 @@ const otherUser = {
 	email: "grace@example.test",
 } as typeof signedIn;
 
-function countsOf(projects: number, posts: number, replies: number) {
+function countsOf(
+	projects: number,
+	posts: number,
+	replies: number,
+	articles = 0
+) {
 	results["ShowcaseProject.countDocuments"] = projects;
-	results["CommunityPost.countDocuments"] = sequence(posts, replies);
+	results["CommunityPost.countDocuments"] = sequence(posts, replies, articles);
 }
 
 describe("public people pages", () => {
@@ -52,7 +57,7 @@ describe("public people pages", () => {
 			{ _id: "2026-05-31" },
 			{ _id: "2026-06-01" },
 		];
-		countsOf(1, 1, 4);
+		countsOf(1, 1, 4, 2);
 		const response = await send("GET", "/people/Ada-Builds");
 		const text = await response.text();
 		const body = JSON.parse(text);
@@ -93,7 +98,17 @@ describe("public people pages", () => {
 			status: "published",
 			type: "reply",
 		});
-		expect(body.counts).toEqual({ posts: 1, projects: 1, replies: 4 });
+		expect(body.counts).toEqual({
+			articles: 2,
+			posts: 1,
+			projects: 1,
+			replies: 4,
+		});
+		// The articles are the listed posts that carry one.
+		expect(calls["CommunityPost.find"]?.[2]?.[0]).toEqual({
+			...(calls["CommunityPost.find"]?.[0]?.[0] as object),
+			article: { $ne: null },
+		});
 		// The streak counts the days of the posts the page lists.
 		expect(calls["CommunityPost.aggregate"]?.[0]?.[0]).toContainEqual({
 			$match: calls["CommunityPost.find"]?.[0]?.[0],
@@ -174,7 +189,12 @@ describe("a hidden profile", () => {
 		expect(body.own).toBe(true);
 		expect(body.profile.isPublic).toBe(false);
 		expect(body.projects).toHaveLength(1);
-		expect(body.counts).toEqual({ posts: 0, projects: 1, replies: 0 });
+		expect(body.counts).toEqual({
+			articles: 0,
+			posts: 0,
+			projects: 1,
+			replies: 0,
+		});
 		// Hiding a profile hides the work too, so the owner's list skips that.
 		expect(calls["ShowcaseProject.find"]?.[0]?.[0]).toEqual({
 			ownerId: "user-1",

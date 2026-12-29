@@ -6,6 +6,7 @@ import {
 import { Hono } from "hono";
 import { connectedDb } from "../lib/connected-db.ts";
 import { PUBLISHED_NEWS } from "../lib/news-list.ts";
+import { ARTICLE_POSTS, LISTED } from "./community-visibility.ts";
 
 const seo = new Hono();
 
@@ -81,6 +82,7 @@ export const SITEMAP_PAGE_SIZE = 45_000;
 
 /** Parts of the sitemap index that come from the database. */
 export const SITEMAP_PARTS = [
+	"articles",
 	"tools",
 	"skills",
 	"mcp",
@@ -137,6 +139,13 @@ export function newsItemSitemapPath(story: {
 		priority: "0.5",
 	};
 }
+
+/** Published articles of public profiles; each has a page (/articles/<id>). */
+export const LISTED_ARTICLES_FILTER = {
+	...LISTED,
+	...ARTICLE_POSTS,
+	deletedAt: null,
+};
 
 /** Only profiles their owner made public have a public page. */
 export const PUBLIC_PROFILE_FILTER = { isPublic: true };
@@ -199,14 +208,17 @@ async function publishedBrandFilter() {
 
 /** How many URLs each part has, so the web host knows its sitemap files. */
 async function loadSitemapCounts(): Promise<Record<SitemapPart, number>> {
-	const { Brand, BuilderProfile, Entry, News } = await connectedDb();
+	const { Brand, BuilderProfile, CommunityPost, Entry, News } =
+		await connectedDb();
 	const [tools, skills, mcp, libraries, components] = await Promise.all(
 		ENTRY_PARTS.map((part) => Entry.countDocuments(PART_ENTRY_FILTER[part]))
 	);
 	const publishers = await Brand.countDocuments(await publishedBrandFilter());
 	const news = await News.countDocuments(PUBLISHED_NEWS_FILTER);
 	const people = await BuilderProfile.countDocuments(PUBLIC_PROFILE_FILTER);
+	const articles = await CommunityPost.countDocuments(LISTED_ARTICLES_FILTER);
 	return {
+		articles,
 		tools,
 		skills,
 		mcp,
@@ -223,7 +235,8 @@ async function loadSitemapPart(
 	part: SitemapPart,
 	page: number
 ): Promise<SitemapPath[]> {
-	const { Brand, BuilderProfile, Entry, News } = await connectedDb();
+	const { Brand, BuilderProfile, CommunityPost, Entry, News } =
+		await connectedDb();
 	const skip = page * SITEMAP_PAGE_SIZE;
 	if (isEntryPart(part)) {
 		const entries = await Entry.find(PART_ENTRY_FILTER[part])
@@ -258,6 +271,21 @@ async function loadSitemapPart(
 			.select("postedAt updatedAt")
 			.lean<{ _id: unknown; postedAt?: Date; updatedAt?: Date }[]>();
 		return stories.map(newsItemSitemapPath);
+	}
+	if (part === "articles") {
+		const posts = await CommunityPost.find(LISTED_ARTICLES_FILTER)
+			.sort({ _id: 1 })
+			.skip(skip)
+			.limit(SITEMAP_PAGE_SIZE)
+			.select("article.editedAt createdAt")
+			.lean<
+				{ _id: unknown; article: { editedAt?: Date | null }; createdAt: Date }[]
+			>();
+		return posts.map((post) => ({
+			path: `/articles/${post._id}`,
+			lastmod: (post.article.editedAt ?? post.createdAt).toISOString(),
+			priority: "0.6",
+		}));
 	}
 	const profiles = await BuilderProfile.find(PUBLIC_PROFILE_FILTER)
 		.sort({ _id: 1 })

@@ -31,7 +31,7 @@ const COLLECTED = [
 	],
 	[
 		"Your content",
-		"Posts, replies, projects, stacks, events, reports, tool requests, brand claims, follows, saves and your library, including pages you save with the browser extension.",
+		"Posts, articles, replies, projects, stacks, events, reports, tool requests, brand claims, follows, saves and your library, including pages you save with the browser extension.",
 		"You.",
 	],
 	[
@@ -104,7 +104,7 @@ const PROCESSORS = [
 const RETENTION = [
 	["Account, profile and content", "Until you delete them or your account."],
 	[
-		"Saved drafts of posts",
+		"Saved drafts of posts and articles",
 		"Until you post or delete them, or your account is deleted. Only you can read them.",
 	],
 	["Sign-in sessions", "Until you sign out or the session expires."],
@@ -258,8 +258,8 @@ export const PRIVACY_SECTIONS: readonly LegalSection[] = [
 					your theme, what you have typed but not posted, and copies of pages
 					for offline use. They stay on your device, and you can clear them in
 					your browser settings. A post you keep with Save draft is stored in
-					your account instead. Cloudflare's bot check may set its own cookie
-					when it runs.
+					your account instead, and so is an article while you write it.
+					Cloudflare's bot check may set its own cookie when it runs.
 				</P>
 			</>
 		),

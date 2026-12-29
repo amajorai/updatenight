@@ -24,6 +24,8 @@ export type RichNode = RichElement | RichText;
 
 export type InlineToken =
 	| { kind: "text"; text: string }
+	/** Only an article has code (article-markdown.ts); a post never does. */
+	| { kind: "code"; text: string }
 	| { kind: "bold" | "italic" | "strike"; children: InlineToken[] }
 	| { kind: "link"; href: string; children: InlineToken[] };
 
@@ -424,7 +426,7 @@ interface Marks {
 function inlineNodes(tokens: InlineToken[], marks: Marks = {}): RichText[] {
 	const out: RichText[] = [];
 	for (const token of tokens) {
-		if (token.kind === "text") {
+		if (token.kind === "text" || token.kind === "code") {
 			out.push({ ...marks, text: token.text });
 		} else if (token.kind === "link") {
 			// The editor has no links: an address stays the words it was typed as.

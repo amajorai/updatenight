@@ -1,5 +1,6 @@
 import { Hono } from "hono";
 import type { AppEnv } from "../types.ts";
+import { communityArticleRoutes } from "./community-article-routes.ts";
 import { communityDraftRoutes } from "./community-draft-routes.ts";
 import { communityEventRoutes } from "./community-event-routes.ts";
 import { communityFeedRoutes } from "./community-feed-routes.ts";
@@ -32,5 +33,7 @@ community.route("/", communitySectionRoutes);
 community.route("/", communityQuickSearchRoutes);
 // The posts a member saved to finish later, which only they can read.
 community.route("/", communityDraftRoutes);
+// Long-form articles, each with its post in the feed.
+community.route("/", communityArticleRoutes);
 
 export { community };

@@ -79,6 +79,7 @@ export type PostShapeFields = Pick<
 	Partial<
 		Pick<
 			CommunityPostRecord,
+			| "article"
 			| "deletedAt"
 			| "replyCount"
 			| "replyToId"
@@ -88,12 +89,35 @@ export type PostShapeFields = Pick<
 		>
 	>;
 
+/** The card of an article: its text is only on its own page. */
+export interface PublicArticleCard {
+	cover: string | null;
+	editedAt?: Date;
+	excerpt: string;
+	readingMinutes: number;
+	title: string;
+}
+
+function publicArticle(
+	article: NonNullable<CommunityPostRecord["article"]>
+): PublicArticleCard {
+	return {
+		cover: article.cover ?? null,
+		...(article.editedAt ? { editedAt: article.editedAt } : {}),
+		excerpt: article.excerpt,
+		readingMinutes: article.readingMinutes,
+		title: article.title,
+	};
+}
+
 /**
  * A post (or a reply) as the public sees it. Who liked it stays private; the
  * post only says how many did and whether the viewer is among them. A post
  * its author deleted while replies hang from it keeps only its place.
  */
 export interface PublicPost {
+	/** Set when the post is an article: what the feed shows of it. */
+	article?: PublicArticleCard;
 	author: { handle: string; name: string };
 	body: string;
 	createdAt: Date;
@@ -140,6 +164,7 @@ export function publicPost(
 	}
 	return {
 		...base,
+		...(post.article ? { article: publicArticle(post.article) } : {}),
 		author: { handle: post.authorHandle, name: post.authorName },
 		body: post.body,
 		liked: viewerId ? post.likedBy.includes(viewerId) : false,

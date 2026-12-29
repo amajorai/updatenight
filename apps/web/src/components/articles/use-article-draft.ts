@@ -1,0 +1,278 @@
+"use client";
+
+import type { ArticleContent, ArticleForEditing } from "@updatenight/types";
+import { sheetIds } from "@updatenight/ui/lib/back-step";
+import { useCallback, useEffect, useRef, useState } from "react";
+import { apiDelete, apiPost, apiPut } from "@/src/lib/api";
+import {
+	type ArticleAction,
+	type ArticleProblem,
+	articleDraftApi,
+	articleEditPath,
+	articleProblem,
+	articlePublishApi,
+	canPass,
+	isEmptyArticle,
+	isUnauthorized,
+	NEW_ARTICLE_PATH,
+	sameArticle,
+	saveDelay,
+	tooLong,
+} from "@/src/lib/articles";
+
+/** Where the words on the screen are: nowhere yet, on their way, or kept. */
+export type SaveState = "changed" | "failed" | "idle" | "saved" | "saving";
+
+export type PublishOutcome = "published" | "unchanged" | "updated";
+
+const RETRY_MS = 30_000;
+
+/**
+ * The last save of any editor. Going away sends what is not saved yet, and an
+ * editor that opens right after waits for it, so it never opens old words.
+ */
+let lastSave: Promise<unknown> = Promise.resolve();
+
+export function savesDone(): Promise<unknown> {
+	return lastSave;
+}
+
+function contentOf({ cover, markdown, title }: ArticleContent) {
+	return { cover, markdown, title };
+}
+
+const SHEET_CHECK_MS = 500;
+
+/**
+ * The first save gives a new article its address, so a reload opens it. An
+ * open sheet has a history entry of its own on phones, so this waits for it.
+ */
+function keepAddress(id: string, here: () => boolean) {
+	if (!here() || window.location.pathname !== NEW_ARTICLE_PATH) {
+		return;
+	}
+	if (sheetIds(window.history.state).length > 0) {
+		setTimeout(() => keepAddress(id, here), SHEET_CHECK_MS);
+		return;
+	}
+	window.history.replaceState(null, "", articleEditPath(id));
+}
+
+/**
+ * The words of the editor and their draft in the account. A change is saved a
+ * moment after the last key, and at once when the page is left. Publishing
+ * waits for a save that is under way, so an old draft never comes back after.
+ */
+export function useArticleDraft(article: ArticleForEditing) {
+	const { id } = article;
+	const [content, setContent] = useState<ArticleContent>(() =>
+		contentOf(article)
+	);
+	const [state, setState] = useState<SaveState>(
+		article.savedAt ? "saved" : "idle"
+	);
+	const [hasDraft, setHasDraft] = useState(article.savedAt !== null);
+	const [problem, setProblem] = useState<ArticleProblem | null>(null);
+	const [busy, setBusy] = useState(false);
+
+	const latest = useRef(content);
+	const kept = useRef(content);
+	const sentAt = useRef<number | null>(null);
+	const sending = useRef<Promise<void> | null>(null);
+	const timer = useRef<ReturnType<typeof setTimeout>>(undefined);
+	/** Set while publishing or deleting, and after: nothing is saved then. */
+	const closed = useRef(false);
+	const mounted = useRef(false);
+	const saveRef = useRef<() => Promise<boolean>>(async () => false);
+
+	const schedule = useCallback((delay: number) => {
+		clearTimeout(timer.current);
+		timer.current = setTimeout(() => saveRef.current(), delay);
+	}, []);
+
+	const fail = useCallback(
+		(error: unknown, action: ArticleAction) => {
+			setProblem(
+				isUnauthorized(error)
+					? {
+							link: {
+								href: `/login?redirect=${encodeURIComponent(articleEditPath(id))}`,
+								label: "Sign in",
+							},
+							text: "You are signed out. Copy your last changes, then sign in again.",
+						}
+					: articleProblem(error, action)
+			);
+		},
+		[id]
+	);
+
+	/** True when there is something the account does not have yet. */
+	const unsaved = useCallback(
+		() =>
+			!(
+				closed.current ||
+				isEmptyArticle(latest.current) ||
+				sameArticle(latest.current, kept.current)
+			),
+		[]
+	);
+
+	const send = useCallback(async () => {
+		const next = latest.current;
+		sentAt.current = Date.now();
+		setState("saving");
+		try {
+			await apiPut(articleDraftApi(id), next);
+			kept.current = next;
+			setHasDraft(true);
+			setProblem(null);
+			keepAddress(id, () => mounted.current);
+			if (unsaved()) {
+				setState("changed");
+				if (mounted.current) {
+					schedule(saveDelay(sentAt.current, Date.now()));
+				}
+			} else {
+				setState("saved");
+			}
+		} catch (error) {
+			setState("failed");
+			fail(error, "save");
+			if (canPass(error) && mounted.current) {
+				schedule(RETRY_MS);
+			}
+		}
+	}, [fail, id, schedule, unsaved]);
+
+	/** Saves what is not saved yet. True when nothing is left to save. */
+	const save = useCallback(async (): Promise<boolean> => {
+		clearTimeout(timer.current);
+		while (sending.current) {
+			await sending.current;
+		}
+		if (!unsaved()) {
+			return true;
+		}
+		const long = tooLong(latest.current);
+		if (long) {
+			setState("failed");
+			setProblem({ text: long });
+			return false;
+		}
+		const run = send().finally(() => {
+			sending.current = null;
+		});
+		sending.current = run;
+		lastSave = run;
+		await run;
+		return !unsaved();
+	}, [send, unsaved]);
+	saveRef.current = save;
+
+	const change = useCallback(
+		(patch: Partial<ArticleContent>) => {
+			latest.current = { ...latest.current, ...patch };
+			setContent(latest.current);
+			if (unsaved()) {
+				setState("changed");
+				schedule(saveDelay(sentAt.current, Date.now()));
+			} else {
+				clearTimeout(timer.current);
+				setState(isEmptyArticle(latest.current) ? "idle" : "saved");
+			}
+		},
+		[schedule, unsaved]
+	);
+
+	useEffect(() => {
+		mounted.current = true;
+		const leave = () => {
+			if (document.visibilityState === "hidden") {
+				saveRef.current();
+			}
+		};
+		const warn = (event: BeforeUnloadEvent) => {
+			if (unsaved()) {
+				event.preventDefault();
+				saveRef.current();
+			}
+		};
+		document.addEventListener("visibilitychange", leave);
+		window.addEventListener("beforeunload", warn);
+		return () => {
+			mounted.current = false;
+			document.removeEventListener("visibilitychange", leave);
+			window.removeEventListener("beforeunload", warn);
+			saveRef.current();
+		};
+	}, [unsaved]);
+
+	/**
+	 * Closes the draft to saves, then runs `work`. The page is left after it, so
+	 * the draft only opens again when it fails.
+	 */
+	const settle = useCallback(
+		async <T>(
+			action: ArticleAction,
+			work: () => Promise<T>
+		): Promise<T | null> => {
+			clearTimeout(timer.current);
+			closed.current = true;
+			setBusy(true);
+			setProblem(null);
+			while (sending.current) {
+				await sending.current;
+			}
+			try {
+				return await work();
+			} catch (error) {
+				closed.current = false;
+				// The words are kept first: what solves it may be on another page.
+				if (!isUnauthorized(error)) {
+					await saveRef.current();
+				}
+				fail(error, action);
+				setBusy(false);
+				return null;
+			}
+		},
+		[fail]
+	);
+
+	/** Puts the article out. Null when it failed; the reason is `problem`. */
+	const publish = useCallback(
+		() =>
+			settle("publish", async () => {
+				const { outcome } = await apiPost<{ outcome: PublishOutcome }>(
+					articlePublishApi(id),
+					latest.current
+				);
+				return outcome;
+			}),
+		[id, settle]
+	);
+
+	/** Deletes the draft. True once it is gone. */
+	const discard = useCallback(
+		async () =>
+			(await settle("delete", async () => {
+				await apiDelete(articleDraftApi(id));
+				return true;
+			})) ?? false,
+		[id, settle]
+	);
+
+	return {
+		busy,
+		change,
+		content,
+		discard,
+		hasDraft,
+		latest,
+		problem,
+		publish,
+		save,
+		state,
+	};
+}

@@ -73,6 +73,11 @@ export { AgentPendingAction } from "./models/agent-pending-action.model.ts";
 export { AgentSettings } from "./models/agent-settings.model.ts";
 export type { AlertSettingsRecord } from "./models/alert-settings.model.ts";
 export { AlertSettings } from "./models/alert-settings.model.ts";
+export type {
+	ArticleDraftRecord,
+	ArticleRecord,
+} from "./models/article.model.ts";
+export { Article, ArticleDraft } from "./models/article.model.ts";
 export { AuditLog } from "./models/audit-log.model.ts";
 export { Account, Session, User, Verification } from "./models/auth.model.ts";
 export { Brand } from "./models/brand.model.ts";

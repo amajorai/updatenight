@@ -16,7 +16,7 @@ const p = (...children: RichNode[]): RichNode => ({ children, type: "p" });
 function shape(tokens: InlineToken[]): string {
 	return tokens
 		.map((token) => {
-			if (token.kind === "text") {
+			if (token.kind === "text" || token.kind === "code") {
 				return token.text;
 			}
 			if (token.kind === "link") {

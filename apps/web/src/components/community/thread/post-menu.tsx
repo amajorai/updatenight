@@ -18,19 +18,37 @@ import {
 	DropDrawerTrigger,
 } from "@updatenight/ui/components/drop-drawer";
 import { cn } from "@updatenight/ui/lib/utils";
-import { BarChart3, Flag, Link2, MoreHorizontal, Trash2 } from "lucide-react";
+import {
+	BarChart3,
+	Flag,
+	Link2,
+	MoreHorizontal,
+	Pencil,
+	Trash2,
+} from "lucide-react";
 import Link from "next/link";
 import { useState } from "react";
 import { toast } from "sonner";
 import { CARD_MENU_TRIGGER } from "@/src/components/card-feedback/card-feedback";
 import { ReportDialog } from "@/src/components/card-feedback/report-dialog";
 import { apiDelete } from "@/src/lib/api";
+import { articleEditPath, postPagePath } from "@/src/lib/articles";
 import { postStatsPath } from "@/src/lib/follows";
 import { deletedPosts } from "@/src/lib/live-state";
-import { postPath } from "./thread-model";
 
-/** "post" or "reply", as the menu and the dialogs say it. */
-function nounOf(post: Pick<CommunityPost, "type">): "post" | "reply" {
+type Noun = "article" | "post" | "reply";
+
+const DELETED: Record<Noun, string> = {
+	article: "Article deleted",
+	post: "Post deleted",
+	reply: "Reply deleted",
+};
+
+/** What it is, as the menu and the dialogs say it. */
+function nounOf(post: Pick<CommunityPost, "article" | "type">): Noun {
+	if (post.article) {
+		return "article";
+	}
 	return post.type === "reply" ? "reply" : "post";
 }
 
@@ -94,7 +112,7 @@ export function PostMenu({
 	mine: boolean;
 	/** The post was reported or deleted: take it off the page. */
 	onGone: () => void;
-	post: Pick<CommunityPost, "author" | "id" | "type">;
+	post: Pick<CommunityPost, "article" | "author" | "id" | "type">;
 }) {
 	const noun = nounOf(post);
 	const [reporting, setReporting] = useState(false);
@@ -105,7 +123,7 @@ export function PostMenu({
 	async function copyLink() {
 		try {
 			await navigator.clipboard.writeText(
-				new URL(postPath(post.id), window.location.origin).toString()
+				new URL(postPagePath(post), window.location.origin).toString()
 			);
 			toast.success("Link copied");
 		} catch {
@@ -118,7 +136,7 @@ export function PostMenu({
 		try {
 			await apiDelete(`/api/community/posts/${post.id}`);
 			setDeleting(false);
-			toast.success(noun === "reply" ? "Reply deleted" : "Post deleted");
+			toast.success(DELETED[noun]);
 			deletedPosts.set(post.id, "deleted");
 			onGone();
 		} catch (error) {
@@ -144,6 +162,12 @@ export function PostMenu({
 						<Link2 aria-hidden="true" />
 						Copy link
 					</DropDrawerItem>
+					{mine && post.article && (
+						<DropDrawerItem render={<Link href={articleEditPath(post.id)} />}>
+							<Pencil aria-hidden="true" />
+							Edit article
+						</DropDrawerItem>
+					)}
 					{mine && (
 						<DropDrawerItem render={<Link href={postStatsPath(post.id)} />}>
 							<BarChart3 aria-hidden="true" />
@@ -177,7 +201,12 @@ export function PostMenu({
 					onOpenChange={setReporting}
 					onReported={onGone}
 					open={reporting}
-					target={{ noun, targetId: post.id, targetType: noun }}
+					target={{
+						noun,
+						targetId: post.id,
+						// To a moderator an article is the post it hangs on.
+						targetType: noun === "reply" ? "reply" : "post",
+					}}
 				/>
 			)}
 			{mine && (

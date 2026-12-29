@@ -27,6 +27,23 @@ describe("postShareSubject", () => {
 			'"Shipped dark mode today. Try it"\n\nMara Chen on Update Night\nhttps://u.test/p'
 		);
 	});
+
+	test("an article is its title, on its own page", () => {
+		const subject = postShareSubject({
+			article: {
+				cover: null,
+				excerpt: "It took a year.",
+				readingMinutes: 4,
+				title: "How we shipped dark mode",
+			},
+			author: { name: "Mara Chen" },
+			body: "How we shipped dark mode\n\nIt took a year.",
+			id: "6750aa11bb22cc33dd44ee66",
+		});
+		expect(subject.path).toBe("/articles/6750aa11bb22cc33dd44ee66");
+		expect(subject.text).toBe("How we shipped dark mode");
+		expect(subject.card).toBe("/og/post/6750aa11bb22cc33dd44ee66");
+	});
 });
 
 describe("newsShareSubject", () => {

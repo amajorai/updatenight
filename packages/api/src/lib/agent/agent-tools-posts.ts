@@ -224,6 +224,11 @@ export const editPostTool = writeTool({
 			throw new AgentToolRefusal("Tell me what to change in the post.");
 		}
 		const post = await targetPost(userId, input);
+		if (post.article) {
+			throw new AgentToolRefusal(
+				"That is an article. Open it and choose Edit article in its menu."
+			);
+		}
 		const before = { body: post.body, tags: post.tags, type: post.type };
 		const after = editedPostContent(before, input);
 		if (sameContent(before, after)) {

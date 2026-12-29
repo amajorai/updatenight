@@ -1,3 +1,5 @@
+import type { ArticleCard } from "./article.ts";
+
 export const BUILDER_ACCOUNT_TYPES = ["builder", "employer"] as const;
 export const BUILD_PROJECT_TYPES = [
 	"app",
@@ -98,6 +100,8 @@ export interface ReplyTarget {
 }
 
 export interface CommunityPost {
+	/** Set when the post is a long-form article: the feed shows this card. */
+	article?: ArticleCard;
 	author: CommunityAuthor;
 	body: string;
 	createdAt: string;
@@ -189,6 +193,12 @@ export interface PostThreadResult {
 	replies: ThreadRepliesPage;
 }
 
+/** An article's own page: its text and the thread of its post. */
+export interface ArticlePageResult {
+	markdown: string;
+	thread: PostThreadResult;
+}
+
 /** The replies under a news story or catalog entry. */
 export interface ItemRepliesResult {
 	item: ThreadItem;
@@ -244,8 +254,15 @@ export interface PostingStreak {
 }
 
 export interface PublicPersonResult {
-	/** How many projects, posts and replies each tab holds in all. */
-	counts: { posts: number; projects: number; replies: number };
+	/** The person's latest articles. Older servers leave them out. */
+	articles?: CommunityPost[];
+	/** How much each tab holds in all. */
+	counts: {
+		articles?: number;
+		posts: number;
+		projects: number;
+		replies: number;
+	};
 	/** The account picture, null when there is none. */
 	image: string | null;
 	/** The viewer's own page: then it shows even while hidden. */

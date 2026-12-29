@@ -6,7 +6,13 @@ import type { PublicBuilderProfile } from "@updatenight/types";
  * tab (Projects without it) and `?sheet=` for the owner's open sheet.
  */
 
-export const PERSON_TABS = ["projects", "posts", "todos", "replies"] as const;
+export const PERSON_TABS = [
+	"projects",
+	"posts",
+	"articles",
+	"todos",
+	"replies",
+] as const;
 export type PersonTab = (typeof PERSON_TABS)[number];
 
 export const PERSON_SHEETS = ["edit", "project"] as const;

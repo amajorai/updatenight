@@ -52,6 +52,7 @@ import { mongoTwoStepStore, type TwoStepAuthDatabase } from "./two-step/store";
 import { verifiedAddressHooks } from "./verified-address";
 
 const MEMBER_ONLY_COLLECTIONS = [
+	"article_drafts",
 	"cross_post_jobs",
 	"linked_social_accounts",
 	"post_drafts",
@@ -198,7 +199,7 @@ export function createAuth() {
 					},
 				},
 				// What is only for this member goes with the account: drafts of
-				// posts, and linked accounts with their saved sign-ins. Before the
+				// posts and articles, and linked accounts with their saved sign-ins. Before the
 				// user row: a failure stops the removal, and trying again finishes
 				// both.
 				delete: {

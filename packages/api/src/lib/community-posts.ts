@@ -1,6 +1,10 @@
 import type { CommunityPostRecord } from "@updatenight/db";
 import { isObjectId } from "@updatenight/db/object-id";
-import type { CommunityPostType, ReplyTargetType } from "@updatenight/types";
+import type {
+	ArticleCard,
+	CommunityPostType,
+	ReplyTargetType,
+} from "@updatenight/types";
 import {
 	type PublicPost,
 	publicPost,
@@ -47,14 +51,25 @@ export interface PostContent {
 	type: CommunityPostType;
 }
 
-export type OwnPost = PostContent & { id: string };
+/** `article` marks the post of an article, which is edited on its own page. */
+export type OwnPost = PostContent & { article?: true; id: string };
 
-const OWN_POST_FIELDS = { _id: 1, body: 1, tags: 1, type: 1 } as const;
+const OWN_POST_FIELDS = {
+	_id: 1,
+	article: 1,
+	body: 1,
+	tags: 1,
+	type: 1,
+} as const;
 
-function ownPost(
-	post: Pick<CommunityPostRecord, "_id" | "body" | "tags" | "type">
-): OwnPost {
+type OwnPostFields = Pick<
+	CommunityPostRecord,
+	"_id" | "article" | "body" | "tags" | "type"
+>;
+
+function ownPost(post: OwnPostFields): OwnPost {
 	return {
+		...(post.article ? { article: true as const } : {}),
 		id: post._id.toString(),
 		body: post.body,
 		tags: [...post.tags],
@@ -122,13 +137,28 @@ async function replyPlaceOf(
 	};
 }
 
+/** The article a new post stands for (lib/articles.ts). */
+export interface PostedArticle {
+	card: Pick<ArticleCard, "cover" | "excerpt" | "readingMinutes" | "title">;
+	/** The post takes the id of the article. */
+	id: string;
+	/**
+	 * Writes the text of the article. It runs once every rule of a post has
+	 * passed, right before the post, so the feed never shows a card without
+	 * its article.
+	 */
+	store: () => Promise<void>;
+}
+
 /**
  * Creates a post by the user, as the feed composer does, or a reply when
- * the input names a post or an item to answer.
+ * the input names a post or an item to answer. With `article` the post is
+ * the feed's card of that article.
  */
 export async function createCommunityPost(
 	userId: string,
-	input: PostInput | NewPostInput
+	input: PostInput | NewPostInput,
+	article?: PostedArticle
 ): Promise<{ id: string; post: PublicPost }> {
 	const { CommunityPost, ShowcaseProject } = await import("@updatenight/db");
 	const profile = await publicProfileOf(userId);
@@ -152,7 +182,9 @@ export async function createCommunityPost(
 	if (await overWriteBudget(place ? "comment" : "post", userId)) {
 		throw new PostWriteError("too_many_writes", "Too many requests");
 	}
+	await article?.store();
 	const post = await CommunityPost.create({
+		...(article ? { _id: article.id, article: article.card } : {}),
 		authorId: userId,
 		authorHandle: profile.handle,
 		authorName: profile.displayName,
@@ -198,7 +230,7 @@ export async function findOwnPost(
 	const post = await CommunityPost.findOne(
 		{ _id: postId, authorId: userId, ...THREAD_STARTS },
 		OWN_POST_FIELDS
-	).lean<Pick<CommunityPostRecord, "_id" | "body" | "tags" | "type"> | null>();
+	).lean<OwnPostFields | null>();
 	return post ? ownPost(post) : null;
 }
 
@@ -214,7 +246,7 @@ export async function listOwnPosts(
 	)
 		.sort({ createdAt: -1, _id: -1 })
 		.limit(limit)
-		.lean<Pick<CommunityPostRecord, "_id" | "body" | "tags" | "type">[]>();
+		.lean<OwnPostFields[]>();
 	return posts.map(ownPost);
 }
 
@@ -322,10 +354,20 @@ async function releaseParent(parentId: string | null | undefined) {
 	}
 }
 
+/** Deletes the text of the user's article and any draft of changes to it. */
+async function deleteArticleText(userId: string, articleId: string) {
+	const { Article, ArticleDraft } = await import("@updatenight/db");
+	await Promise.all([
+		Article.deleteOne({ _id: articleId, authorId: userId }),
+		ArticleDraft.deleteOne({ articleId, userId }),
+	]);
+}
+
 /**
  * Deletes one of the user's posts or replies. A post that replies hang from
  * stays as a "deleted" mark, so the thread keeps its shape; any other post is
- * removed. False when it is not theirs or is gone.
+ * removed. The post of an article takes the article with it. False when it is
+ * not theirs or is gone.
  */
 export async function deleteOwnPost(
 	userId: string,
@@ -340,17 +382,22 @@ export async function deleteOwnPost(
 		authorId: userId,
 		deletedAt: null,
 	})
-		.select("_id deletedAt replyToId status")
-		.lean<ThreadLinks | null>();
+		.select("_id article deletedAt replyToId status")
+		.lean<(ThreadLinks & Pick<CommunityPostRecord, "article">) | null>();
 	if (!post) {
 		return false;
+	}
+	if (post.article) {
+		// The text first: when the rest fails, the post is still there to
+		// delete again.
+		await deleteArticleText(userId, postId);
 	}
 	if (await CommunityPost.exists({ replyToId: postId })) {
 		await CommunityPost.updateOne(
 			{ _id: postId },
 			{
 				$set: { body: "", deletedAt: new Date(), likedBy: [], tags: [] },
-				$unset: { projectId: 1 },
+				$unset: { article: 1, projectId: 1 },
 			}
 		);
 	} else {

@@ -1,6 +1,6 @@
 import type { PostThreadResult, ReplySort } from "@updatenight/types";
 import type { Metadata } from "next";
-import { notFound } from "next/navigation";
+import { notFound, redirect } from "next/navigation";
 import { cache } from "react";
 import { PostThreadView } from "@/src/components/community/thread/post-thread-view";
 import {
@@ -10,6 +10,7 @@ import {
 import { NetworkLayout } from "@/src/components/network-layout";
 import { ContentViewTracker } from "@/src/components/view-tracker";
 import { isNotFoundError } from "@/src/lib/api-error";
+import { articlePath } from "@/src/lib/articles";
 import { buildMetadata, COMMUNITY_INDEXABLE } from "@/src/lib/seo/metadata";
 import { serverFetch } from "@/src/lib/server-api";
 import { NO_INDEX } from "@/src/lib/site";
@@ -86,6 +87,12 @@ export default async function PostPage({
 	]);
 	if (!result) {
 		notFound();
+	}
+	// An article has a page of its own; old links and notices lead here.
+	if (result.post.article && !result.post.gone) {
+		redirect(
+			`${articlePath(result.post.id)}${sort === "newest" ? "?sort=newest" : ""}`
+		);
 	}
 	return (
 		<NetworkLayout active="home">
