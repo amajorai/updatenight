@@ -336,7 +336,7 @@ function LibraryContent({
 							<div className="flex items-center gap-2.5">
 								<Sparkles className="size-4 shrink-0 text-foreground/50" />
 								<p className="text-[14px] text-foreground/70">
-									Organise your library into folders with a Pro plan.
+									Organise your saves into folders with a Pro plan.
 								</p>
 							</div>
 							<Link className={PRIMARY_ACTION} href="/pricing">

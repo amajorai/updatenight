@@ -85,7 +85,7 @@ export function EntryDetailContent({
 								Docs
 							</a>
 						)}
-						<SavePopover alwaysVisible entryId={entry._id} />
+						<SavePopover alwaysVisible entryId={entry._id} name={entry.name} />
 					</div>
 				)}
 

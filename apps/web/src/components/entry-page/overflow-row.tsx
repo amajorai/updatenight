@@ -21,7 +21,7 @@ export interface OverflowItem {
 	/** The row's name in the phone drawer; else the control's own name. */
 	label?: string;
 	node: ReactNode;
-	/** Never folds into the menu (the main action, the save heart). */
+	/** Never folds into the menu (the main action, the save button). */
 	pin?: boolean;
 }
 

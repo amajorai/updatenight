@@ -128,8 +128,8 @@ export function SaveFolderList({
 	);
 }
 
-/** The row that takes the entry out of the library. */
-export function RemoveFromLibrary({
+/** The row that takes the entry out of Saved. */
+export function RemoveFromSaved({
 	onClick,
 }: {
 	onClick: (e: MouseEvent) => void;
@@ -141,7 +141,7 @@ export function RemoveFromLibrary({
 			variant="ghost"
 		>
 			<XIcon className="size-3.5 shrink-0" />
-			Remove from library
+			Remove from Saved
 		</Button>
 	);
 }

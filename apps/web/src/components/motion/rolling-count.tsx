@@ -1,12 +1,14 @@
 "use client";
 
 import { useLayoutEffect, useRef, useState } from "react";
+import { compactCount } from "@/src/lib/home-rail-data";
 
 /**
  * A number whose digits rise in when it changes (transitions.dev number
  * pop-in): up when it grows, down when it shrinks, the last two digits a
  * beat behind. The first value shows still. Zero shows nothing, and the
- * first one after it rises in like any other change.
+ * first one after it rises in like any other change. From 1,000 the number is
+ * short (1.2K), and it moves only when what it shows changes.
  */
 export function RollingCount({
 	className,
@@ -15,25 +17,27 @@ export function RollingCount({
 	className?: string;
 	value: number;
 }) {
-	const previous = useRef(value);
+	const shown = compactCount(value);
+	const previous = useRef({ shown, value });
 	const [run, setRun] = useState<{ dir: "up" | "down"; key: number } | null>(
 		null
 	);
 
 	// Before the paint, so the new number never shows still for a frame first.
 	useLayoutEffect(() => {
-		if (value === previous.current) {
+		const before = previous.current;
+		previous.current = { shown, value };
+		if (shown === before.shown) {
 			return;
 		}
-		const dir = value > previous.current ? "up" : "down";
-		previous.current = value;
+		const dir = value > before.value ? "up" : "down";
 		setRun((current) => ({ dir, key: (current?.key ?? 0) + 1 }));
-	}, [value]);
+	}, [shown, value]);
 
 	if (value === 0) {
 		return null;
 	}
-	const digits = String(value).split("");
+	const digits = shown.split("");
 	return (
 		<span
 			className={`un-digits inline-flex tabular-nums ${className ?? ""}`}

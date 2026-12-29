@@ -3,6 +3,7 @@ import { UserAvatar } from "@updatenight/ui/components/user-avatar";
 import { Heart } from "lucide-react";
 import Link from "next/link";
 import { TimeAgo } from "@/src/components/time-ago";
+import { compactCount } from "@/src/lib/home-rail-data";
 import { postExcerpt } from "./thread/thread-model";
 
 /**
@@ -43,7 +44,7 @@ export function FeedTopReply({
 					{reply.likeCount > 0 && (
 						<span className="ml-auto inline-flex shrink-0 items-center gap-1 text-[12.5px] text-foreground/45 tabular-nums">
 							<Heart aria-hidden="true" className="size-3.5" />
-							{reply.likeCount.toLocaleString("en-SG")}
+							{compactCount(reply.likeCount)}
 						</span>
 					)}
 				</span>

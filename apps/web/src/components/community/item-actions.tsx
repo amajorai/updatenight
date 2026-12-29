@@ -3,6 +3,7 @@
 import { buttonVariants } from "@updatenight/ui/components/button";
 import { cn } from "@updatenight/ui/lib/utils";
 import { useRouter } from "next/navigation";
+import type { ReactNode } from "react";
 import { toast } from "sonner";
 import { LikeHeart } from "@/src/components/motion/like-heart";
 import { RollingCount } from "@/src/components/motion/rolling-count";
@@ -17,6 +18,7 @@ import {
 	setItemReaction,
 	useItemReaction,
 } from "@/src/lib/item-reactions";
+import { likeLabel } from "@/src/lib/like-label";
 import { useCountsOnScreen } from "@/src/lib/live-counts";
 import { postReplyCounts, useLiveState } from "@/src/lib/live-state";
 import type { ShareSubject } from "@/src/lib/share/captions";
@@ -32,10 +34,12 @@ import { loginHref, REPLIES_ID } from "./thread/thread-model";
  * Like and reply on a news story or a catalog entry, as on a post: the
  * heart with its count, and the reply bubble with its count, which opens
  * the replies on the item's own page. Saved on the server against the
- * story or entry. Given a `share` subject, a share button follows.
+ * story or entry. Given a `share` subject, a share button follows; `end`
+ * stands last in the row (Save, on a tool).
  */
 export function ItemActions({
 	authenticated,
+	end,
 	href,
 	id,
 	returnTo = "/",
@@ -43,6 +47,8 @@ export function ItemActions({
 	type,
 }: {
 	authenticated: boolean;
+	/** What stands at the end of the row, after the share button. */
+	end?: ReactNode;
 	/** The item's own page, where its replies are. */
 	href: string;
 	id: string;
@@ -106,6 +112,7 @@ export function ItemActions({
 			ref={onScreen}
 		>
 			<button
+				aria-label={likeLabel(likeCount)}
 				aria-pressed={liked}
 				className={cn(
 					buttonVariants({ size: "sm", variant: "ghost" }),
@@ -119,7 +126,6 @@ export function ItemActions({
 			>
 				<LikeHeart className="size-4" liked={liked} />
 				{summary && <RollingCount value={likeCount} />}
-				<span className="sr-only">{likeCount === 1 ? "like" : "likes"}</span>
 			</button>
 			<ReplyLink
 				count={replyCount}
@@ -127,6 +133,7 @@ export function ItemActions({
 				onOpen={() => recordSignal("open", { id, type })}
 			/>
 			{share && <ItemShareButton subject={share} />}
+			{end}
 		</div>
 	);
 }

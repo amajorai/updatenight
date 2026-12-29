@@ -68,9 +68,9 @@ export function DevUIKit() {
 			</Section>
 
 			<Section title="Save button">
-				<SaveButton onToggle={noop} saved={false} />
-				<SaveButton onToggle={noop} saved={true} />
-				<SaveButton loading onToggle={noop} saved={false} />
+				<SaveButton name="Decepticon" onToggle={noop} saved={false} />
+				<SaveButton name="Decepticon" onToggle={noop} saved={true} />
+				<SaveButton loading name="Decepticon" onToggle={noop} saved={false} />
 			</Section>
 
 			<Section title="Search box">

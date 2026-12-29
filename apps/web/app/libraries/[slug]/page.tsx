@@ -116,6 +116,7 @@ export default async function ComponentLibraryPage({
 							<SavePopover
 								className={ENTRY_SAVE}
 								entryId={library._id}
+								name={library.name}
 								size="md"
 							/>
 						),

@@ -1,9 +1,35 @@
 import { describe, expect, it } from "bun:test";
 import { entryFeedPicture } from "./catalog-entry";
-import { ENTRY_PICTURES_MAX, entryPictures } from "./entry-pictures";
+import {
+	ENTRY_PICTURES_MAX,
+	entryPictures,
+	githubCardRepo,
+} from "./entry-pictures";
 
 const R2 = "https://images.updatenight.com/covers/tool";
 const GITHUB_CARD = "https://opengraph.githubassets.com/abc/owner/repo";
+
+describe("the repository of GitHub's preview card", () => {
+	const github = { repo: { owner: "acme", repo: "kit" } } as Parameters<
+		typeof githubCardRepo
+	>[1];
+
+	it("reads it from the address, or from the entry for our copy", () => {
+		expect(githubCardRepo(GITHUB_CARD, github)).toEqual({
+			owner: "owner",
+			repo: "repo",
+		});
+		expect(githubCardRepo(`${R2}/kit-card.png`, github)).toEqual({
+			owner: "acme",
+			repo: "kit",
+		});
+	});
+
+	it("is nothing for a real picture, or a copy whose repository is unknown", () => {
+		expect(githubCardRepo(`${R2}/kit.jpg`, github)).toBeUndefined();
+		expect(githubCardRepo(`${R2}/kit-card.png`, undefined)).toBeUndefined();
+	});
+});
 
 describe("the pictures of a catalog entry on its feed row", () => {
 	it("shows the stored gallery in its order, not the og address again", () => {

@@ -216,7 +216,11 @@ export default async function ComponentPage({
 							title={component.name}
 						/>
 						<div className="flex shrink-0 items-center gap-2">
-							<SavePopover entryId={component._id} size="md" />
+							<SavePopover
+								entryId={component._id}
+								name={component.name}
+								size="md"
+							/>
 							<PageShare
 								kind="component"
 								path={path}

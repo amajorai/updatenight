@@ -196,6 +196,7 @@ function EntryDetailPage() {
 						initialCollectionIds={collectionIds}
 						initialSaveId={saveId}
 						initialSaved={saved}
+						name={entry.name}
 						size="md"
 					/>
 					<RequestUpdateButton entryId={entry._id} entryName={entry.name} />

@@ -36,6 +36,7 @@ export async function EntryModal({
 							<SavePopover
 								className={ENTRY_SAVE}
 								entryId={entry._id}
+								name={entry.name}
 								size="md"
 							/>
 						),

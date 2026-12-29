@@ -5,7 +5,7 @@ import {
 	toggleSave,
 	updateSaveCollections,
 } from "@/lib/save-actions";
-import { CheckIcon, FolderIcon, FolderPlusIcon, HeartIcon, SparklesIcon, XIcon } from "lucide-react";
+import { BookmarkIcon, CheckIcon, FolderIcon, FolderPlusIcon, SparklesIcon, XIcon } from "lucide-react";
 import { Button, buttonVariants } from "@updatenight/ui/components/button";
 import { Input } from "@updatenight/ui/components/input";
 import { PopoverDrawer, PopoverDrawerContent, PopoverDrawerTrigger } from "@updatenight/ui/components/popover-drawer";
@@ -23,6 +23,8 @@ interface SavePopoverProps {
 	initialSaveId?: string | null;
 	initialSaved?: boolean;
 	isPro?: boolean;
+	/** What is saved, for the button's label: "Save Decepticon". */
+	name: string;
 	ogImage?: string;
 	size?: "sm" | "md";
 }
@@ -35,6 +37,7 @@ export function SavePopover({
 	alwaysVisible = false,
 	className,
 	isPro = false,
+	name,
 	ogImage,
 	size = "sm",
 }: SavePopoverProps) {
@@ -65,7 +68,7 @@ export function SavePopover({
 		}
 
 		if (!saved) {
-			// Optimistically fill the heart immediately
+			// Optimistically fill the bookmark immediately
 			setSaved(true);
 			setLoading(true);
 			try {
@@ -132,10 +135,10 @@ export function SavePopover({
 	};
 
 	const handleCreateFolder = async () => {
-		const name = newFolderName.trim();
-		if (!name) return;
+		const folderName = newFolderName.trim();
+		if (!folderName) return;
 		setCreatingFolder(true);
-		const result = await createCollection({ data: { name } });
+		const result = await createCollection({ data: { name: folderName } });
 		if (result.collection) {
 			setCollections((prev) => [result.collection as CollectionItem, ...prev]);
 			if (saved && saveId) {
@@ -159,18 +162,19 @@ export function SavePopover({
 				saved || alwaysVisible ? "opacity-100" : "opacity-0 group-hover/card:opacity-100",
 			)}>
 			<PopoverDrawerTrigger
-				aria-label={saved ? "Saved — manage folders" : "Save to library"}
+				aria-label={saved ? `${name} saved, open options` : `Save ${name}`}
 				className={cn(
 					"inline-flex items-center justify-center rounded-full transition-all",
 					size === "md" ? "size-10" : "size-9",
+					"pointer-coarse:size-11",
 					alwaysVisible
 						? saved
-							? "text-red-400 hover:text-red-300"
-							: "text-foreground/40 hover:text-red-300"
+							? "text-foreground"
+							: "text-muted-foreground hover:text-foreground"
 						: cn(
 							"relative overflow-hidden backdrop-blur-sm",
 							ogImage ? "bg-black/25 hover:bg-black/40" : "bg-black/50 hover:bg-black/70",
-							saved ? "text-red-400 hover:text-red-300" : "text-white/80 hover:text-red-300",
+							saved ? "text-white" : "text-white/80 hover:text-white",
 						),
 					loading && "cursor-wait opacity-70",
 					className,
@@ -186,17 +190,16 @@ export function SavePopover({
 						src={ogImage}
 					/>
 				)}
-				{saved ? (
-					<HeartIcon fill="currentColor" className={cn(iconSize, "relative")} />
-				) : (
-					<HeartIcon className={cn(iconSize, "relative")} />
-				)}
+				<BookmarkIcon
+					className={cn(iconSize, "relative")}
+					fill={saved ? "currentColor" : "none"}
+				/>
 			</PopoverDrawerTrigger>
 			</div>
 
 			<PopoverDrawerContent
 				align="start"
-				aria-label="Saved to library"
+				aria-label="Added to Saved"
 				className="w-64 rounded-xl p-0"
 				// On phones the rows bring their own padding and lines.
 				drawerClassName="gap-0 px-2"
@@ -206,7 +209,7 @@ export function SavePopover({
 			>
 				<div className="border-b border-foreground/8 px-3 py-2.5">
 					<p className="font-medium text-sm text-foreground">
-						Saved to library
+						Added to Saved
 					</p>
 					<p className="mt-0.5 text-foreground/50 text-xs">
 						{isPro ? "Organise into folders" : "Upgrade to organise into folders"}
@@ -304,7 +307,7 @@ export function SavePopover({
 								onClick={handleUnsave}
 							>
 								<XIcon className="size-3.5 shrink-0" />
-								Remove from library
+								Remove from Saved
 							</Button>
 						</div>
 					</>
@@ -332,7 +335,7 @@ export function SavePopover({
 								onClick={handleUnsave}
 							>
 								<XIcon className="size-3.5 shrink-0" />
-								Remove from library
+								Remove from Saved
 							</Button>
 						</div>
 					</>

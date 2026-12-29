@@ -79,6 +79,18 @@ describe("the maker on a tool card", () => {
 		expect(html.startsWith("<div")).toBe(true);
 	});
 
+	test("the gallery card shows the maker's logo once", () => {
+		const logo = 'src="https://cdn.example.com/zed.png"';
+		expect(render(MADE, "grid").split(logo).length - 1).toBe(1);
+		// A maker with no logo gets no second letter tile either.
+		const bare = render(
+			{ ...MADE, brand: { name: "acme", slug: "acme" } },
+			"grid"
+		);
+		expect(bare).toContain('href="/publishers/acme"');
+		expect(bare).not.toContain(">A</span>");
+	});
+
 	test("a maker without a logo shows its initial", () => {
 		const html = render(
 			{ ...MADE, brand: { name: "acme", slug: "acme" } },
@@ -92,6 +104,18 @@ describe("the maker on a tool card", () => {
 		const html = render({ ...MADE, tagline: "" }, "grid");
 		expect(html.split("Zed Industries").length - 1).toBe(1);
 	});
+});
+
+describe("the Save button on a card", () => {
+	for (const layout of LAYOUTS) {
+		test(`${layout}: it is a bookmark that names the entry, not a heart`, () => {
+			const html = render(TOOL, layout);
+			expect(html).toContain('aria-label="Save Zed"');
+			expect(html).toContain("lucide-bookmark");
+			expect(html).not.toContain("lucide-heart");
+			expect(html).not.toContain("text-red-");
+		});
+	}
 });
 
 describe("entryMaker", () => {

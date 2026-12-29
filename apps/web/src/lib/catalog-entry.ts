@@ -156,8 +156,8 @@ export function entryHref(
  * first screenshot. A picture of the entry itself comes before GitHub's
  * generated preview card (or our stored copy of it); the card is shown only
  * when the entry has nothing else, so that every row that has any picture
- * shows one. At the width of the feed column the card reads well, unlike on
- * the directory's small tiles.
+ * shows one. The row then draws the repo tile in its place, as the directory
+ * does (see githubCardRepo).
  */
 export function entryFeedPicture(
 	entry: Pick<DiscoveryEntry, "ogImage" | "screenshots">

@@ -23,7 +23,7 @@ function firstVisible(locator) {
 	return locator.locator("visible=true").first();
 }
 
-const LIKE = /^(\d+ )?likes?$/;
+const LIKE = /^Like(, [\d,]+ likes?)?$/;
 const OPEN_THREAD = /replies?, open the thread/;
 const POST_ID = "c0ffee000000000000000001";
 const PHONE = {
@@ -143,9 +143,9 @@ describe("changes survive Back, Forward and reload", () => {
 				waitUntil: "domcontentloaded",
 			});
 			await page.waitForLoadState("networkidle");
-			// The entry's own heart comes first; related cards below have theirs.
+			// The entry's own bookmark comes first; related cards below have theirs.
 			await firstVisible(
-				page.getByRole("button", { name: "Save to library" })
+				page.getByRole("button", { name: "Save Example tool" })
 			).click();
 			await page.getByText("Added to Saved", { exact: true }).waitFor();
 			await waitForMockState(
@@ -158,21 +158,21 @@ describe("changes survive Back, Forward and reload", () => {
 			await page.goBack();
 			await page.waitForURL("**/tools/example-tool");
 			await firstVisible(
-				page.getByRole("button", { name: "Saved. Manage folders" })
+				page.getByRole("button", { name: "Example tool saved, open options" })
 			).waitFor();
 
 			await page.reload({ waitUntil: "domcontentloaded" });
 			await page.waitForLoadState("networkidle");
 			await firstVisible(
-				page.getByRole("button", { name: "Saved. Manage folders" })
+				page.getByRole("button", { name: "Example tool saved, open options" })
 			).waitFor();
 
 			// Removed, left and come back to: it stays removed.
 			await firstVisible(
-				page.getByRole("button", { name: "Saved. Manage folders" })
+				page.getByRole("button", { name: "Example tool saved, open options" })
 			).click();
 			await firstVisible(
-				page.getByRole("button", { name: "Remove from library" })
+				page.getByRole("button", { name: "Remove from Saved" })
 			).click();
 			await waitForMockState(
 				"the unsave to persist",
@@ -182,11 +182,11 @@ describe("changes survive Back, Forward and reload", () => {
 			await page.goBack();
 			await page.waitForURL("**/tools/example-tool");
 			await firstVisible(
-				page.getByRole("button", { name: "Save to library" })
+				page.getByRole("button", { name: "Save Example tool" })
 			).waitFor();
 			assert.equal(
 				await page
-					.getByRole("button", { name: "Saved. Manage folders" })
+					.getByRole("button", { name: "Example tool saved, open options" })
 					.count(),
 				0
 			);

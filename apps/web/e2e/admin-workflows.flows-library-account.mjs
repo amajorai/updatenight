@@ -15,6 +15,9 @@ import {
 } from "./admin-workflows.seeds.mjs";
 import { state } from "./admin-workflows.state.mjs";
 
+// The page may name the component in the button's label, or not.
+const SAVE_COMPONENT = new RegExp(`^Save( ${seedComponent.name})?$`);
+
 export function registerLibraryAccountFlows() {
 	flow(
 		"browses a component preview, saves it, and builds a stack prompt",
@@ -79,7 +82,7 @@ export function registerLibraryAccountFlows() {
 				"https://ui.example.test/docs/notifications?ref=updatenight"
 			);
 
-			await page.getByRole("button", { name: "Save to library" }).click();
+			await page.getByRole("button", { name: SAVE_COMPONENT }).click();
 			await page.getByText("Added to Saved", { exact: true }).waitFor();
 			await waitForMockState("the component save to persist", () =>
 				state.saves.some((save) => save.entryId._id === seedComponent._id)
@@ -97,7 +100,7 @@ export function registerLibraryAccountFlows() {
 			await page.screenshot({
 				path: "verification/component-detail-save-popover.png",
 			});
-			await page.getByRole("button", { name: "Remove from library" }).click();
+			await page.getByRole("button", { name: "Remove from Saved" }).click();
 			await waitForMockState(
 				"the component unsave to persist",
 				() => state.saves.length === 0
@@ -179,7 +182,7 @@ export function registerLibraryAccountFlows() {
 			await updateDialog.getByRole("button", { name: "Done" }).click();
 			await updateDialog.waitFor({ state: "hidden" });
 
-			await page.getByRole("button", { name: "Save to library" }).click();
+			await page.getByRole("button", { name: "Save Example tool" }).click();
 			await page.getByText("Added to Saved", { exact: true }).waitFor();
 			await waitForMockState("the catalog save to persist", () =>
 				state.saves.some((save) => save.entryId._id === "entry-1")
@@ -196,8 +199,10 @@ export function registerLibraryAccountFlows() {
 				waitUntil: "domcontentloaded",
 			});
 			await page.waitForLoadState("networkidle");
-			await page.getByRole("button", { name: "Saved. Manage folders" }).click();
-			await page.getByRole("button", { name: "Remove from library" }).click();
+			await page
+				.getByRole("button", { name: "Example tool saved, open options" })
+				.click();
+			await page.getByRole("button", { name: "Remove from Saved" }).click();
 			await waitForMockState(
 				"the catalog unsave to persist",
 				() => state.saves.length === 0

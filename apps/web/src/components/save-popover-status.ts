@@ -13,7 +13,7 @@ interface InitialSaveStatus {
 }
 
 /**
- * The save state of one entry. A save made in this tab, on this heart or
+ * The save state of one entry. A save made in this tab, on this button or
  * another copy of the entry, wins over the page's own value, which Back may
  * replay from before it.
  */

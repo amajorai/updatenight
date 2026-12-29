@@ -1,5 +1,7 @@
 "use client";
 
+import { CARD_PICTURE } from "@updatenight/ui/components/entry-card";
+import { RepoTile } from "@updatenight/ui/components/entry-card-media";
 import { entryLogoSrc } from "@updatenight/ui/lib/entry-logo";
 import { cn } from "@updatenight/ui/lib/utils";
 import Link from "next/link";
@@ -13,8 +15,9 @@ import {
 import { HoverPreview } from "@/src/components/hover-cards/hover-preview";
 import { PickLogo } from "@/src/components/onboarding/pick-tile";
 import { OriginMark } from "@/src/components/origin-mark";
+import { SavePopover } from "@/src/components/save-popover";
 import { type DiscoveryEntry, entryHref } from "@/src/lib/catalog-entry";
-import { entryPictures } from "@/src/lib/entry-pictures";
+import { entryPictures, githubCardRepo } from "@/src/lib/entry-pictures";
 import { useCardSignals } from "@/src/lib/for-you-signals";
 import type { CardFeedbackSurface } from "@/src/lib/self-library";
 import {
@@ -23,7 +26,8 @@ import {
 } from "@/src/lib/share/subjects";
 import { AttachmentCarousel } from "./attachment-carousel/attachment-carousel";
 import type { CarouselPhoto } from "./attachment-carousel/carousel-geometry";
-import { FEED_ROW, FEED_ROW_HEAD, FEED_ROW_MENU } from "./feed-news-card";
+import { FEED_ROW_MENU } from "./feed-news-card";
+import { FEED_ROW, FEED_ROW_HEAD } from "./feed-row-classes";
 import { ItemActions } from "./item-actions";
 
 /** What a catalog entry is, in a word, on its feed row. */
@@ -72,9 +76,11 @@ function feedPictureUrl(src: string): string {
  * a person's picture would be, the name and what it is, then its pictures
  * the width of the column (the same stack a story's pictures stand in, so
  * the same tallest height and the same space round it): its gallery when it
- * has 2 or more real pictures, else its one picture. Then its tagline.
+ * has 2 or more real pictures, else its one picture, else, with nothing but
+ * GitHub's own card, the repo tile. Then its tagline.
  * The whole row opens its page; a picture opens whole in the viewer; the
- * "..." takes "Not interested" and "More like this".
+ * "..." takes "Not interested" and "More like this". Under it the heart is
+ * Like, and the bookmark at the far right is Save.
  */
 export function FeedEntryCard({
 	authenticated,
@@ -105,16 +111,20 @@ export function FeedEntryCard({
 	const signals = useCardSignals({ id: entry._id, type: "entry" });
 	const [logoBroken, setLogoBroken] = useState(false);
 	// No size comes with the pictures: the stack reads their shape as they load.
-	const photos = useMemo<CarouselPhoto[]>(
-		() =>
-			entryPictures(entry).map((src) => ({
-				alt: `A picture of ${entry.name}`,
-				height: 0,
-				url: feedPictureUrl(src),
-				width: 0,
-			})),
-		[entry]
-	);
+	const { photos, repo } = useMemo(() => {
+		const pictures = entryPictures(entry);
+		return {
+			photos: pictures.map(
+				(src): CarouselPhoto => ({
+					alt: `A picture of ${entry.name}`,
+					height: 0,
+					url: feedPictureUrl(src),
+					width: 0,
+				})
+			),
+			repo: pictures[0] && githubCardRepo(pictures[0], entry.github),
+		};
+	}, [entry]);
 	const share = useMemo(() => {
 		const kind = entry.href ? undefined : SHARE_KINDS[entry.kind];
 		return kind ? entryShareSubject(kind, entry) : undefined;
@@ -182,7 +192,16 @@ export function FeedEntryCard({
 						}}
 					/>
 				</div>
-				{photos.length > 0 && (
+				{repo && (
+					<div className={cn(CARD_PICTURE, "mt-3 mb-3")}>
+						<RepoTile
+							name={entry.name}
+							repo={repo}
+							stars={entry.github?.stars}
+						/>
+					</div>
+				)}
+				{!repo && photos.length > 0 && (
 					// Over the row's link, so a tap on a picture opens the picture.
 					<div className="relative z-[1] mt-3 mb-3">
 						<AttachmentCarousel author={entry.name} photos={photos} />
@@ -194,6 +213,14 @@ export function FeedEntryCard({
 				{authenticated !== undefined && (
 					<ItemActions
 						authenticated={authenticated}
+						end={
+							<SavePopover
+								className="-mr-1.5 pointer-coarse:-mr-3.5 ml-auto"
+								entryId={entry._id}
+								name={entry.name}
+								size="row"
+							/>
+						}
 						href={entryHref(entry)}
 						id={entry._id}
 						share={share}

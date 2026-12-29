@@ -9,7 +9,7 @@ export interface SaveStatus {
 /**
  * Whether the visitor saved an entry, read while the page renders on the
  * server, with the visitor's cookies. Undefined when it can not be read (a
- * visitor who is signed out, or the API is down): the heart then asks from
+ * visitor who is signed out, or the API is down): the button then asks from
  * the browser when it is tapped.
  */
 export async function serverSaveStatus(

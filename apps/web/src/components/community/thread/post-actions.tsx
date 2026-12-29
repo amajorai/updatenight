@@ -14,6 +14,7 @@ import { RollingCount } from "@/src/components/motion/rolling-count";
 import { PageShare } from "@/src/components/share/page-share";
 import { apiPost } from "@/src/lib/api";
 import { compactCount } from "@/src/lib/home-rail-data";
+import { likeLabel } from "@/src/lib/like-label";
 import { postLikes, useLiveState } from "@/src/lib/live-state";
 import type { ShareSubject } from "@/src/lib/share/captions";
 import { postShareSubject } from "@/src/lib/share/subjects";
@@ -88,6 +89,7 @@ export function usePostLike(
 export function LikeButton({ like }: { like: ReturnType<typeof usePostLike> }) {
 	return (
 		<button
+			aria-label={likeLabel(like.likeCount)}
 			aria-pressed={like.liked}
 			className={cn(
 				buttonVariants({ size: "sm", variant: "ghost" }),
@@ -99,7 +101,6 @@ export function LikeButton({ like }: { like: ReturnType<typeof usePostLike> }) {
 		>
 			<LikeHeart className="size-4" liked={like.liked} />
 			<RollingCount value={like.likeCount} />
-			<span className="sr-only">{like.likeCount === 1 ? "like" : "likes"}</span>
 		</button>
 	);
 }

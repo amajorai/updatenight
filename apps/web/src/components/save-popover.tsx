@@ -7,7 +7,7 @@ import {
 	PopoverDrawerTrigger,
 } from "@updatenight/ui/components/popover-drawer";
 import { cn } from "@updatenight/ui/lib/utils";
-import { FolderPlusIcon, HeartIcon, SparklesIcon } from "lucide-react";
+import { BookmarkIcon, FolderPlusIcon, SparklesIcon } from "lucide-react";
 import Link from "next/link";
 import { useEffect, useRef, useState } from "react";
 import { toast } from "sonner";
@@ -22,10 +22,11 @@ import {
 } from "@/src/actions/save-actions";
 import {
 	type CollectionItem,
-	RemoveFromLibrary,
+	RemoveFromSaved,
 	SaveFolderList,
 } from "@/src/components/save-popover-folders";
 import {
+	getSaveButtonLabel,
 	getSaveErrorMessage,
 	getSavePopoverDescription,
 } from "@/src/components/save-popover-messages";
@@ -54,8 +55,22 @@ interface SavePopoverProps {
 	initialSaved?: boolean;
 	initialSaveId?: string | null;
 	isPro?: boolean;
-	size?: "sm" | "md";
+	/** What is saved, for the button's label: "Save Decepticon". */
+	name?: string;
+	/** "row" stands in the action row of a feed row, like the heart there. */
+	size?: "sm" | "md" | "row";
 }
+
+/**
+ * The button's size, with at least 44px to tap on a touch screen. In a card
+ * the area grows mostly to the left and up, so the menu beside it keeps its
+ * own taps.
+ */
+const SIZE_CLASS = {
+	md: "relative size-10 pointer-coarse:after:absolute pointer-coarse:after:-inset-0.5",
+	row: "size-7 pointer-coarse:size-11",
+	sm: "relative size-8 pointer-coarse:after:absolute pointer-coarse:after:-inset-y-1.5 pointer-coarse:after:-right-0.5 pointer-coarse:after:-left-2.5",
+};
 
 // biome-ignore lint/complexity/noExcessiveCognitiveComplexity: Coordinates async save, folder, and popover state; persistence and rollback are covered by separate tests.
 export function SavePopover({
@@ -65,6 +80,7 @@ export function SavePopover({
 	initialCollectionIds,
 	className,
 	isPro = false,
+	name,
 	size = "sm",
 }: SavePopoverProps) {
 	const [open, setOpen] = useState(false);
@@ -304,12 +320,12 @@ export function SavePopover({
 	};
 
 	const handleCreateFolder = async () => {
-		const name = newFolderName.trim();
-		if (!name || creatingFolder || collectionUpdating) {
+		const folderName = newFolderName.trim();
+		if (!folderName || creatingFolder || collectionUpdating) {
 			return;
 		}
 		setCreatingFolder(true);
-		const result = await createCollection({ name });
+		const result = await createCollection({ name: folderName });
 		if (result.collection) {
 			setCollections((prev) => [result.collection as CollectionItem, ...prev]);
 			if (saved && saveId) {
@@ -330,12 +346,13 @@ export function SavePopover({
 		<PopoverDrawer onOpenChange={handleOpenChange} open={open}>
 			{/* Always visible at rest, so touch and keyboard users can reach Save. */}
 			<PopoverDrawerTrigger
-				aria-label={saved ? "Saved. Manage folders" : "Save to library"}
+				aria-label={getSaveButtonLabel(saved, name)}
 				className={cn(
 					"inline-flex shrink-0 items-center justify-center rounded-lg outline-none transition-colors focus-visible:ring-2 focus-visible:ring-ring",
-					size === "md" ? "size-10" : "size-8",
+					SIZE_CLASS[size],
+					// The bookmark is Save and never red: red is for Like.
 					saved
-						? "text-red-600 hover:bg-red-500/10 dark:text-red-400"
+						? "text-foreground hover:bg-foreground/10"
 						: "text-muted-foreground hover:bg-foreground/10 hover:text-foreground",
 					loading && "cursor-wait opacity-70",
 					className
@@ -344,15 +361,11 @@ export function SavePopover({
 				disabled={loading}
 				onClick={(e) => e.stopPropagation()}
 			>
-				{saved ? (
-					<HeartIcon
-						aria-hidden="true"
-						className={iconSize}
-						fill="currentColor"
-					/>
-				) : (
-					<HeartIcon aria-hidden="true" className={iconSize} />
-				)}
+				<BookmarkIcon
+					aria-hidden="true"
+					className={iconSize}
+					fill={saved ? "currentColor" : "none"}
+				/>
 			</PopoverDrawerTrigger>
 
 			<PopoverDrawerContent
@@ -392,7 +405,7 @@ export function SavePopover({
 							</p>
 						)}
 						<div className="border-foreground/8 border-t px-2 py-1.5">
-							<RemoveFromLibrary onClick={handleUnsave} />
+							<RemoveFromSaved onClick={handleUnsave} />
 						</div>
 					</>
 				)}
@@ -425,7 +438,7 @@ export function SavePopover({
 									New folder
 								</Button>
 							)}
-							<RemoveFromLibrary onClick={handleUnsave} />
+							<RemoveFromSaved onClick={handleUnsave} />
 						</div>
 					</>
 				)}
@@ -451,7 +464,7 @@ export function SavePopover({
 							</Link>
 						</div>
 						<div className="border-foreground/8 border-t px-2 py-1.5">
-							<RemoveFromLibrary onClick={handleUnsave} />
+							<RemoveFromSaved onClick={handleUnsave} />
 						</div>
 					</>
 				)}

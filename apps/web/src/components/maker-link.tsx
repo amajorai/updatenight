@@ -10,14 +10,17 @@ import { publisherHref } from "@/src/lib/publisher-counts";
  * The maker of a tool on its card: logo (or its initial), name and the
  * verified mark, the name a link to the maker's profile. It sits above the
  * card's stretched title link, so a click here opens the profile, not the
- * card, and there is never a link inside a link.
+ * card, and there is never a link inside a link. Where the card already shows
+ * the logo, `showLogo={false}` leaves it out, so it is not there twice.
  */
 export function MakerLink({
 	className,
 	maker,
+	showLogo = true,
 }: {
 	className?: string;
 	maker: EntryMaker;
+	showLogo?: boolean;
 }) {
 	return (
 		<span
@@ -33,11 +36,13 @@ export function MakerLink({
 				)}
 				href={publisherHref(maker.slug)}
 			>
-				<EntryLogoTile
-					className="size-3.5 rounded-full text-[9px]"
-					logo={maker.logo}
-					name={maker.name}
-				/>
+				{showLogo && (
+					<EntryLogoTile
+						className="size-3.5 rounded-full text-[9px]"
+						logo={maker.logo}
+						name={maker.name}
+					/>
+				)}
 				<span className="sr-only">Made by </span>
 				<span className="truncate">{maker.name}</span>
 			</Link>

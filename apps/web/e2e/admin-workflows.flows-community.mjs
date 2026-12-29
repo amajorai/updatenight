@@ -398,7 +398,10 @@ export function registerCommunityFlows() {
 				.getByText("Regression build update", { exact: true })
 				.waitFor();
 
-			await page.getByRole("button", { name: "0 likes" }).click();
+			await page
+				.getByRole("button", { name: "Like", exact: true })
+				.first()
+				.click();
 			await waitForMockState(
 				"the post reaction to persist",
 				() =>
@@ -406,7 +409,7 @@ export function registerCommunityFlows() {
 					state.communityPosts[0]?.likeCount === 1
 			);
 			await page
-				.getByRole("button", { name: "1 likes", pressed: true })
+				.getByRole("button", { name: "Like, 1 like", pressed: true })
 				.waitFor();
 
 			// The reply button opens the post's own page, where the replies are.

@@ -87,6 +87,7 @@ export default async function ToolPage({
 								initialCollectionIds={status?.collectionIds}
 								initialSaved={status?.saved}
 								initialSaveId={status?.saveId}
+								name={entry.name}
 								size="md"
 							/>
 						),

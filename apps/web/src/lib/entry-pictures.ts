@@ -1,8 +1,25 @@
 import {
+	type GithubRepoRef,
 	githubRepoFromImage,
 	isGithubCardCopy,
 } from "@updatenight/ui/components/entry-card-media";
 import { type DiscoveryEntry, entryFeedPicture } from "@/src/lib/catalog-entry";
+
+/**
+ * The repository of a picture that is GitHub's generated preview card, or our
+ * stored copy of it. The card has the owner's avatar in it, next to the logo
+ * we already show, so the repo tile (RepoTile) is drawn in its place.
+ * Undefined for every other picture.
+ */
+export function githubCardRepo(
+	src: string,
+	github: DiscoveryEntry["github"]
+): GithubRepoRef | undefined {
+	return (
+		githubRepoFromImage(src) ??
+		(isGithubCardCopy(src) ? github?.repo : undefined)
+	);
+}
 
 /** At most this many pictures of a catalog entry on its feed row. */
 export const ENTRY_PICTURES_MAX = 4;

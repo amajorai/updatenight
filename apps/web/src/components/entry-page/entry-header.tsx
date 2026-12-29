@@ -24,7 +24,7 @@ export const ENTRY_ACTION =
 export const ENTRY_SHARE =
 	"h-10 gap-2 border-0 bg-frame px-4 font-normal text-[14px] hover:bg-frame-hover";
 
-/** The save heart, as a round pill of the same height and fill. */
+/** The save button, as a round pill of the same height and fill. */
 export const ENTRY_SAVE = "size-10 rounded-full bg-frame hover:bg-frame-hover";
 
 /**

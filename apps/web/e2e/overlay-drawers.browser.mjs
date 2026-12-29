@@ -46,6 +46,7 @@ const MENU = "[data-slot=dropdown-menu-content]";
 const POPOVER = "[data-slot=popover-content]";
 const DIALOG = "[data-slot=dialog-content]";
 const MORE_ACTIONS = /^More actions for /;
+const SAVE_BUTTON = /^Save /;
 
 /** Pages opened with touch, so their triggers are tapped, not clicked. */
 const touchPages = new WeakSet();
@@ -113,7 +114,7 @@ const CASES = [
 		path: "/tools",
 		desktop: POPOVER,
 		open: (page) =>
-			press(page, page.getByRole("button", { name: "Save to library" })),
+			press(page, page.getByRole("button", { name: SAVE_BUTTON })),
 	},
 	{
 		name: "agent-settings",

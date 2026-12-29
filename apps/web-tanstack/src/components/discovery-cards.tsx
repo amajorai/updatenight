@@ -74,7 +74,7 @@ export function DiscoveryCard({ entry, rank }: { entry: DiscoveryEntry; rank?: n
 						<EntryBadges entry={entry} />
 					</Link>
 					<div className="absolute right-2 bottom-2">
-						<SavePopover entryId={entry._id} ogImage={entry.ogImage} />
+						<SavePopover entryId={entry._id} name={entry.name} ogImage={entry.ogImage} />
 					</div>
 				</div>
 			</div>
@@ -146,7 +146,7 @@ export function GridCard({ entry, tall }: { entry: DiscoveryEntry; tall?: boolea
 						<EntryBadges entry={entry} />
 					</Link>
 					<div className="absolute right-2 bottom-2">
-						<SavePopover entryId={entry._id} ogImage={entry.ogImage} />
+						<SavePopover entryId={entry._id} name={entry.name} ogImage={entry.ogImage} />
 					</div>
 				</div>
 			</div>
@@ -224,7 +224,7 @@ export function ListItem({ entry }: { entry: DiscoveryEntry }) {
 					{entry.kind}
 				</Badge>
 				<div>
-					<SavePopover entryId={entry._id} />
+					<SavePopover entryId={entry._id} name={entry.name} />
 				</div>
 			</div>
 		</div>

@@ -15,8 +15,6 @@ import {
 } from "@updatenight/ui/components/entry-card";
 import {
 	formatStars,
-	githubRepoFromImage,
-	isGithubCardCopy,
 	RepoTile,
 	StarIcon,
 } from "@updatenight/ui/components/entry-card-media";
@@ -48,6 +46,7 @@ import {
 	entryHref,
 	isComponentPage,
 } from "@/src/lib/catalog-entry";
+import { githubCardRepo } from "@/src/lib/entry-pictures";
 import { storyCountLabel } from "@/src/lib/publisher-counts";
 import type { CardFeedbackSurface } from "@/src/lib/self-library";
 
@@ -107,9 +106,7 @@ function EntryMedia({
 	}
 	// GitHub's preview card (or our stored copy of it) is a wall of tiny
 	// numbers: the repo tile replaces it, and the stars go on the card's line.
-	const repo =
-		githubRepoFromImage(src) ??
-		(isGithubCardCopy(src) ? entry.github?.repo : undefined);
+	const repo = githubCardRepo(src, entry.github);
 	if (repo) {
 		return <RepoTile name={entry.name} repo={repo} />;
 	}
@@ -354,7 +351,15 @@ function ToolCard({
 		layout === "grid";
 	// What the line under the card says, in order, with a dot between each.
 	const facts = [
-		maker && <MakerLink className="min-w-0" key="maker" maker={maker} />,
+		// The card above already shows the maker's logo, next to the name.
+		maker && (
+			<MakerLink
+				className="min-w-0"
+				key="maker"
+				maker={maker}
+				showLogo={false}
+			/>
+		),
 		stars !== undefined && <StarCount key="stars" stars={stars} />,
 		changedAt !== undefined && <ChangedAgo key="changed" value={changedAt} />,
 		origin && (
@@ -369,7 +374,7 @@ function ToolCard({
 		<EntryCard
 			actions={
 				<>
-					<SavePopover entryId={entry._id} />
+					<SavePopover entryId={entry._id} name={entry.name} />
 					<CardMenu entry={entry} feedback={feedback} />
 				</>
 			}
