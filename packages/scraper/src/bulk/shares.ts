@@ -7,10 +7,17 @@ import { clipText } from "./clip-text.ts";
 
 /**
  * Where a bulk row came from: a chat share, a GitHub star, a story of a
- * news feed ("feed") or a tool that passed the trending check ("trending",
- * see src/auto).
+ * news feed ("feed"), a tool that passed the trending check ("trending",
+ * see src/auto) or a link in a public post ("reference", see
+ * src/references).
  */
-export type ShareKind = "discord" | "telegram" | "github" | "feed" | "trending";
+export type ShareKind =
+	| "discord"
+	| "telegram"
+	| "github"
+	| "feed"
+	| "reference"
+	| "trending";
 
 /**
  * Channel name of rows that come from the curator's GitHub stars. Older

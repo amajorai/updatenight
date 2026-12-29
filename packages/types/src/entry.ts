@@ -125,6 +125,7 @@ export type EntrySourceKind =
 	| "component-library"
 	| "manual"
 	| "feed"
+	| "reference"
 	| "trending";
 
 export interface Brand {

@@ -113,6 +113,7 @@ const entrySchema = new Schema(
 					"component-library",
 					"manual",
 					"feed",
+					"reference",
 					"trending",
 				],
 			},

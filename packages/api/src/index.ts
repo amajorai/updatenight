@@ -162,6 +162,7 @@ export { startDomainRecheckInServer } from "./lib/domain-recheck.ts";
 export { startNewsletterInServer } from "./lib/newsletter-scheduler.ts";
 export { startOutreachInServer } from "./lib/outreach/scheduler.ts";
 export { startProDiscordInServer } from "./lib/pro-discord/server.ts";
+export { startReferenceImportInServer } from "./lib/reference-import.ts";
 export { startCrossPostsInServer } from "./lib/social-links/server.ts";
 export { startTodoGithubInServer } from "./lib/todo-github-scheduler.ts";
 export { app };

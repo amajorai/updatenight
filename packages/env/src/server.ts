@@ -53,6 +53,14 @@ export const env = createEnv({
 		// answers reach the model, so it must never be able to read a private
 		// repository. Optional: without it GitHub allows 60 requests an hour.
 		GITHUB_PUBLIC_TOKEN: z.string().min(1).optional(),
+		// Imports tools that public posts and projects link to and the directory
+		// does not have (packages/scraper/src/references/config.ts). It spends
+		// AI and writes entries, so it is off unless exactly "true".
+		REFERENCE_IMPORT_ENABLED: z.enum(["true", "false"]).optional(),
+		// Most links one run takes, 1 to 200; unset means 20.
+		REFERENCE_IMPORT_LIMIT: z.string().optional(),
+		// Hours between two runs, 1 to 168; unset means 4.
+		REFERENCE_IMPORT_INTERVAL_HOURS: z.string().optional(),
 		// "true" lets members add their closed issues and merged pull requests
 		// of public repositories to their todo list. Needs GITHUB_PUBLIC_TOKEN
 		// and GitHub sign-in; off, the option does not show.

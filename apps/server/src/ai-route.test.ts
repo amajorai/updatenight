@@ -22,6 +22,7 @@ mock.module("@updatenight/api", () => ({
 	startDomainRecheckInServer: () => Promise.resolve(),
 	startNewsletterInServer: () => Promise.resolve(),
 	startOutreachInServer: () => Promise.resolve(),
+	startReferenceImportInServer: () => Promise.resolve(),
 	startProDiscordInServer: () => Promise.resolve(),
 	startTodoGithubInServer: () => Promise.resolve(),
 }));

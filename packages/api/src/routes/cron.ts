@@ -1,6 +1,7 @@
 import { Hono } from "hono";
 import { connectedDb } from "../lib/connected-db.ts";
 import { cronDirectory } from "./cron-directory.ts";
+import { referenceImportCron } from "./cron-reference-import.ts";
 
 const cron = new Hono();
 
@@ -89,6 +90,9 @@ cron.post("/auto-scrape", async (c) => {
 		);
 	}
 });
+
+// Tools linked in public posts and projects (POST /reference-import).
+cron.route("/", referenceImportCron);
 
 cron.post("/telegram", async (c) => {
 	try {

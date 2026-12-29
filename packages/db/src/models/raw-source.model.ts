@@ -34,6 +34,7 @@ const rawSourceSchema = new Schema(
 				"telegram",
 				"component-library",
 				"feed",
+				"reference",
 				"trending",
 			],
 			required: true,
