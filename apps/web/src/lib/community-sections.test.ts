@@ -26,9 +26,11 @@ const counts = (
 	events: number,
 	projects: number,
 	stacks: number,
-	talent: number
+	talent: number,
+	jobs = 0
 ) => ({
 	events,
+	jobs,
 	projects,
 	stacks,
 	talent,
@@ -53,6 +55,7 @@ describe("the threshold", () => {
 			"/talent",
 			"/events",
 		]);
+		expect(openCommunityPaths(counts(0, 0, 0, 0, 3))).toEqual(["/jobs"]);
 		expect(openCommunityPaths(null)).toEqual([]);
 	});
 
@@ -87,6 +90,7 @@ describe("the nav", () => {
 					"/projects",
 					"/talent",
 					"/events",
+					"/jobs",
 				])
 			)
 		).toEqual(hrefs(COMMUNITY_NAV));
@@ -102,15 +106,14 @@ describe("the nav", () => {
 	});
 
 	test("the footer drops closed sections and keeps every other link", () => {
+		const closed = ["/projects", "/talent", "/events", "/jobs"];
 		const shown = visibleColumns(FOOTER_COLUMNS, []);
 		const all = FOOTER_COLUMNS.flatMap((column) => hrefs(column.items));
 		const kept = shown.flatMap((column) => hrefs(column.items));
-		for (const path of ["/projects", "/talent", "/events"]) {
+		for (const path of closed) {
 			expect(kept).not.toContain(path);
 		}
-		expect(kept).toEqual(
-			all.filter((href) => !["/projects", "/talent", "/events"].includes(href))
-		);
+		expect(kept).toEqual(all.filter((href) => !closed.includes(href)));
 		expect(shown.every((column) => column.items.length > 0)).toBe(true);
 	});
 });

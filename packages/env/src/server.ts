@@ -65,6 +65,9 @@ export const env = createEnv({
 		// of public repositories to their todo list. Needs GITHUB_PUBLIC_TOKEN
 		// and GitHub sign-in; off, the option does not show.
 		TODO_GITHUB_ENABLED: z.enum(["true", "false"]).optional(),
+		// "true" reads new security advisories from GitHub and CISA every few
+		// hours for the security incidents page.
+		SECURITY_FEED_ENABLED: z.enum(["true", "false"]).optional(),
 
 		// Billing (Polar) — optional, billing flows disabled when absent
 		POLAR_ACCESS_TOKEN: z.string().min(1).optional(),
@@ -102,6 +105,11 @@ export const env = createEnv({
 		// it is used for both instead of the Google key.
 		OPENCODE_API_KEY: z.string().min(1).optional(),
 		OPENCODE_BASE_URL: z.string().url().optional(),
+		// "true" lets a model read new public posts through OpenCode and hide
+		// spam and abuse until an admin looks. Off without OPENCODE_API_KEY.
+		POST_CHECK_ENABLED: z.enum(["true", "false"]).optional(),
+		// The OpenCode model of that check; unset means the default model.
+		POST_CHECK_MODEL: z.string().min(1).optional(),
 		// The OpenCode model of AI chat; unset means the plan's default model.
 		CHAT_MODEL: z.string().min(1).optional(),
 
@@ -163,6 +171,9 @@ export const env = createEnv({
 		OUTREACH_USESEND_URL: z.string().url().optional(),
 		OUTREACH_USESEND_API_KEY: z.string().min(1).optional(),
 		OUTREACH_USESEND_WEBHOOK_SECRET: z.string().min(1).optional(),
+		// Signs the replies the Cloudflare Email Worker posts to
+		// /api/outreach/webhooks/mail; without it that address answers 503.
+		OUTREACH_INBOUND_SECRET: z.string().min(32).optional(),
 		// Sender, for example "Jia Wei, Update Night" <jiawei@hello.updatenight.com>.
 		OUTREACH_FROM: z.string().min(3).optional(),
 		OUTREACH_PUBLIC_SITE_URL: z.string().url().optional(),
@@ -183,10 +194,17 @@ export const env = createEnv({
 		// exactly "true"; while off, /api/messages answers 404 and no page shows.
 		DIRECT_MESSAGES_ENABLED: z.enum(["true", "false"]).optional(),
 
+		// The daily score of our own domain from Open Page Rank; off without the
+		// key. "true" also emails the team inbox about a new all-time high.
+		OPEN_PAGE_RANK_API_KEY: z.string().min(1).optional(),
+		DOMAIN_RATING_EMAIL_ENABLED: z.enum(["true", "false"]).optional(),
+
 		// Alerts (packages/api/src/lib/alerts/config.ts), all optional. Each
 		// channel is off unless its switch is exactly "true" and its keys are
-		// set; while both are off, /api/alerts answers 404 and the settings
-		// section is hidden.
+		// set; while every channel is off (the alert mails too), /api/alerts
+		// answers 404 and the settings section is hidden.
+		EMAIL_ALERTS_ENABLED: z.enum(["true", "false"]).optional(),
+		JOB_ALERT_EMAILS_ENABLED: z.enum(["true", "false"]).optional(),
 		TELEGRAM_ALERTS_ENABLED: z.enum(["true", "false"]).optional(),
 		TELEGRAM_BOT_TOKEN: z.string().min(1).optional(),
 		TELEGRAM_BOT_USERNAME: z.string().min(1).optional(),
@@ -218,6 +236,11 @@ export const env = createEnv({
 		DISCORD_PRO_CLIENT_SECRET: z.string().min(32).optional(),
 		DISCORD_PRO_GUILD_ID: z.string().min(1).optional(),
 		DISCORD_PRO_ROLE_ID: z.string().min(1).optional(),
+
+		// Event webhooks (packages/api/src/lib/event-webhooks/config.ts): off
+		// unless the switch is exactly "true" and the key has 32+ characters.
+		EVENT_WEBHOOKS_ENABLED: z.enum(["true", "false"]).optional(),
+		EVENT_WEBHOOKS_SECRET_KEY: z.string().min(1).optional(),
 
 		// Observability — optional
 		POSTHOG_KEY: z.string().optional(),

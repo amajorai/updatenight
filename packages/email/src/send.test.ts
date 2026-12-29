@@ -40,6 +40,15 @@ describe("deliver", () => {
 		expect(calls[0]?.body.replyTo).toBe(env.EMAIL_REPLY_TO);
 	});
 
+	it("hands the headers of the mail to useSend, and none when there are none", async () => {
+		const calls = answerWith(200);
+		const headers = { "List-Unsubscribe": "<https://api.test/u/1>" };
+		await deliver(RECIPIENT, EMAIL, { ...META, headers });
+		await deliver(RECIPIENT, EMAIL, META);
+		expect(calls[0]?.body.headers).toEqual(headers);
+		expect(calls[1]?.body).not.toHaveProperty("headers");
+	});
+
 	it("reports a refusal instead of throwing, so mail never breaks a request", async () => {
 		const warn = spyOn(console, "warn").mockImplementation(() => undefined);
 		answerWith(403);

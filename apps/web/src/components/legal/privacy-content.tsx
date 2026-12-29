@@ -98,7 +98,7 @@ const PROCESSORS = [
 	["GitHub and Google", "Sign-in, only if you choose it."],
 	[
 		"OpenCode and Google (Gemini)",
-		"Answer AI chat messages and make the search index. They get the text of your message, not your account.",
+		"Answer AI chat messages, make the search index and check new public posts for spam and abuse. They get the text you wrote, not your account.",
 	],
 	[
 		"Anthropic",
@@ -185,7 +185,7 @@ export const PRIVACY_SECTIONS: readonly LegalSection[] = [
 						"To keep the service safe: stop bots, spam and abuse, and enforce limits.",
 						"To answer AI chat messages and run search.",
 						"To take payments and give you the plan you paid for.",
-						"To send emails your account needs, and the newsletter if you asked for it.",
+						"To send emails your account needs, emails about replies, new followers and jobs that fit you until you turn them off, and the newsletter if you asked for it.",
 						"To see which pages and features are used, so we can improve them.",
 						"To meet legal duties, such as tax records.",
 					]}

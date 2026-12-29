@@ -62,6 +62,17 @@ const DONE_MESSAGES: Record<ReportAction, string> = {
 	hide: "Hidden and resolved.",
 };
 
+/** What was done with a post that the automatic check held. */
+const HELD_MESSAGES: Record<ReportAction, string> = {
+	dismiss: "The post shows again.",
+	resolve: "The post stays hidden.",
+	hide: "The post stays hidden.",
+};
+
+/** The automatic check hid it and nobody has shown it again. */
+const isHeld = (row: ReportGroupRow) =>
+	Boolean(row.held) && row.preview?.status === "hidden";
+
 /** Where the admin can see the reported target, or null when it is gone. */
 function targetHref(row: ReportGroupRow): string | null {
 	const preview = row.preview;
@@ -164,11 +175,14 @@ function ReportCard({
 	onAction: (row: ReportGroupRow, action: ReportAction) => void;
 	row: ReportGroupRow;
 }) {
-	const href = targetHref(row);
+	const held = isHeld(row);
+	// A hidden post has no page to open.
+	const href = held ? null : targetHref(row);
 	const canHide =
-		row.targetType === "post" ||
-		row.targetType === "reply" ||
-		row.targetType === "todo";
+		!held &&
+		(row.targetType === "post" ||
+			row.targetType === "reply" ||
+			row.targetType === "todo");
 	const external = row.targetType === "news";
 	return (
 		<li className="flex flex-col gap-3 rounded-2xl border border-border p-4">
@@ -182,6 +196,7 @@ function ReportCard({
 				<span className="font-medium text-sm">
 					{row.count} {row.count === 1 ? "report" : "reports"}
 				</span>
+				{held && <Badge variant="secondary">Held by the automatic check</Badge>}
 				{Object.entries(row.reasons).map(([reason, count]) => (
 					<Badge key={reason} variant="outline">
 						{reason}
@@ -232,14 +247,14 @@ function ReportCard({
 						size="sm"
 						variant="outline"
 					>
-						Dismiss
+						{held ? "Show again" : "Dismiss"}
 					</Button>
 					<Button
 						onClick={() => onAction(row, "resolve")}
 						size="sm"
 						variant="secondary"
 					>
-						Resolve
+						{held ? "Keep hidden" : "Resolve"}
 					</Button>
 					{canHide && (
 						<Button
@@ -287,7 +302,7 @@ export function ReportsList({ items }: { items: ReportGroupRow[] }) {
 			toast.success("Resolved. Nothing was hidden: edit the target by hand.");
 			return;
 		}
-		toast.success(DONE_MESSAGES[action]);
+		toast.success((isHeld(row) ? HELD_MESSAGES : DONE_MESSAGES)[action]);
 	}
 
 	const total = data.reduce((sum, row) => sum + row.count, 0);

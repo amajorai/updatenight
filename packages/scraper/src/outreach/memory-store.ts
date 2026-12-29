@@ -70,7 +70,8 @@ export function createMemoryOutreachStore(seed: MemoryStoreSeed = {}) {
 	let state = initialOutreachState();
 	let lease: { owner: string; until: Date } | null = null;
 	let ids = 0;
-	const nextId = () => `m${(++ids).toString().padStart(6, "0")}`;
+	// 24 hex digits like a Mongo id, so an id can go into a signed link.
+	const nextId = () => (++ids).toString(16).padStart(24, "0");
 
 	const store: OutreachStore = {
 		acquireLease(owner, until, at) {

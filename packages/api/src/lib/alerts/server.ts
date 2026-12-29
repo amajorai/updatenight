@@ -1,12 +1,34 @@
 import {
 	alertsOn,
+	EMAIL_ALERTS_ENV,
+	emailAlertsConfig,
+	jobMailsOn,
 	type TelegramAlertsConfig,
 	telegramAlertsConfig,
 } from "./config.ts";
 import { alertNewDigests } from "./events.ts";
+import { alertNewJobs } from "./job-alerts.ts";
 import { setTelegramWebhook } from "./telegram.ts";
 
 const DIGEST_CHECK_MS = 5 * 60 * 1000;
+
+/**
+ * What the server log should say on start about mail that will not go out,
+ * or null when nothing is missing. Without this line a missing key shows
+ * only as mail that never arrives.
+ */
+export function mailWarning(
+	source: Record<string, string | undefined>
+): string | null {
+	if (!source.USESEND_API_KEY?.trim()) {
+		return "[email] USESEND_API_KEY is not set: every mail is skipped (verification, password, welcome, invitations, alerts)";
+	}
+	const wanted = source[EMAIL_ALERTS_ENV]?.trim() === "true";
+	if (wanted && !emailAlertsConfig(source)) {
+		return "[email] follow and reply mails are off: they need NEWSLETTER_TOKEN_SECRET (32 characters or more) and BETTER_AUTH_URL";
+	}
+	return null;
+}
 
 /** Where Telegram posts the bot's messages. */
 export function telegramWebhookUrl(publicApiUrl: string): string {
@@ -31,12 +53,18 @@ export function telegramWebhookTarget(
 /**
  * Starts the alert work inside the API server: points the Telegram bot at
  * our webhook when TELEGRAM_SET_WEBHOOK=1, and checks for newly sent digests
- * every few minutes. Does nothing while both alert channels are off.
+ * and new jobs every few minutes, so a restart loses none of them. While
+ * both of those channels and the job mails are off it only says what mail
+ * will not go out.
  */
 export async function startAlertsInServer(
 	source: Record<string, string | undefined> = process.env
 ): Promise<void> {
-	if (!alertsOn(source)) {
+	const warning = mailWarning(source);
+	if (warning) {
+		console.warn(warning);
+	}
+	if (!(alertsOn(source) || jobMailsOn(source))) {
 		return;
 	}
 	const telegram = telegramAlertsConfig(source);
@@ -56,6 +84,7 @@ export async function startAlertsInServer(
 			const name = error instanceof Error ? error.name : "error";
 			console.error(`[alerts] digest check failed: ${name}`);
 		});
+		alertNewJobs();
 	};
 	const timer = setInterval(check, DIGEST_CHECK_MS);
 	timer.unref?.();

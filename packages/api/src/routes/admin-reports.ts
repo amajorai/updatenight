@@ -1,12 +1,14 @@
 import { zValidator } from "@hono/zod-validator";
 import { isObjectId } from "@updatenight/db/object-id";
 import {
+	AUTO_CHECK_REPORTER,
 	REPORT_STATUSES,
 	REPORT_TARGETS,
 	type ReportTarget,
 } from "@updatenight/db/report-kinds";
 import { Hono } from "hono";
 import { z } from "zod";
+import { hidePost, showPost } from "../lib/post-visibility.ts";
 import {
 	groupReports,
 	type StoredReport,
@@ -40,22 +42,11 @@ async function hideTarget(
 	) {
 		return false;
 	}
-	const { CommunityPost } = await import("@updatenight/db");
-	const shown = await CommunityPost.findOneAndUpdate(
-		{ _id: targetId, status: "published" },
-		{ $set: { status: "hidden" } }
-	)
-		.select("deletedAt replyToId")
-		.lean<{ deletedAt?: Date | null; replyToId?: string | null } | null>();
-	if (shown?.replyToId && !shown.deletedAt) {
-		await CommunityPost.updateOne(
-			{ _id: shown.replyToId },
-			{ $inc: { replyCount: -1 } }
-		);
+	if (await hidePost(targetId)) {
+		return true;
 	}
-	return (
-		Boolean(shown) || Boolean(await CommunityPost.exists({ _id: targetId }))
-	);
+	const { CommunityPost } = await import("@updatenight/db");
+	return Boolean(await CommunityPost.exists({ _id: targetId }));
 }
 
 /**
@@ -99,6 +90,15 @@ adminReports.post(
 		}
 		const hidden =
 			action === "hide" ? await hideTarget(targetType, targetId) : false;
+		// Dismissing what the automatic check held shows the post again.
+		const shown =
+			action === "dismiss" &&
+			Boolean(
+				await Report.findOne({ ...where, reporterId: AUTO_CHECK_REPORTER })
+					.select("_id")
+					.lean()
+			) &&
+			(await showPost(targetId));
 		const result = await Report.updateMany(where, {
 			$set: {
 				status: action === "dismiss" ? "dismissed" : "resolved",
@@ -114,6 +114,7 @@ adminReports.post(
 				count: result.modifiedCount,
 				hidden,
 				postId: open.postId ?? null,
+				...(shown ? { shown } : {}),
 				targetId,
 				targetType,
 			},

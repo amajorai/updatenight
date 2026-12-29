@@ -188,8 +188,11 @@ export function createAuth() {
 								email: user.email as string,
 								name: user.name ?? (user.email as string).split("@")[0],
 							});
-						} catch {
+						} catch (error) {
 							// failing email must not break signup
+							console.error(
+								`[auth] welcome mail not sent: ${error instanceof Error ? error.name : "error"}`
+							);
 						}
 
 						try {
@@ -397,13 +400,7 @@ export function createAuth() {
 				requireEmailVerificationOnInvitation: true,
 				// biome-ignore lint/suspicious/noExplicitAny: better-auth org plugin callback type mismatch
 				sendInvitationEmail: async (params: any) => {
-					const {
-						email,
-						inviter,
-						organization: org,
-						role,
-						invitationUrl,
-					} = params;
+					const { email, id, inviter, organization: org, role } = params;
 					// The names are only ever text in the mail: the template escapes
 					// them and puts none of them into a link.
 					const { sendOrganizationInvitation } = await import(
@@ -414,7 +411,8 @@ export function createAuth() {
 						inviterName: String(inviter.user.name),
 						organizationName: String(org.name),
 						role: String(role),
-						url: invitationUrl,
+						// better-auth hands over the id only; the page is the web app's.
+						url: `${env.CORS_ORIGIN}/accept-invitation/${encodeURIComponent(String(id))}`,
 					});
 				},
 			}),

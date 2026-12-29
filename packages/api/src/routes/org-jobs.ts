@@ -1,6 +1,8 @@
 import { zValidator } from "@hono/zod-validator";
 import { isObjectId } from "@updatenight/db/object-id";
+import { MAX_OPEN_JOBS } from "@updatenight/types/jobs";
 import { Hono } from "hono";
+import { alertNewJobs } from "../lib/alerts/job-alerts.ts";
 import { connectedDb } from "../lib/connected-db.ts";
 import { verifiedPosterJobs } from "../lib/job-posters.ts";
 import {
@@ -23,9 +25,6 @@ import { assertOrgMember } from "./organizations.ts";
  * close, reopen and delete. Posting or reopening needs a verified domain;
  * the job carries the team's name, logo and domain as they are then.
  */
-
-/** Open jobs one team may have at once. */
-export const MAX_OPEN_JOBS = 50;
 
 export const VERIFY_FIRST =
 	"Verify a domain for this team before you post a job.";
@@ -109,6 +108,7 @@ orgJobs.post(
 			createdBy: user.id,
 		});
 		forgetJobCount();
+		alertNewJobs();
 		const [job] = await teamJobs([created.toObject() as JobRow]);
 		return c.json(job, 201);
 	}

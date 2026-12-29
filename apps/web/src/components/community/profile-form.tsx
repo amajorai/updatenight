@@ -210,14 +210,20 @@ export function ProfileForm({
 						</span>
 					</span>
 				</label>
-				<label className="flex shrink-0 items-center gap-2 font-medium text-[13px]">
+				<label className="flex items-start gap-2.5 text-[13px]">
 					<input
-						className="size-4 accent-foreground"
+						className="mt-0.5 size-4 accent-foreground"
 						defaultChecked={profile?.openToWork ?? false}
 						name="openToWork"
 						type="checkbox"
 					/>
-					Open to opportunities
+					<span>
+						<span className="block font-medium">Open to work</span>
+						<span className="mt-1 block text-foreground/50">
+							Your profile says so, and Jobs shows you the open roles that fit
+							your skills, stack and projects.
+						</span>
+					</span>
 				</label>
 			</div>
 			<div className="flex justify-end">

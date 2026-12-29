@@ -1,7 +1,14 @@
-import type { MyAlerts, TelegramLinkStart } from "@updatenight/types/alerts";
+import type {
+	MyAlerts,
+	MyEmailAlerts,
+	TelegramLinkStart,
+} from "@updatenight/types/alerts";
 import { type Context, Hono } from "hono";
 import {
 	availableAlertTypes,
+	type EmailAlertsConfig,
+	emailAlertsConfig,
+	jobMailsOn,
 	type TelegramAlertsConfig,
 	telegramAlertsConfig,
 	type WebPushConfig,
@@ -9,6 +16,8 @@ import {
 } from "../lib/alerts/config.ts";
 import {
 	applyTypePatch,
+	emailChoice,
+	readEmailTypePatch,
 	readTypePatch,
 	typeChoice,
 } from "../lib/alerts/prefs.ts";
@@ -17,7 +26,10 @@ import {
 	countPushDevices,
 	deletePushSubscription,
 	linkChat,
+	readAlertAccount,
+	readEmailOff,
 	readSettings,
+	saveEmailChoice,
 	saveLinkCode,
 	savePushSubscription,
 	saveTypes,
@@ -39,10 +51,15 @@ import type { AppEnv } from "../types.ts";
 export interface AlertRouteDeps {
 	countPushDevices: typeof countPushDevices;
 	deletePushSubscription: typeof deletePushSubscription;
+	email: () => EmailAlertsConfig | null;
+	jobMails: () => boolean;
 	linkChat: typeof linkChat;
 	now: () => Date;
 	push: () => WebPushConfig | null;
+	readAccount: typeof readAlertAccount;
+	readEmailOff: typeof readEmailOff;
 	readSettings: typeof readSettings;
+	saveEmailChoice: typeof saveEmailChoice;
 	saveLinkCode: typeof saveLinkCode;
 	savePushSubscription: typeof savePushSubscription;
 	saveTypes: typeof saveTypes;
@@ -61,10 +78,15 @@ export interface AlertRouteDeps {
 const defaultDeps: AlertRouteDeps = {
 	countPushDevices,
 	deletePushSubscription,
+	email: () => emailAlertsConfig(),
+	jobMails: () => jobMailsOn(),
 	linkChat,
 	now: () => new Date(),
 	push: () => webPushConfig(),
+	readAccount: readAlertAccount,
+	readEmailOff,
 	readSettings,
+	saveEmailChoice,
 	saveLinkCode,
 	savePushSubscription,
 	saveTypes,
@@ -78,17 +100,33 @@ const defaultDeps: AlertRouteDeps = {
 const NOT_FOUND = { error: "Not found" } as const;
 const BAD_BODY = { error: "Invalid request" } as const;
 
+async function myEmailAlerts(
+	userId: string,
+	deps: AlertRouteDeps
+): Promise<MyEmailAlerts> {
+	const [off, account] = await Promise.all([
+		deps.readEmailOff(userId),
+		deps.readAccount(userId),
+	]);
+	return {
+		types: emailChoice(off, deps.jobMails()),
+		verified: account?.verified === true,
+	};
+}
+
 async function myAlerts(
 	userId: string,
 	deps: AlertRouteDeps
 ): Promise<MyAlerts | null> {
 	const telegram = deps.telegram();
 	const push = deps.push();
-	if (!(telegram || push)) {
+	const email = deps.email();
+	if (!(telegram || push || email)) {
 		return null;
 	}
 	const settings = await deps.readSettings(userId);
 	return {
+		email: email ? await myEmailAlerts(userId, deps) : null,
 		push: push
 			? {
 					devices: await deps.countPushDevices(userId),
@@ -172,6 +210,18 @@ export function createAlertRoutes(deps: AlertRouteDeps = defaultDeps) {
 		};
 	routes.put("/telegram/types", putTypes("telegram"));
 	routes.put("/push/types", putTypes("push"));
+	routes.put("/email/types", async (c) => {
+		const user = c.get("user");
+		if (!(deps.email() && user)) {
+			return c.json(NOT_FOUND, 404);
+		}
+		const patch = readEmailTypePatch(await jsonBody(c));
+		if (!patch) {
+			return c.json(BAD_BODY, 400);
+		}
+		await deps.saveEmailChoice(user.id, patch);
+		return answerMine(c);
+	});
 
 	routes.post("/push/subscriptions", async (c) => {
 		const user = c.get("user");

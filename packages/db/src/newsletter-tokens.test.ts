@@ -1,14 +1,17 @@
 import { describe, expect, it } from "bun:test";
 import {
+	alertTokenPurpose,
 	CONFIRM_TOKEN_DAYS,
 	NEWSLETTER_TOKEN_MAX_LENGTH,
 	NewsletterTokenError,
 	type NewsletterTokenKeys,
 	readNewsletterTokenKeys,
+	signAlertToken,
 	signClickToken,
 	signConfirmToken,
 	signManageToken,
 	signOpenToken,
+	signOutreachToken,
 	verifyNewsletterToken,
 } from "./newsletter-tokens.ts";
 
@@ -29,6 +32,63 @@ function withField(token: string, index: number, value: string): string {
 	parts[index] = value;
 	return parts.join(".");
 }
+
+describe("alert mail tokens", () => {
+	const follow = signAlertToken(KEYS, { kind: "follow", userId: READER });
+	const reply = signAlertToken(KEYS, { kind: "reply", userId: READER });
+	const job = signAlertToken(KEYS, { kind: "job", userId: READER });
+	const check = (token: string, kind: "follow" | "job" | "reply", at = NOW) =>
+		verifyNewsletterToken(KEYS, token, alertTokenPurpose(kind), at);
+
+	it("name the member and do not run out", () => {
+		const years = new Date(NOW.getTime() + 3 * 365 * DAY);
+		for (const verdict of [
+			check(follow, "follow", years),
+			check(reply, "reply", years),
+			check(job, "job", years),
+		]) {
+			expect(verdict.ok && verdict.claims.id).toBe(READER);
+		}
+	});
+
+	it("work for their own kind of mail only", () => {
+		expect(check(follow, "reply").ok).toBe(false);
+		expect(check(reply, "follow").ok).toBe(false);
+		expect(check(job, "follow").ok).toBe(false);
+		expect(check(reply, "job").ok).toBe(false);
+		expect(verifyNewsletterToken(KEYS, follow, "manage", NOW).ok).toBe(false);
+		const manage = signManageToken(KEYS, { subscriberId: READER });
+		expect(check(manage, "follow").ok).toBe(false);
+	});
+
+	it("are refused for another member", () => {
+		expect(check(withField(follow, 2, OTHER_READER), "follow").ok).toBe(false);
+	});
+});
+
+describe("outreach opt-out tokens", () => {
+	const TARGET = "b00000000000000000000001";
+	const token = signOutreachToken(KEYS, { targetId: TARGET });
+
+	it("name the target and do not run out", () => {
+		const later = new Date(NOW.getTime() + 3 * 365 * DAY);
+		const verdict = verifyNewsletterToken(
+			KEYS,
+			token,
+			"outreach-opt-out",
+			later
+		);
+		expect(verdict.ok && verdict.claims.id).toBe(TARGET);
+	});
+
+	it("work for outreach only, and for their own target only", () => {
+		const check = (given: string) =>
+			verifyNewsletterToken(KEYS, given, "outreach-opt-out", NOW).ok;
+		expect(verifyNewsletterToken(KEYS, token, "manage", NOW).ok).toBe(false);
+		expect(check(signManageToken(KEYS, { subscriberId: TARGET }))).toBe(false);
+		expect(check(withField(token, 2, OTHER_READER))).toBe(false);
+	});
+});
 
 describe("newsletter tokens", () => {
 	it("reads keys only from a long enough secret", () => {

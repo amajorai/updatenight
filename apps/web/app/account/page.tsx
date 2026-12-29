@@ -3,6 +3,7 @@ import type { MessageSettings as MessageSettingsData } from "@updatenight/types"
 import type { Metadata } from "next";
 import { AccountClient, type UsageData } from "@/src/components/account-client";
 import { AlertSettings } from "@/src/components/alerts/alert-settings";
+import { EventWebhookSettings } from "@/src/components/event-webhooks/event-webhook-settings";
 import { MessageSettings } from "@/src/components/messages/message-settings";
 import { EmailSettings } from "@/src/components/newsletter/email-settings";
 import { ProDiscordCard } from "@/src/components/pro-discord/pro-discord-card";
@@ -12,6 +13,7 @@ import { VerifyEmailPanel } from "@/src/components/verify-email";
 import { readMyAlerts } from "@/src/lib/alerts";
 import { isNotFoundError } from "@/src/lib/api-error";
 import { getServerSession } from "@/src/lib/auth-server";
+import { readMyEventWebhooks } from "@/src/lib/event-webhooks";
 import { areMessagesOn } from "@/src/lib/messages-server";
 import { readMyNewsletter } from "@/src/lib/newsletter";
 import { isNewsletterPublic } from "@/src/lib/newsletter-public";
@@ -51,6 +53,21 @@ function discordSection(result: PromiseSettledResult<unknown>, tier: string) {
 	);
 }
 
+// Event webhooks answer 404 while the server has them off, and the section is
+// left out.
+function webhooksSection(result: PromiseSettledResult<unknown>) {
+	if (result.status === "rejected" && isNotFoundError(result.reason)) {
+		return null;
+	}
+	return (
+		<EventWebhookSettings
+			initial={
+				result.status === "fulfilled" ? readMyEventWebhooks(result.value) : null
+			}
+		/>
+	);
+}
+
 export default async function AccountPage() {
 	const session = await getServerSession();
 	if (!session) {
@@ -70,6 +87,7 @@ export default async function AccountPage() {
 		messagesResult,
 		socialLinksResult,
 		discordResult,
+		eventWebhooksResult,
 	] = await Promise.allSettled([
 		serverFetch<{ tier: string }>("/api/billing/subscription"),
 		serverFetch<UsageData>("/api/billing/usage"),
@@ -88,6 +106,7 @@ export default async function AccountPage() {
 		),
 		serverFetch<unknown>("/api/social-links/me"),
 		serverFetch<unknown>("/api/pro-discord/me"),
+		serverFetch<unknown>("/api/event-webhooks"),
 	]);
 
 	const user = {
@@ -122,7 +141,7 @@ export default async function AccountPage() {
 			newsletter
 		);
 
-	// Alerts answer 404 while the server has both channels off: then the
+	// Alerts answer 404 while the server has every channel off: then the
 	// section is left out. After any other failure the section asks again
 	// from the browser, and stays out if that answer is a 404 too.
 	const alertsOff =
@@ -151,6 +170,7 @@ export default async function AccountPage() {
 		<AccountClient
 			alerts={alerts}
 			discordGroup={discordSection(discordResult, user.tier)}
+			eventWebhooks={webhooksSection(eventWebhooksResult)}
 			messages={messages}
 			newsletter={emailSection}
 			socials={socialLinkSection(socialLinksResult)}

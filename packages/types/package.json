@@ -22,6 +22,12 @@
     "./deals": {
       "default": "./src/deals.ts"
     },
+    "./domain-rating": {
+      "default": "./src/domain-rating.ts"
+    },
+    "./event-webhooks": {
+      "default": "./src/event-webhooks.ts"
+    },
     "./github-visibility": {
       "default": "./src/github-visibility.ts"
     },
@@ -75,6 +81,9 @@
     },
     "./referral": {
       "default": "./src/referral.ts"
+    },
+    "./security-advisories": {
+      "default": "./src/security-advisories.ts"
     },
     "./usage": {
       "default": "./src/usage.ts"

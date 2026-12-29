@@ -1,5 +1,5 @@
 /**
- * Community sections (stacks, projects, people, events) open to search one
+ * Community sections (stacks, projects, people, events, jobs) open to search one
  * by one, once they have real content: COMMUNITY_MIN_ENTRIES public entries
  * of real people (the API counts them, /api/community/sections, test and
  * example accounts left out). An open section is indexed, listed in the
@@ -14,6 +14,7 @@ export const COMMUNITY_SECTIONS = [
 	"projects",
 	"talent",
 	"events",
+	"jobs",
 ] as const;
 export type CommunitySection = (typeof COMMUNITY_SECTIONS)[number];
 
@@ -22,6 +23,7 @@ export type CommunityCounts = Record<CommunitySection, number>;
 /** The list page of each section. */
 export const COMMUNITY_SECTION_PATHS: Record<CommunitySection, string> = {
 	events: "/events",
+	jobs: "/jobs",
 	projects: "/projects",
 	stacks: "/stacks",
 	talent: "/talent",

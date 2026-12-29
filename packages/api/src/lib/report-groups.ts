@@ -1,8 +1,9 @@
 import { isObjectId } from "@updatenight/db/object-id";
-import type {
-	ReportReason,
-	ReportStatus,
-	ReportTarget,
+import {
+	AUTO_CHECK_REPORTER,
+	type ReportReason,
+	type ReportStatus,
+	type ReportTarget,
 } from "@updatenight/db/report-kinds";
 import { todoPreviews } from "./todo-reports.ts";
 
@@ -24,6 +25,7 @@ export interface StoredReport {
 	note?: string | null;
 	postId?: string | null;
 	reason: ReportReason;
+	reporterId?: string;
 	status: ReportStatus;
 	targetId: string;
 	targetType: ReportTarget;
@@ -50,6 +52,8 @@ export type ReportPreview =
 export interface ReportGroup {
 	count: number;
 	firstReportedAt: string;
+	/** The automatic check filed one of these reports and hid the post. */
+	held?: true;
 	lastReportedAt: string;
 	notes: { at: string; note: string; reason: ReportReason }[];
 	postId: string | null;
@@ -118,6 +122,9 @@ export function groupReports(
 		group.count += 1;
 		group.reasons[row.reason] = (group.reasons[row.reason] ?? 0) + 1;
 		group.postId ??= row.postId ?? null;
+		if (row.reporterId === AUTO_CHECK_REPORTER) {
+			group.held = true;
+		}
 		if (at < group.firstReportedAt) {
 			group.firstReportedAt = at;
 		}

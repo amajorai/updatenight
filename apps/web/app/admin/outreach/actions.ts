@@ -96,7 +96,9 @@ export interface OutreachView {
 	queuedTotal: number;
 	sender: string;
 	setup: {
+		inboundMail: boolean;
 		inbox: boolean;
+		optOutLink: boolean;
 		scheduler: boolean;
 		sendingApproved: boolean;
 		snsTopics: number;

@@ -9,14 +9,19 @@ import { renderEmail } from "../render.ts";
 import { siteLink } from "../site-link.ts";
 
 export interface FollowEmailProps {
-	/** The follower's handle: their profile is /people/<handle>. */
-	followerHandle: string;
+	/**
+	 * The follower's handle: their profile is /people/<handle>. Null when they
+	 * have no public profile; the button then opens the reader's followers.
+	 */
+	followerHandle: string | null;
 	/** The follower's headline from their profile, when they wrote one. */
 	followerHeadline?: string;
 	followerName: string;
 	locale?: Locale;
-	/** The settings page where these mails are turned off. Left out, no link. */
+	/** The page that turns these mails off. Left out, no link. */
 	manageUrl?: string;
+	/** The handle of the reader, who is the one followed. */
+	ownHandle: string;
 	siteUrl: string;
 }
 
@@ -31,12 +36,15 @@ export function FollowEmail({
 	followerName,
 	locale,
 	manageUrl,
+	ownHandle,
 	siteUrl,
 }: FollowEmailProps) {
 	const copy = copyFor(locale).follow;
-	const profile = siteLink(
+	const target = siteLink(
 		siteUrl,
-		`/people/${encodeURIComponent(followerHandle)}`
+		followerHandle
+			? `/people/${encodeURIComponent(followerHandle)}`
+			: `/people/${encodeURIComponent(ownHandle)}/followers`
 	);
 	return (
 		<EmailLayout
@@ -49,7 +57,9 @@ export function FollowEmail({
 		>
 			<Paragraph>{copy.body(followerName)}</Paragraph>
 			{followerHeadline ? <Note>{followerHeadline}</Note> : null}
-			<ActionButton href={profile}>{copy.button}</ActionButton>
+			<ActionButton href={target}>
+				{followerHandle ? copy.button : copy.followersButton}
+			</ActionButton>
 		</EmailLayout>
 	);
 }

@@ -23,6 +23,7 @@ const OUTREACH_SOURCES = [
 	"packages/scraper/src/outreach",
 	"packages/api/src/lib/outreach",
 	"packages/api/src/routes/admin-outreach.ts",
+	"packages/api/src/routes/outreach-opt-out.ts",
 	"packages/api/src/routes/outreach-webhooks.ts",
 	"apps/web/app/admin/outreach",
 ];

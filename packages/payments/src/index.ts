@@ -21,6 +21,7 @@ import {
 	FastTrackRefusedError,
 } from "./checkout-errors.ts";
 import { DEAL_SLOT_EVENT_TYPE } from "./deal-slots.ts";
+import { maybeSendFoundingThankYou } from "./founding-thank-you.ts";
 import { applyKeyedOrder } from "./keyed-orders.ts";
 import { getClient, setting } from "./polar-client.ts";
 import { noteReferralOrder, referralDiscountFor } from "./referral-rewards.ts";
@@ -560,26 +561,6 @@ export async function cancelSubscription(userId: string): Promise<void> {
 	await polar.subscriptions.revoke({ id: sub.polarId });
 	sub.status = "canceled";
 	await sub.save();
-}
-
-async function maybeSendFoundingThankYou(userId: string): Promise<void> {
-	try {
-		const { client } = await import("@updatenight/db");
-		const userDoc = await client
-			.db()
-			.collection("user")
-			.findOne({ id: userId });
-		if (userDoc?.email) {
-			// biome-ignore lint/suspicious/noExplicitAny: dynamic import of email package
-			const emailPkg = await import("@updatenight/email" as any);
-			await emailPkg.sendFoundingThankYou({
-				email: userDoc.email as string,
-				name: userDoc.name as string | undefined,
-			});
-		}
-	} catch {
-		// failing email must not break webhook response
-	}
 }
 
 // The account an event is about. The customer's external id names it first.

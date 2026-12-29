@@ -95,6 +95,13 @@ mock.module("../lib/jobs-store.ts", () => ({
 	},
 }));
 
+let noticed = 0;
+mock.module("../lib/alerts/job-alerts.ts", () => ({
+	alertNewJobs: () => {
+		noticed += 1;
+	},
+}));
+
 const { orgJobs } = await import("./org-jobs.ts");
 const app = new Hono().route("/organizations", orgJobs);
 
@@ -125,6 +132,7 @@ beforeEach(() => {
 		brandSlug: "acme",
 	};
 	forgotten = 0;
+	noticed = 0;
 });
 
 test("posting needs an owner or admin of a team with a verified domain", async () => {
@@ -154,6 +162,7 @@ test("a post carries the team, the tool keys, a slug and 60 days", async () => {
 	expect(Math.round(days)).toBe(60);
 	expect(saved.createdBy).toBe("user-1");
 	expect(forgotten).toBe(1);
+	expect(noticed).toBe(1);
 	const listed = (await (await send("GET", "")).json()) as {
 		jobs: { company: { slug: string }; status: string }[];
 	};

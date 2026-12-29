@@ -36,6 +36,12 @@ export const REPORT_REASONS = [
 
 export const REPORT_STATUSES = ["open", "resolved", "dismissed"] as const;
 
+/**
+ * Stands where a member's id does on a report filed by the automatic post
+ * check. No account has this id. A post held by it is hidden until reviewed.
+ */
+export const AUTO_CHECK_REPORTER = "auto-check";
+
 export type ReportTarget = (typeof REPORT_TARGETS)[number];
 export type ReportReason = (typeof REPORT_REASONS)[number];
 export type ReportStatus = (typeof REPORT_STATUSES)[number];

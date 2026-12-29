@@ -4,6 +4,7 @@ import {
 	type AlertTypeChoice,
 	isAlertType,
 	type MyAlerts,
+	type MyEmailAlerts,
 	type MyPushAlerts,
 	type MyTelegramAlerts,
 	type TelegramLinkStart,
@@ -13,9 +14,9 @@ import { isRecord } from "./is-record";
 import { isOfflineSwitchedOff, serviceWorkerUrl } from "./offline/config";
 
 /**
- * The browser client of /api/alerts: Telegram linking, browser push and the
- * kinds of alert each one gets. Calls answer null instead of throwing, and
- * the section shows a short retry message then.
+ * The browser client of /api/alerts: Telegram linking, browser push, alert
+ * mails and the kinds of alert each one gets. Calls answer null instead of
+ * throwing, and the section shows a short retry message then.
  */
 
 const REQUEST_TIMEOUT_MS = 15_000;
@@ -77,6 +78,29 @@ function readPush(value: unknown): MyPushAlerts | null | undefined {
 	return { devices, publicKey, types };
 }
 
+function readEmail(value: unknown): MyEmailAlerts | null | undefined {
+	// Missing in the answer of an API from before the alert mails.
+	if (value === null || value === undefined) {
+		return null;
+	}
+	if (!(isRecord(value) && isRecord(value.types))) {
+		return;
+	}
+	const { follow, job, reply } = value.types;
+	if (
+		typeof follow !== "boolean" ||
+		typeof reply !== "boolean" ||
+		typeof value.verified !== "boolean"
+	) {
+		return;
+	}
+	// Job mails are in the answer only while the server sends them.
+	return {
+		types: { follow, reply, ...(typeof job === "boolean" ? { job } : {}) },
+		verified: value.verified,
+	};
+}
+
 /** Reads GET /api/alerts/me; null when the answer is not in its shape. */
 export function readMyAlerts(value: unknown): MyAlerts | null {
 	if (!(isRecord(value) && Array.isArray(value.types))) {
@@ -84,14 +108,15 @@ export function readMyAlerts(value: unknown): MyAlerts | null {
 	}
 	const telegram = readTelegram(value.telegram);
 	const push = readPush(value.push);
-	if (telegram === undefined || push === undefined) {
+	const email = readEmail(value.email);
+	if (telegram === undefined || push === undefined || email === undefined) {
 		return null;
 	}
-	if (!(telegram || push)) {
+	if (!(telegram || push || email)) {
 		return null;
 	}
 	const types = value.types.filter(isAlertType);
-	return { push, telegram, types };
+	return { email, push, telegram, types };
 }
 
 async function call(
@@ -124,7 +149,7 @@ export async function getMyAlerts(): Promise<MyAlerts | null> {
 
 /**
  * GET /api/alerts/me, telling "off" apart from a failed read. The API answers
- * 404 while the server has both channels off: then the account page leaves
+ * 404 while the server has every channel off: then the account page leaves
  * the Alerts section out instead of offering a retry that cannot work.
  */
 export async function loadMyAlerts(): Promise<MyAlerts | "off" | null> {
@@ -164,7 +189,7 @@ export async function unlinkTelegram(): Promise<MyAlerts | null> {
 }
 
 export async function saveAlertTypes(
-	channel: "push" | "telegram",
+	channel: "email" | "push" | "telegram",
 	types: Partial<Record<AlertType, boolean>>
 ): Promise<MyAlerts | null> {
 	return readMyAlerts(await call(`/${channel}/types`, "PUT", { types }));
@@ -234,7 +259,8 @@ export function applicationServerKey(
 
 async function workerRegistration(): Promise<ServiceWorkerRegistration> {
 	const existing = await navigator.serviceWorker.getRegistration("/");
-	if (existing) {
+	// One that is still installing cannot subscribe yet: wait for it below.
+	if (existing?.active) {
 		return existing;
 	}
 	await navigator.serviceWorker.register(

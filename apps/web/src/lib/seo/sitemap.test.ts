@@ -192,7 +192,7 @@ describe("sitemap items", () => {
 	});
 
 	test("community sections are listed only while they are open", () => {
-		const sections = ["/stacks", "/projects", "/talent", "/events"];
+		const sections = ["/stacks", "/projects", "/talent", "/events", "/jobs"];
 		const closed = staticSitemapPaths(false).map((item) => item.path);
 		const open = staticSitemapPaths(false, sections).map((item) => item.path);
 		for (const path of sections) {

@@ -34,6 +34,7 @@ import {
 	SECTION_TITLE,
 	TAG,
 } from "@/src/components/gallery/gallery-classes";
+import { JobMatchesTag } from "@/src/components/jobs/job-matches-tag";
 import { MessageButton } from "@/src/components/messages/message-button";
 import { NetworkLayout } from "@/src/components/network-layout";
 import { PageShare } from "@/src/components/share/page-share";
@@ -258,6 +259,37 @@ function PersonRail({ profile }: { profile: PublicPersonResult["profile"] }) {
 	);
 }
 
+/** Open to work, the kind of account and the place, under the name. */
+function PersonTags({
+	own,
+	profile,
+}: {
+	own: boolean;
+	profile: PublicPersonResult["profile"];
+}) {
+	const facts = [
+		profile.accountType === "employer" ? "Employer" : "Builder",
+		...(profile.location ? [profile.location] : []),
+	];
+	return (
+		<div className="mt-5 flex flex-wrap items-center gap-1.5">
+			{own && !profile.isPublic && <OnlyYouTag />}
+			{profile.openToWork && (
+				<span className={`${TAG} bg-foreground text-background`}>
+					<span className="size-1.5 rounded-full bg-emerald-400" />
+					Open to work
+				</span>
+			)}
+			{own && profile.openToWork && <JobMatchesTag />}
+			{facts.map((fact) => (
+				<span className={TAG} key={fact}>
+					{fact}
+				</span>
+			))}
+		</div>
+	);
+}
+
 /** The short line of a tab with nothing in it yet. */
 function EmptyNote({ children }: { children: ReactNode }) {
 	return (
@@ -371,11 +403,6 @@ export default async function PersonPage({
 	const hidden = !profile.isPublic;
 	const todoCount = todos ? todos.counts.open + todos.counts.done : 0;
 
-	const facts = [
-		profile.accountType === "employer" ? "Employer" : "Builder",
-		...(profile.location ? [profile.location] : []),
-	];
-
 	return (
 		<NetworkLayout
 			active="talent"
@@ -396,20 +423,7 @@ export default async function PersonPage({
 					{profile.bio}
 				</p>
 			)}
-			<div className="mt-5 flex flex-wrap items-center gap-1.5">
-				{own && hidden && <OnlyYouTag />}
-				{profile.openToWork && (
-					<span className={`${TAG} bg-foreground text-background`}>
-						<span className="size-1.5 rounded-full bg-emerald-400" />
-						Open to work
-					</span>
-				)}
-				{facts.map((fact) => (
-					<span className={TAG} key={fact}>
-						{fact}
-					</span>
-				))}
-			</div>
+			<PersonTags own={own} profile={profile} />
 			{/* Edit profile where a visitor has Follow, then Stats and Share. */}
 			<div className="mt-5 flex flex-wrap items-center gap-2">
 				{own && <EditProfileButton />}

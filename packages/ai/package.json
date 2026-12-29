@@ -7,8 +7,17 @@
     ".": {
       "default": "./src/index.ts"
     },
+    "./ai-backend": {
+      "default": "./src/ai-backend.ts"
+    },
+    "./extract-schemas": {
+      "default": "./src/extract-schemas.ts"
+    },
     "./image-bytes": {
       "default": "./src/image-bytes.ts"
+    },
+    "./opencode-query": {
+      "default": "./src/opencode-query.ts"
     }
   },
   "scripts": {

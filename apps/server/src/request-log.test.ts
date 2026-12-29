@@ -38,6 +38,36 @@ const TOKEN_REQUESTS: readonly {
 		url: `/api/newsletter/o/${TOKEN}.gif`,
 		logged: "/api/newsletter/o/[token].gif",
 	},
+	{
+		method: "GET",
+		url: `/api/alerts/email/u/${TOKEN}`,
+		logged: "/api/alerts/email/u/[token]",
+	},
+	{
+		method: "POST",
+		url: `/api/alerts/email/u/${TOKEN}`,
+		logged: "/api/alerts/email/u/[token]",
+	},
+	{
+		method: "GET",
+		url: `/api/alerts/email/unsubscribe?token=${TOKEN}`,
+		logged: "/api/alerts/email/unsubscribe",
+	},
+	{
+		method: "GET",
+		url: `/api/outreach/opt-out/u/${TOKEN}`,
+		logged: "/api/outreach/opt-out/u/[token]",
+	},
+	{
+		method: "POST",
+		url: `/api/outreach/opt-out/u/${TOKEN}`,
+		logged: "/api/outreach/opt-out/u/[token]",
+	},
+	{
+		method: "GET",
+		url: `/api/outreach/opt-out/unsubscribe?token=${TOKEN}`,
+		logged: "/api/outreach/opt-out/unsubscribe",
+	},
 	// A damaged address still holds the token: all of it is masked.
 	{
 		method: "GET",

@@ -1,9 +1,10 @@
 /**
  * One tick of the outreach sender: at most one email per tick, spaced 3
  * to 9 minutes apart. Nothing goes unless the kill switch is on, sending
- * is not paused, the useSend secrets exist, it is not the holiday pause,
- * every cap and ceiling has room, the segment may send, the recipient is
- * in their send window, and the address passes every check again.
+ * is not paused, the useSend secrets and the opt-out link exist, it is
+ * not the holiday pause, every cap and ceiling has room, the segment may
+ * send, the recipient is in their send window, and the address passes
+ * every check again.
  */
 import { maskAddresses } from "./address.ts";
 import { pickCandidate } from "./candidate.ts";
@@ -23,6 +24,7 @@ import { readSendCounts } from "./counts.ts";
 import type { OutreachDirectory } from "./directory.ts";
 import { killSwitchReason } from "./kill-switch.ts";
 import type { MxResolver } from "./mx.ts";
+import { OPT_OUT_MISSING_REASON, optOutHeaders } from "./opt-out.ts";
 import { enforceAutoPause } from "./pause-check.ts";
 import { inSendWindow } from "./send-window.ts";
 import type { OutreachStore, TargetPatch } from "./store.ts";
@@ -125,6 +127,9 @@ async function gateReason(deps: SendDeps, now: Date): Promise<string | null> {
 	if (!deps.provider) {
 		return "useSend secrets are not set";
 	}
+	if (!deps.config.optOut) {
+		return OPT_OUT_MISSING_REASON;
+	}
 	if (inHolidayPause(now)) {
 		return "holiday pause (24 Dec to 3 Jan)";
 	}
@@ -191,9 +196,7 @@ async function sendOne(
 			to: target.email,
 			subject: rendered.subject,
 			text: rendered.body,
-			headers: {
-				"List-Unsubscribe": `<mailto:${config.sender.address}?subject=no%20thanks>`,
-			},
+			headers: optOutHeaders(config, target.id),
 			inReplyToId: kind === "followup" ? target.firstProviderId : null,
 			idempotencyKey: `outreach-${target.id}-${kind}`,
 		});

@@ -1,0 +1,155 @@
+{
+  "SecurityAdvisory": {
+    "type": "object",
+    "description": "A security advisory.",
+    "properties": {
+      "id": {
+        "type": "string",
+        "description": "The GitHub advisory id."
+      },
+      "cveId": {
+        "type": ["string", "null"],
+        "description": "Null when it has no CVE number."
+      },
+      "title": {
+        "type": "string"
+      },
+      "summary": {
+        "type": "string"
+      },
+      "severity": {
+        "type": "string",
+        "enum": ["critical", "high", "medium", "low", "unknown"]
+      },
+      "score": {
+        "type": ["number", "null"],
+        "minimum": 0,
+        "maximum": 10,
+        "description": "The CVSS score, or null when it has none."
+      },
+      "exploited": {
+        "type": "boolean",
+        "description": "Whether CISA lists it as used in real attacks."
+      },
+      "packages": {
+        "type": "array",
+        "items": {
+          "type": "object",
+          "properties": {
+            "name": {
+              "type": "string"
+            },
+            "ecosystem": {
+              "type": "string",
+              "enum": [
+                "npm",
+                "pip",
+                "go",
+                "rust",
+                "actions",
+                "maven",
+                "nuget",
+                "composer",
+                "rubygems",
+                "erlang",
+                "pub",
+                "swift",
+                "other"
+              ]
+            },
+            "affected": {
+              "type": "string",
+              "description": "Affected versions. Empty when not named."
+            },
+            "fixed": {
+              "type": "string",
+              "description": "First version with the fix. Empty when there is none."
+            }
+          },
+          "required": ["name", "ecosystem", "affected", "fixed"]
+        }
+      },
+      "sourceRepo": {
+        "type": ["string", "null"],
+        "description": "The repository of the affected software."
+      },
+      "entries": {
+        "type": "array",
+        "description": "Catalog entries that are the affected software.",
+        "items": {
+          "type": "object",
+          "properties": {
+            "kind": {
+              "type": "string"
+            },
+            "slug": {
+              "type": "string"
+            },
+            "name": {
+              "type": "string"
+            }
+          },
+          "required": ["kind", "slug", "name"]
+        }
+      },
+      "references": {
+        "type": "array",
+        "items": {
+          "type": "string",
+          "format": "uri"
+        }
+      },
+      "publishedAt": {
+        "type": "string",
+        "format": "date-time"
+      },
+      "updatedAt": {
+        "type": "string",
+        "format": "date-time"
+      },
+      "url": {
+        "type": "string",
+        "format": "uri",
+        "description": "The original advisory on GitHub."
+      }
+    },
+    "required": [
+      "id",
+      "cveId",
+      "title",
+      "summary",
+      "severity",
+      "score",
+      "exploited",
+      "packages",
+      "sourceRepo",
+      "entries",
+      "references",
+      "publishedAt",
+      "updatedAt",
+      "url"
+    ]
+  },
+  "SecurityAdvisoryList": {
+    "type": "object",
+    "properties": {
+      "items": {
+        "type": "array",
+        "items": {
+          "$ref": "#/components/schemas/SecurityAdvisory"
+        }
+      },
+      "total": {
+        "type": "integer",
+        "description": "Count of every match."
+      },
+      "page": {
+        "type": "integer"
+      },
+      "limit": {
+        "type": "integer"
+      }
+    },
+    "required": ["items", "total", "page", "limit"]
+  }
+}

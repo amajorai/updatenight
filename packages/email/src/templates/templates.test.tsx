@@ -4,6 +4,7 @@ import { SAMPLE_FOLLOW, SAMPLE_REPLY, SAMPLES } from "./fixtures.ts";
 import { renderFollow } from "./follow.tsx";
 import { renderOrganizationInvitation } from "./organization-invitation.tsx";
 import { quoteOf, REPLY_QUOTE_MAX, renderReply } from "./reply.tsx";
+import { noticeParagraphs, renderTeamNotice } from "./team-notice.tsx";
 
 const NOT_YOU = /Not you\?|Didn't ask/;
 const RUNS_OUT = /runs out in/;
@@ -79,6 +80,25 @@ describe("the invitation mail", () => {
 	});
 });
 
+describe("the team notice", () => {
+	test("keeps its paragraphs and lines", () => {
+		expect(noticeParagraphs("One\nTwo\n\n \nThree\n")).toEqual([
+			["One", "Two"],
+			["Three"],
+		]);
+	});
+
+	test("escapes what a sponsor wrote", async () => {
+		const email = await renderTeamNotice({
+			siteUrl: "https://updatenight.com",
+			subject: "New sponsor",
+			text: "Name: <script>attack</script>",
+		});
+		expect(email.html).not.toContain("<script>");
+		expect(email.html).toContain("&lt;script&gt;attack&lt;/script&gt;");
+	});
+});
+
 describe("the mails other packages send", () => {
 	for (const [name, render] of Object.entries(SAMPLE_HTML)) {
 		test(name, async () => {
@@ -114,10 +134,24 @@ describe("the follow and reply mails", () => {
 
 	test("link to the profile and the thread", async () => {
 		const follow = await renderFollow(SAMPLE_FOLLOW);
-		expect(follow.text).toContain(
-			`/people/${encodeURIComponent(SAMPLE_FOLLOW.followerHandle)}`
-		);
+		expect(follow.text).toContain("/people/grace");
 		const reply = await renderReply(SAMPLE_REPLY);
+		expect(reply.text).toContain(`/posts/${SAMPLE_REPLY.postId}`);
+	});
+
+	test("a follower without a public profile leads to the followers list", async () => {
+		const follow = await renderFollow({
+			...SAMPLE_FOLLOW,
+			followerHandle: null,
+		});
+		expect(follow.html).toContain("/people/ada/followers");
+		expect(follow.html).not.toContain("See their profile");
+		expect(follow.html).toContain("See your followers");
+	});
+
+	test("a reply without words, such as a picture, has no empty quote", async () => {
+		const reply = await renderReply({ ...SAMPLE_REPLY, replyText: "  " });
+		expect(reply.text).toContain("Grace Lin replied");
 		expect(reply.text).toContain(`/posts/${SAMPLE_REPLY.postId}`);
 	});
 

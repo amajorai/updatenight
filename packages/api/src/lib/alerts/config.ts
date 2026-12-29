@@ -1,15 +1,22 @@
 import { newsletterPublicEnabled } from "@updatenight/config/newsletter";
+import {
+	type NewsletterTokenKeys,
+	readNewsletterTokenKeys,
+} from "@updatenight/db/newsletter-tokens";
+import { serverSiteUrl } from "@updatenight/env/site";
 import { ALERT_TYPES, type AlertType } from "@updatenight/types/alerts";
 
 /**
- * The two alert channels and their switches. Each is off unless its switch
- * is exactly "true" and every key it needs is set, so a server without them
- * behaves as before: no route answers, nothing is sent and the settings
+ * The alert channels and their switches. Telegram, push and the mails are
+ * each off unless the switch is exactly "true" and every key it needs is set.
+ * With none of them no route answers, nothing is sent and the settings
  * section is not shown. Only booleans and the public parts (the bot name, the
  * VAPID public key) ever leave the server.
  */
 export const TELEGRAM_ALERTS_ENV = "TELEGRAM_ALERTS_ENABLED";
 export const WEB_PUSH_ENV = "WEB_PUSH_ENABLED";
+export const EMAIL_ALERTS_ENV = "EMAIL_ALERTS_ENABLED";
+export const JOB_ALERT_EMAILS_ENV = "JOB_ALERT_EMAILS_ENABLED";
 export const TELEGRAM_SET_WEBHOOK_ENV = "TELEGRAM_SET_WEBHOOK";
 const SET_WEBHOOK_ON = new Set(["1", "true"]);
 
@@ -104,7 +111,47 @@ export function webPushConfig(
 	return { privateKey, publicKey, siteUrl: siteUrlOf(source), subject };
 }
 
-/** True when at least one channel is on. */
+export interface EmailAlertsConfig {
+	/** Signs the unsubscribe link of each mail. */
+	keys: NewsletterTokenKeys;
+	/** The public address of the API, for the one-click unsubscribe. */
+	publicApiUrl: string;
+	/** The unsubscribe page lives here. */
+	siteUrl: string;
+}
+
+/**
+ * The follow and reply mails. On only with EMAIL_ALERTS_ENABLED=true, a mail
+ * key (USESEND_API_KEY) and a secret that signs the unsubscribe link
+ * (NEWSLETTER_TOKEN_SECRET), because no such mail goes out without a working
+ * way out of it.
+ */
+export function emailAlertsConfig(
+	source: EnvSource = process.env
+): EmailAlertsConfig | null {
+	if (value(source, EMAIL_ALERTS_ENV) !== "true") {
+		return null;
+	}
+	const keys = readNewsletterTokenKeys(source);
+	const publicApiUrl = urlOrNull(value(source, "BETTER_AUTH_URL"));
+	if (!(value(source, "USESEND_API_KEY") && keys && publicApiUrl)) {
+		return null;
+	}
+	return { keys, publicApiUrl, siteUrl: serverSiteUrl(source) };
+}
+
+/**
+ * True when new jobs that fit are mailed too. A second switch on top of the
+ * alert mails, off by default: without it a new job goes to Telegram and push only.
+ */
+export function jobMailsOn(source: EnvSource = process.env): boolean {
+	return (
+		value(source, JOB_ALERT_EMAILS_ENV) === "true" &&
+		emailAlertsConfig(source) !== null
+	);
+}
+
+/** True when Telegram or push is on; the mails are asked about apart. */
 export function alertsOn(source: EnvSource = process.env): boolean {
 	return (
 		telegramAlertsConfig(source) !== null || webPushConfig(source) !== null

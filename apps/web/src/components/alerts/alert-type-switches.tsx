@@ -1,10 +1,6 @@
 "use client";
 
-import {
-	ALERT_TYPE_LABELS,
-	type AlertType,
-	type AlertTypeChoice,
-} from "@updatenight/types/alerts";
+import { ALERT_TYPE_LABELS, type AlertType } from "@updatenight/types/alerts";
 import { Switch } from "@updatenight/ui/components/switch";
 import { useId } from "react";
 
@@ -12,16 +8,16 @@ import { useId } from "react";
  * One switch per kind of alert the server sends, for one channel. A switch
  * changes at once; the channel's section saves it and shows the answer.
  */
-export function AlertTypeSwitches({
+export function AlertTypeSwitches<Type extends AlertType>({
 	disabled,
 	onChange,
 	types,
 	value,
 }: {
 	disabled: boolean;
-	onChange: (type: AlertType, on: boolean) => void;
-	types: AlertType[];
-	value: AlertTypeChoice;
+	onChange: (type: Type, on: boolean) => void;
+	types: readonly Type[];
+	value: Record<Type, boolean>;
 }) {
 	const id = useId();
 	return (

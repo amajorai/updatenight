@@ -5,9 +5,11 @@
     "search",
     "ai-chat",
     "news",
+    "security",
     "library",
     "community",
     "billing",
+    "event-webhooks",
     "webhooks",
     "capabilities"
   ],

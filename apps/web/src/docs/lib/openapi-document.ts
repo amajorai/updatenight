@@ -9,10 +9,12 @@ import communityPeoplePaths from "../../../openapi/paths/community-people.json";
 import communityProjectsPaths from "../../../openapi/paths/community-projects.json";
 import communityThreadsPaths from "../../../openapi/paths/community-threads.json";
 import entriesPaths from "../../../openapi/paths/entries.json";
+import eventWebhooksPaths from "../../../openapi/paths/event-webhooks.json";
 import libraryCollectionsPaths from "../../../openapi/paths/library-collections.json";
 import librarySavesPaths from "../../../openapi/paths/library-saves.json";
 import newsPaths from "../../../openapi/paths/news.json";
 import searchPaths from "../../../openapi/paths/search.json";
+import securityAdvisoriesPaths from "../../../openapi/paths/security-advisories.json";
 import sponsorshipsPaths from "../../../openapi/paths/sponsorships.json";
 import toolRequestsPaths from "../../../openapi/paths/tool-requests.json";
 import webhooksPaths from "../../../openapi/paths/webhooks.json";
@@ -22,12 +24,14 @@ import communitySchemas from "../../../openapi/schemas/community.json";
 import communityProjectSchemas from "../../../openapi/schemas/community-projects.json";
 import entrySchemas from "../../../openapi/schemas/entries.json";
 import entryDetailSchemas from "../../../openapi/schemas/entry-details.json";
+import eventWebhookSchemas from "../../../openapi/schemas/event-webhooks.json";
 import librarySchemas from "../../../openapi/schemas/library.json";
 import newsSchemas from "../../../openapi/schemas/news.json";
 import projectDomainSchemas from "../../../openapi/schemas/project-domain.json";
 import requestSponsorshipSchemas from "../../../openapi/schemas/requests-sponsorships.json";
 import commonSchemas from "../../../openapi/schemas/responses-common.json";
 import searchChatSchemas from "../../../openapi/schemas/search-chat.json";
+import securityAdvisoriesSchemas from "../../../openapi/schemas/security-advisories.json";
 
 /**
  * The public REST API's OpenAPI 3.1 document, hand-written from the Hono
@@ -48,6 +52,7 @@ export const PATH_PARTS: readonly Part[] = [
 	searchPaths,
 	aiChatPaths,
 	newsPaths,
+	securityAdvisoriesPaths,
 	libraryCollectionsPaths,
 	librarySavesPaths,
 	communityFeedPaths,
@@ -58,6 +63,7 @@ export const PATH_PARTS: readonly Part[] = [
 	billingPaths,
 	toolRequestsPaths,
 	sponsorshipsPaths,
+	eventWebhooksPaths,
 	webhooksPaths,
 ];
 
@@ -67,6 +73,7 @@ export const SCHEMA_PARTS: readonly Part[] = [
 	entryDetailSchemas,
 	searchChatSchemas,
 	newsSchemas,
+	securityAdvisoriesSchemas,
 	librarySchemas,
 	communitySchemas,
 	projectDomainSchemas,
@@ -74,6 +81,7 @@ export const SCHEMA_PARTS: readonly Part[] = [
 	builderSchemas,
 	billingSchemas,
 	requestSponsorshipSchemas,
+	eventWebhookSchemas,
 ];
 
 /** One object from the parts; a key in two parts is a mistake, not an override. */

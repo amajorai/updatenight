@@ -2,8 +2,10 @@ import type { MetadataRoute } from "next";
 
 /** Signed-in, personal and operational areas that search engines skip. */
 export const PRIVATE_PATHS = [
+	"/accept-invitation",
 	"/account",
 	"/admin",
+	"/alerts/unsubscribe",
 	"/api/",
 	"/dashboard",
 	"/dev",
@@ -11,6 +13,7 @@ export const PRIVATE_PATHS = [
 	"/library",
 	"/messages",
 	"/org",
+	"/outreach/unsubscribe",
 	"/portfolio",
 	"/profile",
 	"/search",

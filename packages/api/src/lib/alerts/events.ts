@@ -1,13 +1,15 @@
 import { publicProfileOf } from "../../routes/community-visibility.ts";
 import { alertsOn, availableAlertTypes } from "./config.ts";
 import { deliverAlert } from "./deliver.ts";
+import { mailFollow, mailReply, mailsAlerts } from "./email.ts";
 import { type AlertMessage, buildAlert } from "./messages.ts";
 import { membersWithAlerts } from "./store.ts";
 
 /**
- * The moments that make an alert. Each one returns at once while both
- * channels are off, so a server without the keys does no extra work, and
- * none of them ever throws into the action that called it.
+ * The moments that make an alert. Each one returns at once while every
+ * channel is off, so a server without the keys does no extra work, and
+ * none of them ever throws into the action that called it. A reply and a new
+ * follower are also mailed (email.ts), with or without Telegram and push.
  */
 
 /** How many members one post or digest alerts at most. */
@@ -51,10 +53,12 @@ export async function alertReply(input: {
 	postId: string;
 	text: string;
 }): Promise<void> {
-	if (!(input.parentAuthorId && enabled("reply"))) {
+	const ownerId = input.parentAuthorId;
+	const onChannels = enabled("reply");
+	if (!(ownerId && (onChannels || mailsAlerts()))) {
 		return;
 	}
-	if (input.parentAuthorId === input.actorId) {
+	if (ownerId === input.actorId) {
 		return;
 	}
 	const message = buildAlert({
@@ -63,7 +67,15 @@ export async function alertReply(input: {
 		text: input.text,
 		type: "reply",
 	});
-	await deliverAlert(input.parentAuthorId, message);
+	await Promise.all([
+		onChannels ? deliverAlert(ownerId, message) : null,
+		mailReply({
+			actorName: input.actorName,
+			ownerId,
+			postId: input.postId,
+			text: input.text,
+		}),
+	]);
 }
 
 /** A member someone follows started a new thread. */
@@ -128,7 +140,11 @@ export async function alertNewFollower(input: {
 	ownHandle: string;
 	ownerUserId: string;
 }): Promise<void> {
-	if (!enabled("follow") || input.followerId === input.ownerUserId) {
+	const onChannels = enabled("follow");
+	if (!(onChannels || mailsAlerts())) {
+		return;
+	}
+	if (input.followerId === input.ownerUserId) {
 		return;
 	}
 	const key = `${input.followerId}:${input.ownerUserId}`;
@@ -137,13 +153,25 @@ export async function alertNewFollower(input: {
 	}
 	try {
 		const profile = await publicProfileOf(input.followerId);
+		const actorHandle = profile?.handle ?? null;
+		const actorName = profile?.displayName ?? "Someone";
 		const message = buildAlert({
-			actorHandle: profile?.handle ?? null,
-			actorName: profile?.displayName ?? "Someone",
+			actorHandle,
+			actorName,
 			ownHandle: input.ownHandle,
 			type: "follow",
 		});
-		await deliverAlert(input.ownerUserId, message);
+		await Promise.all([
+			onChannels ? deliverAlert(input.ownerUserId, message) : null,
+			mailFollow({
+				actorHandle,
+				actorHeadline: profile?.headline ?? null,
+				actorId: input.followerId,
+				actorName,
+				ownerId: input.ownerUserId,
+				ownHandle: input.ownHandle,
+			}),
+		]);
 	} catch (error) {
 		logFailure("follow alert", error);
 	}

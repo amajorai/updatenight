@@ -26,7 +26,7 @@ export function quoteOf(text: string): string {
 
 export interface ReplyEmailProps {
 	locale?: Locale;
-	/** The settings page where these mails are turned off. Left out, no link. */
+	/** The page that turns these mails off. Left out, no link. */
 	manageUrl?: string;
 	/** The post that got the reply: its page is /posts/<id>. */
 	postId: string;
@@ -59,12 +59,12 @@ export function ReplyEmail({
 			heading={copy.heading(replierName)}
 			links={manageUrl ? [{ href: manageUrl, label: copy.turnOff }] : []}
 			locale={locale}
-			preview={quote}
+			preview={quote || copy.heading(replierName)}
 			reason={copy.reason}
 			siteUrl={siteUrl}
 		>
 			<Note>{postTitle ? copy.onPost(postTitle) : copy.onYourPost}</Note>
-			<Quote>{quote}</Quote>
+			{quote ? <Quote>{quote}</Quote> : null}
 			<ActionButton
 				href={siteLink(siteUrl, `/posts/${encodeURIComponent(postId)}`)}
 			>

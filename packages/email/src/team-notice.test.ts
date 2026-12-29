@@ -41,7 +41,7 @@ const quiet = {
 const NOTICE = { subject: "New sponsor to review", text: "Details" };
 
 describe("a notice to the team", () => {
-	test("goes through useSend to the site's own inbox as plain text", async () => {
+	test("goes through useSend to the site's own inbox in the shared layout", async () => {
 		const useSend = useSendAnswering(200);
 		await sendTeamNotice(
 			{ ...NOTICE, replyTo: "buyer@vector.example.test" },
@@ -56,7 +56,12 @@ describe("a notice to the team", () => {
 			"Bearer us_test_key_never_real_0123456789"
 		);
 		expect(call?.headers["Idempotency-Key"]).toStartWith("updatenight-v1:");
-		expect(call?.body).toEqual({
+		const { html, ...rest } = call?.body ?? {};
+		expect(String(html)).toContain("Details");
+		expect(String(html)).toContain(
+			"/brand-kit/icon/update-night-icon-black.png"
+		);
+		expect(rest).toEqual({
 			from: "Update Night <no-reply@updatenight.com>",
 			replyTo: "buyer@vector.example.test",
 			subject: "New sponsor to review",

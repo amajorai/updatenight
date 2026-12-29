@@ -1,0 +1,127 @@
+{
+  "EventWebhook": {
+    "type": "object",
+    "properties": {
+      "id": {
+        "type": "string"
+      },
+      "url": {
+        "type": "string",
+        "description": "The https address the events go to."
+      },
+      "events": {
+        "type": "array",
+        "minItems": 1,
+        "items": {
+          "type": "string",
+          "enum": ["news.published", "entry.published"]
+        }
+      },
+      "active": {
+        "type": "boolean",
+        "description": "False after too many events in a row could not be delivered."
+      },
+      "createdAt": {
+        "type": "string",
+        "format": "date-time"
+      }
+    },
+    "required": ["id", "url", "events", "active", "createdAt"]
+  },
+  "EventWebhookList": {
+    "type": "object",
+    "properties": {
+      "limit": {
+        "type": "integer",
+        "description": "How many webhooks the account can have."
+      },
+      "webhooks": {
+        "type": "array",
+        "items": {
+          "$ref": "#/components/schemas/EventWebhook"
+        }
+      }
+    },
+    "required": ["limit", "webhooks"]
+  },
+  "EventWebhookInput": {
+    "type": "object",
+    "properties": {
+      "url": {
+        "type": "string",
+        "maxLength": 2000,
+        "description": "A public https address on port 443, without a user name or password in it."
+      },
+      "events": {
+        "type": "array",
+        "minItems": 1,
+        "items": {
+          "type": "string",
+          "enum": ["news.published", "entry.published"]
+        }
+      }
+    },
+    "required": ["url", "events"]
+  },
+  "EventWebhookCreated": {
+    "type": "object",
+    "properties": {
+      "secret": {
+        "type": "string",
+        "description": "The signing secret. It is not shown again."
+      },
+      "webhook": {
+        "$ref": "#/components/schemas/EventWebhook"
+      }
+    },
+    "required": ["secret", "webhook"]
+  },
+  "EventWebhookDelivery": {
+    "type": "object",
+    "properties": {
+      "id": {
+        "type": "string",
+        "description": "The value of the `UpdateNight-Delivery` header."
+      },
+      "event": {
+        "type": "string",
+        "enum": ["news.published", "entry.published", "webhook.test"]
+      },
+      "eventId": {
+        "type": "string",
+        "description": "The `id` of the payload."
+      },
+      "status": {
+        "type": "string",
+        "enum": ["pending", "delivered", "failed"]
+      },
+      "attempts": {
+        "type": "integer",
+        "description": "How many times it was sent."
+      },
+      "responseCode": {
+        "type": ["integer", "null"],
+        "description": "The status code of the last answer, or null when there was none."
+      },
+      "nextTryAt": {
+        "type": ["string", "null"],
+        "format": "date-time",
+        "description": "When it is sent next, or null once it was delivered or given up."
+      },
+      "createdAt": {
+        "type": "string",
+        "format": "date-time"
+      }
+    },
+    "required": [
+      "id",
+      "event",
+      "eventId",
+      "status",
+      "attempts",
+      "responseCode",
+      "nextTryAt",
+      "createdAt"
+    ]
+  }
+}

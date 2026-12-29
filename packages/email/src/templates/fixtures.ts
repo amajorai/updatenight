@@ -2,6 +2,7 @@ import { DEFAULT_SITE_URL } from "@updatenight/env/site";
 import type { DealInviteEmailProps } from "./deal-invite.tsx";
 import type { DigestItem } from "./digest.tsx";
 import type { FollowEmailProps } from "./follow.tsx";
+import type { JobMatchEmailProps } from "./job-match.tsx";
 import type {
 	DailyDigestProps,
 	DigestLinks,
@@ -11,6 +12,7 @@ import type {
 } from "./newsletter/types.ts";
 import type { NewsletterConfirmEmailProps } from "./newsletter-confirm.tsx";
 import type { ReplyEmailProps } from "./reply.tsx";
+import type { TeamNoticeEmailProps } from "./team-notice.tsx";
 
 // Sample inputs of every template, shared by the tests and the preview
 // script. They look like real mail so a screenshot reads like the real thing.
@@ -205,8 +207,17 @@ export const SAMPLE_DEAL_INVITE: DealInviteEmailProps = {
 export const SAMPLE_FOLLOW: FollowEmailProps = {
 	followerName: "Grace Lin",
 	followerHandle: "grace",
+	ownHandle: "ada",
 	followerHeadline: "Building a tiny CRM for bakeries. Ships on Fridays.",
 	siteUrl: SAMPLE_SITE,
+};
+
+export const SAMPLE_JOB_MATCH: JobMatchEmailProps = {
+	companyName: "Vector",
+	reasons: ["Your skills include TypeScript and React", "Fully remote"],
+	siteUrl: SAMPLE_SITE,
+	slug: "product-engineer-a1b2c3",
+	title: "Product engineer",
 };
 
 export const SAMPLE_REPLY: ReplyEmailProps = {
@@ -215,6 +226,12 @@ export const SAMPLE_REPLY: ReplyEmailProps = {
 	postTitle: "Week 3 of building in public",
 	replyText:
 		"Love the new onboarding. The empty state finally tells me what to do first. Did you try putting the import button above the fold?",
+	siteUrl: SAMPLE_SITE,
+};
+
+export const SAMPLE_TEAM_NOTICE: TeamNoticeEmailProps = {
+	subject: "New sponsor to review: Vector",
+	text: "Vector paid for a sponsor spot and waits for your review.\n\nPlan: Weekly digest\nReply goes to: buyer@vector.example.test\n\nReview it on the admin page before the next issue goes out.",
 	siteUrl: SAMPLE_SITE,
 };
 

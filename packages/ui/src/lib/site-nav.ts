@@ -61,6 +61,7 @@ export const COMMUNITY_NAV: readonly NavItem[] = [
 	{ label: "People", href: "/talent", match: ["/people"] },
 	{ label: "Stacks", href: "/stacks" },
 	{ label: "Challenges", href: "/events" },
+	{ label: "Jobs", href: "/jobs" },
 ];
 
 export interface FooterColumn {
@@ -86,6 +87,7 @@ export function footerColumns(
 				...PRIMARY_NAV,
 				PUBLISHERS_NAV,
 				DEALS_NAV,
+				{ label: "Security incidents", href: "/security" },
 				{ label: "AI chat", href: "/ai" },
 			],
 		},

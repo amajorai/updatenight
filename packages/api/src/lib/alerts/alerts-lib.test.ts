@@ -2,6 +2,8 @@ import { describe, expect, it } from "bun:test";
 import {
 	alertsOn,
 	availableAlertTypes,
+	emailAlertsConfig,
+	jobMailsOn,
 	telegramAlertsConfig,
 	webPushConfig,
 } from "./config.ts";
@@ -9,12 +11,14 @@ import { firstInWindow } from "./events.ts";
 import { buildAlert, snippet } from "./messages.ts";
 import {
 	applyTypePatch,
+	emailChoice,
+	readEmailTypePatch,
 	readTypePatch,
 	typeChoice,
 	wantsType,
 } from "./prefs.ts";
 import { pushPayload, readEndpoint, readPushSubscription } from "./push.ts";
-import { telegramWebhookTarget } from "./server.ts";
+import { mailWarning, telegramWebhookTarget } from "./server.ts";
 
 const TELEGRAM_ENV = {
 	BETTER_AUTH_URL: "https://api.updatenight.com/",
@@ -101,13 +105,94 @@ describe("alert switches", () => {
 	});
 
 	it("offer the digest only while the newsletter is public", () => {
-		expect(availableAlertTypes({})).toEqual(["reply", "follow", "following"]);
+		expect(availableAlertTypes({})).toEqual([
+			"reply",
+			"follow",
+			"following",
+			"job",
+		]);
 		expect(availableAlertTypes({ NEWSLETTER_PUBLIC_ENABLED: "true" })).toEqual([
 			"reply",
 			"follow",
 			"following",
+			"job",
 			"digest",
 		]);
+	});
+});
+
+describe("the alert mails", () => {
+	const MAIL_ENV = {
+		BETTER_AUTH_URL: "https://api.updatenight.com/",
+		EMAIL_ALERTS_ENABLED: "true",
+		NEWSLETTER_TOKEN_SECRET: "k".repeat(32),
+		SITE_URL: "https://app.updatenight.com/",
+		USESEND_API_KEY: "us_test",
+	};
+
+	it("are on only when they can be sent and turned off again", () => {
+		expect(emailAlertsConfig(MAIL_ENV)).toEqual({
+			keys: { current: "k".repeat(32) },
+			publicApiUrl: "https://api.updatenight.com",
+			siteUrl: "https://app.updatenight.com",
+		});
+		for (const name of [
+			"BETTER_AUTH_URL",
+			"EMAIL_ALERTS_ENABLED",
+			"NEWSLETTER_TOKEN_SECRET",
+			"USESEND_API_KEY",
+		]) {
+			expect(emailAlertsConfig({ ...MAIL_ENV, [name]: "" }), name).toBeNull();
+		}
+		expect(alertsOn(MAIL_ENV)).toBe(false);
+	});
+
+	it("stay off with every key set while the switch is not exactly true", () => {
+		for (const EMAIL_ALERTS_ENABLED of [undefined, "false", "1", "TRUE"]) {
+			expect(
+				emailAlertsConfig({ ...MAIL_ENV, EMAIL_ALERTS_ENABLED })
+			).toBeNull();
+		}
+	});
+
+	it("about jobs need a second switch, which is off by default", () => {
+		expect(jobMailsOn(MAIL_ENV)).toBe(false);
+		const both = { ...MAIL_ENV, JOB_ALERT_EMAILS_ENABLED: "true" };
+		expect(jobMailsOn(both)).toBe(true);
+		expect(jobMailsOn({ ...both, JOB_ALERT_EMAILS_ENABLED: "1" })).toBe(false);
+		expect(jobMailsOn({ ...both, EMAIL_ALERTS_ENABLED: "false" })).toBe(false);
+	});
+
+	it("say in the server log what is missing", () => {
+		expect(mailWarning(MAIL_ENV)).toBeNull();
+		expect(mailWarning({})).toContain("USESEND_API_KEY is not set");
+		expect(mailWarning({ USESEND_API_KEY: "us_secret" })).toBeNull();
+		const halfSet = mailWarning({
+			EMAIL_ALERTS_ENABLED: "true",
+			USESEND_API_KEY: "us_secret",
+		});
+		expect(halfSet).toContain("NEWSLETTER_TOKEN_SECRET");
+		expect(halfSet).not.toContain("us_secret");
+	});
+
+	it("are both on until one is turned off", () => {
+		expect(emailChoice([])).toEqual({ follow: true, reply: true });
+		expect(emailChoice(["follow"])).toEqual({ follow: false, reply: true });
+		expect(emailChoice([], true)).toEqual({
+			follow: true,
+			job: true,
+			reply: true,
+		});
+		expect(emailChoice(["job"], true).job).toBe(false);
+	});
+
+	it("take a change of the mailed kinds only", () => {
+		expect(readEmailTypePatch({ types: { reply: false } })).toEqual({
+			reply: false,
+		});
+		expect(readEmailTypePatch({ types: { digest: false } })).toBeNull();
+		expect(readEmailTypePatch({ types: { reply: "no" } })).toBeNull();
+		expect(readEmailTypePatch(null)).toBeNull();
 	});
 });
 
@@ -117,6 +202,7 @@ describe("alert type toggles", () => {
 			digest: true,
 			follow: true,
 			following: true,
+			job: true,
 			reply: true,
 		});
 		expect(wantsType(null, "reply")).toBe(true);
@@ -127,6 +213,7 @@ describe("alert type toggles", () => {
 		expect(applyTypePatch(undefined, { follow: false })).toEqual([
 			"reply",
 			"following",
+			"job",
 			"digest",
 		]);
 		expect(applyTypePatch(["digest"], { reply: true })).toEqual([
@@ -138,6 +225,7 @@ describe("alert type toggles", () => {
 			digest: false,
 			follow: false,
 			following: false,
+			job: false,
 			reply: false,
 		});
 	});

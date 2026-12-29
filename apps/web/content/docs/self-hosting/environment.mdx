@@ -125,7 +125,7 @@ Sponsorships end on their own date. Call `POST /api/cron/sponsorships-expire` on
 
 ### Email (useSend)
 
-Every mail goes through useSend. The account mail (welcome, sign-in link, verification, password link, founding thank-you, digest and organization invitations) and the notice to the team inbox when a sponsor sends the form use these. Without the key a mail is skipped and logged.
+Every mail goes through useSend. The account mail (welcome, sign-in link, verification, password link, founding thank-you, digest and organization invitations) and the notice to the team inbox when a sponsor sends the form use these. Emails about replies and new followers have their own switch, `EMAIL_ALERTS_ENABLED` (see Alerts below). Without the key a mail is skipped and logged.
 
 | Variable | Required | Description |
 |----------|----------|-------------|
@@ -141,6 +141,7 @@ Deal invites to merchants that opted in use their own useSend key:
 | `OUTREACH_USESEND_API_KEY` | No | useSend API key for deal invites. Without it a run can not send |
 | `OUTREACH_USESEND_URL` | No | useSend address (default `https://send.amajor.ai`) |
 | `OUTREACH_EMAIL_FROM` | No | Sender of deal invites (default `Update Night Deals <deals@hello.updatenight.com>`) |
+| `OUTREACH_INBOUND_SECRET` | No | Signs the replies that a Cloudflare Email Worker posts to `/api/outreach/webhooks/mail`. At least 32 characters. Without it that address answers `503` |
 
 ### AI
 
@@ -149,6 +150,8 @@ Deal invites to merchants that opted in use their own useSend key:
 | `GOOGLE_GENERATIVE_AI_API_KEY` | No | Google Gemini API key for AI chat and for the embeddings of semantic search. Without it AI chat is switched off (its routes answer `503`, nothing is counted) and `POST /api/search` answers by keyword from the MongoDB text index instead of by meaning. `GET /api/capabilities` reports both as off. Browsing and keyword search do not need it. |
 | `OPENCODE_API_KEY` | No | OpenCode Go key. When set, the embeddings of semantic search are made through OpenCode and not with the Google key. With `POSTGRES_URL` it turns semantic search on by itself. AI chat still needs `GOOGLE_GENERATIVE_AI_API_KEY`. |
 | `OPENCODE_BASE_URL` | No | Base URL of the OpenAI style endpoint used with `OPENCODE_API_KEY`. Defaults to `https://opencode.ai/inference/go/openai/v1` |
+| `POST_CHECK_ENABLED` | No | `true` lets a model read new public posts through OpenCode. Spam and abuse are hidden at once and wait for an admin under Reports, where one click shows them again. Needs `OPENCODE_API_KEY`. Off by default |
+| `POST_CHECK_MODEL` | No | The OpenCode model of that check. Empty means the plan's default model |
 | `EMBEDDING_MODEL` | No | Embedding model name. Defaults to `gemini-embedding-2`. Vectors are stored with 768 dimensions. After a change of the model, run the embed backfill again, because vectors of two models cannot be compared |
 
 The Gemini API key is obtained from [Google AI Studio](https://aistudio.google.com) or Google Cloud Console under **Generative Language API**. AI chat is the one feature with a cost per use, which is why it is the metered one. Semantic search also needs `POSTGRES_URL` and embedded entries; without them search answers by keyword.
@@ -169,6 +172,7 @@ These variables enable the automated data ingestion pipeline. All are optional â
 | `AUTO_SCRAPE_COMPILE` | No | `true` lets each automatic scrape run compile an article of our own, marked as compiled by AI, for a story several sources reported. Off by default. Needs `AUTO_SCRAPE_ENABLED=true` |
 | `AUTO_SCRAPE_COMPILE_PER_DAY` | No | Most articles the AI is asked for in a UTC day, one question each, from 1 to 24. Default `4` |
 | `AUTO_SCRAPE_CHANNELS` | No | Comma-separated channels each automatic scrape run also reads: `telegram`, `discord`, `github` (your stars). Empty means none |
+| `SECURITY_FEED_ENABLED` | No | `true` reads new security advisories from the GitHub Advisory Database and the CISA list every few hours, for the `/security` page. Needs no key; with `GITHUB_PUBLIC_TOKEN` it may read more per run. Off by default |
 
 The GitHub token needs `public_repo` scope at minimum. For private repos, add the `repo` scope.
 
@@ -194,12 +198,14 @@ Members can write to each other under `/messages`. A first message from somebody
 |----------|----------|-------------|
 | `DIRECT_MESSAGES_ENABLED` | No | Set to `true` to turn direct messages on. Default is off. |
 
-### Alerts (Telegram and browser push)
+### Alerts (email, Telegram and browser push)
 
-Members can get short alerts (replies, new followers, new posts from people they follow, a new digest) in a Telegram chat or as browser notifications. Each channel is off unless its switch is exactly `true` and its keys are set. While both are off, `/api/alerts` answers `404` and the account page shows no alerts section. The digest alert is offered only while `NEWSLETTER_PUBLIC_ENABLED` is `true`.
+Members can get short alerts (replies, new followers, new posts from people they follow, new jobs that fit them while they are open to work, a new digest) in a Telegram chat or as browser notifications, and an email for replies and new followers. Each channel is off unless its switch is exactly `true` and its keys are set. Emails go to confirmed addresses only, and members turn each kind off in their account settings or with the link in the email. While every channel is off, `/api/alerts` answers `404` and the account page shows no alerts section. The digest alert is offered only while `NEWSLETTER_PUBLIC_ENABLED` is `true`.
 
 | Variable | Required | Description |
 |----------|----------|-------------|
+| `EMAIL_ALERTS_ENABLED` | No | `true` turns emails about replies and new followers on. Needs `USESEND_API_KEY`, `NEWSLETTER_TOKEN_SECRET` and `BETTER_AUTH_URL` |
+| `JOB_ALERT_EMAILS_ENABLED` | No | `true` also emails members who are open to work about a new job that fits them. Needs `EMAIL_ALERTS_ENABLED` to be on |
 | `TELEGRAM_ALERTS_ENABLED` | No | `true` turns Telegram alerts on |
 | `TELEGRAM_BOT_TOKEN` | No | The bot token from @BotFather (`/newbot`) |
 | `TELEGRAM_BOT_USERNAME` | No | The bot's username, without the `@` |
@@ -259,6 +265,15 @@ Pro members can join a private Discord group from their account page. They sign 
 **When Pro ends.** The place stays for 24 hours, or 7 days while a payment is overdue, then the member is removed. Only accounts the site added are removed from the server. Accounts that were there before, that joined another way, or that have another role lose the Pro role at most. The server checks every place every six hours. Switching the group off stops all of this and removes nobody.
 
 `POST /api/cron/pro-discord` with the `x-cron-secret` header does the same work by hand. Add `?dryRun=1` to count places without changing them.
+
+### Event webhooks
+
+Members can add `https` addresses that get a signed request when a story or a catalog entry is published. See [Event webhooks](/docs/api/event-webhooks). It is off unless the switch is exactly `true` and the key has at least 32 characters. While it is off, `/api/event-webhooks` answers `404`, the account page does not show it and nothing is sent.
+
+| Variable | Required | Description |
+|----------|----------|-------------|
+| `EVENT_WEBHOOKS_ENABLED` | No | `true` turns event webhooks on |
+| `EVENT_WEBHOOKS_SECRET_KEY` | No | Key that seals the signing secrets in the database, such as the output of `openssl rand -hex 32`. Changing it breaks the webhooks members already have. |
 
 ### Admin mail addresses (Cloudflare Email Routing)
 

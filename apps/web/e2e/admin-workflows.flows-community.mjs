@@ -59,7 +59,7 @@ export function registerCommunityFlows() {
 				.getByLabel("About")
 				.fill("I build small tools for software teams.");
 			await page.getByLabel("Skills").fill("TypeScript, UX, AI");
-			await page.getByLabel("Open to opportunities").check();
+			await page.getByLabel("Open to work").check();
 			await page.getByRole("button", { name: "Create profile" }).click();
 			await waitForMockState(
 				"the builder profile to persist",

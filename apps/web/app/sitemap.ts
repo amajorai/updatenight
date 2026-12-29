@@ -3,6 +3,7 @@ import { loadNewsletterSitemap } from "@/src/components/newsletter/sitemap-paths
 import { ADS_ENABLED } from "@/src/lib/ads-flag";
 import { loadOpenCommunityPaths } from "@/src/lib/community-sections-data";
 import { isNewsletterPublic } from "@/src/lib/newsletter-public";
+import { loadSecuritySitemap } from "@/src/lib/security-data";
 import {
 	extraSitemapPaths,
 	parseSitemapId,
@@ -41,12 +42,17 @@ async function sitemapPaths(id: string): Promise<SitemapPath[]> {
 		// The community sections that have enough real entries to be indexed,
 		// and the newsletter and its issues only while the newsletter is
 		// public. A rebuild of this file (hourly) follows a change of the
-		// switch.
-		const [community, newsletter] = await Promise.all([
+		// switch. The security incidents page is in only while it has one.
+		const [community, newsletter, security] = await Promise.all([
 			loadOpenCommunityPaths(),
 			isNewsletterPublic() ? loadNewsletterSitemap() : [],
+			loadSecuritySitemap(),
 		]);
-		return [...staticSitemapPaths(ADS_ENABLED, community), ...newsletter];
+		return [
+			...staticSitemapPaths(ADS_ENABLED, community),
+			...newsletter,
+			...security,
+		];
 	}
 	if (parsed.kind === "extra") {
 		return extraSitemapPaths(await loadSitemapExtra(), parsed.page);

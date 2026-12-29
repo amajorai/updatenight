@@ -26,17 +26,19 @@ import type { MiddlewareHandler } from "hono";
 export const TOKEN_MARK = "[token]";
 
 /**
- * The newsletter routes with a token in their path (newsletter-tracking.ts
- * of the API): everything after the prefix is the token, whatever its form.
+ * The routes with a token in their path (newsletter-tracking.ts,
+ * alert-email.ts and outreach-opt-out.ts of the API): everything after the
+ * prefix is the token, whatever its form.
  */
-const TOKEN_PATH_RE = /^(\/api\/newsletter\/(?:c|o|u))\/.+$/;
+const TOKEN_PATH_RE =
+	/^(\/api\/(?:newsletter\/(?:c|o|u)|alerts\/email\/u|outreach\/opt-out\/u))\/.+$/;
 /** The open pixel keeps its file ending, so the log still tells it apart. */
 const PIXEL_PREFIX = "/api/newsletter/o";
 const PIXEL_ENDING = ".gif";
 
 /**
  * The path of a request as the log may hold it: without a query string, and
- * with the token of a newsletter address masked.
+ * with the token of a mail link masked.
  */
 export function loggedPath(path: string): string {
 	const query = path.indexOf("?");

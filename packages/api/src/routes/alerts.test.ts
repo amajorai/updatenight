@@ -2,6 +2,7 @@ import { describe, expect, it, mock } from "bun:test";
 import type { MyAlerts, TelegramLinkStart } from "@updatenight/types/alerts";
 import { Hono } from "hono";
 import type {
+	EmailAlertsConfig,
 	TelegramAlertsConfig,
 	WebPushConfig,
 } from "../lib/alerts/config.ts";
@@ -29,10 +30,21 @@ const PUSH: WebPushConfig = {
 	siteUrl: "https://updatenight.com",
 	subject: "mailto:hello@updatenight.com",
 };
+const EMAIL: EmailAlertsConfig = {
+	keys: { current: "k".repeat(32) },
+	publicApiUrl: "https://api.updatenight.com",
+	siteUrl: "https://app.updatenight.com",
+};
 const NOW = new Date("2026-12-14T02:00:00Z");
 const START_LINK =
 	/^https:\/\/t\.me\/UpdateNightBot\?start=([A-Za-z0-9_-]{24})$/;
-const ALL_ON = { digest: true, follow: true, following: true, reply: true };
+const ALL_ON = {
+	digest: true,
+	follow: true,
+	following: true,
+	job: true,
+	reply: true,
+};
 
 function setup(
 	overrides: Partial<AlertRouteDeps> = {},
@@ -41,9 +53,17 @@ function setup(
 	const deps: AlertRouteDeps = {
 		countPushDevices: mock(async () => 1),
 		deletePushSubscription: mock(async () => undefined),
+		email: () => null,
+		jobMails: () => false,
 		linkChat: mock(async () => null),
 		now: () => NOW,
 		push: () => PUSH,
+		readAccount: mock(async () => ({
+			banned: false,
+			email: "ada@example.com",
+			verified: true,
+		})),
+		readEmailOff: mock(async () => []),
 		readSettings: mock(async () => ({
 			linkedName: null,
 			pushTypes: undefined,
@@ -51,6 +71,7 @@ function setup(
 			telegramTypes: undefined,
 			...settings,
 		})),
+		saveEmailChoice: mock(async () => undefined),
 		saveLinkCode: mock(async () => undefined),
 		savePushSubscription: mock(async () => undefined),
 		saveTypes: mock(async () => undefined),
@@ -87,7 +108,7 @@ function send(method: string, body: unknown, headers = AS_ADA): RequestInit {
 }
 
 describe("GET /alerts/me", () => {
-	it("is a 404 while both channels are off", async () => {
+	it("is a 404 while every channel is off", async () => {
 		const { app } = setup({ push: () => null, telegram: () => null });
 		const res = await app.request("/alerts/me", { headers: AS_ADA });
 		expect(res.status).toBe(404);
@@ -107,15 +128,90 @@ describe("GET /alerts/me", () => {
 		expect(res.status).toBe(200);
 		const body = (await res.json()) as MyAlerts;
 		expect(body).toEqual({
+			email: null,
 			push: null,
 			telegram: {
 				bot: "UpdateNightBot",
 				linked: true,
 				linkedName: "@ada",
-				types: { digest: false, follow: false, following: false, reply: true },
+				types: {
+					digest: false,
+					follow: false,
+					following: false,
+					job: false,
+					reply: true,
+				},
 			},
 			types: ["reply", "follow", "following"],
 		});
+	});
+});
+
+describe("the email channel", () => {
+	const mailOnly: Partial<AlertRouteDeps> = {
+		email: () => EMAIL,
+		push: () => null,
+		telegram: () => null,
+	};
+
+	it("shows its two kinds, also as the only channel", async () => {
+		const { app } = setup({ ...mailOnly, readEmailOff: async () => ["reply"] });
+		const res = await app.request("/alerts/me", { headers: AS_ADA });
+		expect(res.status).toBe(200);
+		expect(((await res.json()) as MyAlerts).email).toEqual({
+			types: { follow: true, reply: false },
+			verified: true,
+		});
+	});
+
+	it("shows the job mails only while the server sends them", async () => {
+		const { app } = setup({
+			...mailOnly,
+			jobMails: () => true,
+			readEmailOff: async () => ["job"],
+		});
+		const res = await app.request("/alerts/me", { headers: AS_ADA });
+		expect(((await res.json()) as MyAlerts).email?.types).toEqual({
+			follow: true,
+			job: false,
+			reply: true,
+		});
+	});
+
+	it("says when the address is not confirmed", async () => {
+		const { app } = setup({
+			...mailOnly,
+			readAccount: async () => ({
+				banned: false,
+				email: "ada@example.com",
+				verified: false,
+			}),
+		});
+		const res = await app.request("/alerts/me", { headers: AS_ADA });
+		expect(((await res.json()) as MyAlerts).email?.verified).toBe(false);
+	});
+
+	it("saves one kind and leaves the other alone", async () => {
+		const { app, deps } = setup(mailOnly);
+		const res = await app.request(
+			"/alerts/email/types",
+			send("PUT", { types: { follow: false } })
+		);
+		expect(res.status).toBe(200);
+		expect(deps.saveEmailChoice).toHaveBeenCalledWith("ada", { follow: false });
+	});
+
+	it("refuses kinds that are never mailed, and is a 404 while off", async () => {
+		const { app, deps } = setup(mailOnly);
+		const body = send("PUT", { types: { digest: false } });
+		expect((await app.request("/alerts/email/types", body)).status).toBe(400);
+		const off = setup();
+		const good = send("PUT", { types: { follow: false } });
+		expect((await off.app.request("/alerts/email/types", good)).status).toBe(
+			404
+		);
+		expect(deps.saveEmailChoice).not.toHaveBeenCalled();
+		expect(off.deps.saveEmailChoice).not.toHaveBeenCalled();
 	});
 });
 

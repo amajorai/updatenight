@@ -19,11 +19,15 @@ mock.module("@updatenight/api", () => ({
 	startAlertsInServer: () => Promise.resolve(),
 	startAutoScrapeInServer: () => Promise.resolve(),
 	startCrossPostsInServer: () => undefined,
+	startDomainRatingInServer: () => Promise.resolve(),
 	startDomainRecheckInServer: () => Promise.resolve(),
+	startEventWebhooksInServer: () => Promise.resolve(),
 	startNewsletterInServer: () => Promise.resolve(),
 	startOutreachInServer: () => Promise.resolve(),
+	startPostCheckInServer: () => Promise.resolve(),
 	startReferenceImportInServer: () => Promise.resolve(),
 	startProDiscordInServer: () => Promise.resolve(),
+	startSecurityFeedInServer: () => Promise.resolve(),
 	startTodoGithubInServer: () => Promise.resolve(),
 }));
 mock.module("@updatenight/api/quota", () => quota.module);

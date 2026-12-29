@@ -185,7 +185,7 @@ describe("organization invitation email", () => {
 			inviter: { user: { name: '<img src=x onerror="alert(1)">' } },
 			organization: { name: "<script>attack</script>" },
 			role: "owner & editor",
-			invitationUrl: "https://site.test/invite/123",
+			id: "invite-123",
 		});
 
 		// The template escapes them; its own test covers that.
@@ -195,7 +195,7 @@ describe("organization invitation email", () => {
 			inviterName: '<img src=x onerror="alert(1)">',
 			organizationName: "<script>attack</script>",
 			role: "owner & editor",
-			url: "https://site.test/invite/123",
+			url: "https://app.updatenight.test/accept-invitation/invite-123",
 		});
 	});
 });

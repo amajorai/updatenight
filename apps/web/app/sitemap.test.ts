@@ -72,7 +72,7 @@ describe("sitemap files", () => {
 		resetCommunityCounts();
 		stubApi({
 			"/api/community/sections": {
-				counts: { events: 0, projects: 3, stacks: 27, talent: 2 },
+				counts: { events: 0, jobs: 1, projects: 3, stacks: 27, talent: 2 },
 			},
 		});
 		const urls = (await sitemap({ id: Promise.resolve("static") })).map(
@@ -81,8 +81,26 @@ describe("sitemap files", () => {
 		expect(urls).toContain(`${SITE_URL}/stacks`);
 		expect(urls).toContain(`${SITE_URL}/projects`);
 		expect(urls).not.toContain(`${SITE_URL}/talent`);
+		expect(urls).not.toContain(`${SITE_URL}/jobs`);
 		expect(urls).not.toContain(`${SITE_URL}/events`);
 		resetCommunityCounts();
+	});
+
+	test("the static file lists the security incidents page once it has one", async () => {
+		resetCommunityCounts();
+		const page = `${SITE_URL}/security`;
+		const urls = async () =>
+			(await sitemap({ id: Promise.resolve("static") })).map(
+				(item) => item.url
+			);
+		stubApi({
+			"/api/security-advisories": { items: [], limit: 20, page: 1, total: 0 },
+		});
+		expect(await urls()).not.toContain(page);
+		stubApi({
+			"/api/security-advisories": { items: [], limit: 20, page: 1, total: 4 },
+		});
+		expect(await urls()).toContain(page);
 	});
 
 	test("a part whose data cannot be read errors instead of going out empty", async () => {

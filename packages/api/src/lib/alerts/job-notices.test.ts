@@ -1,0 +1,170 @@
+import { beforeEach, describe, expect, it, mock } from "bun:test";
+import type { MatchCandidate } from "../job-match.ts";
+import type { JobMail } from "./job-mail.ts";
+import {
+	type JobNoticeDeps,
+	NEW_JOB_MS,
+	type NewJob,
+	noticeNewJobs,
+} from "./job-notices.ts";
+import type { AlertMessage } from "./messages.ts";
+
+const NOW = new Date("2026-12-30T10:00:00.000Z");
+const JOB: NewJob = {
+	_id: "64b7f0c2a1b2c3d4e5f60718",
+	companyDomain: "acme.example",
+	companyName: "Acme",
+	createdBy: "poster",
+	description: "Run the systems.",
+	expiresAt: new Date("2027-02-28T10:00:00.000Z"),
+	orgId: "org-1",
+	remote: "remote",
+	role: "engineering",
+	slug: "platform-engineer-a1b2c3",
+	stack: ["Go", "Postgres"],
+	status: "open",
+	title: "Platform engineer",
+};
+
+const skilled = (...skills: string[]): MatchCandidate => ({
+	location: "",
+	projects: [],
+	skills,
+	stack: [],
+});
+
+let claims: Set<string>;
+let told: { message: AlertMessage; userId: string }[];
+let mailed: JobMail[];
+let finished: string[];
+
+beforeEach(() => {
+	claims = new Set();
+	told = [];
+	mailed = [];
+	finished = [];
+});
+
+function setup(overrides: Partial<JobNoticeDeps> = {}) {
+	const people: Record<string, MatchCandidate> = {
+		ada: skilled("Go"),
+		grace: skilled("Figma"),
+		poster: skilled("Go"),
+	};
+	const deps: JobNoticeDeps = {
+		candidate: (userId) => Promise.resolve(people[userId] ?? null),
+		channelsOn: () => true,
+		claim: (jobId, userId) => {
+			const key = `${jobId}:${userId}`;
+			const first = !claims.has(key);
+			claims.add(key);
+			return Promise.resolve(first);
+		},
+		deliver: (userId, message) => {
+			told.push({ message, userId });
+			return Promise.resolve();
+		},
+		finish: (jobs) => {
+			finished.push(...jobs.map((job) => String(job._id)));
+			return Promise.resolve();
+		},
+		logFailure: mock(() => undefined),
+		mail: (input) => {
+			mailed.push(input);
+			return Promise.resolve();
+		},
+		mailsOn: () => false,
+		newJobs: mock(() => Promise.resolve([JOB])),
+		openToWork: () => Promise.resolve(Object.keys(people)),
+		reachable: () => Promise.resolve(["ada", "grace", "poster", "other"]),
+		...overrides,
+	};
+	return deps;
+}
+
+describe("the notices about a new job", () => {
+	it("go to members it fits, never to the one who posted it", async () => {
+		const deps = setup();
+		await noticeNewJobs(deps, NOW);
+		expect(told.map((one) => one.userId)).toEqual(["ada"]);
+		expect(told[0]?.message).toEqual({
+			body: "Platform engineer at Acme. Your skills include Go",
+			path: "/jobs/platform-engineer-a1b2c3",
+			tag: "job-platform-engineer-a1b2c3",
+			title: "A new job fits you",
+			type: "job",
+		});
+		expect(mailed).toEqual([]);
+		expect(finished).toEqual([String(JOB._id)]);
+		expect(deps.newJobs).toHaveBeenCalledWith(
+			new Date(NOW.getTime() - NEW_JOB_MS),
+			NOW
+		);
+	});
+
+	it("never come twice, also with two runs at once", async () => {
+		const deps = setup();
+		await Promise.all([noticeNewJobs(deps, NOW), noticeNewJobs(deps, NOW)]);
+		await noticeNewJobs(deps, NOW);
+		expect(told).toHaveLength(1);
+	});
+
+	it("claim nobody an alert cannot reach, so nothing is lost for them", async () => {
+		await noticeNewJobs(setup({ reachable: async () => ["grace"] }), NOW);
+		expect(told).toEqual([]);
+		expect([...claims]).toEqual([]);
+	});
+
+	it("are mailed only with the switch for it, also as the only way", async () => {
+		await noticeNewJobs(
+			setup({
+				channelsOn: () => false,
+				mailsOn: () => true,
+				reachable: async () => [],
+			}),
+			NOW
+		);
+		expect(told).toEqual([]);
+		expect(mailed).toEqual([
+			{
+				companyName: "Acme",
+				jobId: String(JOB._id),
+				ownerId: "ada",
+				reasons: ["Your skills include Go", "Fully remote"],
+				slug: JOB.slug,
+				title: JOB.title,
+			},
+		]);
+	});
+
+	it("leave the jobs alone while nothing can be sent", async () => {
+		const deps = setup({ channelsOn: () => false });
+		await noticeNewJobs(deps, NOW);
+		expect(deps.newJobs).not.toHaveBeenCalled();
+		expect(finished).toEqual([]);
+	});
+
+	it("skip a member who is not open to work any more", async () => {
+		await noticeNewJobs(setup({ candidate: async () => null }), NOW);
+		expect(told).toEqual([]);
+		expect(finished).toHaveLength(1);
+	});
+
+	it("go on after a failure and leave the job for the next run", async () => {
+		const candidate = mock<JobNoticeDeps["candidate"]>((userId) =>
+			userId === "grace"
+				? Promise.reject(new Error("read failed"))
+				: Promise.resolve(skilled("Go"))
+		);
+		const deps = setup({ candidate });
+		await noticeNewJobs(deps, NOW);
+		expect(told.map((one) => one.userId)).toEqual(["ada"]);
+		expect(deps.logFailure).toHaveBeenCalledTimes(1);
+		expect(finished).toEqual([]);
+
+		candidate.mockImplementation(() => Promise.resolve(skilled("Go")));
+		await noticeNewJobs(deps, NOW);
+		expect(told.map((one) => one.userId)).toEqual(["ada", "grace"]);
+		expect(finished).toHaveLength(1);
+	});
+});

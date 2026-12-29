@@ -1,8 +1,9 @@
 /**
  * Keeps the reader tokens of the newsletter away from the analytics host.
  *
- * Three pages are opened from an email with a signed token in their
- * address (`?token=`): confirm, unsubscribe and email settings. The
+ * Some pages are opened from an email with a signed token in their
+ * address (`?token=`): confirm, unsubscribe (newsletter and alert mails)
+ * and email settings. The
  * analytics script posts the full address of the page with every event,
  * and the unsubscribe token never expires and lets its holder change that
  * reader's settings. So on these pages nothing is sent at all:
@@ -24,6 +25,8 @@ export const TOKEN_PAGE_PATHS = [
 	"/newsletter/confirm",
 	"/newsletter/unsubscribe",
 	"/newsletter/preferences",
+	"/alerts/unsubscribe",
+	"/outreach/unsubscribe",
 ] as const;
 
 /** The same pages as the script's `data-exclude` attribute reads them. */

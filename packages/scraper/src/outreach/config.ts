@@ -6,6 +6,10 @@
  * or 10,000 in a year), so no "<ADV>" label is needed. Raising any of them
  * is Jia Wei's decision and needs the label in every template.
  */
+import {
+	type NewsletterTokenKeys,
+	readNewsletterTokenKeys,
+} from "@updatenight/db/newsletter-tokens";
 
 export const MINUTE_MS = 60 * 1000;
 export const HOUR_MS = 60 * MINUTE_MS;
@@ -89,6 +93,9 @@ export interface OutreachSender {
 	from: string;
 }
 
+/** A shorter secret counts as not set, so nothing weak is trusted. */
+export const INBOUND_SECRET_MIN_LENGTH = 32;
+
 const FROM_RE = /^"([^"]+)" <([^<>\s@]+@[^<>\s@]+)>$/;
 
 /** Parses a From header of the form `"Name" <address>`. */
@@ -101,7 +108,11 @@ export function parseSender(value: string): OutreachSender {
 }
 
 export interface OutreachEnv {
+	BETTER_AUTH_URL?: string;
+	NEWSLETTER_TOKEN_SECRET?: string;
+	NEWSLETTER_TOKEN_SECRET_PREVIOUS?: string;
 	OUTREACH_FROM?: string;
+	OUTREACH_INBOUND_SECRET?: string;
 	OUTREACH_INBOX_S3_ACCESS_KEY_ID?: string;
 	OUTREACH_INBOX_S3_BUCKET?: string;
 	OUTREACH_INBOX_S3_REGION?: string;
@@ -122,9 +133,20 @@ export interface OutreachInboxBucket {
 	region: string;
 }
 
+/** What the signed opt-out link of every outreach email is made from. */
+export interface OutreachOptOut {
+	keys: NewsletterTokenKeys;
+	/** The public https origin of the API, where the link is answered. */
+	publicApiUrl: string;
+}
+
 export interface OutreachRuntimeConfig {
+	/** Signs the received mail the Email Worker posts; null refuses all of it. */
+	inboundSecret: string | null;
 	/** Where SES receiving stores raw replies; null until Infra sets it. */
 	inbox: OutreachInboxBucket | null;
+	/** Null without a key or a public https address: then nothing is sent. */
+	optOut: OutreachOptOut | null;
 	publicSiteUrl: string;
 	/** True runs the send tick and the daily finder inside the server. */
 	schedulerEnabled: boolean;
@@ -146,6 +168,19 @@ function trimmed(value: string | undefined): string | undefined {
 	return text ? text : undefined;
 }
 
+function optOutFromEnv(source: OutreachEnv): OutreachOptOut | null {
+	const keys = readNewsletterTokenKeys({
+		NEWSLETTER_TOKEN_SECRET: source.NEWSLETTER_TOKEN_SECRET,
+		NEWSLETTER_TOKEN_SECRET_PREVIOUS: source.NEWSLETTER_TOKEN_SECRET_PREVIOUS,
+	});
+	const api = trimmed(source.BETTER_AUTH_URL);
+	if (!(keys && api && URL.canParse(api))) {
+		return null;
+	}
+	const url = new URL(api);
+	return url.protocol === "https:" ? { keys, publicApiUrl: url.origin } : null;
+}
+
 /** The runtime settings from the server's environment. */
 export function outreachConfigFromEnv(
 	source: OutreachEnv
@@ -157,7 +192,12 @@ export function outreachConfigFromEnv(
 	const region = trimmed(source.OUTREACH_INBOX_S3_REGION);
 	const keyId = trimmed(source.OUTREACH_INBOX_S3_ACCESS_KEY_ID);
 	const secret = trimmed(source.OUTREACH_INBOX_S3_SECRET_ACCESS_KEY);
+	const inboundSecret = trimmed(source.OUTREACH_INBOUND_SECRET);
 	return {
+		inboundSecret:
+			inboundSecret && inboundSecret.length >= INBOUND_SECRET_MIN_LENGTH
+				? inboundSecret
+				: null,
 		inbox:
 			bucket && region
 				? {
@@ -169,6 +209,7 @@ export function outreachConfigFromEnv(
 								: null,
 					}
 				: null,
+		optOut: optOutFromEnv(source),
 		schedulerEnabled: trimmed(source.OUTREACH_SCHEDULER_ENABLED) === "true",
 		sendingApproved: trimmed(source.OUTREACH_SENDING_APPROVED) === "true",
 		sender: parseSender(trimmed(source.OUTREACH_FROM) ?? DEFAULT_OUTREACH_FROM),

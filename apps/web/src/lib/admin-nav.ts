@@ -44,6 +44,7 @@ export const ADMIN_GROUPS: readonly AdminGroup[] = [
 		links: [
 			{ label: "Overview", href: ADMIN_HOME },
 			{ label: "Stats", href: "/admin/stats" },
+			{ label: "Domain rating", href: "/admin/domain-rating" },
 		],
 	},
 	{

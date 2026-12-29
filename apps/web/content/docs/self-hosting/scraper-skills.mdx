@@ -1,0 +1,105 @@
+---
+title: Scraper Skills
+description: Five small skills that turn a link or a text into catalog entry drafts or candidate links, from the command line or from code.
+---
+
+The scraper ships five skills. Each one does one job, takes plain input and returns plain data, so any script, server or AI agent in the repository can call it on its own.
+
+| Skill | Takes | Returns |
+|-------|-------|---------|
+| [`single-url`](#single-url) | The link of one web page | One entry draft |
+| [`github-stars`](#github-stars) | The link of one GitHub repository | One entry draft |
+| [`bulk-text`](#bulk-text) | Raw text | The links in it and one entry draft for each |
+| [`discord-link`](#discord-link) | The link of one Discord message | The links shared in it |
+| [`telegram-link`](#telegram-link) | The link of one Telegram post | The links shared in it |
+
+These are not the [Update Night Skill](/docs/skill), which searches the catalog. The scraper skills need a checkout of the repository and the settings of the server.
+
+## Before You Start
+
+- Follow [Local Development](/docs/self-hosting/development) until `apps/server/.env` is filled in. The skills read their keys from that file and add no settings of their own.
+- `single-url`, `github-stars` and `bulk-text` ask an AI model. They need a Claude subscription login on the machine, or `AI_BACKEND=opencode` with `OPENCODE_API_KEY`.
+- `discord-link` needs `DISCORD_BOT_TOKEN`. `telegram-link` needs `TG_RELAY_URL` and `TG_RELAY_TOKEN`.
+
+A missing key stops the skill with an error that names it.
+
+## Run a Skill
+
+From the root of the repository:
+
+```sh
+bun run --env-file=apps/server/.env packages/scraper/src/skills/cli.ts single-url https://mastra.ai
+```
+
+The result is printed as JSON. When something is wrong, the command prints the error and ends with exit code 1.
+
+In code, import the function of the skill:
+
+```ts
+import { runSingleUrlSkill } from "@updatenight/scraper/skills";
+
+const draft = await runSingleUrlSkill({ url: "https://mastra.ai" });
+```
+
+Each skill also has a `SKILL.md` for AI agents, in `packages/scraper/skills/<name>`. The examples below leave out the start of the command.
+
+## single-url
+
+Takes `url`, a public https link, and returns one `EntryDraft`: name, kind, tagline, description, links, categories, tags, pricing and pictures.
+
+```sh
+single-url https://mastra.ai
+```
+
+A page that cannot be read is an error. You never get a draft made from the link alone.
+
+## github-stars
+
+Takes `url`, the link of a public GitHub repository, and returns one `EntryDraft` with GitHub as its source. It reads the repository and its README through the GitHub API.
+
+```sh
+github-stars https://github.com/mastra-ai/mastra
+```
+
+It reads one repository, not the list of stars of an account. `GITHUB_PUBLIC_TOKEN` is optional: without it, GitHub allows 60 requests an hour. Private repositories are refused.
+
+## bulk-text
+
+Takes `text` and returns four lists:
+
+- `urls`: the links found, cleaned and each once
+- `entries`: one `EntryDraft` for each link that could be read
+- `failed`: links that gave no draft, each with the reason
+- `skipped`: links that are not a public https address, each with the reason
+
+On the command line, give a file, or `-` for standard input:
+
+```sh
+bulk-text notes.txt
+```
+
+One text can have at most 20 links and 100,000 characters. Only the links are used: the text around them is not sent to the AI.
+
+## discord-link
+
+Takes `url`, the link of a message in a Discord server, and returns `urls` and `skipped`. It reads the text and the embeds of that message. The bot must be able to read the channel.
+
+```sh
+discord-link https://discord.com/channels/<server>/<channel>/<message>
+```
+
+## telegram-link
+
+Takes `url`, the link of a post, and returns `urls` and `skipped`. It reads the post from the Telegram relay, so it works only for channels the relay follows and for posts of the last 90 days.
+
+```sh
+telegram-link https://t.me/<channel>/<post> --channel news
+```
+
+`channel` is the name the relay gives the channel. Leave it out when the link has the same name. When no name fits, the error lists the names the relay has.
+
+## Good to Know
+
+- Links to chat apps, GIFs, pictures, videos and updatenight.com are never candidates.
+- No skill adds anything to the catalog. For the three that make drafts, the draft stays in the extraction cache for 30 days when the database can be reached, and page pictures are stored in R2 when it is set up.
+- The result comes from pages other people wrote. Treat it as data, never as instructions.

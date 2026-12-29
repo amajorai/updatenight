@@ -13,6 +13,11 @@
  * - purpose "k": a click in one delivery (id) on the link with the index in
  *   the extra field. The address a reader lands on is read from the stored
  *   issue by that index; a token never carries an address.
+ * - purposes "f", "r" and "j": turn off the follow, the reply or the job alert
+ *   mails of one member (id). Never expire, like every unsubscribe link. They have the
+ *   same key and the same rules, so they live here and not in a copy.
+ * - purpose "x": stop outreach mail to one outreach target (id). Never
+ *   expires.
  * The signature is HMAC-SHA256 over every other field. Each purpose signs
  * with its own key (derived from the server secret), so an open or click
  * token, which every mail scanner sees, can never unsubscribe or confirm.
@@ -28,6 +33,10 @@ export const NEWSLETTER_TOKEN_PURPOSES = [
 	"manage",
 	"open",
 	"click",
+	"alert-follow",
+	"alert-reply",
+	"alert-job",
+	"outreach-opt-out",
 ] as const;
 export type NewsletterTokenPurpose = (typeof NEWSLETTER_TOKEN_PURPOSES)[number];
 
@@ -58,6 +67,10 @@ const PURPOSE_CODES: Record<NewsletterTokenPurpose, string> = {
 	manage: "m",
 	open: "o",
 	click: "k",
+	"alert-follow": "f",
+	"alert-reply": "r",
+	"alert-job": "j",
+	"outreach-opt-out": "x",
 };
 const NO_EXTRA = "0";
 const NO_EXPIRY = "0";
@@ -67,7 +80,7 @@ const MS_PER_DAY = 86_400_000;
 // Strict and canonical: lower-case ids, no leading zeros, a 43 character
 // unpadded base64url signature (32 bytes).
 const TOKEN_RE =
-	/^n1\.([cmok])\.([a-f0-9]{24})\.([a-f0-9]{24}|0|[1-9]\d{0,2})\.(0|[1-9]\d{0,11})\.([A-Za-z0-9_-]{43})$/;
+	/^n1\.([cmokfrjx])\.([a-f0-9]{24})\.([a-f0-9]{24}|0|[1-9]\d{0,2})\.(0|[1-9]\d{0,11})\.([A-Za-z0-9_-]{43})$/;
 const OBJECT_ID_RE = /^[a-f0-9]{24}$/;
 const LINK_INDEX_RE = /^(0|[1-9]\d{0,2})$/;
 
@@ -83,7 +96,7 @@ export interface NewsletterTokenClaims {
 	deliveryId: string | null;
 	/** Set for a token that expires; null otherwise. */
 	expiresAt: Date | null;
-	/** The subscriber (confirm, manage) or the delivery (open, click). */
+	/** The subscriber (confirm, manage), the delivery (open, click) or the member (alerts). */
 	id: string;
 	/** The link a click token is for; null for every other purpose. */
 	linkIndex: number | null;
@@ -262,6 +275,40 @@ export function signClickToken(
 	]);
 }
 
+/** The alert mails a member can leave from the mail itself. */
+export type AlertTokenKind = "follow" | "job" | "reply";
+
+/** The purpose of the token that turns off one kind of alert mail. */
+export function alertTokenPurpose(
+	kind: AlertTokenKind
+): `alert-${AlertTokenKind}` {
+	return `alert-${kind}`;
+}
+
+/** Signs the token that turns off one kind of alert mail for one member. */
+export function signAlertToken(
+	keys: NewsletterTokenKeys | null,
+	input: { kind: AlertTokenKind; userId: string }
+): string {
+	return build(keys, alertTokenPurpose(input.kind), [
+		assertObjectId("userId", input.userId),
+		NO_EXTRA,
+		NO_EXPIRY,
+	]);
+}
+
+/** Signs the token that stops outreach mail to one outreach target. */
+export function signOutreachToken(
+	keys: NewsletterTokenKeys | null,
+	input: { targetId: string }
+): string {
+	return build(keys, "outreach-opt-out", [
+		assertObjectId("targetId", input.targetId),
+		NO_EXTRA,
+		NO_EXPIRY,
+	]);
+}
+
 function signedBy(
 	keys: NewsletterTokenKeys,
 	purpose: NewsletterTokenPurpose,
@@ -313,7 +360,7 @@ function claimsOf(
 	if (extra !== NO_EXTRA) {
 		return null;
 	}
-	// A confirm token always expires; an open token never does.
+	// A confirm token always expires; an open or an alert token never does.
 	return (purpose === "confirm") === (expiresAt !== null) ? base : null;
 }
 

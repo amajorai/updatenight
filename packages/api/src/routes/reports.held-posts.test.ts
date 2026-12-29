@@ -1,0 +1,151 @@
+import { beforeEach, describe, expect, it, mock } from "bun:test";
+import type { Doc } from "@updatenight/db/testing/memory-mongo";
+import { memoryModel } from "../../test-fixtures/memory-model.ts";
+import {
+	appWithViewer,
+	jsonInit,
+	roleGuards,
+	type Viewer,
+} from "../../test-fixtures/test-app.ts";
+
+// What the automatic check holds: the post hides, the review shows it, and
+// the admin shows it again or keeps it hidden.
+const POST_ID = "66db0000000000000000bb01";
+const REPLY_ID = "66db0000000000000000bb02";
+
+const admin: Viewer = {
+	email: "admin@example.test",
+	id: "66db0000000000000000aaaa",
+	role: "admin",
+};
+const posts: Doc[] = [];
+const reports: Doc[] = [];
+const checks: Doc[] = [];
+
+mock.module("@updatenight/auth", () => ({ auth: {} }));
+mock.module("../middleware/guards.ts", () => roleGuards(() => admin));
+mock.module("@updatenight/db", () => ({
+	AuditLog: memoryModel([]),
+	BuilderProfile: memoryModel([]),
+	CommunityPost: memoryModel(posts),
+	Entry: memoryModel([]),
+	News: memoryModel([]),
+	PostCheck: memoryModel(checks),
+	Report: memoryModel(reports, { createdAt: new Date() }),
+	TodoItem: memoryModel([]),
+}));
+
+const { admin: adminRoutes } = await import("./admin.ts");
+const { postCheckStore } = await import("../lib/post-check/store.ts");
+const app = appWithViewer("/admin", adminRoutes, () => admin);
+
+const row = (id: string, more: Doc = {}): Doc => ({
+	_id: id,
+	authorHandle: "ada",
+	authorName: "Ada",
+	body: "Win a phone",
+	deletedAt: null,
+	ownerPublic: true,
+	replyCount: 0,
+	replyToId: null,
+	status: "published",
+	tags: [],
+	updatedAt: new Date(),
+	...more,
+});
+const holdReply = (body = "Win a phone") =>
+	postCheckStore.hold(
+		{ alts: [], body, id: REPLY_ID, tags: [] },
+		{ hold: true, reason: "spam", why: "A fake giveaway." }
+	);
+const act = (action: "dismiss" | "resolve") =>
+	app.request(
+		"/admin/reports/resolve",
+		jsonInit("POST", { action, targetId: REPLY_ID, targetType: "post" })
+	);
+const reply = () => posts.find((post) => post._id === REPLY_ID);
+const parent = () => posts.find((post) => post._id === POST_ID);
+
+beforeEach(() => {
+	reports.splice(0);
+	checks.splice(0);
+	posts.splice(
+		0,
+		posts.length,
+		row(POST_ID, { body: "My launch", replyCount: 1 }),
+		row(REPLY_ID, { replyToId: POST_ID })
+	);
+});
+
+describe("a post held by the automatic check", () => {
+	it("hides, and waits in the review with the reason", async () => {
+		expect(await holdReply()).toBe(true);
+		expect(reply()?.status).toBe("hidden");
+		expect(parent()?.replyCount).toBe(0);
+		const list = await app.request("/admin/reports?status=open");
+		expect(await list.json()).toMatchObject([
+			{
+				held: true,
+				notes: [{ note: "A fake giveaway.", reason: "spam" }],
+				preview: { body: "Win a phone", status: "hidden" },
+				targetId: REPLY_ID,
+			},
+		]);
+	});
+
+	it("shows again when the admin dismisses the report", async () => {
+		await holdReply();
+		expect((await act("dismiss")).status).toBe(200);
+		expect(reply()?.status).toBe("published");
+		expect(parent()?.replyCount).toBe(1);
+		expect(reports[0]?.status).toBe("dismissed");
+	});
+
+	it("stays hidden when the admin resolves the report", async () => {
+		await holdReply();
+		expect((await act("resolve")).status).toBe(200);
+		expect(reply()?.status).toBe("hidden");
+		expect(parent()?.replyCount).toBe(0);
+	});
+
+	it("is left alone when its words changed meanwhile", async () => {
+		expect(await holdReply("Older words")).toBe(false);
+		expect(reply()?.status).toBe("published");
+		expect(reports[0]?.status).toBe("dismissed");
+	});
+
+	it("does not come back when only a member reported a hidden post", async () => {
+		(reply() as Doc).status = "hidden";
+		reports.push({
+			_id: "report",
+			createdAt: new Date(),
+			reason: "spam",
+			reporterId: "cy",
+			status: "open",
+			targetId: REPLY_ID,
+			targetType: "post",
+		});
+		await act("dismiss");
+		expect(reply()?.status).toBe("hidden");
+	});
+});
+
+describe("the posts the check reads", () => {
+	it("are public, shown and new or changed", async () => {
+		posts.push(
+			row("66db0000000000000000bb03", { ownerPublic: false }),
+			row("66db0000000000000000bb04", { status: "hidden" }),
+			row("66db0000000000000000bb05", { updatedAt: new Date(0) })
+		);
+		const found = await postCheckStore.recentPosts(
+			new Date(Date.now() - 60_000)
+		);
+		expect(found.map(({ id }) => id).sort()).toEqual([POST_ID, REPLY_ID]);
+		const check = { postId: POST_ID, textHash: "h", tries: 0 };
+		await postCheckStore.save({ ...check, result: "ok" });
+		await postCheckStore.save({ ...check, result: "held" });
+		expect(await postCheckStore.checksOf([POST_ID, REPLY_ID])).toEqual([
+			{ ...check, result: "held" },
+		]);
+	});
+});

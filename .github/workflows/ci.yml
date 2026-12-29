@@ -110,4 +110,4 @@ jobs:
         with:
           install: "false"
       - run: bun run check:lines
-      - run: bun test scripts/bun-version-pins.test.ts scripts/ops-scripts.test.ts
+      - run: bun test scripts/bun-version-pins.test.ts scripts/ops-scripts.test.ts scripts/ops/outreach-mail-worker.test.ts

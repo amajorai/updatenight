@@ -40,7 +40,10 @@ async function retryAfterMs(response: Response): Promise<number> {
 }
 
 /** GET a Discord API path, waiting out HTTP 429 as Discord asks. */
-async function discordGet<T>(path: string, deps: DiscordFetchDeps): Promise<T> {
+export async function discordGet<T>(
+	path: string,
+	deps: DiscordFetchDeps
+): Promise<T> {
 	for (let attempt = 0; ; attempt++) {
 		const response = await deps.fetch(`${DISCORD_API}${path}`, {
 			headers: { Authorization: `Bot ${deps.token}` },

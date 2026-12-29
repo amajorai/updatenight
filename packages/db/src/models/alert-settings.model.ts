@@ -7,7 +7,9 @@ const { Schema } = mongoose;
  * fields are set when the member opens the bot with a start code made in the
  * settings, and cleared on unlink, on /stop in the chat, or when Telegram
  * says the bot was blocked. Only the SHA-256 hash of a start code is kept.
- * A types list that is unset means every kind is on.
+ * A types list that is unset means every kind is on. Email keeps the kinds
+ * that are turned off instead, so one atomic update can add a kind from a
+ * link in a mail; unset means none is off.
  */
 const alertSettingsSchema = new Schema(
 	{
@@ -19,6 +21,7 @@ const alertSettingsSchema = new Schema(
 		linkCodeHash: { type: String },
 		linkCodeExpiresAt: { type: Date },
 		pushTypes: { type: [String], default: undefined },
+		emailOff: { type: [String], default: undefined },
 	},
 	{ timestamps: true }
 );

@@ -30,6 +30,10 @@
       "description": "Read and search curated AI developer news."
     },
     {
+      "name": "Security",
+      "description": "Read recent security advisories for developer software."
+    },
+    {
       "name": "Library",
       "description": "Save catalog entries and sort them into folders. Needs a signed-in account."
     },
@@ -40,6 +44,10 @@
     {
       "name": "Billing",
       "description": "Plans, usage, checkout and sponsorships."
+    },
+    {
+      "name": "Event webhooks",
+      "description": "Get a signed request at your own address when a story or a catalog entry is published. Needs a signed-in account."
     },
     {
       "name": "Webhooks",

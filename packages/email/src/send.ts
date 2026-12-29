@@ -41,11 +41,17 @@ export type SendResult =
 export async function deliver(
 	to: string,
 	email: RenderedEmail,
-	meta: { idempotencyKey: string; template: string }
+	meta: {
+		/** Extra headers of the mail itself, such as List-Unsubscribe. */
+		headers?: Record<string, string>;
+		idempotencyKey: string;
+		template: string;
+	}
 ): Promise<SendResult> {
 	try {
 		return await sendWithUseSend(
 			{
+				...(meta.headers ? { headers: meta.headers } : {}),
 				html: email.html,
 				idempotencyKey: meta.idempotencyKey,
 				subject: email.subject,

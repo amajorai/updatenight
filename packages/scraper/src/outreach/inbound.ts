@@ -1,9 +1,11 @@
 /**
- * Received mail (SES receiving on hello.updatenight.com). SES stores the
- * raw message in S3 and notifies through SNS, or puts the message in the
- * notification itself. Either way the raw mail is read, parsed, sorted
- * into GTM's reply categories, and kept with the fewest fields the inbox
- * needs. Opt-outs and the like suppress at once; the rest wait for GTM.
+ * Received mail of hello.updatenight.com. Cloudflare Email Routing hands it
+ * to our Email Worker, which posts the raw message (inbound-mail.ts). With SES
+ * receiving, SES stores the raw message in S3 and notifies through SNS, or
+ * puts the message in the notification itself. Either way the raw mail is
+ * read, parsed, sorted into GTM's reply categories, and kept with the fewest
+ * fields the inbox needs. Opt-outs and the like suppress at once; the rest
+ * wait for GTM.
  */
 import {
 	emailDomain,

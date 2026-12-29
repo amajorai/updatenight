@@ -423,4 +423,14 @@ cron.post("/pro-discord", async (c) => {
 	return c.json(await runDueSeats(deps));
 });
 
+// Today's score of our domain; the server does the same once a day on its
+// own. ?again=1 asks once more on a day that has no score yet.
+cron.post("/domain-rating", async (c) => {
+	const { checkDomainRating } = await import("../lib/domain-rating/job.ts");
+	const result = await checkDomainRating(process.env, {
+		again: c.req.query("again") === "1",
+	});
+	return c.json({ ok: true, enabled: result !== null, ...result });
+});
+
 export { cron };

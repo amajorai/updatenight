@@ -6,18 +6,26 @@ import {
 	readMyAlerts,
 } from "./alerts";
 
-const ALL_ON = { digest: true, follow: true, following: true, reply: true };
+const ALL_ON = {
+	digest: true,
+	follow: true,
+	following: true,
+	job: true,
+	reply: true,
+};
 const TELEGRAM = {
 	bot: "UpdateNightBot",
 	linked: true,
 	linkedName: "@ada",
 	types: { ...ALL_ON, follow: false },
 };
+const EMAIL = { types: { follow: true, reply: false }, verified: true };
 const PUSH = { devices: 2, publicKey: "BKey", types: ALL_ON };
 
 describe("readMyAlerts", () => {
-	it("reads both channels", () => {
+	it("reads every channel", () => {
 		const value = {
+			email: EMAIL,
 			push: PUSH,
 			telegram: TELEGRAM,
 			types: ["reply", "follow"],
@@ -28,7 +36,31 @@ describe("readMyAlerts", () => {
 	it("reads one channel and keeps known kinds only", () => {
 		expect(
 			readMyAlerts({ push: null, telegram: TELEGRAM, types: ["reply", "x"] })
-		).toEqual({ push: null, telegram: TELEGRAM, types: ["reply"] });
+		).toEqual({
+			email: null,
+			push: null,
+			telegram: TELEGRAM,
+			types: ["reply"],
+		});
+	});
+
+	it("reads the mails as the only channel", () => {
+		const value = { email: EMAIL, push: null, telegram: null, types: [] };
+		expect(readMyAlerts(value)).toEqual(value);
+		expect(
+			readMyAlerts({ ...value, email: { ...EMAIL, types: { follow: true } } })
+		).toBeNull();
+	});
+
+	it("reads the job mails when the server sends them", () => {
+		const types = { follow: true, job: false, reply: true };
+		const value = {
+			email: { types, verified: true },
+			push: null,
+			telegram: null,
+			types: ["job"],
+		};
+		expect(readMyAlerts(value)).toEqual(value);
 	});
 
 	it("refuses an answer in another shape", () => {
@@ -124,7 +156,12 @@ describe("loadMyAlerts", () => {
 	});
 
 	it("reads the settings when alerts are on", async () => {
-		const value = { push: PUSH, telegram: null, types: ["reply"] };
+		const value = {
+			email: null,
+			push: PUSH,
+			telegram: null,
+			types: ["reply"],
+		};
 		answer(200, value);
 		expect(await loadMyAlerts()).toEqual(value);
 	});

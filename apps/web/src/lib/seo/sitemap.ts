@@ -68,6 +68,7 @@ export const COMMUNITY_SITEMAP_PATHS: SitemapPath[] = [
 	{ path: "/projects", priority: "0.7" },
 	{ path: "/talent", priority: "0.6" },
 	{ path: "/events", priority: "0.6" },
+	{ path: "/jobs", priority: "0.6" },
 ];
 
 /**

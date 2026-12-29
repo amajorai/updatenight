@@ -124,6 +124,7 @@ export function AccountClient({
 	alerts = null,
 	messages = null,
 	discordGroup = null,
+	eventWebhooks = null,
 	newsletter = null,
 	socials = null,
 	tokenUsage = null,
@@ -137,6 +138,8 @@ export function AccountClient({
 	messages?: ReactNode;
 	/** The Discord group of Pro; null while the server has it off. */
 	discordGroup?: ReactNode;
+	/** The Webhooks panel; null while the server has event webhooks off. */
+	eventWebhooks?: ReactNode;
 	/** The Email panel; null while the newsletter is not public. */
 	newsletter?: ReactNode;
 	/** The Linked accounts panel; null while the server has it off. */
@@ -473,6 +476,8 @@ export function AccountClient({
 			{alerts}
 
 			{messages}
+
+			{eventWebhooks}
 
 			{tokenUsage && <TokenUsageSettings initial={tokenUsage} />}
 		</PageShell>

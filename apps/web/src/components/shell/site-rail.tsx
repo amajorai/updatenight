@@ -4,6 +4,7 @@ import { Skeleton } from "@updatenight/ui/components/skeleton";
 import {
 	Blocks,
 	Bookmark,
+	Briefcase,
 	ChartColumn,
 	Folder,
 	House,
@@ -75,6 +76,7 @@ const ICONS: Record<string, LucideIcon> = {
 	"/talent": Users,
 	"/stacks": Blocks,
 	"/events": Trophy,
+	"/jobs": Briefcase,
 	[LEADERBOARD_NAV.href]: ChartColumn,
 	"/search": Search,
 	[SAVED_HREF]: Bookmark,

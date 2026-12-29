@@ -239,6 +239,16 @@ export function OutreachSending({
 						value={setup.webhookSecret ? "Set" : "Not set"}
 					/>
 					<SetupRow
+						label="Opt-out link"
+						ok={setup.optOutLink}
+						value={setup.optOutLink ? "Set" : "Not set"}
+					/>
+					<SetupRow
+						label="Replies through Cloudflare"
+						ok={setup.inboundMail}
+						value={setup.inboundMail ? "Set" : "Not set"}
+					/>
+					<SetupRow
 						label="Reply inbox"
 						ok={setup.inbox}
 						value={setup.inbox ? "Set" : "Not set"}

@@ -2,7 +2,9 @@ import {
 	ALERT_TYPES,
 	type AlertType,
 	type AlertTypeChoice,
+	type EmailAlertChoice,
 	isAlertType,
+	isEmailAlertType,
 } from "@updatenight/types/alerts";
 
 /**
@@ -56,4 +58,30 @@ export function applyTypePatch(
 ): AlertType[] {
 	const choice = { ...typeChoice(stored), ...patch };
 	return ALERT_TYPES.filter((type) => choice[type]);
+}
+
+/**
+ * The mails a member gets, from the stored list of kinds that are off. Job
+ * mails are in it only while the server sends them.
+ */
+export function emailChoice(
+	off: readonly string[],
+	withJobs = false
+): EmailAlertChoice {
+	return {
+		follow: !off.includes("follow"),
+		reply: !off.includes("reply"),
+		...(withJobs ? { job: !off.includes("job") } : {}),
+	};
+}
+
+/** Reads the body of PUT /email/types: like readTypePatch, but only mailed kinds. */
+export function readEmailTypePatch(
+	body: unknown
+): Partial<EmailAlertChoice> | null {
+	const patch = readTypePatch(body);
+	if (!(patch && Object.keys(patch).every(isEmailAlertType))) {
+		return null;
+	}
+	return patch;
 }

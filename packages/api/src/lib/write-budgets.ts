@@ -140,6 +140,9 @@ const WRITE_BUDGETS = {
 	// Linking a Bluesky or Mastodon account, unlinking one, or sending a copy
 	// of a post again. Most of these ask the other network something.
 	"social-link": { perIdentityPerHour: 30, globalPerDay: 5000 },
+	// Adding an event webhook, or sending a test event to one: each one looks
+	// up or calls an address outside.
+	"event-webhook": { perIdentityPerHour: 30, globalPerDay: 5000 },
 	// Join or Retry of the Pro Discord group: each one starts a sign-in at
 	// Discord and ends in a few calls there.
 	"pro-discord-join": { perIdentityPerHour: 10, globalPerDay: 2000 },

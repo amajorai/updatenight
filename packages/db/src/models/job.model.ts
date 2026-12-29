@@ -44,6 +44,8 @@ const jobSchema = new Schema(
 		/** The verified domain of the team when it posted. */
 		companyDomain: { type: String, required: true },
 		createdBy: { type: String, required: true },
+		/** Set once everybody it fits has been told about it; unset until then. */
+		noticesSentAt: { type: Date },
 	},
 	{ timestamps: true }
 );

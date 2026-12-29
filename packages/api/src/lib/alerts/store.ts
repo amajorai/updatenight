@@ -1,4 +1,8 @@
-import type { AlertType } from "@updatenight/types/alerts";
+import {
+	type AlertType,
+	EMAIL_ALERT_TYPES,
+	type EmailAlertChoice,
+} from "@updatenight/types/alerts";
 import type { StoredTypes } from "./prefs.ts";
 import type { PushSubscriptionInput } from "./push.ts";
 
@@ -138,6 +142,74 @@ export async function saveTypes(
 		{ $set: { [field]: types }, $setOnInsert: { userId } },
 		{ upsert: true }
 	);
+}
+
+/** The kinds of alert mail this member turned off; none when never changed. */
+export async function readEmailOff(userId: string): Promise<string[]> {
+	const { AlertSettings } = await db();
+	const doc = (await AlertSettings.findOne({ userId })
+		.select("emailOff")
+		.lean()) as { emailOff?: string[] | null } | null;
+	return doc?.emailOff ?? [];
+}
+
+/**
+ * Turns kinds of alert mail on or off. Each half is one atomic update that is
+ * safe to run twice, so a link in a mail and the settings page can both
+ * write at the same moment.
+ */
+export async function saveEmailChoice(
+	userId: string,
+	patch: Partial<EmailAlertChoice>
+): Promise<void> {
+	const { AlertSettings } = await db();
+	const off = EMAIL_ALERT_TYPES.filter((type) => patch[type] === false);
+	const on = EMAIL_ALERT_TYPES.filter((type) => patch[type] === true);
+	if (off.length > 0) {
+		await AlertSettings.updateOne(
+			{ userId },
+			{
+				$addToSet: { emailOff: { $each: off } },
+				$setOnInsert: { userId },
+			},
+			{ upsert: true }
+		);
+	}
+	if (on.length > 0) {
+		await AlertSettings.updateOne(
+			{ userId },
+			{ $pull: { emailOff: { $in: on } } }
+		);
+	}
+}
+
+/** The address alert mails of one member go to. */
+export interface AlertAccount {
+	banned: boolean;
+	email: string;
+	verified: boolean;
+}
+
+/** Null when there is no such member, or none with an address. */
+export async function readAlertAccount(
+	userId: string
+): Promise<AlertAccount | null> {
+	const { User } = await db();
+	const user = await User.findById(userId)
+		.select("email emailVerified banned")
+		.lean<{
+			banned?: boolean | null;
+			email?: string | null;
+			emailVerified?: boolean | null;
+		} | null>();
+	if (!user?.email) {
+		return null;
+	}
+	return {
+		banned: user.banned === true,
+		email: user.email,
+		verified: user.emailVerified === true,
+	};
 }
 
 /**

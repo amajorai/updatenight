@@ -12,6 +12,8 @@ const TOKEN_PAGES = [
 	"/newsletter/confirm",
 	"/newsletter/unsubscribe",
 	"/newsletter/preferences",
+	"/alerts/unsubscribe",
+	"/outreach/unsubscribe",
 ];
 const OTHER_PAGES = [
 	"/",
@@ -40,7 +42,7 @@ function scriptExcludes(rules: string, pathname: string): boolean {
 }
 
 describe("pages whose address holds a reader's token", () => {
-	test("are the three newsletter link pages and nothing else", () => {
+	test("are the pages behind an email link and nothing else", () => {
 		expect([...TOKEN_PAGE_PATHS].sort()).toEqual([...TOKEN_PAGES].sort());
 		for (const path of TOKEN_PAGES) {
 			expect(isTokenPage(path)).toBe(true);

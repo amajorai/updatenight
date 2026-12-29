@@ -25,13 +25,20 @@ import {
 	fetchOrgPublishersAction,
 	type OrgPublisherPage,
 } from "@/src/lib/org-publishers";
+import { TeamJobsTab } from "./jobs/team-jobs-tab";
 import { DomainsTab } from "./org-domains/domains-tab";
 import { GeneralTab } from "./org-settings-general-tab";
 import { InvitationsTab, MembersTab } from "./org-settings-members-tab";
 import { OrgSettingsSkeleton } from "./org-settings-skeleton";
 import type { FullOrg } from "./org-settings-types";
 
-const SETTINGS_TABS = ["general", "members", "invitations", "domains"] as const;
+const SETTINGS_TABS = [
+	"general",
+	"members",
+	"invitations",
+	"domains",
+	"jobs",
+] as const;
 
 function OrgAvatar({
 	name,
@@ -158,11 +165,12 @@ export function OrgSettingsClient() {
 			<PublisherHeader org={org} pages={pages} />
 
 			<Tabs onValueChange={(value) => showTab(String(value))} value={tab}>
-				<TabsList variant="line">
+				<TabsList className="max-sm:*:px-1.5" variant="line">
 					<TabsTrigger value="general">General</TabsTrigger>
 					<TabsTrigger value="members">Members</TabsTrigger>
 					<TabsTrigger value="invitations">Invitations</TabsTrigger>
 					<TabsTrigger value="domains">Domains</TabsTrigger>
+					<TabsTrigger value="jobs">Jobs</TabsTrigger>
 				</TabsList>
 
 				<TabsContent value="general">
@@ -192,6 +200,14 @@ export function OrgSettingsClient() {
 
 				<TabsContent value="domains">
 					<DomainsTab currentRole={currentRole} orgId={org.id} />
+				</TabsContent>
+
+				<TabsContent value="jobs">
+					<TeamJobsTab
+						currentRole={currentRole}
+						orgId={org.id}
+						orgSlug={org.slug}
+					/>
 				</TabsContent>
 			</Tabs>
 		</PageShell>

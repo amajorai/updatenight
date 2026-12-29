@@ -1,0 +1,155 @@
+{
+  "/api/security-advisories": {
+    "get": {
+      "operationId": "listSecurityAdvisories",
+      "tags": ["Security"],
+      "summary": "List security advisories",
+      "description": "Returns recent security advisories, newest first, 20 per page. A filter with an unknown value is ignored. With `q` it is a search limited to 120 per minute per caller, shared with keyword search of the catalog. The data comes from the GitHub Advisory Database (CC BY 4.0) and the CISA list of known exploited vulnerabilities. The list is empty on a server that does not read them.",
+      "security": [],
+      "parameters": [
+        {
+          "name": "severity",
+          "in": "query",
+          "required": false,
+          "description": "Only advisories with this severity. `unknown` means not rated.",
+          "schema": {
+            "type": "string",
+            "enum": ["critical", "high", "medium", "low", "unknown"]
+          }
+        },
+        {
+          "name": "ecosystem",
+          "in": "query",
+          "required": false,
+          "description": "Only advisories with an affected package in this ecosystem.",
+          "schema": {
+            "type": "string",
+            "enum": [
+              "npm",
+              "pip",
+              "go",
+              "rust",
+              "actions",
+              "maven",
+              "nuget",
+              "composer",
+              "rubygems",
+              "erlang",
+              "pub",
+              "swift",
+              "other"
+            ]
+          }
+        },
+        {
+          "name": "affected",
+          "in": "query",
+          "required": false,
+          "description": "`1` keeps only advisories about software that has a catalog entry.",
+          "schema": {
+            "type": "string",
+            "enum": ["1"]
+          }
+        },
+        {
+          "name": "q",
+          "in": "query",
+          "required": false,
+          "description": "Text to find in the title, summary, CVE id, GHSA id or package name.",
+          "schema": {
+            "type": "string",
+            "maxLength": 100
+          },
+          "example": "CVE-2026-12345"
+        },
+        {
+          "name": "page",
+          "in": "query",
+          "required": false,
+          "description": "Page number.",
+          "schema": {
+            "type": "integer",
+            "minimum": 1,
+            "maximum": 50,
+            "default": 1
+          }
+        }
+      ],
+      "responses": {
+        "200": {
+          "description": "One page of security advisories.",
+          "headers": {
+            "Cache-Control": {
+              "$ref": "#/components/headers/CacheControl"
+            }
+          },
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/SecurityAdvisoryList"
+              },
+              "example": {
+                "items": [
+                  {
+                    "id": "GHSA-xxxx-xxxx-xxxx",
+                    "cveId": "CVE-2026-12345",
+                    "title": "Example Editor runs code from an opened folder",
+                    "summary": "Opening a prepared folder can run code.",
+                    "severity": "high",
+                    "score": 8.8,
+                    "exploited": false,
+                    "packages": [
+                      {
+                        "name": "example-editor",
+                        "ecosystem": "npm",
+                        "affected": "< 1.2.3",
+                        "fixed": "1.2.3"
+                      }
+                    ],
+                    "sourceRepo": "https://github.com/example/editor",
+                    "entries": [
+                      {
+                        "kind": "tool",
+                        "slug": "example-editor",
+                        "name": "Example Editor"
+                      }
+                    ],
+                    "references": [
+                      "https://example.com/security/example-editor"
+                    ],
+                    "publishedAt": "2026-11-14T09:00:00.000Z",
+                    "updatedAt": "2026-11-15T09:00:00.000Z",
+                    "url": "https://github.com/advisories/GHSA-xxxx-xxxx-xxxx"
+                  }
+                ],
+                "total": 1,
+                "page": 1,
+                "limit": 20
+              }
+            }
+          }
+        },
+        "429": {
+          "description": "Too many searches with `q` in this minute.",
+          "headers": {
+            "Retry-After": {
+              "$ref": "#/components/headers/RetryAfter"
+            }
+          },
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/SearchLimitError"
+              },
+              "example": {
+                "error": "Too many searches in a short time. Try again in a minute.",
+                "reason": "rate_limit",
+                "retryAfterSeconds": 30
+              }
+            }
+          }
+        }
+      }
+    }
+  }
+}

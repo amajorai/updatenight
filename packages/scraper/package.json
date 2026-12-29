@@ -15,6 +15,12 @@
     },
     "./outreach/*": {
       "default": "./src/outreach/*.ts"
+    },
+    "./skills": {
+      "default": "./src/skills/index.ts"
+    },
+    "./webhook-post": {
+      "default": "./src/webhook-post.ts"
     }
   },
   "scripts": {

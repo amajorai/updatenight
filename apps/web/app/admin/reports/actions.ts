@@ -39,6 +39,8 @@ export interface ReportPreview {
 export interface ReportGroupRow {
 	count: number;
 	firstReportedAt: string;
+	/** The automatic check hid this post until somebody has read it. */
+	held?: boolean;
 	lastReportedAt: string;
 	notes: { at: string; note: string; reason: string }[];
 	postId: string | null;

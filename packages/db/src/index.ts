@@ -105,11 +105,25 @@ export type { DirectConversationRecord } from "./models/direct-conversation.mode
 export { DirectConversation } from "./models/direct-conversation.model.ts";
 export type { DirectMessageRecord } from "./models/direct-message.model.ts";
 export { DirectMessage } from "./models/direct-message.model.ts";
+export type {
+	DomainRatingCheckRecord,
+	DomainRatingRecord,
+} from "./models/domain-rating.model.ts";
+export {
+	DomainRating,
+	DomainRatingCheck,
+} from "./models/domain-rating.model.ts";
 export type { DomainVerificationRecord } from "./models/domain-verification.model.ts";
 export { DomainVerification } from "./models/domain-verification.model.ts";
 export { ENTRY_TEXT_INDEX, Entry } from "./models/entry.model.ts";
 export type { EntryFileBundleRecord } from "./models/entry-file-bundle.model.ts";
 export { EntryFileBundle } from "./models/entry-file-bundle.model.ts";
+export type { EventWebhookRecord } from "./models/event-webhook.model.ts";
+export { EventWebhook } from "./models/event-webhook.model.ts";
+export type { EventWebhookDeliveryRecord } from "./models/event-webhook-delivery.model.ts";
+export { EventWebhookDelivery } from "./models/event-webhook-delivery.model.ts";
+export type { EventWebhookStateRecord } from "./models/event-webhook-state.model.ts";
+export { EventWebhookState } from "./models/event-webhook-state.model.ts";
 export { ExtractionCache } from "./models/extraction-cache.model.ts";
 export type { FeedSignalRecord } from "./models/feed-signal.model.ts";
 export {
@@ -128,6 +142,8 @@ export {
 } from "./models/item-reaction.model.ts";
 export type { JobRecord } from "./models/job.model.ts";
 export { Job } from "./models/job.model.ts";
+export type { JobNoticeRecord } from "./models/job-notice.model.ts";
+export { JobNotice } from "./models/job-notice.model.ts";
 export type { LaunchRecord } from "./models/launch.model.ts";
 export { Launch } from "./models/launch.model.ts";
 export type { LibraryItemRecord } from "./models/library-item.model.ts";
@@ -151,6 +167,8 @@ export {
 export { OutreachMessage } from "./models/outreach-message.model.ts";
 export { OutreachEvent, OutreachState } from "./models/outreach-state.model.ts";
 export { OutreachTarget } from "./models/outreach-target.model.ts";
+export type { PostCheckRecord } from "./models/post-check.model.ts";
+export { PostCheck } from "./models/post-check.model.ts";
 export type { PostDraftRecord } from "./models/post-draft.model.ts";
 export { PostDraft } from "./models/post-draft.model.ts";
 export type { PostUploadRecord } from "./models/post-upload.model.ts";
@@ -167,6 +185,14 @@ export type { ReportRecord } from "./models/report.model.ts";
 export { Report } from "./models/report.model.ts";
 export { Save } from "./models/save.model.ts";
 export { ScrapeJob } from "./models/scrape-job.model.ts";
+export type {
+	SecurityAdvisoryRecord,
+	SecurityFeedStateRecord,
+} from "./models/security-advisory.model.ts";
+export {
+	SecurityAdvisory,
+	SecurityFeedState,
+} from "./models/security-advisory.model.ts";
 export type { SelfLibraryRecord } from "./models/self-library.model.ts";
 export {
 	SELF_LIBRARY_PICK_KINDS,

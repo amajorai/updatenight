@@ -28,6 +28,14 @@ export type AlertEvent =
 			postId: string;
 	  }
 	| {
+			type: "job";
+			companyName: string;
+			/** Why the job fits the member, in words; the first one is shown. */
+			reasons: string[];
+			slug: string;
+			title: string;
+	  }
+	| {
 			type: "digest";
 			subject: string;
 			slug: string;
@@ -57,7 +65,7 @@ export function snippet(text: string, max: number = SNIPPET_MAX): string {
 	return `${line.slice(0, max - 3).trimEnd()}...`;
 }
 
-function nameOf(name: string): string {
+export function nameOf(name: string): string {
 	return snippet(name, NAME_MAX) || "Someone";
 }
 
@@ -93,6 +101,16 @@ export function buildAlert(event: AlertEvent): AlertMessage {
 				tag: `post-${event.postId}`,
 				title: `${nameOf(event.actorName)} posted`,
 				type: "following",
+			};
+		}
+		case "job": {
+			const job = `${event.title} at ${event.companyName}.`;
+			return {
+				body: snippet(`${job} ${event.reasons[0] ?? ""}`),
+				path: `/jobs/${encodeURIComponent(event.slug)}`,
+				tag: `job-${event.slug}`,
+				title: "A new job fits you",
+				type: "job",
 			};
 		}
 		default: {

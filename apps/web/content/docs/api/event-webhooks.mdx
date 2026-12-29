@@ -1,0 +1,134 @@
+---
+title: Event webhooks
+description: Get a signed request at your own address when a story, tool, skill or MCP server is published on Update Night.
+---
+
+A webhook sends a `POST` request to your server when something is published. You do not have to ask the [News](/docs/api/news) or [Entries](/docs/api/entries) API again and again.
+
+<Callout type="info">
+  Event webhooks are off until the server turns them on. While they are off, the routes answer `404` and the account page does not show them.
+</Callout>
+
+## Add a webhook
+
+Open your [account page](/account), go to **Webhooks** and add an address. Choose the events you want, then save the signing secret. It is shown once.
+
+You can also add one with a request. See [Authentication](/docs/api/authentication) for the token.
+
+```bash
+curl -X POST "https://api.updatenight.com/api/event-webhooks" \
+  -H "Authorization: Bearer $UPDATENIGHT_TOKEN" \
+  -H "Content-Type: application/json" \
+  -d '{"url":"https://example.com/updatenight","events":["news.published"]}'
+```
+
+- An account can have 5 webhooks.
+- The address must be public and use `https` on port 443. Addresses in private networks are refused.
+- Only things published after you add the webhook are sent.
+- **Send test** on the account page sends a `webhook.test` event right away.
+
+## Events
+
+| Event | Sent when |
+|-------|-----------|
+| `news.published` | A news story is published |
+| `entry.published` | A tool, skill, MCP server or other catalog entry is published. Components of a component library are not sent. |
+| `webhook.test` | You send a test |
+
+New items are looked up about once a minute, so an event arrives a little after the item is published.
+
+## Payload
+
+Every body has the same four fields. `data` holds public fields with the same names as in the News and Entries API. A field without a value is left out.
+
+```json
+{
+  "id": "news.published:66db00000000000000000003",
+  "type": "news.published",
+  "createdAt": "2026-12-30T12:00:00.000Z",
+  "data": {
+    "_id": "66db00000000000000000003",
+    "title": "Example story",
+    "summary": "What the story says in a few sentences.",
+    "sourceUrl": "https://example.com/story",
+    "sourceName": "Example",
+    "postedAt": "2026-12-30T11:30:00.000Z",
+    "topics": ["agents"]
+  }
+}
+```
+
+| Event | Fields in `data` |
+|-------|------------------|
+| `news.published` | `_id`, `title`, `summary`, `sourceUrl`, `sourceName`, `postedAt`, `topics`, `category`, `image` |
+| `entry.published` | `_id`, `kind`, `slug`, `name`, `tagline`, `homepageUrl`, `repoUrl`, `categories`, `tags`, `pricing`, `publishedAt` |
+| `webhook.test` | `message` |
+
+## Headers
+
+| Header | Value |
+|--------|-------|
+| `UpdateNight-Event` | The event, such as `news.published` |
+| `UpdateNight-Delivery` | The id of this delivery. It stays the same when the event is sent again. |
+| `UpdateNight-Signature` | `t=<time>,v1=<signature>` |
+
+## Check the signature
+
+The signature is an HMAC-SHA256 in hex over the time, a dot and the raw body, made with your signing secret. The time is in seconds since 1970. Check it before you read the body, and refuse a time that is more than five minutes away.
+
+```ts
+import { createHmac, timingSafeEqual } from "node:crypto";
+
+const MAX_AGE_SECONDS = 300;
+
+export function isFromUpdateNight(
+  rawBody: string,
+  header: string,
+  secret: string
+): boolean {
+  const parts = new Map(
+    header.split(",").map((part) => {
+      const [name = "", value = ""] = part.split("=");
+      return [name, value] as const;
+    })
+  );
+  const time = parts.get("t") ?? "";
+  const age = Math.abs(Date.now() / 1000 - Number(time));
+  if (!(age <= MAX_AGE_SECONDS)) {
+    return false;
+  }
+  const expected = createHmac("sha256", secret)
+    .update(`${time}.${rawBody}`)
+    .digest();
+  const given = Buffer.from(parts.get("v1") ?? "", "hex");
+  return given.length === expected.length && timingSafeEqual(given, expected);
+}
+```
+
+Use the body exactly as it arrived. A body that was parsed and written again can give another signature.
+
+```ts
+export async function POST(request: Request) {
+  const body = await request.text();
+  const header = request.headers.get("UpdateNight-Signature") ?? "";
+  const secret = process.env.UPDATENIGHT_WEBHOOK_SECRET ?? "";
+  if (!(secret && isFromUpdateNight(body, header, secret))) {
+    return new Response("Bad signature", { status: 400 });
+  }
+  const event = JSON.parse(body);
+  console.log(event.type, event.data);
+  return new Response(null, { status: 204 });
+}
+```
+
+## Answers and retries
+
+Answer with any `2xx` status within 10 seconds. Do slow work after you answer. Anything else counts as failed, also a redirect: redirects are not followed.
+
+A failed event is sent again after 1 minute, 10 minutes, 1 hour, 5 hours and 18 hours. After that it is given up. When 5 events in a row are given up, the webhook is turned off. Send a test that arrives to turn it on again. Do not count on events from the time it was off.
+
+The same event can arrive more than once. Keep the `id` of the events you handled and skip one you already know. Events can also arrive in another order than they were published.
+
+**Deliveries** on the account page lists the last 20 deliveries with the status code of your server. Deliveries are kept for 30 days. The text your server answers with is not stored.
+
+See the [reference](/docs/api/reference/event-webhooks) for every route.

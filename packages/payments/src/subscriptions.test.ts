@@ -67,15 +67,12 @@ mock.module("@updatenight/db", () => ({
 			return Promise.resolve(rowBeforeWrite);
 		},
 	},
-	client: {
-		db: () => ({
-			collection: () => ({
-				findOne: (filter: Row) => {
-					accountReads.push(filter);
-					return Promise.resolve(account);
-				},
-			}),
-		}),
+	// An account is found by its _id: better-auth stores no `id` field.
+	User: {
+		findById: (id: string) => {
+			accountReads.push({ id });
+			return { select: () => ({ lean: async () => account }) };
+		},
 	},
 }));
 mock.module("@updatenight/email", () => ({ sendFoundingThankYou }));

@@ -46,7 +46,7 @@ function Title({
 	const style = variant === "story" ? styles.storyTitle : styles.itemTitle;
 	return (
 		<Text
-			className={`un-ink${variant === "story" ? "un-story-title" : ""}`}
+			className={variant === "story" ? "un-ink un-story-title" : "un-ink"}
 			style={style}
 		>
 			{href ? (

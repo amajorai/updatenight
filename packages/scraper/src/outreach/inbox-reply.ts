@@ -10,6 +10,7 @@ import { maskAddresses } from "./address.ts";
 import type { OutreachRuntimeConfig } from "./config.ts";
 import type { OutreachDirectory } from "./directory.ts";
 import { killSwitchReason } from "./kill-switch.ts";
+import { OPT_OUT_MISSING_REASON, optOutHeaders } from "./opt-out.ts";
 import { checkRendered } from "./render-check.ts";
 import type { InboxReply, OutreachStore } from "./store.ts";
 import { type Rendered, renderReply, targetFillIns } from "./templates.ts";
@@ -119,6 +120,9 @@ export async function sendApprovedReply(
 	if (!deps.provider) {
 		return { ok: false, reason: "useSend secrets are not set" };
 	}
+	if (!deps.config.optOut) {
+		return { ok: false, reason: OPT_OUT_MISSING_REASON };
+	}
 	const preview = await previewReply(deps, input);
 	if (!preview.ok) {
 		return { ok: false, reason: preview.reason };
@@ -150,7 +154,7 @@ export async function sendApprovedReply(
 	if (problems.length > 0) {
 		return { ok: false, reason: problems.join("; ") };
 	}
-	const headers: Record<string, string> = {};
+	const headers = optOutHeaders(deps.config, target.id);
 	if (reply.messageIdHeader) {
 		headers["In-Reply-To"] = reply.messageIdHeader;
 		headers.References = [reply.references, reply.messageIdHeader]

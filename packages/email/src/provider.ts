@@ -40,6 +40,8 @@ export interface UseSendConfig {
 }
 
 export interface OutgoingEmail {
+	/** Extra headers of the mail itself, such as List-Unsubscribe. */
+	headers?: Record<string, string>;
 	/** The HTML part; a plain text notice has none. */
 	html?: string;
 	/**
@@ -175,6 +177,7 @@ function buildRequest(
 	return {
 		body: JSON.stringify({
 			from: config.from || DEFAULT_FROM,
+			...(email.headers ? { headers: email.headers } : {}),
 			...(email.html ? { html: email.html } : {}),
 			subject: email.subject,
 			text: email.text,

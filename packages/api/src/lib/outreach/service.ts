@@ -109,7 +109,9 @@ export interface OutreachOverview {
 	queuedTotal: number;
 	sender: string;
 	setup: {
+		inboundMail: boolean;
 		inbox: boolean;
+		optOutLink: boolean;
 		scheduler: boolean;
 		sendingApproved: boolean;
 		snsTopics: number;
@@ -159,6 +161,11 @@ export function stopReasons(input: {
 	}
 	if (!config.usesend) {
 		reasons.push("The useSend settings are not set on this server.");
+	}
+	if (!config.optOut) {
+		reasons.push(
+			"The opt-out link has no key or no https address on this server."
+		);
 	}
 	if (!config.schedulerEnabled) {
 		reasons.push("The send scheduler is off on this server.");
@@ -260,7 +267,9 @@ export async function buildOverview(input: {
 		queuedTotal: input.queuedTotal,
 		sender: config.sender.from,
 		setup: {
+			inboundMail: config.inboundSecret !== null,
 			inbox: config.inbox !== null,
+			optOutLink: config.optOut !== null,
 			scheduler: config.schedulerEnabled,
 			sendingApproved: config.sendingApproved,
 			snsTopics: config.snsTopicArns.length,

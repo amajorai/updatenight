@@ -4,6 +4,7 @@ import {
 	JOB_REMOTE,
 	JOB_ROLES,
 	JOB_TYPES,
+	MAX_JOB_TOOLS,
 	type PublicJob,
 } from "@updatenight/types/jobs";
 import { z } from "zod";
@@ -13,7 +14,6 @@ import { z } from "zod";
  * tool or language is compared, and the public shape of a job.
  */
 
-const MAX_STACK = 12;
 const SLUG_UNSAFE = /[^a-z0-9]+/g;
 const SLUG_EDGES = /^-+|-+$/g;
 const STACK_SPACES = /[\s._-]+/g;
@@ -65,7 +65,7 @@ export function cleanStack(terms: readonly string[]): string[] {
 		}
 		seen.add(key);
 		out.push(term);
-		if (out.length >= MAX_STACK) {
+		if (out.length >= MAX_JOB_TOOLS) {
 			break;
 		}
 	}

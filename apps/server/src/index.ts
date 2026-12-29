@@ -6,11 +6,15 @@ import {
 	startAlertsInServer,
 	startAutoScrapeInServer,
 	startCrossPostsInServer,
+	startDomainRatingInServer,
 	startDomainRecheckInServer,
+	startEventWebhooksInServer,
 	startNewsletterInServer,
 	startOutreachInServer,
+	startPostCheckInServer,
 	startProDiscordInServer,
 	startReferenceImportInServer,
+	startSecurityFeedInServer,
 	startTodoGithubInServer,
 } from "@updatenight/api";
 import { auth } from "@updatenight/auth";
@@ -81,6 +85,8 @@ startReferenceImportInServer().catch(console.error);
 // Verified domains read again, so a badge goes when its proof goes; on
 // unless DOMAIN_RECHECK_ENABLED is "false".
 startDomainRecheckInServer().catch(console.error);
+// The daily score of our own domain, only when OPEN_PAGE_RANK_API_KEY is set.
+startDomainRatingInServer().catch(console.error);
 // Closed issues and merged pull requests of members who asked for it, onto
 // their todo lists; only when TODO_GITHUB_ENABLED is "true" with its token.
 startTodoGithubInServer().catch(console.error);
@@ -94,6 +100,16 @@ startCrossPostsInServer();
 // Places in the private Discord group of Pro, only when DISCORD_PRO_ENABLED
 // is set with its settings: gives them, and takes them back after Pro ends.
 startProDiscordInServer().catch(console.error);
+// New public posts read by a model, which hides spam and abuse for a review;
+// only when POST_CHECK_ENABLED is "true" and OPENCODE_API_KEY is set.
+startPostCheckInServer().catch(console.error);
+
+// Reads new security advisories every few hours, only when
+// SECURITY_FEED_ENABLED is "true".
+startSecurityFeedInServer().catch(console.error);
+// Signed posts about new stories and tools to addresses of members, only
+// when EVENT_WEBHOOKS_ENABLED is "true" with its key.
+startEventWebhooksInServer().catch(console.error);
 
 const identifyUser = createAuthMiddleware(auth as BetterAuthInstance, {
 	exclude: ["/api/auth/**"],

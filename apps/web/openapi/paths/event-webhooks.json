@@ -1,0 +1,386 @@
+{
+  "/api/event-webhooks": {
+    "get": {
+      "operationId": "listEventWebhooks",
+      "tags": ["Event webhooks"],
+      "summary": "List your webhooks",
+      "description": "Returns the webhooks of the signed-in account, oldest first, and how many it can have. The signing secret is never part of it.",
+      "security": [
+        {
+          "bearerAuth": []
+        },
+        {
+          "sessionCookie": []
+        }
+      ],
+      "parameters": [],
+      "responses": {
+        "200": {
+          "description": "The webhooks.",
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/EventWebhookList"
+              },
+              "example": {
+                "limit": 5,
+                "webhooks": [
+                  {
+                    "id": "66db00000000000000000001",
+                    "url": "https://example.com/updatenight",
+                    "events": ["news.published", "entry.published"],
+                    "active": true,
+                    "createdAt": "2026-12-30T12:00:00.000Z"
+                  }
+                ]
+              }
+            }
+          }
+        },
+        "401": {
+          "$ref": "#/components/responses/Unauthorized"
+        },
+        "404": {
+          "description": "Event webhooks are switched off on this server.",
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/Error"
+              },
+              "example": {
+                "error": "Not found"
+              }
+            }
+          }
+        }
+      }
+    },
+    "post": {
+      "operationId": "createEventWebhook",
+      "tags": ["Event webhooks"],
+      "summary": "Add a webhook",
+      "description": "Adds an address that gets a signed request for each chosen event. The answer has the signing secret, and it is the only answer that has it. An account can have 5 webhooks. Only events after this moment are sent.",
+      "security": [
+        {
+          "bearerAuth": []
+        },
+        {
+          "sessionCookie": []
+        }
+      ],
+      "parameters": [],
+      "requestBody": {
+        "required": true,
+        "content": {
+          "application/json": {
+            "schema": {
+              "$ref": "#/components/schemas/EventWebhookInput"
+            },
+            "example": {
+              "url": "https://example.com/updatenight",
+              "events": ["news.published", "entry.published"]
+            }
+          }
+        }
+      },
+      "responses": {
+        "201": {
+          "description": "The webhook was added.",
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/EventWebhookCreated"
+              },
+              "example": {
+                "secret": "whsec_example",
+                "webhook": {
+                  "id": "66db00000000000000000001",
+                  "url": "https://example.com/updatenight",
+                  "events": ["news.published", "entry.published"],
+                  "active": true,
+                  "createdAt": "2026-12-30T12:00:00.000Z"
+                }
+              }
+            }
+          }
+        },
+        "400": {
+          "description": "The body is not valid, or the address is not a public https address on the standard port.",
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/Error"
+              },
+              "example": {
+                "error": "Use a public https address on the standard port."
+              }
+            }
+          }
+        },
+        "401": {
+          "$ref": "#/components/responses/Unauthorized"
+        },
+        "403": {
+          "$ref": "#/components/responses/UntrustedOrigin"
+        },
+        "404": {
+          "description": "Event webhooks are switched off on this server.",
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/Error"
+              },
+              "example": {
+                "error": "Not found"
+              }
+            }
+          }
+        },
+        "409": {
+          "description": "The account already has 5 webhooks.",
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/Error"
+              },
+              "example": {
+                "error": "You can have 5 webhooks. Remove one first."
+              }
+            }
+          }
+        },
+        "429": {
+          "$ref": "#/components/responses/TooManyWrites"
+        }
+      }
+    }
+  },
+  "/api/event-webhooks/{id}": {
+    "delete": {
+      "operationId": "deleteEventWebhook",
+      "tags": ["Event webhooks"],
+      "summary": "Remove a webhook",
+      "description": "Removes the webhook and its deliveries. Nothing more is sent to its address.",
+      "security": [
+        {
+          "bearerAuth": []
+        },
+        {
+          "sessionCookie": []
+        }
+      ],
+      "parameters": [
+        {
+          "name": "id",
+          "in": "path",
+          "required": true,
+          "description": "Id of the webhook.",
+          "schema": {
+            "type": "string",
+            "pattern": "^[a-fA-F0-9]{24}$"
+          }
+        }
+      ],
+      "responses": {
+        "200": {
+          "description": "The webhook was removed.",
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "deleted": {
+                    "type": "boolean",
+                    "enum": [true]
+                  }
+                },
+                "required": ["deleted"]
+              },
+              "example": {
+                "deleted": true
+              }
+            }
+          }
+        },
+        "401": {
+          "$ref": "#/components/responses/Unauthorized"
+        },
+        "403": {
+          "$ref": "#/components/responses/UntrustedOrigin"
+        },
+        "404": {
+          "description": "Event webhooks are switched off on this server, or the account has no webhook with this id.",
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/Error"
+              },
+              "example": {
+                "error": "Not found"
+              }
+            }
+          }
+        }
+      }
+    }
+  },
+  "/api/event-webhooks/{id}/deliveries": {
+    "get": {
+      "operationId": "listEventWebhookDeliveries",
+      "tags": ["Event webhooks"],
+      "summary": "List recent deliveries",
+      "description": "Returns the last 20 deliveries of the webhook, newest first. A delivery is kept for 30 days. What your server answered is not kept, only its status code.",
+      "security": [
+        {
+          "bearerAuth": []
+        },
+        {
+          "sessionCookie": []
+        }
+      ],
+      "parameters": [
+        {
+          "name": "id",
+          "in": "path",
+          "required": true,
+          "description": "Id of the webhook.",
+          "schema": {
+            "type": "string",
+            "pattern": "^[a-fA-F0-9]{24}$"
+          }
+        }
+      ],
+      "responses": {
+        "200": {
+          "description": "The deliveries.",
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "deliveries": {
+                    "type": "array",
+                    "items": {
+                      "$ref": "#/components/schemas/EventWebhookDelivery"
+                    }
+                  }
+                },
+                "required": ["deliveries"]
+              },
+              "example": {
+                "deliveries": [
+                  {
+                    "id": "66db00000000000000000002",
+                    "event": "news.published",
+                    "eventId": "news.published:66db00000000000000000003",
+                    "status": "delivered",
+                    "attempts": 1,
+                    "responseCode": 200,
+                    "nextTryAt": null,
+                    "createdAt": "2026-12-30T12:01:00.000Z"
+                  }
+                ]
+              }
+            }
+          }
+        },
+        "401": {
+          "$ref": "#/components/responses/Unauthorized"
+        },
+        "404": {
+          "description": "Event webhooks are switched off on this server, or the account has no webhook with this id.",
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/Error"
+              },
+              "example": {
+                "error": "Not found"
+              }
+            }
+          }
+        }
+      }
+    }
+  },
+  "/api/event-webhooks/{id}/test": {
+    "post": {
+      "operationId": "testEventWebhook",
+      "tags": ["Event webhooks"],
+      "summary": "Send a test event",
+      "description": "Sends one `webhook.test` event now and waits for the answer, for at most 10 seconds. A test is not tried again. A test that arrives turns a webhook on again that was turned off after too many failed deliveries.",
+      "security": [
+        {
+          "bearerAuth": []
+        },
+        {
+          "sessionCookie": []
+        }
+      ],
+      "parameters": [
+        {
+          "name": "id",
+          "in": "path",
+          "required": true,
+          "description": "Id of the webhook.",
+          "schema": {
+            "type": "string",
+            "pattern": "^[a-fA-F0-9]{24}$"
+          }
+        }
+      ],
+      "responses": {
+        "200": {
+          "description": "The test was sent. `status` says whether it arrived.",
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "delivery": {
+                    "$ref": "#/components/schemas/EventWebhookDelivery"
+                  }
+                },
+                "required": ["delivery"]
+              },
+              "example": {
+                "delivery": {
+                  "id": "66db00000000000000000002",
+                  "event": "webhook.test",
+                  "eventId": "webhook.test:0b9c1c5e-6d0f-4a53-9b0e-0c7f5a1d2e3f",
+                  "status": "delivered",
+                  "attempts": 1,
+                  "responseCode": 200,
+                  "nextTryAt": null,
+                  "createdAt": "2026-12-30T12:01:00.000Z"
+                }
+              }
+            }
+          }
+        },
+        "401": {
+          "$ref": "#/components/responses/Unauthorized"
+        },
+        "403": {
+          "$ref": "#/components/responses/UntrustedOrigin"
+        },
+        "404": {
+          "description": "Event webhooks are switched off on this server, or the account has no webhook with this id.",
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/Error"
+              },
+              "example": {
+                "error": "Not found"
+              }
+            }
+          }
+        },
+        "429": {
+          "$ref": "#/components/responses/TooManyWrites"
+        }
+      }
+    }
+  }
+}

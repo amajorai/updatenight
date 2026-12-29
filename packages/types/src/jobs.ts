@@ -50,6 +50,10 @@ export const JOB_TYPE_LABELS: Record<JobType, string> = {
 
 /** How many days a job stays listed before it needs posting again. */
 export const JOB_LISTED_DAYS = 60;
+/** Open jobs one team may have at once. */
+export const MAX_OPEN_JOBS = 50;
+/** Tools and languages one job may name. */
+export const MAX_JOB_TOOLS = 12;
 
 /** A job as the public list and job page show it. */
 export interface PublicJob {

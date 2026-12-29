@@ -1,8 +1,9 @@
 /**
  * Outreach delivery feedback and received replies, mounted at
- * /api/outreach/webhooks. Both feeds are verified before anything is
- * read: useSend's HMAC signature, and SNS's signed messages from the
- * allowed topics only. A route whose secret is not set refuses every call.
+ * /api/outreach/webhooks. Every feed is verified before anything is
+ * read: useSend's HMAC signature, SNS's signed messages from the allowed
+ * topics only, and the HMAC signature of our Cloudflare Email Worker, which
+ * posts the raw replies (docs/ops/outreach-mail.md). A route whose secret is not set refuses every call.
  * Bounces and complaints suppress at once and run the auto-pause check.
  */
 
@@ -17,6 +18,14 @@ import {
 	ingestReceived,
 	sesReceived,
 } from "@updatenight/scraper/outreach/inbound";
+import {
+	freshMailTimestamp,
+	inboundMailId,
+	MAIL_SIGNATURE_HEADER,
+	MAIL_TIMESTAMP_HEADER,
+	readMailBody,
+	verifyMailSignature,
+} from "@updatenight/scraper/outreach/inbound-mail";
 import {
 	confirmSnsSubscription,
 	fetchPemCertificate,
@@ -103,6 +112,11 @@ const defaultDeps: OutreachWebhookDeps = {
 	},
 };
 
+/** Mail that came inline never reads the bucket. */
+const NO_BUCKET: InboundSource = {
+	readObject: () => Promise.reject(new Error("no inbox")),
+};
+
 interface WebhookAnswer {
 	body: Record<string, unknown>;
 	status: 200 | 503;
@@ -136,9 +150,7 @@ async function handleSesNotification(
 	const result = await ingestReceived(
 		{
 			now,
-			source: inbound ?? {
-				readObject: () => Promise.reject(new Error("no inbox")),
-			},
+			source: inbound ?? NO_BUCKET,
 			store,
 		},
 		received
@@ -147,6 +159,35 @@ async function handleSesNotification(
 		status: 200,
 		body: { ok: true, status: result.status, category: result.category },
 	};
+}
+
+/** A verified mail from the Email Worker; a mail sent twice counts once. */
+async function handleWorkerMail(
+	deps: OutreachWebhookDeps,
+	raw: Uint8Array,
+	now: Date
+): Promise<WebhookAnswer> {
+	const store = await deps.store();
+	const inboundId = inboundMailId(raw);
+	try {
+		const result = await ingestReceived(
+			{ now, source: NO_BUCKET, store },
+			{ inboundId, kind: "inline", raw, spam: false, virus: false }
+		);
+		return {
+			status: 200,
+			body: { ok: true, status: result.status, category: result.category },
+		};
+	} catch (error) {
+		// The same mail arrived twice at one time: the other post stored it.
+		if (await store.findReplyByInboundId(inboundId)) {
+			return {
+				status: 200,
+				body: { ok: true, status: "duplicate", category: null },
+			};
+		}
+		throw error;
+	}
 }
 
 export function createOutreachWebhooks(
@@ -221,6 +262,35 @@ export function createOutreachWebhooks(
 			return c.json({ ok: true, ignored: true });
 		}
 		const answer = await handleSesNotification(deps, config, notification, now);
+		return c.json(answer.body, answer.status);
+	});
+
+	// Our Cloudflare Email Worker: the raw bytes of one received reply. The
+	// time and the size are checked before the body is held in memory.
+	route.post("/mail", async (c) => {
+		const secret = deps.config().inboundSecret;
+		if (!secret) {
+			return c.json({ error: "Not configured" }, 503);
+		}
+		const now = deps.now();
+		const timestamp = c.req.header(MAIL_TIMESTAMP_HEADER);
+		if (!freshMailTimestamp(timestamp, now)) {
+			return c.json({ error: "Bad signature" }, 401);
+		}
+		const raw = await readMailBody(c.req.raw);
+		if (!raw) {
+			return c.json({ error: "Too large" }, 413);
+		}
+		const valid = verifyMailSignature({
+			body: raw,
+			secret,
+			signature: c.req.header(MAIL_SIGNATURE_HEADER),
+			timestamp,
+		});
+		if (!valid) {
+			return c.json({ error: "Bad signature" }, 401);
+		}
+		const answer = await handleWorkerMail(deps, raw, now);
 		return c.json(answer.body, answer.status);
 	});
 

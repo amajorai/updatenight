@@ -21,6 +21,12 @@ export const USESEND_TEST_ENV: OutreachEnv = {
 	OUTREACH_USESEND_URL: "https://usesend.test",
 };
 
+/** A made-up key and address, so every test email has its opt-out link. */
+export const OPT_OUT_TEST_ENV: OutreachEnv = {
+	BETTER_AUTH_URL: "https://api.example.test",
+	NEWSLETTER_TOKEN_SECRET: "outreach-opt-out-test-secret-0123456789",
+};
+
 export function newTarget(
 	email: string,
 	segment: Segment = "P2",

@@ -28,6 +28,7 @@ export function OrgSettingsSkeleton() {
 					<p className="px-3 py-1">Members</p>
 					<p className="px-3 py-1">Invitations</p>
 					<p className="px-3 py-1">Domains</p>
+					<p className="px-3 py-1">Jobs</p>
 				</div>
 			</ContentSkeleton>
 			<Card className="bg-frame" size="sm">

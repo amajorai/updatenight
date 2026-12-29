@@ -5,10 +5,12 @@ import { sessionMiddleware } from "./middleware/auth.ts";
 import { planCheckoutGuard } from "./middleware/plan-checkout.ts";
 import { twoStepAuthGuard } from "./middleware/two-step-auth.ts";
 import { admin } from "./routes/admin.ts";
+import { adminDomainRating } from "./routes/admin-domain-rating.ts";
 import { adminMail } from "./routes/admin-mail.ts";
 import { adminOutreach } from "./routes/admin-outreach.ts";
 import { adminSocials } from "./routes/admin-socials.ts";
 import { agent } from "./routes/agent.ts";
+import { alertEmailLinks } from "./routes/alert-email.ts";
 import { alerts, telegramWebhook } from "./routes/alerts.ts";
 import { billing } from "./routes/billing.ts";
 import { brands } from "./routes/brands.ts";
@@ -21,6 +23,7 @@ import { campaigns, deals } from "./routes/deals.ts";
 import { dealsOwner } from "./routes/deals-owner.ts";
 import { dealsPropose } from "./routes/deals-propose.ts";
 import { entries } from "./routes/entries.ts";
+import { eventWebhooks } from "./routes/event-webhooks.ts";
 import { follows } from "./routes/follows.ts";
 import { forYouFeed, me } from "./routes/for-you.ts";
 import { ingest } from "./routes/ingest.ts";
@@ -36,6 +39,7 @@ import { newsletterTracking } from "./routes/newsletter-tracking.ts";
 import { orgDomains } from "./routes/org-domains.ts";
 import { orgJobs } from "./routes/org-jobs.ts";
 import { organizations } from "./routes/organizations.ts";
+import { outreachOptOut } from "./routes/outreach-opt-out.ts";
 import { outreachWebhooks } from "./routes/outreach-webhooks.ts";
 import { proDiscord } from "./routes/pro-discord.ts";
 import { profile } from "./routes/profile.ts";
@@ -43,6 +47,7 @@ import { progressDrafts } from "./routes/progress-drafts.ts";
 import { adminReferrals, referrals } from "./routes/referrals.ts";
 import { reports } from "./routes/reports.ts";
 import { search } from "./routes/search.ts";
+import { securityAdvisories } from "./routes/security-advisories.ts";
 import { seo } from "./routes/seo.ts";
 import { share } from "./routes/share.ts";
 import { signInProviders } from "./routes/sign-in-providers.ts";
@@ -67,6 +72,10 @@ app.route("/sign-in-providers", signInProviders);
 app.route("/newsletter", newsletterTracking);
 // Telegram's alert bot webhook: checked by its secret header, not a session.
 app.route("/alerts/telegram", telegramWebhook);
+// The unsubscribe links of the alert mails: the signed token is the key.
+app.route("/alerts/email", alertEmailLinks);
+// The opt-out links of the outreach mails: the signed token is the key.
+app.route("/outreach/opt-out", outreachOptOut);
 
 app.use("*", async (c, next) => {
 	if (c.req.path.startsWith("/auth/")) {
@@ -106,10 +115,13 @@ app.route("/jobs", jobs);
 app.route("/organizations", orgDomains);
 app.route("/organizations", orgJobs);
 app.route("/organizations", organizations);
-// Signed delivery feedback and replies for outreach (useSend, SES via SNS).
+// Signed delivery feedback and replies for outreach (useSend, SES via SNS,
+// and the Cloudflare Email Worker).
 app.route("/outreach/webhooks", outreachWebhooks);
 app.route("/profile", profile);
 app.route("/search", search);
+// The security advisories that the security feed stored.
+app.route("/security-advisories", securityAdvisories);
 app.route("/chat", chat);
 app.route("/agent", agent);
 app.route("/community", community);
@@ -122,6 +134,7 @@ app.route("/admin/referrals", adminReferrals);
 // Mounted in front of the admin routes; it carries the admin guard itself,
 // behind its own "not configured" answer.
 app.route("/admin/mail", adminMail);
+app.route("/admin/domain-rating", adminDomainRating);
 app.route("/admin/socials", adminSocials);
 app.route("/admin/outreach", adminOutreach);
 app.route("/admin/two-step", adminTwoStep);
@@ -149,6 +162,8 @@ app.route("/alerts", alerts);
 app.route("/messages", messages);
 // Linked Bluesky and Mastodon accounts; a 404 while the switch is off.
 app.route("/social-links", socialLinks);
+// Signed posts to a member's own address; a 404 while the switch is off.
+app.route("/event-webhooks", eventWebhooks);
 // The private Discord group of Pro; every route is a 404 while it is off.
 app.route("/pro-discord", proDiscord);
 app.route("/", share);
@@ -158,11 +173,15 @@ app.route("/", seo);
 
 export { startAlertsInServer } from "./lib/alerts/server.ts";
 export { startAutoScrapeInServer } from "./lib/auto-scrape.ts";
+export { startDomainRatingInServer } from "./lib/domain-rating/scheduler.ts";
 export { startDomainRecheckInServer } from "./lib/domain-recheck.ts";
+export { startEventWebhooksInServer } from "./lib/event-webhooks/scheduler.ts";
 export { startNewsletterInServer } from "./lib/newsletter-scheduler.ts";
 export { startOutreachInServer } from "./lib/outreach/scheduler.ts";
+export { startPostCheckInServer } from "./lib/post-check/scheduler.ts";
 export { startProDiscordInServer } from "./lib/pro-discord/server.ts";
 export { startReferenceImportInServer } from "./lib/reference-import.ts";
+export { startSecurityFeedInServer } from "./lib/security-feed/scheduler.ts";
 export { startCrossPostsInServer } from "./lib/social-links/server.ts";
 export { startTodoGithubInServer } from "./lib/todo-github-scheduler.ts";
 export { app };

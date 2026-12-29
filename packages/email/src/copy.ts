@@ -140,6 +140,7 @@ const en = {
 		body: (name: string) =>
 			`${name} will now see your posts and launches in their feed.`,
 		button: "See their profile",
+		followersButton: "See your followers",
 		reason: "You got this because someone followed you on Update Night.",
 		turnOff: "Turn these off",
 	},
@@ -152,6 +153,22 @@ const en = {
 		reason:
 			"You got this because someone replied to your post on Update Night.",
 		turnOff: "Turn these off",
+	},
+	jobMatch: {
+		subject: (title: string) => `New job that fits you: ${title}`,
+		preview: (title: string, company: string) => `${title} at ${company}`,
+		heading: "A new job fits you",
+		body: (title: string, company: string) =>
+			`${company} posted a new job: ${title}.`,
+		why: "Why it fits:",
+		button: "See the job",
+		reason:
+			"You got this because your Update Night profile says you are open to work.",
+		turnOff: "Turn these off",
+	},
+	teamNotice: {
+		reason:
+			"You got this because this is the team inbox of Update Night, and something there needs a look.",
 	},
 	newsletterConfirm: {
 		subject: "Confirm your Update Night subscription",

@@ -44,6 +44,9 @@ const ANGRY_RE =
 	/\b(?:spam(?:mer|ming)?|scam|how dare|harass\w*|fuck\w*|shit\w*|stop spamming|reported (?:you|this)|blacklist(?:ed)?|piss\w*)\b/i;
 const OPT_OUT_RE =
 	/\b(?:no,? thanks?|no thank you|unsubscribe|remove me|take me off|stop (?:emailing|sending|contacting)|^stop\b|do ?n[o']t (?:email|contact|write)|not interested|opt(?:[- ])?out)\b/im;
+// The mailto address in List-Unsubscribe opens a mail with only this subject.
+const OPT_OUT_SUBJECT_RE =
+	/^\s*(?:no,? thanks?|unsubscribe|remove me|stop|opt[- ]?out)[.!]?\s*$/i;
 const WHERE_FROM_RE =
 	/where (?:did|do) you (?:get|find) (?:my|this|our) (?:e-?mail|address)|how did you get (?:my|this|our) (?:e-?mail|address)/i;
 const MONEY_RE =
@@ -72,6 +75,9 @@ export function classifyReply(input: ReplyInput): ReplyCategory {
 		BOUNCE_SUBJECT_RE.test(input.subject)
 	) {
 		return "bounce";
+	}
+	if (OPT_OUT_SUBJECT_RE.test(input.subject)) {
+		return "opt-out";
 	}
 	const auto = input.autoSubmitted?.trim().toLowerCase();
 	const text = stripQuoted(input.text);
