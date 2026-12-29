@@ -17,6 +17,7 @@ describe("llms.txt", () => {
 		for (const url of [
 			`${SITE}/directory`,
 			`${SITE}/directory?type=tools`,
+			`${SITE}/directory?type=agents`,
 			`${SITE}/directory?type=skills`,
 			`${SITE}/directory?type=mcp`,
 			`${SITE}/directory?type=components`,

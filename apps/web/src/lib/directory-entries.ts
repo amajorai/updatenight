@@ -1,5 +1,6 @@
 import type { ItemOrigin } from "@updatenight/types/origin";
 import { usableLibraryShots } from "@/src/components/library-shots";
+import { AGENT_SLUGS, agentPath, isAgentSlug } from "@/src/lib/agents/registry";
 import {
 	type DiscoveryEntry,
 	type EntryMaker,
@@ -89,6 +90,18 @@ export function categorySponsorsOf(
 	);
 }
 
+/**
+ * What the list API is asked for a type: its kind, and for the agents, which
+ * are tools, the slugs of the ones we know how to install.
+ */
+export function directoryTypeQuery(type: DirectoryTypeId): {
+	kind?: string;
+	slugs?: readonly string[];
+} {
+	const kind = DIRECTORY_TYPES.find((option) => option.id === type)?.kind;
+	return type === "agents" ? { kind, slugs: AGENT_SLUGS } : { kind };
+}
+
 export function entriesQuery(input: {
 	category?: string;
 	kind?: string;
@@ -96,6 +109,8 @@ export function entriesQuery(input: {
 	page?: number;
 	picture?: "real";
 	q?: string;
+	/** Only the entries with these slugs. */
+	slugs?: readonly string[];
 	/** "mix": single components take turns between their libraries. */
 	sort?: DirectorySort;
 	withTotal?: boolean;
@@ -103,6 +118,9 @@ export function entriesQuery(input: {
 	const params = new URLSearchParams();
 	if (input.kind) {
 		params.set("kind", input.kind);
+	}
+	if (input.slugs) {
+		params.set("slugs", input.slugs.join(","));
 	}
 	if (input.category) {
 		params.set("category", input.category);
@@ -220,13 +238,18 @@ export async function fetchComponentsPage(input: {
  * Component libraries with photos of their own components lead a page; the
  * rest keep their order, so share images don't stand in for components.
  * Only the order the list opens in: an order the reader chose is kept as
- * the list API answers it.
+ * the list API answers it. An agent opens its own page, with its install.
  */
 export function sortDirectoryPage(
 	type: DirectoryTypeId,
 	items: DiscoveryEntry[],
 	sort: DirectorySort = "newest"
 ): DiscoveryEntry[] {
+	if (type === "agents") {
+		return items
+			.filter((entry) => isAgentSlug(entry.slug))
+			.map((entry) => ({ ...entry, href: agentPath(entry.slug) }));
+	}
 	if (type !== "components" || sort !== "newest") {
 		return items;
 	}
@@ -245,10 +268,9 @@ export async function fetchDirectoryPage(input: {
 	sort?: DirectorySort;
 	type: DirectoryTypeId;
 }): Promise<DiscoveryEntry[]> {
-	const kind = DIRECTORY_TYPES.find((option) => option.id === input.type)?.kind;
 	const list = await serverFetch<ApiList>(
 		entriesQuery({
-			kind,
+			...directoryTypeQuery(input.type),
 			category: input.category,
 			q: input.q,
 			sort: input.sort,

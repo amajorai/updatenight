@@ -1,6 +1,6 @@
 "use server";
 
-import { CatalogEntryCard } from "@/src/components/catalog-entry-card";
+import { directoryCard } from "@/src/components/agents/agent-list-card";
 import { ComponentListCard } from "@/src/components/directory/component-list-card";
 import {
 	parseComponentsView,
@@ -66,8 +66,9 @@ export async function loadDirectoryPage(
 		sort,
 		type: type.id,
 	});
+	const EntryCard = directoryCard(type.id);
 	return items.map((entry) => (
-		<CatalogEntryCard
+		<EntryCard
 			entry={entry}
 			feedback="directory"
 			key={entry._id}

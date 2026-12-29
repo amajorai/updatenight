@@ -1,4 +1,5 @@
-import type { DirectoryTypeId } from "@/src/lib/directory";
+import { agentPath } from "@/src/lib/agents/registry";
+import { type DirectoryTypeId, directoryHref } from "@/src/lib/directory";
 import { newsItemPath } from "@/src/lib/news";
 import { STATIC_PAGES } from "./pages";
 import {
@@ -54,6 +55,13 @@ export function directoryListJsonLd(
 	const list = TYPE_LISTS[type];
 	if (list) {
 		return entries.length > 0 ? catalogListJsonLd(list, [...entries]) : null;
+	}
+	if (type === "agents") {
+		return listOf(
+			"Agents",
+			directoryHref({ type }),
+			entries.map(({ name, slug }) => ({ name, path: agentPath(slug) }))
+		);
 	}
 	return listOf(
 		"Directory",

@@ -3,7 +3,8 @@ import type { CatalogEntryKind } from "@updatenight/types";
 /**
  * The one catalog directory. Tools, agent skills, MCP servers and component
  * libraries all live on /directory, and the type filter (?type=) picks one of
- * them. The old list pages (/tools, /skills, /mcp, /libraries) redirect here
+ * them. Agents are the tools that lib/agents/registry.ts names, so an agent is
+ * counted under Tools too. The old list pages (/tools, /skills, /mcp, /libraries) redirect here
  * with the matching type (see next.config.ts), so their links keep working.
  */
 export const DIRECTORY_PATH = "/directory";
@@ -11,6 +12,7 @@ export const DIRECTORY_PATH = "/directory";
 export const DIRECTORY_TYPES = [
 	{ id: "all", label: "All", kind: undefined },
 	{ id: "tools", label: "Tools", kind: "tool" },
+	{ id: "agents", label: "Agents", kind: "tool" },
 	{ id: "skills", label: "Agent skills", kind: "skill" },
 	{ id: "mcp", label: "MCP servers", kind: "mcp" },
 	{ id: "components", label: "Components", kind: "component-library" },
@@ -29,6 +31,7 @@ export const LEGACY_LIST_PATHS: Record<
 	string
 > = {
 	tools: "/tools",
+	agents: "/agents",
 	skills: "/skills",
 	mcp: "/mcp",
 	components: "/libraries",
@@ -54,6 +57,27 @@ export function parseDirectoryType(value: string | undefined): DirectoryType {
 	return (
 		DIRECTORY_TYPES.find((type) => type.id === value) ?? DIRECTORY_TYPES[0]
 	);
+}
+
+/**
+ * How many entries there are in all, from the count of each type; undefined
+ * while a count is missing. The agents are left out: they are tools too.
+ */
+export function countOfEverything(
+	counts: Partial<Record<DirectoryTypeId, number>>
+): number | undefined {
+	let sum = 0;
+	for (const { id } of DIRECTORY_TYPES) {
+		const count = counts[id];
+		if (id === "all" || id === "agents") {
+			continue;
+		}
+		if (count === undefined) {
+			return;
+		}
+		sum += count;
+	}
+	return sum;
 }
 
 /**

@@ -68,6 +68,12 @@ export function buildLlmsTxt(
 		),
 		link(
 			siteUrl,
+			"AI agents",
+			"/directory?type=agents",
+			LIST_PAGES.agents.description
+		),
+		link(
+			siteUrl,
 			"Agent skills",
 			"/directory?type=skills",
 			LIST_PAGES.skills.description

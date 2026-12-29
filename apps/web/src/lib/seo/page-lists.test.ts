@@ -18,6 +18,16 @@ describe("ItemList of the entries a page shows", () => {
 		});
 	});
 
+	test("the agents link their own pages", () => {
+		const data = directoryListJsonLd("agents", [
+			{ kind: "tool", name: "Codex CLI", slug: "codex-cli" },
+		]);
+		expect(data).toMatchObject({
+			itemListElement: [{ url: `${SITE_URL}/agents/codex-cli` }],
+			url: `${SITE_URL}/directory?type=agents`,
+		});
+	});
+
 	test("the whole directory links each entry by its kind", () => {
 		const data = directoryListJsonLd("all", [
 			{ kind: "mcp", name: "M", slug: "m" },

@@ -1,5 +1,6 @@
 import { EmptyState } from "@updatenight/ui/components/empty";
 import { cache } from "react";
+import { directoryCard } from "@/src/components/agents/agent-list-card";
 import { CatalogEntryCard } from "@/src/components/catalog-entry-card";
 import { ComponentListCard } from "@/src/components/directory/component-list-card";
 import { ComponentsViewSwitch } from "@/src/components/directory/components-view-switch";
@@ -15,6 +16,7 @@ import { PAGE_FRAME, PAGE_TOP } from "@/src/components/page-shell";
 import { ListShare } from "@/src/components/share/list-share";
 import {
 	type ComponentsView,
+	countOfEverything,
 	DIRECTORY_SORT_LABELS,
 	DIRECTORY_TYPES,
 	type DirectorySort,
@@ -32,6 +34,7 @@ import {
 	categorySponsorsOf,
 	componentsQuery,
 	DIRECTORY_PAGE_SIZE,
+	directoryTypeQuery,
 	entriesQuery,
 	sortDirectoryPage,
 	toEntry,
@@ -53,7 +56,11 @@ export async function generateMetadata(props: {
 	const type = parseDirectoryType(first((await props.searchParams).type));
 	return directoryPageMetadata(props, async (page) => {
 		const { items } = await fetchList(
-			entriesQuery({ kind: type.kind, limit: DIRECTORY_PAGE_SIZE, page })
+			entriesQuery({
+				...directoryTypeQuery(type.id),
+				limit: DIRECTORY_PAGE_SIZE,
+				page,
+			})
 		);
 		return items.length;
 	});
@@ -133,7 +140,7 @@ async function fetchDirectory(input: {
 			everyComponent
 				? componentsQuery({ page, q, sort })
 				: entriesQuery({
-						kind: type.kind,
+						...directoryTypeQuery(type.id),
 						category,
 						q,
 						sort,
@@ -145,7 +152,7 @@ async function fetchDirectory(input: {
 			? NO_ITEMS
 			: serverFetch<ApiList>(
 					entriesQuery({
-						kind: type.kind,
+						...directoryTypeQuery(type.id),
 						limit: CATEGORY_SAMPLE,
 						withTotal: false,
 					})
@@ -154,7 +161,12 @@ async function fetchDirectory(input: {
 		Promise.all(
 			counted.map((option) =>
 				serverFetch<ApiList>(
-					entriesQuery({ kind: option.kind, category, q, limit: 1 })
+					entriesQuery({
+						...directoryTypeQuery(option.id),
+						category,
+						q,
+						limit: 1,
+					})
 				)
 					.then((res) => [option.id, res.total] as const)
 					.catch(() => [option.id, undefined] as const)
@@ -188,10 +200,7 @@ async function fetchDirectory(input: {
 			counts[id] = total;
 		}
 	}
-	const typed = Object.values(counts);
-	if (typed.length === counted.length) {
-		counts.all = typed.reduce((sum, n) => sum + n, 0);
-	}
+	counts.all = countOfEverything(counts);
 
 	return {
 		// One of the two is filled: the cards of the type, or every component.
@@ -261,6 +270,8 @@ export default async function DirectoryPage({
 		return <ListingError title={title} />;
 	}
 
+	// An agent's card also has its install button.
+	const EntryCard = directoryCard(type.id);
 	const noun = listNoun(type, view);
 	const shown = data.items.length + data.components.length;
 	const countLine = `${data.total.toLocaleString("en-US")} ${noun}`;
@@ -377,7 +388,7 @@ export default async function DirectoryPage({
 					pages={data.pages}
 				>
 					{data.items.map((entry) => (
-						<CatalogEntryCard
+						<EntryCard
 							entry={entry}
 							feedback="directory"
 							key={entry._id}

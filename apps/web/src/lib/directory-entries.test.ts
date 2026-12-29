@@ -1,8 +1,11 @@
 import { describe, expect, it } from "bun:test";
+import { AGENT_SLUGS } from "./agents/registry";
+import { entryHref } from "./catalog-entry";
 import {
 	type ApiEntry,
 	categorySponsorsOf,
 	componentsQuery,
+	directoryTypeQuery,
 	entriesQuery,
 	sortDirectoryPage,
 	toEntry,
@@ -20,6 +23,34 @@ const component: ApiEntry = {
 	componentSlug: "marquee",
 	componentPreview: { type: "image", url: "https://cdn.example.com/m.webp" },
 };
+
+describe("the list of agents", () => {
+	it("asks for the tools the registry names, and for no other type", () => {
+		const query = entriesQuery({ ...directoryTypeQuery("agents"), limit: 48 });
+		const params = new URL(query, "https://example.test").searchParams;
+		expect(params.get("kind")).toBe("tool");
+		expect(params.get("slugs")?.split(",")).toEqual([...AGENT_SLUGS]);
+		// The list API takes up to 4000 characters and 200 slugs.
+		expect(params.get("slugs")?.length).toBeLessThan(4000);
+		expect(AGENT_SLUGS.length).toBeLessThanOrEqual(200);
+		expect(directoryTypeQuery("tools")).toEqual({ kind: "tool" });
+		expect(directoryTypeQuery("all")).toEqual({ kind: undefined });
+	});
+
+	it("opens each agent's own page and shows nothing else", () => {
+		const tool = (slug: string) =>
+			toEntry({ ...component, _id: slug, kind: "tool", slug });
+		const shown = sortDirectoryPage("agents", [
+			tool("codex-cli"),
+			tool("claude-code"),
+			tool("some-library"),
+		]);
+		expect(shown.map(entryHref)).toEqual(["/agents/codex-cli"]);
+		expect(
+			sortDirectoryPage("tools", [tool("codex-cli")]).map(entryHref)
+		).toEqual(["/tools/codex-cli"]);
+	});
+});
 
 describe("the list of every component", () => {
 	it("asks for single components in the mixed order", () => {

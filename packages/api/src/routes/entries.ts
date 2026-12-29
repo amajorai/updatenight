@@ -110,6 +110,19 @@ async function sortedPage(
 	return (await listQuery.lean()) as ListedEntry[];
 }
 
+const ENTRY_SLUG = /^[a-z0-9][a-z0-9._-]*$/i;
+/** The most slugs one list request can name. */
+const MAX_SLUGS = 200;
+
+/** The slugs of a comma separated list; anything that is not one is dropped. */
+function slugList(value: string): string[] {
+	return value
+		.split(",")
+		.map((slug) => slug.trim())
+		.filter((slug) => ENTRY_SLUG.test(slug))
+		.slice(0, MAX_SLUGS);
+}
+
 entries.get(
 	"/",
 	zValidator(
@@ -128,6 +141,8 @@ entries.get(
 			// "curated": entries a person picked; "auto": the automation's finds.
 			origin: z.enum(ITEM_ORIGINS).optional(),
 			q: z.string().max(500).optional(),
+			// Only the entries with these slugs, separated by commas.
+			slugs: z.string().max(4000).optional(),
 			tags: z.string().max(500).optional(),
 			page: z.coerce.number().int().min(1).max(1_000_000).default(1),
 			limit: z.coerce.number().int().min(1).max(200).default(24),
@@ -158,6 +173,9 @@ entries.get(
 			q: params.q,
 			tags: params.tags,
 		});
+		if (params.slugs !== undefined) {
+			filter.slug = { $in: slugList(params.slugs) };
+		}
 		const page = buildEntryListPage(params);
 		const mixed = params.sort === "mix" && kind === "component";
 		const order = entryListSort(
@@ -169,7 +187,8 @@ entries.get(
 				? mixedComponentPage(filter, page, params.fields)
 				: sortedPage(filter, page, params.fields, order),
 			params.withTotal === "true" ? Entry.countDocuments(filter) : undefined,
-			categorySponsors(kind, page.skip === 0),
+			// A list of named entries has no room for a paid one.
+			categorySponsors(kind, page.skip === 0 && params.slugs === undefined),
 		]);
 		const pages =
 			total === undefined ? undefined : Math.ceil(total / page.limit);

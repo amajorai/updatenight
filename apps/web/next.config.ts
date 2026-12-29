@@ -152,6 +152,11 @@ const nextConfig: NextConfig = {
 				destination: "/directory?type=components",
 				permanent: true,
 			},
+			{
+				source: "/agents",
+				destination: "/directory?type=agents",
+				permanent: true,
+			},
 			// Names people guess for the same lists.
 			{
 				source: "/components",

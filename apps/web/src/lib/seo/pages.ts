@@ -88,6 +88,12 @@ export const LIST_PAGES = {
 			"Browse and discover MCP servers and Model Context Protocol integrations for AI agents.",
 		path: "/mcp",
 	},
+	agents: {
+		title: "AI agents",
+		description:
+			"Coding and personal AI agents for your terminal and editor, each with the install command or link from its own docs.",
+		path: "/agents",
+	},
 	libraries: {
 		title: "UI component libraries",
 		description:
@@ -236,6 +242,7 @@ export const directoryMetadata = buildMetadata(STATIC_PAGES.directory);
 /** The list page whose title and description each directory type takes. */
 const DIRECTORY_TYPE_PAGES: Record<string, ListMetadataInput> = {
 	tools: LIST_PAGES.tools,
+	agents: LIST_PAGES.agents,
 	skills: LIST_PAGES.skills,
 	mcp: LIST_PAGES.mcp,
 	components: LIST_PAGES.libraries,

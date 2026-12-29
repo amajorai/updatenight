@@ -1,10 +1,32 @@
 import { describe, expect, it } from "bun:test";
 import {
+	countOfEverything,
+	DIRECTORY_TYPES,
 	directoryHref,
 	directorySorts,
 	parseComponentsView,
 	parseDirectorySort,
+	parseDirectoryType,
 } from "./directory";
+
+describe("the Agents type", () => {
+	it("has its own address and the usual orders", () => {
+		expect(parseDirectoryType("agents").label).toBe("Agents");
+		expect(
+			directoryHref({ type: "agents", category: "Coding", q: "cli" })
+		).toBe("/directory?type=agents&category=Coding&q=cli");
+		expect(parseDirectorySort("agents", "libraries", "stars")).toBe("stars");
+	});
+
+	it("is not counted twice in the count of everything", () => {
+		const counts = Object.fromEntries(
+			DIRECTORY_TYPES.map(({ id }) => [id, id === "all" ? undefined : 10])
+		);
+		expect(countOfEverything(counts)).toBe(40);
+		expect(countOfEverything({ ...counts, agents: undefined })).toBe(40);
+		expect(countOfEverything({ ...counts, mcp: undefined })).toBeUndefined();
+	});
+});
 
 describe("the Components views", () => {
 	it("lists libraries unless every component is asked for", () => {
