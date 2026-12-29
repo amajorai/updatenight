@@ -1,10 +1,22 @@
-import { describe, expect, test } from "bun:test";
+import { describe, expect, mock, test } from "bun:test";
 import type { ReactElement } from "react";
 import { renderToStaticMarkup } from "react-dom/server";
-import { FeedNewsCard } from "@/src/components/community/feed-news-card";
-import { HomeNewsBoard } from "@/src/components/home/home-news-board";
-import { NewsItem } from "@/src/components/news-item";
-import { NewsCard, NewsLead, type NewsStory } from "./news-card";
+import type { NewsStory } from "./news-card";
+
+// The like button of a story reads the app router, which a static render has
+// not got.
+mock.module("next/navigation", () => ({
+	usePathname: () => "/news",
+	useRouter: () => ({ push: () => undefined }),
+	useSearchParams: () => new URLSearchParams(),
+}));
+
+const { FeedNewsCard } = await import(
+	"@/src/components/community/feed-news-card"
+);
+const { HomeNewsBoard } = await import("@/src/components/home/home-news-board");
+const { NewsItem } = await import("@/src/components/news-item");
+const { NewsCard, NewsLead } = await import("./news-card");
 
 const LINKED: NewsStory = {
 	_id: "s1",

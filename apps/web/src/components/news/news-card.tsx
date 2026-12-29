@@ -8,6 +8,7 @@ import { curatedOrigin, OriginMark } from "@/src/components/origin-mark";
 import { TimeAgo } from "@/src/components/time-ago";
 import { storyMedia } from "@/src/lib/media";
 import { NEWS_CATEGORY_LABELS, withRef } from "@/src/lib/news";
+import { NewsRowActions } from "./news-row-actions";
 import {
 	OutletLink,
 	OutletPicture,
@@ -107,7 +108,7 @@ function StoryMeta({
 	);
 }
 
-/** The title is the only link and stretches over the whole story. */
+/** The title links the source and stretches over the whole story. */
 function StoryLink({ story }: { story: NewsStory }) {
 	return (
 		<a
@@ -161,6 +162,7 @@ export function NewsCard({
 					{story.summary}
 				</p>
 			)}
+			<NewsRowActions id={story._id} />
 		</article>
 	);
 }
@@ -209,6 +211,7 @@ export function NewsLead({
 					</p>
 				)}
 				<StoryMeta className="mt-6" story={story} />
+				<NewsRowActions id={story._id} />
 			</div>
 		</article>
 	);

@@ -7,6 +7,7 @@ import { toast } from "sonner";
 import { LikeHeart } from "@/src/components/motion/like-heart";
 import { RollingCount } from "@/src/components/motion/rolling-count";
 import { apiPost } from "@/src/lib/api";
+import { ApiError } from "@/src/lib/api-error";
 import { recordSignal } from "@/src/lib/for-you-signals";
 import {
 	itemReactionKey,
@@ -88,6 +89,11 @@ export function ItemActions({
 				liked: base.liked,
 				likeCount: base.likeCount,
 			});
+			// The session ended, or was not known yet at the tap.
+			if (error instanceof ApiError && error.status === 401) {
+				router.push(loginHref(returnTo));
+				return;
+			}
 			toast.error(error instanceof Error ? error.message : "Could not react.");
 		}
 	}

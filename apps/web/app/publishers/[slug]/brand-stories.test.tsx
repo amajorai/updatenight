@@ -12,6 +12,14 @@ mock.module("@/src/components/error-state", () => ({
 	),
 }));
 
+// The like button of a story reads the app router, which a static render has
+// not got.
+mock.module("next/navigation", () => ({
+	usePathname: () => "/publishers/techcrunch",
+	useRouter: () => ({ push: () => undefined }),
+	useSearchParams: () => new URLSearchParams(),
+}));
+
 const { BrandStoriesView } = await import("./brand-stories");
 
 function story(n: number, extra: Partial<NewsStory> = {}): NewsStory {

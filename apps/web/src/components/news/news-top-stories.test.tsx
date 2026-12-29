@@ -1,8 +1,19 @@
-import { describe, expect, test } from "bun:test";
+import { describe, expect, mock, test } from "bun:test";
 import { renderToStaticMarkup } from "react-dom/server";
 import { splitTopStories } from "@/src/lib/news-top";
 import type { NewsStory } from "./news-card";
-import { dotState, NewsTopStories, wrapIndex } from "./news-top-stories";
+
+// The like button of a story reads the app router, which a static render has
+// not got.
+mock.module("next/navigation", () => ({
+	usePathname: () => "/news",
+	useRouter: () => ({ push: () => undefined }),
+	useSearchParams: () => new URLSearchParams(),
+}));
+
+const { dotState, NewsTopStories, wrapIndex } = await import(
+	"./news-top-stories"
+);
 
 const story = (id: string, image?: string): NewsStory => ({
 	_id: id,
