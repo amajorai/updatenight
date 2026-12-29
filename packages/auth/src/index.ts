@@ -25,6 +25,7 @@ import {
 import { captchaPlugins } from "./captcha";
 import { sessionCookieDomain } from "./cookie-domain";
 import { polarClient, withAccountMetadata } from "./lib/payments";
+import { removeDirectMessages } from "./message-removal";
 import { passwordResetOptions } from "./password-reset";
 import { planCheckoutProducts } from "./plan-products";
 import { syncPolarCustomer } from "./polar-customer";
@@ -199,12 +200,13 @@ export function createAuth() {
 					},
 				},
 				// What is only for this member goes with the account: drafts of
-				// posts and articles, and linked accounts with their saved sign-ins. Before the
-				// user row: a failure stops the removal, and trying again finishes
-				// both.
+				// posts and articles, linked accounts with their saved sign-ins,
+				// and direct messages. Before the user row: a failure stops the
+				// removal, and trying again finishes all of it.
 				delete: {
 					before: async (user) => {
 						const database = client.db();
+						await removeDirectMessages(database, user.id);
 						await Promise.all(
 							MEMBER_ONLY_COLLECTIONS.map((name) =>
 								database.collection(name).deleteMany({ userId: user.id })

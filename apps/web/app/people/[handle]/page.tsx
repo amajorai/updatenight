@@ -33,12 +33,14 @@ import {
 	SECTION_TITLE,
 	TAG,
 } from "@/src/components/gallery/gallery-classes";
+import { MessageButton } from "@/src/components/messages/message-button";
 import { NetworkLayout } from "@/src/components/network-layout";
 import { PageShare } from "@/src/components/share/page-share";
 import { UsageCard } from "@/src/components/usage/usage-card";
 import { ARTICLE_DRAFTS_PATH, NEW_ARTICLE_PATH } from "@/src/lib/articles";
 import { getServerSession } from "@/src/lib/auth-server";
 import { followApiPath } from "@/src/lib/follows";
+import { areMessagesOn } from "@/src/lib/messages-server";
 import { getOwnProfile } from "@/src/lib/own-profile";
 import {
 	OWN_DRAFT_HANDLE,
@@ -347,6 +349,8 @@ export default async function PersonPage({
 	if (handle === OWN_DRAFT_HANDLE) {
 		return <DraftPage search={await searchParams} />;
 	}
+	// Asked with the reads below, not after them.
+	const messagesAsked = areMessagesOn();
 	const [result, viewer, usage, follows, signedInHint, todos] =
 		await Promise.all([
 			getPerson(handle),
@@ -359,6 +363,7 @@ export default async function PersonPage({
 	if (!result) {
 		notFound();
 	}
+	const messagesOn = await messagesAsked;
 	const usageSummary = usage?.summary ?? null;
 	const { counts, image, own, profile, streak } = result;
 	const hidden = !profile.isPublic;
@@ -418,6 +423,13 @@ export default async function PersonPage({
 					signedInHint={signedInHint}
 					targetKey={profile.handle}
 				/>
+				{messagesOn && !(own || hidden) && (
+					<MessageButton
+						handle={profile.handle}
+						name={profile.displayName}
+						signedInHint={signedInHint}
+					/>
+				)}
 				{!hidden && (
 					<PageShare
 						kind="person"

@@ -14,6 +14,13 @@ export const PREVIEW_CHARS = 280;
 /** A stored report as the review reads it. */
 export interface StoredReport {
 	createdAt: Date | string;
+	/** The copy a report of a direct message carries. */
+	message?: {
+		authorHandle: string;
+		authorName: string;
+		body: string;
+		context?: { body: string; byAuthor: boolean }[];
+	} | null;
 	note?: string | null;
 	postId?: string | null;
 	reason: ReportReason;
@@ -32,6 +39,8 @@ export type ReportPreview =
 			authorHandle: string;
 			authorName: string;
 			body: string;
+			/** The messages before a reported direct message, oldest first. */
+			context?: { body: string; byAuthor: boolean }[];
 			deleted?: boolean;
 			status: string;
 	  }
@@ -53,6 +62,27 @@ export interface ReportGroup {
 
 export function groupKey(targetType: string, targetId: string): string {
 	return `${targetType}:${targetId}`;
+}
+
+/**
+ * What the review shows of a reported direct message: the copy in the report,
+ * in full. The conversation itself is never read.
+ */
+function messagePreview(row: StoredReport): ReportPreview | null {
+	if (!(row.targetType === "message" && row.message)) {
+		return null;
+	}
+	const { authorHandle, authorName, body, context = [] } = row.message;
+	return {
+		authorHandle,
+		authorName,
+		body,
+		context: context.map((item) => ({
+			body: item.body,
+			byAuthor: item.byAuthor,
+		})),
+		status: "sent",
+	};
 }
 
 const iso = (value: Date | string) => new Date(value).toISOString();
@@ -77,7 +107,7 @@ export function groupReports(
 				lastReportedAt: at,
 				notes: [],
 				postId: row.postId ?? null,
-				preview: null,
+				preview: messagePreview(row),
 				reasons: {},
 				status,
 				targetId: row.targetId,
@@ -158,7 +188,9 @@ function previewOf(
 				}
 			: null;
 	}
-	return others.get(groupKey(group.targetType, group.targetId)) ?? null;
+	return (
+		others.get(groupKey(group.targetType, group.targetId)) ?? group.preview
+	);
 }
 
 /** Sets the preview of every group whose target still exists. */

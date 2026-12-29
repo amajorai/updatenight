@@ -8,6 +8,7 @@ export * from "./component-library.ts";
 export * from "./deals.ts";
 export * from "./entry.ts";
 export * from "./follows.ts";
+export * from "./messages.ts";
 export * from "./news.ts";
 export * from "./referral.ts";
 export * from "./save.ts";

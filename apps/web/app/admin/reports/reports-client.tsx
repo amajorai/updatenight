@@ -43,6 +43,7 @@ const TYPE_LABELS: Record<ReportTargetType, string> = {
 	reply: "Reply",
 	news: "News",
 	entry: "Entry",
+	message: "Message",
 	todo: "Todo",
 };
 
@@ -51,6 +52,7 @@ const TYPE_COLORS: Record<ReportTargetType, string> = {
 	reply: "bg-violet-500/15 text-violet-400",
 	news: "bg-amber-500/15 text-amber-400",
 	entry: "bg-emerald-500/15 text-emerald-400",
+	message: "bg-cyan-500/15 text-cyan-400",
 	todo: "bg-rose-500/15 text-rose-400",
 };
 
@@ -102,8 +104,35 @@ function previewTitle(row: ReportGroupRow): string {
 	if (row.targetType === "entry") {
 		return `${preview.name ?? preview.slug ?? row.targetId} (${preview.kind ?? "entry"})`;
 	}
+	if (row.targetType === "message") {
+		// The sender may have no public profile, so there may be no handle.
+		const handle = preview.authorHandle ? ` @${preview.authorHandle}` : "";
+		return `${preview.authorName ?? "Unknown"}${handle}`;
+	}
 	const hidden = preview.status === "hidden" ? " · hidden" : "";
 	return `${preview.authorName ?? "Unknown"} @${preview.authorHandle ?? "?"}${hidden}`;
+}
+
+/** The messages before a reported one, as the report copied them. */
+function MessageContext({ row }: { row: ReportGroupRow }) {
+	const context = row.preview?.context ?? [];
+	if (context.length === 0) {
+		return null;
+	}
+	const author = row.preview?.authorName ?? "Sender";
+	return (
+		<ul className="flex flex-col gap-1 text-muted-foreground/80 text-xs">
+			{context.map((line, at) => (
+				<li
+					className="whitespace-pre-wrap break-words"
+					// biome-ignore lint/suspicious/noArrayIndexKey: the copied lines never move
+					key={at}
+				>
+					{line.byAuthor ? author : "The other person"}: {line.body}
+				</li>
+			))}
+		</ul>
+	);
 }
 
 /** The shape of one report, for the skeleton. */
@@ -179,8 +208,9 @@ function ReportCard({
 						{previewTitle(row)}
 					</span>
 				)}
+				<MessageContext row={row} />
 				{row.preview?.body && (
-					<p className="whitespace-pre-wrap text-muted-foreground text-sm">
+					<p className="whitespace-pre-wrap break-words text-muted-foreground text-sm">
 						{row.preview.body}
 					</p>
 				)}

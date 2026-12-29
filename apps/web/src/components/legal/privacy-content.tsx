@@ -35,6 +35,11 @@ const COLLECTED = [
 		"You.",
 	],
 	[
+		"Direct messages",
+		"If you use direct messages: the messages, who they are between, when they were sent and read, who you blocked and who may write to you. They are not end-to-end encrypted.",
+		"You, and the people who write to you.",
+	],
+	[
 		"Sign-in sessions",
 		"IP address, browser and device type of each signed-in session, and the tokens of signed-in apps.",
 		"Your browser or app.",
@@ -106,6 +111,10 @@ const RETENTION = [
 	[
 		"Saved drafts of posts and articles",
 		"Until you post or delete them, or your account is deleted. Only you can read them.",
+	],
+	[
+		"Direct messages",
+		"Until both people delete them, or one of the two accounts is deleted. The copy in a report stays as long as we need it to review the report and keep the service safe.",
 	],
 	["Sign-in sessions", "Until you sign out or the session expires."],
 	["Page and item views", "90 days."],
@@ -207,6 +216,11 @@ export const PRIVACY_SECTIONS: readonly LegalSection[] = [
 					head={["Company", "What they do for us"]}
 					rows={PROCESSORS}
 				/>
+				<P>
+					A direct message is shown only to the two people in the conversation.
+					If one of them reports a message, our admins get a copy of it and of
+					up to three messages before it.
+				</P>
 				<P>
 					Your public profile and public content can be seen by anyone, and by
 					search engines. We may also share data when the law requires it, to

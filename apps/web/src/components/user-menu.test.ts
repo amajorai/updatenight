@@ -44,6 +44,28 @@ describe("the account menu and the rail", () => {
 	});
 });
 
+describe("the account menu and direct messages", () => {
+	const row = (variant: AccountMenuVariant, unread?: number | null) =>
+		menuSections(false, variant, false, unread)
+			.flat()
+			.find((item) => "href" in item && item.href === "/messages");
+
+	test("has no Messages row while they are off or not known yet", () => {
+		for (const variant of VARIANTS) {
+			expect(row(variant)).toBeUndefined();
+			expect(row(variant, null)).toBeUndefined();
+		}
+	});
+
+	test("every menu has the row while they are on, with how much is unread", () => {
+		for (const variant of VARIANTS) {
+			expect(row(variant, 0)?.label).toBe("Messages");
+			expect(row(variant, 0)?.badge ?? 0).toBe(0);
+			expect(row(variant, 3)?.badge).toBe(3);
+		}
+	});
+});
+
 describe("the account menu and your stats", () => {
 	test("every menu leads to your followers and views", () => {
 		for (const variant of VARIANTS) {

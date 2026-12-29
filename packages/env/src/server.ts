@@ -166,6 +166,10 @@ export const env = createEnv({
 		// Until then the outreach kill switch stays on and nothing is sent.
 		OUTREACH_SENDING_APPROVED: z.enum(["true", "false"]).optional(),
 
+		// Direct messages (packages/config/src/direct-messages.ts). Off unless
+		// exactly "true"; while off, /api/messages answers 404 and no page shows.
+		DIRECT_MESSAGES_ENABLED: z.enum(["true", "false"]).optional(),
+
 		// Alerts (packages/api/src/lib/alerts/config.ts), all optional. Each
 		// channel is off unless its switch is exactly "true" and its keys are
 		// set; while both are off, /api/alerts answers 404 and the settings

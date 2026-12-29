@@ -184,6 +184,14 @@ Used for storing images and file assets. Create a bucket and API token at [dash.
 
 Enable public access on your R2 bucket and configure a custom domain or use the default `r2.dev` URL.
 
+### Direct messages
+
+Members can write to each other under `/messages`. A first message from somebody the receiver does not follow waits as a request. While the switch is off, `/api/messages` answers `404` and the site shows no button, page or setting for it. Only the API server needs the variable: the web app asks `/api/capabilities`. Messages are stored as plain text in your database, not end-to-end encrypted.
+
+| Variable | Required | Description |
+|----------|----------|-------------|
+| `DIRECT_MESSAGES_ENABLED` | No | Set to `true` to turn direct messages on. Default is off. |
+
 ### Alerts (Telegram and browser push)
 
 Members can get short alerts (replies, new followers, new posts from people they follow, a new digest) in a Telegram chat or as browser notifications. Each channel is off unless its switch is exactly `true` and its keys are set. While both are off, `/api/alerts` answers `404` and the account page shows no alerts section. The digest alert is offered only while `NEWSLETTER_PUBLIC_ENABLED` is `true`.

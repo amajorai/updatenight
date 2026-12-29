@@ -101,6 +101,10 @@ export {
 } from "./models/content-view.model.ts";
 export { CrossPostJob } from "./models/cross-post-job.model.ts";
 export { Deal } from "./models/deal.model.ts";
+export type { DirectConversationRecord } from "./models/direct-conversation.model.ts";
+export { DirectConversation } from "./models/direct-conversation.model.ts";
+export type { DirectMessageRecord } from "./models/direct-message.model.ts";
+export { DirectMessage } from "./models/direct-message.model.ts";
 export type { DomainVerificationRecord } from "./models/domain-verification.model.ts";
 export { DomainVerification } from "./models/domain-verification.model.ts";
 export { ENTRY_TEXT_INDEX, Entry } from "./models/entry.model.ts";
@@ -131,6 +135,7 @@ export { LibraryItem } from "./models/library-item.model.ts";
 export { LinkedSocialAccount } from "./models/linked-social-account.model.ts";
 export { MastodonApp } from "./models/mastodon-app.model.ts";
 export { MerchantContact } from "./models/merchant-contact.model.ts";
+export { MessageSettings } from "./models/message-settings.model.ts";
 export { NEWS_TEXT_INDEX, News } from "./models/news.model.ts";
 export { NewsletterDelivery } from "./models/newsletter-delivery.model.ts";
 export { NewsletterIssue } from "./models/newsletter-issue.model.ts";
@@ -190,6 +195,7 @@ export {
 } from "./models/update-request.model.ts";
 export type { UsageDayRecord } from "./models/usage-day.model.ts";
 export { UsageDay } from "./models/usage-day.model.ts";
+export { UserBlock } from "./models/user-block.model.ts";
 export { View } from "./models/view.model.ts";
 export { Waitlist } from "./models/waitlist.model.ts";
 export {

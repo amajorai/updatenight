@@ -29,6 +29,7 @@ import { landings } from "./routes/landings.ts";
 import { launches } from "./routes/launches.ts";
 import { library } from "./routes/library.ts";
 import { meLibrary } from "./routes/me-library.ts";
+import { messages } from "./routes/messages.ts";
 import { news } from "./routes/news.ts";
 import { newsletter } from "./routes/newsletter.ts";
 import { newsletterTracking } from "./routes/newsletter-tracking.ts";
@@ -144,6 +145,8 @@ app.route("/usage", usage);
 app.route("/progress-drafts", progressDrafts);
 // Telegram and browser alerts; every route is a 404 while its switch is off.
 app.route("/alerts", alerts);
+// Direct messages; every route is a 404 while the switch is off.
+app.route("/messages", messages);
 // Linked Bluesky and Mastodon accounts; a 404 while the switch is off.
 app.route("/social-links", socialLinks);
 // The private Discord group of Pro; every route is a 404 while it is off.

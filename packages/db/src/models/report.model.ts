@@ -7,7 +7,32 @@ import {
 
 const { Schema } = mongoose;
 
-// One person's report of a post, a reply, a news story or a catalog entry.
+// A copy of a reported direct message and the few before it. The review reads
+// this copy and nothing else: no admin route opens a conversation.
+const reportedMessageSchema = new Schema(
+	{
+		authorHandle: { type: String, default: "" },
+		authorId: { type: String, required: true },
+		authorName: { type: String, required: true },
+		body: { type: String, required: true },
+		context: {
+			type: [
+				{
+					_id: false,
+					// Written by the author of the reported message, not the reporter.
+					byAuthor: { type: Boolean, required: true },
+					body: { type: String, required: true },
+				},
+			],
+			default: [],
+		},
+		sentAt: { type: Date, required: true },
+	},
+	{ _id: false }
+);
+
+// One person's report of a post, a reply, a news story, a catalog entry or a
+// direct message.
 // A person holds at most one report per target: reporting it again updates
 // the reason and the note. Admins review the open reports grouped by target.
 const reportSchema = new Schema(
@@ -19,6 +44,8 @@ const reportSchema = new Schema(
 		postId: { type: String },
 		reason: { type: String, enum: REPORT_REASONS, required: true },
 		note: { type: String, trim: true, maxlength: 500 },
+		// Only on a report of a direct message.
+		message: { type: reportedMessageSchema },
 		status: {
 			type: String,
 			enum: REPORT_STATUSES,

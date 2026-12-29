@@ -1,7 +1,9 @@
 import type { TwoStepStatus } from "@updatenight/config/two-step";
+import type { MessageSettings as MessageSettingsData } from "@updatenight/types";
 import type { Metadata } from "next";
 import { AccountClient, type UsageData } from "@/src/components/account-client";
 import { AlertSettings } from "@/src/components/alerts/alert-settings";
+import { MessageSettings } from "@/src/components/messages/message-settings";
 import { EmailSettings } from "@/src/components/newsletter/email-settings";
 import { ProDiscordCard } from "@/src/components/pro-discord/pro-discord-card";
 import { SocialLinkSettings } from "@/src/components/social-links/social-link-settings";
@@ -10,6 +12,7 @@ import { VerifyEmailPanel } from "@/src/components/verify-email";
 import { readMyAlerts } from "@/src/lib/alerts";
 import { isNotFoundError } from "@/src/lib/api-error";
 import { getServerSession } from "@/src/lib/auth-server";
+import { areMessagesOn } from "@/src/lib/messages-server";
 import { readMyNewsletter } from "@/src/lib/newsletter";
 import { isNewsletterPublic } from "@/src/lib/newsletter-public";
 import { readMyProDiscord } from "@/src/lib/pro-discord";
@@ -64,6 +67,7 @@ export default async function AccountPage() {
 		newsletterResult,
 		alertsResult,
 		twoStepResult,
+		messagesResult,
 		socialLinksResult,
 		discordResult,
 	] = await Promise.allSettled([
@@ -78,6 +82,10 @@ export default async function AccountPage() {
 			: Promise.resolve(null),
 		serverFetch<unknown>("/api/alerts/me"),
 		serverFetch<TwoStepStatus>("/api/two-step"),
+		// Null while direct messages are off; then the section is left out.
+		areMessagesOn().then((on) =>
+			on ? serverFetch<MessageSettingsData>("/api/messages/settings") : null
+		),
 		serverFetch<unknown>("/api/social-links/me"),
 		serverFetch<unknown>("/api/pro-discord/me"),
 	]);
@@ -129,6 +137,13 @@ export default async function AccountPage() {
 		/>
 	);
 
+	const messageSettings =
+		messagesResult.status === "fulfilled" ? messagesResult.value : null;
+	const messages =
+		messagesResult.status === "fulfilled" && !messageSettings ? null : (
+			<MessageSettings initial={messageSettings} />
+		);
+
 	const tokenUsage =
 		tokenUsageResult.status === "fulfilled" ? tokenUsageResult.value : null;
 
@@ -136,6 +151,7 @@ export default async function AccountPage() {
 		<AccountClient
 			alerts={alerts}
 			discordGroup={discordSection(discordResult, user.tier)}
+			messages={messages}
 			newsletter={emailSection}
 			socials={socialLinkSection(socialLinksResult)}
 			tokenUsage={tokenUsage}
