@@ -315,3 +315,59 @@ describe("an account made with a password that sets a new one by the emailed lin
 		expect(await signIn(server, PASSWORD)).toBe(401);
 	});
 });
+
+describe("the ways into one account", () => {
+	const disconnect = async (server: Server, provider: string, cookie: string) =>
+		(
+			await post(
+				server,
+				"/unlink-account",
+				{
+					accountId: server.db.account?.find(
+						(account) => account.providerId === provider
+					)?.id,
+				},
+				cookie
+			)
+		).status;
+
+	test("the only one cannot be removed", async () => {
+		const server = makeServer();
+		const { cookie } = await continueWithGitHub(server);
+
+		expect(await disconnect(server, "github", cookie)).toBe(400);
+		expect(providersOf(server)).toEqual(["github"]);
+	});
+
+	test("one of two can be removed by its own account, and the other then stays", async () => {
+		const server = makeServer();
+		await continueWithGitHub(server);
+		await server.server.api.requestPasswordReset({ body: { email: ADDRESS } });
+		const token = new URL(server.mailed[0] ?? "").pathname.split("/").pop();
+		await post(server, "/reset-password", { newPassword: NEW_PASSWORD, token });
+		const { cookie } = await continueWithGitHub(server);
+
+		expect(await disconnect(server, "github", "")).toBe(401);
+		expect(providersOf(server)).toEqual(["credential", "github"]);
+		expect(await disconnect(server, "github", cookie)).toBe(200);
+		expect(providersOf(server)).toEqual(["credential"]);
+		expect(await disconnect(server, "credential", cookie)).toBe(400);
+		expect(await signIn(server, NEW_PASSWORD)).toBe(200);
+	});
+
+	test("an address in other capitals is the same address", async () => {
+		const server = makeServer();
+		await post(server, "/sign-up/email", {
+			email: ADDRESS,
+			name: "Ada",
+			password: PASSWORD,
+		});
+		server.github.profile.email = "Ada@Example.com";
+
+		const { location } = await continueWithGitHub(server);
+
+		expect(location.searchParams.get("error")).toBeNull();
+		expect(usersOf(server)).toHaveLength(1);
+		expect(providersOf(server)).toContain("github");
+	});
+});
