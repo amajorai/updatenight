@@ -77,13 +77,13 @@ describe("component upsert", () => {
 			componentSource: "registry",
 			installSnippet:
 				"npx shadcn@latest add https://ui.example.com/r/button.json",
-			tags: ["Example UI", "component"],
+			tags: ["example-ui", "component"],
 			publishedAt: NOW,
 			componentSyncedAt: LATER,
 		});
 		expect(rows.find((row) => row.componentSlug === "hero-one")).toMatchObject({
 			status: "published",
-			tags: ["Example UI", "block"],
+			tags: ["example-ui", "block"],
 		});
 		expect(rows.find((row) => row.componentSlug === "sheet")?.status).toBe(
 			"draft"

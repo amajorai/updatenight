@@ -48,13 +48,13 @@ fly postgres create \
   --volume-size 10
 ```
 
-The default Fly Postgres image does not include pgvector. Use a custom image instead:
+The default Fly Postgres image does not include pgvector. Use a custom image instead, with an exact version, so a restart never brings another one:
 
 ```bash
 fly postgres create \
   --name updatenight-pg \
   --region sin \
-  --image-ref ghcr.io/pgvector/pgvector:pg16
+  --image-ref pgvector/pgvector:0.8.7-pg16
 ```
 
 Or after creating the machine, SSH in and install the extension:

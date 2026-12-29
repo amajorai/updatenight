@@ -1,0 +1,10 @@
+[Unit]
+Description=Runs the Update Night ingestion job four times a day
+
+[Timer]
+OnCalendar=*-*-* 03,09,15,21:10:00 UTC
+# A run missed while the server was down is not made up for at boot.
+Persistent=false
+
+[Install]
+WantedBy=timers.target

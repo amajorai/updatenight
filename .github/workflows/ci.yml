@@ -99,7 +99,7 @@ jobs:
       - run: bun run check --diagnostic-level=warn
 
   lines:
-    name: Line limit and version pins
+    name: Line limit, version pins and server scripts
     runs-on: ubuntu-latest
     timeout-minutes: 5
     steps:
@@ -110,4 +110,4 @@ jobs:
         with:
           install: "false"
       - run: bun run check:lines
-      - run: bun test scripts/bun-version-pins.test.ts
+      - run: bun test scripts/bun-version-pins.test.ts scripts/ops-scripts.test.ts

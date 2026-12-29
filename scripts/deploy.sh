@@ -1,7 +1,10 @@
 #!/bin/bash
-# Asks Dokploy to rebuild and deploy Update Night. Dokploy pulls the source and
-# builds the images on the production host, and each build runs the deploy
-# checks (scripts/verify.ts). Nothing here runs on a hosted CI runner.
+# DO NOT USE FOR A NORMAL RELEASE: "deploy" builds the images on the production
+# host, and such a build took the site down on 23 Dec 2026. GitHub Actions
+# builds the images now and the host only pulls them: docs/ops/deploys.md
+#
+# Asks Dokploy to rebuild and deploy Update Night, for a day on which GitHub
+# Actions or its registry is not there. Needs BUILD_ON_HOST=1 to go on.
 #
 # usage: bash scripts/deploy.sh [server|web|both] [deploy|start]
 #   deploy  rebuild from the branch set in Dokploy, then roll out (default)
@@ -15,6 +18,12 @@ set -u
 
 target=${1:-both}
 action=${2:-deploy}
+
+if [ "$action" = deploy ] && [ "${BUILD_ON_HOST:-}" != 1 ]; then
+  echo "deploy: this builds on the production host and can take the site down." >&2
+  echo "deploy: see docs/ops/deploys.md, or set BUILD_ON_HOST=1 if you must." >&2
+  exit 2
+fi
 
 SERVER_APP=LJSx9pfrSquskEFsKjBKd
 WEB_APP=h_9e26mkhd_CLGLG_DJ9y

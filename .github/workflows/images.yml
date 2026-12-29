@@ -1,9 +1,11 @@
 name: Images
 
 # Builds the web and API images of a deploy on free GitHub-hosted runners
-# (#291), so the live host builds nothing: it only pulls and switches. Each
-# Dockerfile runs scripts/verify.ts first, so a red commit gives no image. Both
+# (#291), so the live host builds nothing: it only pulls and switches. Both
+# Dockerfiles run scripts/verify.ts first, so a red commit gives no image. Both
 # images are kept under their commit, and :live moves only when both are built.
+# The image of the ingestion job (#295) is built beside them and never holds
+# them up: its :live moves last, and when it fails the job keeps its old image.
 # The build arguments are public values that every visitor's browser gets.
 on:
   push:
@@ -104,3 +106,62 @@ jobs:
           done
           docker logout "$REGISTRY"
           echo "Live images: $GITHUB_SHA" >> "$GITHUB_STEP_SUMMARY"
+
+  ingest:
+    name: Image ingest
+    if: github.ref == 'refs/heads/master'
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    permissions:
+      contents: read
+      packages: write
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      # The build itself loads every module of the job and starts its browser.
+      - name: Build
+        run: |
+          set -euo pipefail
+          docker build -f packages/scraper/job/Dockerfile \
+            --label "org.opencontainers.image.source=https://github.com/$GITHUB_REPOSITORY" \
+            --label "org.opencontainers.image.revision=$GITHUB_SHA" \
+            -t "$IMAGE-ingest:$GITHUB_SHA" .
+      - name: Check that no settings file is in the image
+        run: |
+          set -euo pipefail
+          found=$(docker run --rm --network none --entrypoint find "$IMAGE-ingest:$GITHUB_SHA" \
+            /app -name node_modules -prune -o -type f -name '.env*' ! -name '*.example' -print)
+          [ -z "$found" ] || { echo "::error::settings files in the ingest image"; exit 1; }
+      - name: Push
+        env:
+          TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          printf '%s' "$TOKEN" | docker login "$REGISTRY" -u "$GITHUB_ACTOR" --password-stdin
+          docker push "$IMAGE-ingest:$GITHUB_SHA"
+          docker logout "$REGISTRY"
+
+  ingest-live:
+    name: Point the ingestion job at this commit
+    # After live, so the job never runs a commit whose site checks failed.
+    needs: [live, ingest]
+    if: github.ref == 'refs/heads/master'
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    permissions:
+      packages: write
+    steps:
+      - name: Move the live tag
+        env:
+          TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          if [ "$GITHUB_RUN_ATTEMPT" -gt 1 ]; then
+            head=$(git ls-remote "https://github.com/$GITHUB_REPOSITORY" refs/heads/master | cut -f1)
+            [ "$head" = "$GITHUB_SHA" ] || { echo "::notice::master has moved on, live stays as it is"; exit 0; }
+          fi
+          printf '%s' "$TOKEN" | docker login "$REGISTRY" -u "$GITHUB_ACTOR" --password-stdin
+          docker buildx imagetools create --prefer-index=false \
+            -t "$IMAGE-ingest:live" "$IMAGE-ingest:$GITHUB_SHA"
+          docker logout "$REGISTRY"

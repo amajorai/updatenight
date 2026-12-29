@@ -5,6 +5,7 @@
  * guarded fetch of `../component-libraries.ts`.
  */
 
+import { deadPictureChecker } from "../bulk/picture-check.ts";
 import {
 	assertPublicHttpsUrl,
 	fetchPublicHtml,
@@ -69,6 +70,8 @@ export function defaultDiscoveryNetwork(
 		fetchHtml: fetchPublicHtml,
 		fetchText: fetchPublicText,
 		githubToken,
+		// Remembered for the run: many components share one picture.
+		isDeadPicture: deadPictureChecker(),
 	};
 }
 

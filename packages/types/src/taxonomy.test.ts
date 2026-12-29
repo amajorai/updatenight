@@ -5,8 +5,6 @@ import {
 	isCatalogCategory,
 	normalizeCategories,
 	normalizeCategory,
-	normalizeTags,
-	toTag,
 } from "./taxonomy.ts";
 
 const SLUG_RE = /^[a-z0-9]+(-[a-z0-9]+)*$/;
@@ -64,13 +62,5 @@ describe("taxonomy", () => {
 			categories: ["LLMs and Models", "Frontend", "Security"],
 			unmatched: ["Novelty"],
 		});
-	});
-
-	test("tags are lower-case kebab-case, deduplicated, at most eight", () => {
-		expect(toTag("Claude Code")).toBe("claude-code");
-		expect(toTag("  C++ / Rust ")).toBe("c-rust");
-		expect(
-			normalizeTags(["A", "a", "B c", "d", "e", "f", "g", "h", "i", "j"])
-		).toEqual(["a", "b-c", "d", "e", "f", "g", "h", "i"]);
 	});
 });

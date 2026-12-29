@@ -1,9 +1,9 @@
 import { assessEntryText } from "@updatenight/types/entry-safety";
+import { normalizeTags } from "@updatenight/types/tags";
 import {
 	CATALOG_CATEGORY_NAMES,
 	type CatalogCategory,
 	normalizeCategories,
-	normalizeTags,
 } from "@updatenight/types/taxonomy";
 import { canonicalizeUrl } from "./canonical-url.ts";
 import type { TriageKind } from "./triage-rules.ts";

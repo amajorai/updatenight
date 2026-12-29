@@ -1,10 +1,10 @@
+import { normalizeTags } from "@updatenight/types/tags";
 import {
 	CATALOG_CATEGORY_NAMES,
 	type CatalogCategory,
 	isCatalogCategory,
 	MAX_ENTRY_CATEGORIES,
 	normalizeCategories,
-	normalizeTags,
 } from "@updatenight/types/taxonomy";
 import { z } from "zod";
 import type { PipelineDeps } from "./deps.ts";

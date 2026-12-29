@@ -1,3 +1,4 @@
+import { normalizeNewsTopics, normalizeTags } from "@updatenight/types/tags";
 import { z } from "zod";
 
 /**
@@ -16,9 +17,23 @@ const MAX_TOPIC_LENGTH = 100;
 /** A text field that has to say something, without the blanks around it. */
 const line = (max: number) => z.string().trim().min(1).max(max);
 
+/** The tags of a catalog entry, each in its main form. */
+export const tagsSchema = z
+	.array(z.string())
+	.transform((tags) => normalizeTags(tags, Number.POSITIVE_INFINITY));
+
+/** What a catalog entry costs. */
+export const pricingSchema = z.enum([
+	"free",
+	"freemium",
+	"paid",
+	"open-source",
+	"unknown",
+]);
+
 /**
- * The topics as a list. The web form sends its one line with commas, a
- * script may send the list itself.
+ * The topics as a list, each in its main form. The web form sends its one
+ * line with commas, a script may send the list itself.
  */
 const topicsSchema = z
 	.union([
@@ -30,7 +45,8 @@ const topicsSchema = z
 			.map((topic) => topic.trim())
 			.filter(Boolean)
 	)
-	.pipe(z.array(z.string().max(MAX_TOPIC_LENGTH)).max(MAX_TOPICS));
+	.pipe(z.array(z.string().max(MAX_TOPIC_LENGTH)).max(MAX_TOPICS))
+	.transform(normalizeNewsTopics);
 
 /** A day ("2026-12-06") or a date with its time, as the forms send it. */
 const dateSchema = z.string().trim().min(1).max(40).pipe(z.coerce.date());

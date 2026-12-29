@@ -2,11 +2,12 @@ import { spawn } from "node:child_process";
 import { dirname } from "node:path";
 import { fileURLToPath } from "node:url";
 
-// The checks that gate a deploy. The same web and server checks also run on
-// GitHub-hosted runners for every push to master (.github/workflows/ci.yml), but
-// nothing waits for those yet. These run in two places:
-//   * inside the Docker builds (`--image server`, `--image web`), on the host that builds the images, so a failed
-//     check fails the build and the running version stays up;
+// The checks that gate a deploy. The same web and server checks also run one
+// job each for every push to master (.github/workflows/ci.yml), to show what
+// broke; no image waits for those. These run in two places:
+//   * inside the image builds (`--image server`, `--image web`) on GitHub
+//     Actions (.github/workflows/images.yml), so a failed check gives no image
+//     and the running version stays up;
 //   * on a developer machine before a merge to master (`bun run verify`, or
 //     `bun run verify:full` with the browser tests).
 

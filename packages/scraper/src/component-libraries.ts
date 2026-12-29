@@ -1,6 +1,7 @@
 import type { EntryDocument } from "@updatenight/db/models/entry.model";
 import { buildComponentEntrySlug } from "@updatenight/types/component-library";
 import { entryDedupeKeys } from "@updatenight/types/entry-dedupe";
+import { normalizeTags } from "@updatenight/types/tags";
 import { z } from "zod";
 import { inheritedLogo } from "./component-libraries/sync-rows.ts";
 import {
@@ -153,7 +154,7 @@ async function upsertLibrary(
 		docsUrl: componentsPage.url,
 		...(repoUrl ? { repoUrl } : {}),
 		categories: ["components"],
-		tags: ["component library"],
+		tags: ["component-library"],
 		pricing: "unknown",
 		status: "draft",
 		source: { kind: "component-library", ref: jobId },
@@ -195,7 +196,7 @@ async function upsertComponentPage(
 		docsUrl: page.url,
 		...(repoUrl ? { repoUrl } : {}),
 		categories: ["components"],
-		tags: [libraryName, "component"],
+		tags: normalizeTags([libraryName, "component"]),
 		parentLibraryId: library._id,
 		componentLibrarySlug: library.slug,
 		componentSlug: component.slug,

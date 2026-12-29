@@ -12,6 +12,7 @@ import {
 } from "@updatenight/types/entry";
 import { Hono } from "hono";
 import { z } from "zod";
+import { pricingSchema, tagsSchema } from "../lib/admin-content-schemas.ts";
 import {
 	adminEventPatchSchema,
 	eventInputSchema,
@@ -83,10 +84,8 @@ const entryFieldsSchema = {
 	docsUrl: externalLinkSchema.optional(),
 	installSnippet: z.string().optional(),
 	categories: z.array(z.string()).default([]),
-	tags: z.array(z.string()).default([]),
-	pricing: z
-		.enum(["free", "freemium", "paid", "open-source", "unknown"])
-		.default("unknown"),
+	tags: tagsSchema.default([]),
+	pricing: pricingSchema.default("unknown"),
 	pricingNotes: z.string().optional(),
 	discountCode: z.string().optional(),
 	discountValue: z.string().optional(),
@@ -168,10 +167,8 @@ const entryPatchSchema = z
 		docsUrl: externalLinkSchema.optional(),
 		installSnippet: z.string().optional(),
 		categories: z.array(z.string()).optional(),
-		tags: z.array(z.string()).optional(),
-		pricing: z
-			.enum(["free", "freemium", "paid", "open-source", "unknown"])
-			.optional(),
+		tags: tagsSchema.optional(),
+		pricing: pricingSchema.optional(),
 		pricingNotes: z.string().optional(),
 		discountCode: z.string().optional(),
 		discountValue: z.string().optional(),
@@ -676,6 +673,7 @@ admin.post("/candidates/:id/approve", async (c) => {
 	try {
 		entry = await Entry.create({
 			...raw,
+			tags: tagsSchema.catch([]).parse(raw.tags),
 			kind: candidate.kind,
 			name: candidate.name,
 			slug,

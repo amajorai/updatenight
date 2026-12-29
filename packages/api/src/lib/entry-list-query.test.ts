@@ -73,6 +73,17 @@ test("entry list filters keep single categories and tags as exact matches", () =
 	});
 });
 
+test("every spelling of a tag filters by its main form", () => {
+	for (const tags of ["agents", "AI Agents", "ai-agent, agents"]) {
+		expect(buildEntryListFilter({ tags }).tags).toBe("ai-agents");
+	}
+	expect(buildEntryListFilter({ tags: "golang, C++" }).tags).toEqual({
+		$in: ["go", "cpp"],
+	});
+	// Nothing is left of it, so it finds nothing instead of everything.
+	expect(buildEntryListFilter({ tags: "!!" }).tags).toBe("!!");
+});
+
 test("entry list pagination converts page numbers to offsets", () => {
 	expect(buildEntryListPage({ limit: 24, page: 3 })).toEqual({
 		limit: 24,

@@ -51,6 +51,11 @@ export interface CoverServices {
 	fetchContent: (url: string) => Promise<SourceContent>;
 	fetchHtml: (url: string) => Promise<{ html: string; url: string }>;
 	fetchImage: (url: string) => Promise<FetchedImage>;
+	/**
+	 * Whether a stored picture is gone for good or is no picture at all
+	 * (picture-check.ts). Unset in tests that keep every picture.
+	 */
+	isDeadPicture?: (url: string) => Promise<boolean>;
 	now: () => Date;
 	sleep: (ms: number) => Promise<void>;
 	/** Uploads to R2 and returns the public URL; throws when it cannot. */
@@ -71,6 +76,8 @@ export interface CoverFailure {
 
 export interface CoverOutcome {
 	cover: CoverFields | null;
+	/** Stored pictures of the entry that can never be shown, not kept. */
+	dead?: string[];
 	/** homepageUrl and repoUrl when they change (website found, repo kept). */
 	entryFields: { homepageUrl?: string; repoUrl?: string };
 	failures: CoverFailure[];
@@ -106,6 +113,8 @@ function splitFullName(fullName: string): [string, string] {
 
 interface CoverRun {
 	candidates: CoverCandidate[];
+	/** Addresses on other sites that now have a copy in our own storage. */
+	copied: Set<string>;
 	failures: CoverFailure[];
 	store: (
 		bytes: Uint8Array,
@@ -180,6 +189,7 @@ async function ogRule(
 			source: "og",
 			url: await run.store(image.bytes, "-og", image.contentType),
 		});
+		run.copied.add(ogUrl);
 	} catch (error) {
 		run.failures.push({ rule: "og", reason: "fetch", detail: short(error) });
 	}
@@ -209,6 +219,7 @@ async function readmeRule(
 					source: "readme",
 					url: await run.store(image.bytes, "-readme", image.contentType),
 				});
+				run.copied.add(pick);
 				return;
 			}
 		} catch {
@@ -245,6 +256,23 @@ async function githubCardRule(
 	}
 }
 
+/** The stored pictures of an entry that can never be shown. */
+async function deadPictures(
+	entry: CoverEntry,
+	services: CoverServices
+): Promise<string[]> {
+	const { isDeadPicture } = services;
+	if (!isDeadPicture) {
+		return [];
+	}
+	const stored = [...new Set([entry.ogImage, ...(entry.screenshots ?? [])])];
+	const urls = stored.filter((url): url is string =>
+		Boolean(url?.startsWith("https://"))
+	);
+	const checks = await Promise.all(urls.map((url) => isDeadPicture(url)));
+	return urls.filter((_url, index) => checks[index]);
+}
+
 async function publicWebsite(
 	services: CoverServices,
 	value: string | undefined
@@ -270,6 +298,7 @@ export async function resolveCover(
 	const version = services.now().getTime().toString(36);
 	const run: CoverRun = {
 		candidates: [],
+		copied: new Set(),
 		failures: [],
 		store: async (bytes, suffix, contentType) => {
 			const url = await services.upload(
@@ -316,18 +345,23 @@ export async function resolveCover(
 	}
 
 	const ownKey = `/${base}`;
+	const dead = await deadPictures(entry, services);
 	const keep = [entry.ogImage, ...(entry.screenshots ?? [])].filter(
 		(url): url is string =>
-			Boolean(url) &&
+			typeof url === "string" &&
+			url !== "" &&
 			!isGithubCard(url) &&
-			!url?.startsWith("data:") &&
-			!url?.includes(ownKey)
+			!url.startsWith("data:") &&
+			!url.includes(ownKey) &&
+			!run.copied.has(url) &&
+			!dead.includes(url)
 	);
 	const githubUrl = github
 		? (canonicalizeUrl(github.htmlUrl) ?? repoUrl)
 		: repoUrl;
 	return {
 		cover: assembleCover(run.candidates, keep, browserMissing),
+		...(dead.length > 0 ? { dead } : {}),
 		entryFields: websiteFields({
 			githubUrl,
 			homepageUrl: entry.homepageUrl,

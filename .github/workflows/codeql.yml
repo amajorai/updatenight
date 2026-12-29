@@ -1,0 +1,64 @@
+name: CodeQL
+
+# Code scanning after a push, never a gate: no deploy and no check waits for it.
+#
+# Replaces GitHub's default CodeQL setup, which scanned every push, several at
+# the same time. Here one analysis runs at a time: runs wait for each other,
+# only the newest waiting run is kept, and the languages go one after another.
+# The default setup must stay off, or GitHub refuses the results of this file.
+on:
+  push:
+    branches: [master]
+    # Only what CodeQL reads. The weekly run covers the rest.
+    paths:
+      - "**/*.ts"
+      - "**/*.tsx"
+      - "**/*.mts"
+      - "**/*.cts"
+      - "**/*.js"
+      - "**/*.jsx"
+      - "**/*.mjs"
+      - "**/*.cjs"
+      - "**/*.html"
+      - "**/*.rs"
+      - "**/Cargo.toml"
+      - "**/Cargo.lock"
+      - ".github/workflows/**"
+      - ".github/actions/**"
+  schedule:
+    - cron: "17 19 * * 0" # Monday 03:17 SGT, a quiet hour
+  workflow_dispatch:
+
+concurrency:
+  group: codeql
+  cancel-in-progress: false
+
+permissions:
+  contents: read
+
+jobs:
+  analyze:
+    name: Analyze (${{ matrix.language }})
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    permissions:
+      actions: read
+      contents: read
+      security-events: write
+    strategy:
+      fail-fast: false
+      max-parallel: 1
+      matrix:
+        language: [actions, javascript-typescript, rust]
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: github/codeql-action/init@536ab0cf61cdc964bbc218ac93b5274e7c297b2c # v4.39.7
+        with:
+          languages: ${{ matrix.language }}
+          build-mode: none
+      - uses: github/codeql-action/analyze@536ab0cf61cdc964bbc218ac93b5274e7c297b2c # v4.39.7
+        with:
+          # The category of the default setup, so the alerts keep their history.
+          category: /language:${{ matrix.language }}

@@ -31,6 +31,10 @@ async function readComponentPage(
 			extractPageMetadata(page.html, page.url),
 			network.assertPublicHttpsUrl
 		);
+		// A dead picture is not stored: the site would ask for it on every view.
+		if (metadata.image && (await network.isDeadPicture?.(metadata.image))) {
+			metadata.image = undefined;
+		}
 		return { metadata, url: page.url };
 	} catch {
 		return {};

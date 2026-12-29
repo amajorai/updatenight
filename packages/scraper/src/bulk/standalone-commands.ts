@@ -1,6 +1,6 @@
 /**
- * The commands of the bulk command line that need only the database: not
- * the Claude pool, and not the page fetchers of the AI stages.
+ * The commands of the bulk command line that run without the Claude pool:
+ * the ones that need only the database, and the repairs of stored rows.
  */
 import {
 	parseDealInviteArgs,
@@ -9,6 +9,17 @@ import {
 import { runMakerBackfill } from "../makers/backfill.ts";
 import { runOutletBackfill } from "../outlets/backfill.ts";
 import type { SweepOptions } from "../outlets/sweep-parts.ts";
+import { parseNormalizeTagsArgs, runNormalizeTags } from "./normalize-tags.ts";
+import type { PicturesOptions } from "./pictures.ts";
+
+/** The number after --limit: the next word, taken from the same iterator. */
+function takeLimit(flags: Iterator<string>): number {
+	const limit = Number(flags.next().value);
+	if (!(Number.isInteger(limit) && limit > 0)) {
+		throw new Error("--limit needs a positive whole number");
+	}
+	return limit;
+}
 
 /** The flags of a sweep command (outlets, makers), `--dry-run` and `--limit N`. */
 export function parseSweepArgs(
@@ -21,12 +32,39 @@ export function parseSweepArgs(
 		if (flag === "--dry-run") {
 			options.dryRun = true;
 		} else if (flag === "--limit") {
-			// The number is the next word, so it is taken from the same iterator.
-			const limit = Number(flags.next().value);
-			if (!(Number.isInteger(limit) && limit > 0)) {
-				throw new Error("--limit needs a positive whole number");
+			options.limit = takeLimit(flags);
+		} else {
+			throw new Error(`Unknown flag for ${command}: ${flag}`);
+		}
+	}
+	return options;
+}
+
+/**
+ * The flags of a repair, which only reports without `--write`: `--limit N`,
+ * and for pictures `--external` and `--slug a,b`.
+ */
+export function parseRepairArgs(
+	command: "pictures" | "requeue-no-name",
+	argv: readonly string[]
+): PicturesOptions {
+	const options: PicturesOptions = {};
+	const flags = argv[Symbol.iterator]();
+	for (const flag of flags) {
+		if (flag === "--write") {
+			options.write = true;
+		} else if (flag === "--limit") {
+			options.limit = takeLimit(flags);
+		} else if (flag === "--external" && command === "pictures") {
+			options.external = true;
+		} else if (flag === "--slug" && command === "pictures") {
+			const slugs = String(flags.next().value ?? "")
+				.split(",")
+				.filter(Boolean);
+			if (slugs.length === 0 || slugs.some((slug) => slug.startsWith("-"))) {
+				throw new Error("--slug needs one slug or a comma list");
 			}
-			options.limit = limit;
+			options.slugs = slugs;
 		} else {
 			throw new Error(`Unknown flag for ${command}: ${flag}`);
 		}
@@ -76,6 +114,30 @@ export async function runStandaloneCommand(
 		const { runFailures } = await import("./failures.ts");
 		await connectMongo();
 		await runFailures(RawSource, { resolve }, (line) => console.log(line));
+		return 0;
+	}
+	if (command === "requeue-no-name") {
+		const options = parseRepairArgs(command, rest);
+		const { connectMongo, RawSource } = await import("@updatenight/db");
+		const { runRequeueNoName } = await import("./requeue-no-name.ts");
+		await connectMongo();
+		await runRequeueNoName(RawSource, options, (line) => console.log(line));
+		return 0;
+	}
+	if (command === "pictures") {
+		const options = parseRepairArgs(command, rest);
+		const { runPicturesCommand } = await import("./pictures.ts");
+		return await runPicturesCommand(options);
+	}
+	if (command === "normalize-tags") {
+		// Stored tags and topics into their main form (bulk/normalize-tags.ts).
+		const options = parseNormalizeTagsArgs(rest);
+		const { connectMongo, Entry, News } = await import("@updatenight/db");
+		await connectMongo();
+		await runNormalizeTags(
+			{ log: (line) => console.log(line), models: { Entry, News } },
+			options
+		);
 		return 0;
 	}
 	const sweep = Object.hasOwn(SWEEPS, command) ? SWEEPS[command] : undefined;

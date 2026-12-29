@@ -55,7 +55,7 @@ jobs:
             run: NEXT_PUBLIC_SERVER_URL=https://api.updatenight.com SKIP_ENV_VALIDATION=1 bun test --isolate ./apps/web
           - name: Lint, line limit and version pins
             part: lint
-            run: bun run check && bun run check:lines && bun test scripts/bun-version-pins.test.ts
+            run: bun run check && bun run check:lines && bun test scripts/bun-version-pins.test.ts scripts/ops-scripts.test.ts
           - name: Left menu in Chromium
             part: browser
             run: bun x playwright install --with-deps chromium && SKIP_ENV_VALIDATION=1 node --test --test-force-exit apps/web/e2e/rail-room.browser.mjs

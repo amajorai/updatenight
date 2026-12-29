@@ -1,0 +1,17 @@
+# /etc/updatenight-ingest/config, read by run.sh (owner root, mode 600).
+# Settings of the job itself go in /etc/updatenight-ingest/settings instead;
+# docs/ops/ingestion-job.md lists them.
+
+# Swarm service names and the network they share.
+SERVER_SERVICE=
+MONGO_SERVICE=
+NETWORK=
+
+# The hard memory limit of one step in MB. Measure a normal run first and take
+# that peak plus a quarter. While it is empty nothing runs.
+MEMORY_MB=
+
+# Only to hold the job at one commit: replace "live" with the full commit.
+#IMAGE=ghcr.io/amajorai/updatenight-ingest:live
+# Only if the API does not answer on http://<SERVER_SERVICE>:3000.
+#SERVER_URL=

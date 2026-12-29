@@ -44,7 +44,7 @@ import {
  */
 
 /** The grid of the directory, so a landing page reads as one of its views. */
-const GRID =
+export const LANDING_GRID =
 	"grid grid-cols-1 gap-x-5 gap-y-9 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4";
 
 /** A row of pills that scrolls sideways on a phone and wraps from there. */
@@ -152,7 +152,7 @@ export function LandingEntryGrid({
 	kind: LandingKind;
 }) {
 	return (
-		<div className={className ?? GRID}>
+		<div className={className ?? LANDING_GRID}>
 			{items.map((item) => {
 				const entry = cardEntry(kind, item);
 				return entry ? (

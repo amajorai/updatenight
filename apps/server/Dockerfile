@@ -16,9 +16,9 @@ RUN bun install --frozen-lockfile \
 	&& for f in apps/*/package.json packages/*/package.json; do mkdir -p "/prod/$(dirname "$f")" && cp "$f" "/prod/$f"; done \
 	&& cd /prod \
 	&& bun install --production --frozen-lockfile --ignore-scripts --linker hoisted --filter ./apps/server
-# The checks that gate a deploy run here, on the host that builds the image, and
-# in GitHub Actions, which gates nothing yet. A failed check fails the build, and the
-# version that is running stays up. VERIFY=0 skips them for an emergency deploy.
+# The checks that gate a deploy run here, inside the image build on GitHub
+# Actions (.github/workflows/images.yml). A failed check gives no image, and the
+# version that is running stays up. VERIFY=0 skips them in a build of your own.
 ARG VERIFY=1
 RUN if [ "$VERIFY" = "1" ]; then bun run scripts/verify.ts --image server; fi
 RUN cd apps/server && bun run build

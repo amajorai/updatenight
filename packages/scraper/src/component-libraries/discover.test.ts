@@ -213,6 +213,27 @@ describe("component page enrichment", () => {
 	const page = (title: string, description: string, image: string) =>
 		`<title>${title}</title><h1>${title}</h1><meta property="og:description" content="${description}"><meta property="og:image" content="${image}">`;
 
+	it("does not take a page picture that is dead", async () => {
+		const docsUrl = "https://ui.example.com/docs/components/dock";
+		const image = "https://ui.example.com/og/dock.png";
+		const network = fakeNetwork(
+			{},
+			{ [docsUrl]: page("Dock", "A macOS style dock.", image) }
+		);
+		network.isDeadPicture = (url) => Promise.resolve(url === image);
+		const [dock] = await enrichComponents(
+			library,
+			[{ block: false, docsUrl, name: "dock", slug: "dock" }],
+			network,
+			"sitemap"
+		);
+		expect(dock).toMatchObject({
+			name: "Dock",
+			image: undefined,
+			preview: undefined,
+		});
+	});
+
 	it("takes page media and descriptions but not the site defaults many pages share", async () => {
 		const pages: Record<string, string> = {};
 		for (const slug of ["a", "b", "c"]) {

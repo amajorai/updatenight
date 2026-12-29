@@ -12,7 +12,10 @@ import type { IncomingMessage } from "node:http";
 import { request as httpsRequest } from "node:https";
 import { isIP } from "node:net";
 import { brotliDecompressSync, gunzipSync, inflateSync } from "node:zlib";
-import { assertPublicHttpsUrl, pinnedLookup } from "../component-libraries.ts";
+import {
+	assertPublicHttpsUrl,
+	pinnedLookup,
+} from "../component-libraries-fetch.ts";
 import { type ImageSize, imageSize } from "./covers-rules.ts";
 import { readCapped } from "./read-capped.ts";
 
@@ -69,6 +72,8 @@ export async function resolvePinnedTarget(
 }
 
 export interface GuardedRequest {
+	/** Instead of gzip, deflate and br: "identity" for a range of the plain file. */
+	acceptEncoding?: string;
 	body?: Uint8Array;
 	headers?: Record<string, string>;
 	maxBytes: number;
@@ -142,7 +147,7 @@ export function sendPinned(
 		const headers: Record<string, string> = {
 			"user-agent": USER_AGENT,
 			...request.headers,
-			"accept-encoding": "gzip, deflate, br",
+			"accept-encoding": request.acceptEncoding ?? "gzip, deflate, br",
 		};
 		if (request.body) {
 			headers["content-length"] = String(request.body.byteLength);
@@ -203,25 +208,20 @@ export interface FetchedImage {
 }
 
 /**
- * Fetches a PNG, JPEG, GIF or WebP image through the guard: public hosts
- * only, each redirect re-checked, at most 5 MB, an image content type, and a
- * header that parses as the image it claims to be. SVG is refused.
+ * Asks for an image through the guard: public hosts only, each redirect
+ * checked again, at most four of them. Answers with the last response,
+ * whatever its status.
  */
-export async function fetchPublicImage(
+export async function requestPublicImage(
 	value: string,
+	request: GuardedRequest,
 	deps: ImageFetchDeps = {}
-): Promise<FetchedImage> {
+): Promise<GuardedResponse> {
 	const resolve = deps.resolve ?? resolvePinnedTarget;
 	const send = deps.send ?? sendPinned;
 	let target = await resolve(value);
 	for (let hop = 0; hop <= MAX_REDIRECTS; hop++) {
-		const response = await send(target, {
-			headers: {
-				accept: "image/webp,image/png,image/jpeg,image/gif;q=0.9,*/*;q=0.1",
-			},
-			maxBytes: MAX_IMAGE_BYTES,
-			timeoutMs: IMAGE_TIMEOUT_MS,
-		});
+		const response = await send(target, request);
 		if (response.status >= 300 && response.status < 400) {
 			const location = response.headers.location;
 			if (!location || hop === MAX_REDIRECTS) {
@@ -230,23 +230,46 @@ export async function fetchPublicImage(
 			target = await resolve(new URL(location, target.url).href);
 			continue;
 		}
-		if (response.status < 200 || response.status >= 300) {
-			throw new Error(`Image returned HTTP ${response.status}`);
-		}
-		const contentType = (response.headers["content-type"] ?? "").toLowerCase();
-		if (!IMAGE_TYPE_RE.test(contentType)) {
-			throw new Error(`Not a supported image type (${contentType || "none"})`);
-		}
-		const size = imageSize(response.body);
-		if (!size) {
-			throw new Error("Image header could not be read");
-		}
-		return {
-			bytes: response.body,
-			contentType: `image/${size.type}`,
-			size,
-			url: target.url.href,
-		};
+		return { ...response, url: target.url.href };
 	}
 	throw new Error("Image redirect limit reached");
+}
+
+/**
+ * Fetches a PNG, JPEG, GIF or WebP image through the guard: public hosts
+ * only, each redirect re-checked, at most 5 MB, an image content type, and a
+ * header that parses as the image it claims to be. SVG is refused.
+ */
+export async function fetchPublicImage(
+	value: string,
+	deps: ImageFetchDeps = {}
+): Promise<FetchedImage> {
+	const response = await requestPublicImage(
+		value,
+		{
+			headers: {
+				accept: "image/webp,image/png,image/jpeg,image/gif;q=0.9,*/*;q=0.1",
+			},
+			maxBytes: MAX_IMAGE_BYTES,
+			timeoutMs: IMAGE_TIMEOUT_MS,
+		},
+		deps
+	);
+	if (response.status < 200 || response.status >= 300) {
+		throw new Error(`Image returned HTTP ${response.status}`);
+	}
+	const contentType = (response.headers["content-type"] ?? "").toLowerCase();
+	if (!IMAGE_TYPE_RE.test(contentType)) {
+		throw new Error(`Not a supported image type (${contentType || "none"})`);
+	}
+	const size = imageSize(response.body);
+	if (!size) {
+		throw new Error("Image header could not be read");
+	}
+	return {
+		bytes: response.body,
+		contentType: `image/${size.type}`,
+		size,
+		url: response.url,
+	};
 }

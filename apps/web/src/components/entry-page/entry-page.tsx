@@ -1,3 +1,4 @@
+import { normalizeTags } from "@updatenight/types/tags";
 import {
 	githubRepoFromImage,
 	isGithubCardCopy,
@@ -13,6 +14,7 @@ import { ImageCarousel } from "@/src/components/image-carousel";
 import { OriginMark } from "@/src/components/origin-mark";
 import { PAGE_FRAME, PAGE_TOP } from "@/src/components/page-shell";
 import { SidePanelButton } from "@/src/components/shell/side-panel-button";
+import { TagLinks } from "@/src/components/tags/tag-links";
 import type { EntryDetail } from "@/src/lib/fetch-entry-detail";
 import { categoryChipHref } from "@/src/lib/seo/landings";
 import { outboundRel } from "@/src/lib/seo/links";
@@ -228,6 +230,7 @@ export function EntryPage({
 					))}
 				</div>
 			)}
+			<TagLinks tags={normalizeTags(entry.tags ?? [])} />
 		</>
 	);
 	return (

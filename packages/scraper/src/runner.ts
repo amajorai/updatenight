@@ -1,4 +1,5 @@
 import type { ScrapeSourceKind } from "@updatenight/types";
+import { normalizeTags } from "@updatenight/types/tags";
 import { GITHUB_STARS_CHANNEL } from "./bulk/shares.ts";
 import { errorMessage } from "./error-text.ts";
 
@@ -79,10 +80,7 @@ function buildEntryFields(source: {
 		const homepage = homepageMatch?.[1]?.trim();
 		const topicsMatch = TOPICS_RE.exec(rawText);
 		const tags = topicsMatch?.[1]
-			? topicsMatch[1]
-					.split(",")
-					.map((topic) => topic.trim())
-					.filter(Boolean)
+			? normalizeTags(topicsMatch[1].split(","), Number.POSITIVE_INFINITY)
 			: [];
 
 		return {

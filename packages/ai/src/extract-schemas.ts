@@ -1,8 +1,8 @@
 import { CATALOG_ENTRY_KINDS } from "@updatenight/types/entry";
+import { normalizeTags } from "@updatenight/types/tags";
 import {
 	CATALOG_CATEGORY_NAMES,
 	normalizeCategories,
-	normalizeTags,
 } from "@updatenight/types/taxonomy";
 import { z } from "zod";
 

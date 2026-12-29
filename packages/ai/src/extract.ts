@@ -1,4 +1,5 @@
 import type { EntryDraft } from "@updatenight/types";
+import { normalizeNewsTopics } from "@updatenight/types/tags";
 import { z } from "zod";
 import { aiModelId, CLAUDE_MODEL_ID, queryObject } from "./claude-query.ts";
 import { type ExtractedBrandData, resolveBrandId } from "./extract-brand.ts";
@@ -215,7 +216,7 @@ export async function classifyAndExtractUrl(
 			summary: object.summary ?? "",
 			sourceUrl: object.sourceUrl ?? url,
 			sourceName: object.sourceName ?? "",
-			topics: object.topics ?? [],
+			topics: normalizeNewsTopics(object.topics ?? []),
 			confidence: object.confidence,
 		},
 		usage: aiUsage,
@@ -374,9 +375,9 @@ export async function processNewsById(
 				keyTakeaways: object.keyTakeaways,
 				tweetableInsight: object.tweetableInsight,
 				relatedTech: object.relatedTech,
-				topics: object.relatedTech.length
-					? object.relatedTech
-					: newsItem.topics,
+				topics: normalizeNewsTopics(
+					object.relatedTech.length ? object.relatedTech : newsItem.topics
+				),
 				aiProcessed: true,
 				aiModel: aiModelId(CLAUDE_MODEL_ID),
 				aiProcessedAt: new Date(),

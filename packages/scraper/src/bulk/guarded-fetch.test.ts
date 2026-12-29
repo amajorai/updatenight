@@ -69,6 +69,7 @@ describe("public image fetch", () => {
 		expect(image.contentType).toBe("image/gif");
 		expect(image.size).toEqual({ type: "gif", width: 640, height: 360 });
 		expect(sent[0]?.request.maxBytes).toBe(MAX_IMAGE_BYTES);
+		expect(sent[0]?.request.acceptEncoding).toBeUndefined();
 		expect(sent[0]?.request.headers?.accept).toStartWith("image/webp");
 	});
 

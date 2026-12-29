@@ -4,7 +4,7 @@
       "operationId": "listNews",
       "tags": ["News"],
       "summary": "List or search news",
-      "description": "Returns published AI developer news, newest first. Without `q` the list covers the last 7 days unless `days` is given. With `q` it is a keyword search in title, topics and summary, best match first, over the whole archive unless `days` is given; the answer then also has `query` and `mode`. When no word matches, news whose title starts with the query are returned. A query of only common words or symbols gives an empty list. A search is limited to 120 per minute per caller, shared with keyword search of the catalog; the list without `q` is not limited this way.",
+      "description": "Returns published AI developer news, newest first. Without `q` or `topic` the list covers the last 7 days unless `days` is given; with `topic` it covers the whole archive. With `q` it is a keyword search in title, topics and summary, best match first, over the whole archive unless `days` is given; the answer then also has `query` and `mode`. When no word matches, news whose title starts with the query are returned. A query of only common words or symbols gives an empty list. A search is limited to 120 per minute per caller, shared with keyword search of the catalog; the list without `q` is not limited this way.",
       "security": [
         {},
         {
@@ -19,7 +19,7 @@
           "name": "days",
           "in": "query",
           "required": false,
-          "description": "How many days back to look. Default 7 without `q`; with `q` and no `days` the whole archive is searched.",
+          "description": "How many days back to look. Default 7 without `q` and `topic`; with one of them and no `days` the whole archive is read.",
           "schema": {
             "type": "integer",
             "minimum": 1,
@@ -81,6 +81,18 @@
             "type": "string",
             "enum": ["curated", "auto"]
           }
+        },
+        {
+          "name": "topic",
+          "in": "query",
+          "required": false,
+          "description": "Only news with this topic. Every spelling finds the same news: `agents` and `AI Agents` are `ai-agents`.",
+          "schema": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 100
+          },
+          "example": "ai-agents"
         },
         {
           "name": "category",

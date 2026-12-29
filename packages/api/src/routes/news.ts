@@ -1,5 +1,6 @@
 import { zValidator } from "@hono/zod-validator";
 import { NEWS_CATEGORIES } from "@updatenight/types/news";
+import { canonicalNewsTopic } from "@updatenight/types/tags";
 import { Hono } from "hono";
 import { z } from "zod";
 import { ITEM_ORIGINS, originFilter } from "../lib/item-origin.ts";
@@ -80,8 +81,8 @@ news.get(
 	zValidator(
 		"query",
 		z.object({
-			// Without `q` the list covers the last 7 days. With `q` the whole
-			// archive is searched unless `days` is given.
+			// Without `q` or `topic` the list covers the last 7 days. With one of
+			// them the whole archive is read unless `days` is given.
 			days: z.coerce.number().int().min(1).max(3650).optional(),
 			...newsPageParams(50),
 			q: z.string().max(500).optional(),
@@ -89,6 +90,8 @@ news.get(
 			category: z.enum(NEWS_CATEGORIES).optional(),
 			// "curated": stories a person shared; "auto": the automation's finds.
 			origin: z.enum(ITEM_ORIGINS).optional(),
+			// Any spelling of a topic: "agents" finds the "ai-agents" stories.
+			topic: z.string().trim().min(1).max(100).optional(),
 		})
 	),
 	async (c) => {
@@ -96,12 +99,16 @@ news.get(
 		const { page, limit, fields, category, origin } = query;
 		// A blank `q` is no search: the list is returned as without it.
 		const q = query.q?.trim() ? query.q : undefined;
-		const days = query.days ?? (q === undefined ? DEFAULT_DAYS : null);
+		const topic =
+			query.topic && (canonicalNewsTopic(query.topic) || query.topic);
+		const days =
+			query.days ?? (q === undefined && !topic ? DEFAULT_DAYS : null);
 		// Only published news are ever returned, in the list and in the search.
 		const base: Filter = {
 			...PUBLISHED,
 			...(days === null ? {} : postedSince(days)),
 			...(category ? { category } : {}),
+			...(topic ? { topics: topic } : {}),
 			...originFilter(origin),
 		};
 		if (q !== undefined) {

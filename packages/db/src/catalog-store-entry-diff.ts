@@ -4,6 +4,7 @@ import {
 	type InstallFileBundle,
 } from "@updatenight/types/catalog-store";
 import type { CatalogEntryKind } from "@updatenight/types/entry";
+import { normalizeTags } from "@updatenight/types/tags";
 import type { Types } from "mongoose";
 
 // How a stored catalog entry differs from its manifest entry: identity
@@ -114,7 +115,7 @@ export function getEntryUpdate(
 		source: { kind: "github", ref: sourceRef },
 		status: "published",
 		tagline: entry.tagline,
-		tags: entry.tags,
+		tags: normalizeTags(entry.tags, Number.POSITIVE_INFINITY),
 		...(entry.body === undefined ? {} : { body: entry.body }),
 		...(entry.componentLibrarySlug === undefined
 			? {}

@@ -26,6 +26,7 @@ import { chooseWebsite } from "./covers-rules.ts";
 import type { PipelineDeps } from "./deps.ts";
 import { fetchPublicImage } from "./guarded-fetch.ts";
 import { startStageJob } from "./job.ts";
+import { isDeadPicture } from "./picture-check.ts";
 import { runTrackedStagePool, type StageResult } from "./stage-run.ts";
 
 export {
@@ -100,6 +101,7 @@ export function createCoverServices(
 		fetchContent: options.fetchContent,
 		fetchHtml: fetchPublicHtml,
 		fetchImage: (url) => fetchPublicImage(url),
+		isDeadPicture,
 		now: () => new Date(),
 		sleep,
 		upload: async (bytes, key, contentType) => {
@@ -187,6 +189,31 @@ function emptyStats(items: number): StageResult {
 	};
 }
 
+/**
+ * The update of an entry that got no new cover while some of its pictures are
+ * dead: those go, the next good picture is shown, and with none left the
+ * entry has the normal look without a picture. It counts as unchecked, so a
+ * later covers run tries again.
+ */
+function dropDead(entry: CoverEntry, dead: readonly string[]) {
+	const screenshots = (entry.screenshots ?? []).filter(
+		(url) => !dead.includes(url)
+	);
+	const set: Record<string, unknown> = { screenshots };
+	const unset: Record<string, ""> = { coverCheckedAt: "" };
+	if (!entry.ogImage || dead.includes(entry.ogImage)) {
+		const next = screenshots[0];
+		if (next) {
+			set.ogImage = next;
+			set.coverSource = "pending";
+		} else {
+			unset.ogImage = "";
+			unset.coverSource = "";
+		}
+	}
+	return { set, unset };
+}
+
 /** Writes the outcome of one entry; never bumps updatedAt. */
 export async function saveCover(
 	deps: PipelineDeps,
@@ -202,17 +229,23 @@ export async function saveCover(
 		...(retry ? {} : { coverCheckedAt: checkedAt }),
 		...outcome.entryFields,
 	};
+	const dropped =
+		!outcome.cover && outcome.dead?.length
+			? dropDead(entry, outcome.dead)
+			: null;
 	if (outcome.cover) {
 		set.ogImage = outcome.cover.ogImage;
 		set.screenshots = outcome.cover.screenshots;
 		set.coverSource = outcome.cover.coverSource;
+	} else if (dropped) {
+		Object.assign(set, dropped.set);
 	}
 	if (Object.keys(set).length === 0) {
 		return;
 	}
 	await deps.models.Entry.updateOne(
 		{ _id: entry._id },
-		{ $set: set },
+		{ $set: set, ...(dropped ? { $unset: dropped.unset } : {}) },
 		{ timestamps: false }
 	);
 }
@@ -258,7 +291,7 @@ function dryRunLine(entry: CoverEntry): string {
 }
 
 /** The Entry fields a cover is resolved from (CoverEntry). */
-const COVER_FIELDS = {
+export const COVER_FIELDS = {
 	kind: 1,
 	slug: 1,
 	homepageUrl: 1,

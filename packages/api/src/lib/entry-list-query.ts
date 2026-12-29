@@ -1,5 +1,6 @@
 import type { CatalogEntryKind } from "@updatenight/types/entry";
 import type { ItemOrigin } from "@updatenight/types/origin";
+import { canonicalTag } from "@updatenight/types/tags";
 import { originFilter } from "./item-origin.ts";
 import { pageSkip } from "./paged-find.ts";
 
@@ -21,6 +22,7 @@ export interface EntryListFilters {
 	picture?: "real";
 	pricing?: string;
 	q?: string;
+	/** A comma list; every spelling of a tag finds the same entries. */
 	tags?: string;
 }
 
@@ -110,7 +112,12 @@ export const buildEntryListFilter = (
 	}
 
 	if (filters.tags) {
-		const tags = splitFilterValues(filters.tags);
+		// A tag without letters or digits is on nothing, so it stays as given.
+		const tags = [
+			...new Set(
+				splitFilterValues(filters.tags).map((tag) => canonicalTag(tag) || tag)
+			),
+		];
 		if (tags.length === 1) {
 			filter.tags = tags[0];
 		} else if (tags.length > 1) {

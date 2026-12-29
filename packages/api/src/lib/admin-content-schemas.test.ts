@@ -25,7 +25,7 @@ describe("adminNewsCreateSchema", () => {
 			sourceUrl: "https://example.com/post",
 			sourceName: "Example",
 			postedAt: new Date("2026-12-06"),
-			topics: ["ai", "models", "agents"],
+			topics: ["ai", "ai-models", "ai-agents"],
 			status: "published",
 		});
 	});
@@ -51,7 +51,7 @@ describe("adminNewsCreateSchema", () => {
 			brandId: "0123456789abcdef01234567",
 		});
 
-		expect(parsed.topics).toEqual(["ai", "agents"]);
+		expect(parsed.topics).toEqual(["ai", "ai-agents"]);
 		expect(parsed.brandId).toBe("0123456789abcdef01234567");
 	});
 

@@ -1,9 +1,37 @@
 import { describe, expect, test } from "bun:test";
 import {
 	parseFailuresArgs,
+	parseRepairArgs,
 	parseSweepArgs,
 	runStandaloneCommand,
 } from "./standalone-commands.ts";
+
+describe("the repairs of stored rows", () => {
+	test("report only unless --write is given", () => {
+		expect(parseRepairArgs("requeue-no-name", [])).toEqual({});
+		expect(
+			parseRepairArgs("requeue-no-name", ["--limit", "5", "--write"])
+		).toEqual({ limit: 5, write: true });
+		expect(
+			parseRepairArgs("pictures", ["--external", "--slug", "honcho,manifest"])
+		).toEqual({ external: true, slugs: ["honcho", "manifest"] });
+	});
+
+	test("refuse a bad flag before the database", async () => {
+		await expect(
+			runStandaloneCommand(["requeue-no-name", "--external"])
+		).rejects.toThrow("Unknown flag for requeue-no-name: --external");
+		await expect(runStandaloneCommand(["pictures", "--force"])).rejects.toThrow(
+			"Unknown flag for pictures: --force"
+		);
+		expect(() => parseRepairArgs("pictures", ["--limit", "0"])).toThrow(
+			"--limit needs a positive whole number"
+		);
+		expect(() => parseRepairArgs("pictures", ["--slug", "--write"])).toThrow(
+			"--slug needs one slug or a comma list"
+		);
+	});
+});
 
 describe("parseSweepArgs", () => {
 	test("reads --dry-run and --limit N in any order", () => {
@@ -50,4 +78,10 @@ test("failures reads only --resolve and refuses other flags before the database"
 	await expect(runStandaloneCommand(["failures", "--force"])).rejects.toThrow(
 		"Unknown flag for failures: --force"
 	);
+});
+
+test("normalize-tags refuses unknown flags before the database", async () => {
+	await expect(
+		runStandaloneCommand(["normalize-tags", "--force"])
+	).rejects.toThrow("Unknown flag for normalize-tags: --force");
 });

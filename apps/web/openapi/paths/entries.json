@@ -104,7 +104,7 @@
           "name": "tags",
           "in": "query",
           "required": false,
-          "description": "Tag, or several separated by commas.",
+          "description": "Tag, or several separated by commas. Every spelling of a tag finds the same entries: `agents` and `AI Agents` are `ai-agents`.",
           "schema": {
             "type": "string",
             "maxLength": 500

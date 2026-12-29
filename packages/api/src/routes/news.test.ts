@@ -49,6 +49,19 @@ describe("public news archive API", () => {
 		});
 	});
 
+	it("finds the news of a topic by any spelling, over the whole archive", async () => {
+		for (const topic of ["ai-agents", "agents", "AI%20Agents"]) {
+			const response = await news.request(`/?topic=${topic}`);
+			expect(response.status).toBe(200);
+			expect(queryFilter?.topics).toBe("ai-agents");
+			expect(queryFilter?.status).toBe("published");
+			expect(queryFilter?.postedAt).toBeUndefined();
+		}
+		await news.request("/?topic=policy&days=30");
+		expect(queryFilter?.topics).toBe("ai-policy");
+		expect(queryFilter?.postedAt).toBeDefined();
+	});
+
 	it("rejects limits above the server cap before querying news", async () => {
 		const response = await news.request("/?limit=201");
 

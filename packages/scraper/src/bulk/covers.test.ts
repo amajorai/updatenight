@@ -11,6 +11,7 @@ interface FakeOptions {
 	failOnce?: string[];
 	html?: string;
 	images?: Record<string, FetchedImage>;
+	isDeadPicture?: CoverServices["isDeadPicture"];
 	publicUrls?: (url: string) => boolean;
 	repo?: SourceContent;
 	shot?: CaptureResult | null;
@@ -55,6 +56,7 @@ function fakeServices(options: FakeOptions) {
 			}
 			return Promise.resolve(found);
 		},
+		isDeadPicture: options.isDeadPicture,
 		now: () => new Date("2026-11-29T00:00:00Z"),
 		sleep: async () => undefined,
 		upload:
@@ -195,6 +197,35 @@ describe("cover rules end to end with fakes", () => {
 		expect(fake.fetched).toEqual([card, card]);
 		expect(outcome.cover?.coverSource).toBe("github-card");
 		expect(outcome.failures).toEqual([]);
+	});
+
+	test("the gallery keeps no dead picture and no original of an own copy", async () => {
+		const original = "https://acme.dev/og.png";
+		const fake = fakeServices({
+			html: '<meta property="og:image" content="/og.png">',
+			images: { [original]: image("x", 1200, 630) },
+			isDeadPicture: (url) => Promise.resolve(url.endsWith("/gone.png")),
+		});
+		const outcome = await resolveCover(
+			{
+				kind: "tool",
+				slug: "acme",
+				homepageUrl: "https://acme.dev",
+				ogImage: original,
+				screenshots: [
+					original,
+					"https://acme.dev/gone.png",
+					"https://acme.dev/shot.png",
+				],
+			},
+			fake.services
+		);
+		expect(outcome.dead).toEqual(["https://acme.dev/gone.png"]);
+		expect(outcome.cover?.screenshots).toEqual([
+			`https://r2.test/covers/tool/acme.jpg?v=${VERSION}`,
+			`https://r2.test/covers/tool/acme-og.png?v=${VERSION}`,
+			"https://acme.dev/shot.png",
+		]);
 	});
 
 	test("an entry with no cover stays unchecked for the next run", async () => {

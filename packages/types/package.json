@@ -73,6 +73,9 @@
     "./stack": {
       "default": "./src/stack.ts"
     },
+    "./tags": {
+      "default": "./src/tags.ts"
+    },
     "./taxonomy": {
       "default": "./src/taxonomy.ts"
     },

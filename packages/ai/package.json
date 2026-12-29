@@ -6,6 +6,9 @@
   "exports": {
     ".": {
       "default": "./src/index.ts"
+    },
+    "./image-bytes": {
+      "default": "./src/image-bytes.ts"
     }
   },
   "scripts": {

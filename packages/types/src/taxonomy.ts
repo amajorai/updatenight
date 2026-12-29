@@ -436,33 +436,3 @@ export function normalizeCategories(inputs: readonly string[]): {
 	}
 	return { categories, unmatched };
 }
-
-const TAG_INVALID_RE = /[^a-z0-9]+/g;
-const TAG_EDGES_RE = /^-|-$/g;
-
-/** Lower-case kebab-case tag, or an empty string when nothing is left. */
-export function toTag(value: string): string {
-	return value
-		.toLowerCase()
-		.replace(AMPERSAND_RE, " and ")
-		.replace(TAG_INVALID_RE, "-")
-		.replace(TAG_EDGES_RE, "")
-		.slice(0, 40);
-}
-
-export const MAX_ENTRY_TAGS = 8;
-
-/** Kebab-case, deduplicated tags, at most `MAX_ENTRY_TAGS`. */
-export function normalizeTags(inputs: readonly string[]): string[] {
-	const tags: string[] = [];
-	for (const input of inputs) {
-		const tag = toTag(input);
-		if (tag && !tags.includes(tag)) {
-			tags.push(tag);
-		}
-		if (tags.length >= MAX_ENTRY_TAGS) {
-			break;
-		}
-	}
-	return tags;
-}

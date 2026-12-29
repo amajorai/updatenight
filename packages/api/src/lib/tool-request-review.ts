@@ -1,7 +1,5 @@
-import {
-	normalizeCategories,
-	normalizeTags,
-} from "@updatenight/types/taxonomy";
+import { normalizeTags } from "@updatenight/types/tags";
+import { normalizeCategories } from "@updatenight/types/taxonomy";
 import {
 	TOOL_REQUEST_KINDS,
 	TOOL_REQUEST_PRICING,
@@ -183,7 +181,7 @@ export function parseReview(
 			...(repoUrl ? { repoUrl } : {}),
 			...(docsUrl ? { docsUrl } : {}),
 			categories: normalizeCategories(strings(answer.categories)).categories,
-			tags: normalizeTags(strings(answer.tags)).slice(0, TAG_LIMIT),
+			tags: normalizeTags(strings(answer.tags), TAG_LIMIT),
 			pricing: oneOf<ToolRequestPricing>(
 				TOOL_REQUEST_PRICING,
 				answer.pricing,

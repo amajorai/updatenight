@@ -24,6 +24,9 @@ const USES = /^\s*(?:-\s+)?uses:\s*(\S+)/gm;
 const PINNED_ACTION = /^(\.\/\S+|[\w.-]+\/[\w./-]+@[0-9a-f]{40})$/;
 const READ_ONLY_DEFAULT = /^permissions:\n {2}contents: read\n(?! )/m;
 const NEEDS_SECRET = /\$\{\{[^}]*\bsecrets\b|^\s*secrets:/m;
+const ONE_SCAN_AT_A_TIME =
+	/^concurrency:\s+group: codeql\s+cancel-in-progress: false\s*$/m;
+const ONE_LANGUAGE_AT_A_TIME = /^\s+max-parallel: 1\s*$/m;
 const BUN_ACTION = ".github/actions/setup-bun/action.yml";
 const BUN_ACTION_PIN = /BUN_VERSION:\s*["']?([^\s"']+)/;
 const BUN_IMAGE = /^FROM\s+oven\/bun:(\S+)/gm;
@@ -96,6 +99,12 @@ test("workflows pin actions to a commit, start read-only and use no secrets", as
 	}
 });
 
+test("CodeQL runs one analysis at a time and never stops one", async () => {
+	const text = await read(".github/workflows/codeql.yml");
+	expect(text).toMatch(ONE_SCAN_AT_A_TIME);
+	expect(text).toMatch(ONE_LANGUAGE_AT_A_TIME);
+});
+
 test("the setup action installs the pinned Bun version", async () => {
 	const version = (await read(BUN_ACTION)).match(BUN_ACTION_PIN)?.[1];
 	expect(version).toBe(pinned);
@@ -119,15 +128,19 @@ test("every workflow installs the pinned Bun version", async () => {
 
 test("every Dockerfile builds on the pinned Bun image", async () => {
 	const apps = await readdir(new URL("apps/", root));
+	const folders = [...apps.map((app) => `apps/${app}`), "packages/scraper/job"];
 	let images = 0;
-	for (const app of apps) {
-		const text = await read(`apps/${app}/Dockerfile`).catch(() => null);
+	for (const folder of folders) {
+		const text = await read(`${folder}/Dockerfile`).catch(() => null);
 		if (text === null) {
 			continue;
 		}
 		for (const match of text.matchAll(BUN_IMAGE)) {
 			const tag = match[1] ?? "";
-			expect({ app, tag: tag.split("-")[0] }).toEqual({ app, tag: pinned });
+			expect({ folder, tag: tag.split("-")[0] }).toEqual({
+				folder,
+				tag: pinned,
+			});
 			images++;
 		}
 		expect(text).not.toMatch(UNTAGGED_BUN_IMAGE);

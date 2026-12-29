@@ -3,6 +3,7 @@
  * component slug), never a duplicate, draft on disappear, never a delete.
  */
 import { buildComponentEntrySlug } from "@updatenight/types/component-library";
+import { normalizeTags } from "@updatenight/types/tags";
 import type { DiscoverySource, EnrichedComponent } from "./discover.ts";
 import {
 	cleanTagline,
@@ -106,7 +107,10 @@ function scrapedValues(
 			? { installSnippet: component.installSnippet }
 			: {}),
 		categories: ["components"],
-		tags: [library.name, component.block ? "block" : "component"],
+		tags: normalizeTags([
+			library.name,
+			component.block ? "block" : "component",
+		]),
 		parentLibraryId: library._id,
 		componentLibrarySlug: library.slug,
 		componentSlug: component.slug,

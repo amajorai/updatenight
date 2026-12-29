@@ -15,8 +15,9 @@ _openapi:
         id: list-or-search-news
     contents:
       - content: >-
-          Returns published AI developer news, newest first. Without `q` the
-          list covers the last 7 days unless `days` is given. With `q` it is a
+          Returns published AI developer news, newest first. Without `q` or
+          `topic` the list covers the last 7 days unless `days` is given; with
+          `topic` it covers the whole archive. With `q` it is a
           keyword search in title, topics and summary, best match first, over
           the whole archive unless `days` is given; the answer then also has
           `query` and `mode`. When no word matches, news whose title starts with

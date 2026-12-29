@@ -1,0 +1,14 @@
+[Unit]
+Description=Update Night ingestion job
+Documentation=https://github.com/amajorai/updatenight/blob/master/docs/ops/ingestion-job.md
+Requires=docker.service
+After=docker.service network-online.target
+Wants=network-online.target
+
+[Service]
+Type=oneshot
+ExecStart=/opt/updatenight-ingest/run.sh full
+# 2 means the rest waits for the next run. A skipped run (75) shows as failed.
+SuccessExitStatus=2
+TimeoutStartSec=5h
+Nice=10

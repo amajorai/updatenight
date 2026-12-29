@@ -18,6 +18,7 @@
  *   bun run bulk deal-contacts [--limit N] [--concurrency N] [--dry-run]
  *   bun run bulk status
  *   bun run bulk failures [--resolve]  (failed rows by cause; --resolve skips or retries them)
+ *   bun run bulk requeue-no-name|pictures|normalize-tags [--limit N] [--write]  (repairs of stored rows, see docs/ops/bulk-repairs.md)
  *   bun run bulk deal-invites --campaign <slug> --kind invite|reminder [--dry-run] [--out <dir>]
  *   bun run bulk outlets  [--limit N] [--dry-run]  (a publisher profile for the outlet of every news story)
  *   bun run bulk newsletter  (the newsletter tick of the server once: due drafts and sends)
@@ -49,9 +50,8 @@
  * --source github reads the public stars of --user (default GITHUB_USERNAME).
  * "all" reads them too when a user is set, and skips them otherwise.
  *
- * Every stage can be stopped and run again: finished items are not redone
- * and nothing is duplicated. Exit code 2 means every Claude subscription
- * account is at its limit; the message says when to run again.
+ * Every stage can be stopped and run again without duplicates. Exit code 2
+ * means every Claude account is at its limit; the message says until when.
  */
 import { errorMessage } from "../error-text.ts";
 import {

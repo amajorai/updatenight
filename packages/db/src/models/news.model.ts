@@ -121,6 +121,8 @@ export const NEWS_TEXT_INDEX = {
 } as const;
 newsSchema.index(NEWS_TEXT_INDEX.fields, { weights: NEWS_TEXT_INDEX.weights });
 newsSchema.index({ status: 1, postedAt: -1 });
+// The stories of one topic, newest first (GET /news?topic=, the tag pages).
+newsSchema.index({ topics: 1, status: 1, postedAt: -1 });
 // The stories of one outlet, newest first (`GET /api/brands/:slug/news`).
 newsSchema.index({ brandId: 1, status: 1, postedAt: -1 });
 // Partial, so the stories without a key never clash; mongoose builds it on

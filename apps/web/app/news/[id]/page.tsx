@@ -1,3 +1,4 @@
+import { normalizeNewsTopics } from "@updatenight/types/tags";
 import { ArrowUpRight } from "lucide-react";
 import type { Metadata } from "next";
 import Link from "next/link";
@@ -14,6 +15,7 @@ import { GoogleFavoritesPrompt } from "@/src/components/news/google-favorites-pr
 import type { NewsStory } from "@/src/components/news/news-card";
 import { OutletLink, outletName } from "@/src/components/news/outlet-link";
 import { curatedOrigin, OriginMark } from "@/src/components/origin-mark";
+import { TagLinks } from "@/src/components/tags/tag-links";
 import { TimeAgo } from "@/src/components/time-ago";
 import { ContentViewTracker } from "@/src/components/view-tracker";
 import { isNotFoundError } from "@/src/lib/api-error";
@@ -30,6 +32,7 @@ import { NO_INDEX } from "@/src/lib/site";
 type StoryPage = NewsStory & {
 	extraSources?: { name: string; url: string }[];
 	keyTakeaways?: string[];
+	topics?: string[];
 	updatedAt?: string;
 	viewCount?: number;
 };
@@ -63,6 +66,7 @@ export async function generateMetadata({
 	// Canonical is the story's page here; indexed while NEWS_ITEMS_INDEXABLE.
 	return buildMetadata({
 		description: story.summary,
+		image: `/og/news/${story._id}`,
 		modifiedTime: story.updatedAt,
 		noindex: !NEWS_ITEMS_INDEXABLE,
 		path: newsItemPath(story._id),
@@ -207,6 +211,10 @@ export default async function NewsStoryPage({
 						))}
 					</p>
 				)}
+				<TagLinks
+					className="mt-4"
+					tags={normalizeNewsTopics(story.topics ?? [])}
+				/>
 				<ItemActions
 					authenticated={session !== null}
 					href={path}

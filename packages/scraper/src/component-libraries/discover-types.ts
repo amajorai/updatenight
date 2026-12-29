@@ -45,6 +45,8 @@ export interface DiscoveryNetwork {
 		options?: PublicRequestOptions
 	) => Promise<PublicTextPage>;
 	githubToken?: string;
+	/** Whether a picture is gone for good or is no picture (picture-check.ts). */
+	isDeadPicture?: (url: string) => Promise<boolean>;
 }
 
 /** State shared by every library of one run. */
