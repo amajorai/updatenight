@@ -20,6 +20,7 @@ import { isBarePage } from "@/src/lib/nav";
 import { useShellPathname } from "@/src/lib/page-under-dialog";
 import { useViewer } from "@/src/lib/use-viewer";
 import type { AgentTab } from "./agent-popup";
+import { usePageSelectionWatch } from "./page-selection";
 import "./agent-popup.css";
 
 // The chat, its renderer and the AI SDK load on the first open only.
@@ -56,15 +57,18 @@ function AgentQueryOpener({ onOpen }: { onOpen: (tab: AgentTab) => void }) {
 }
 
 /**
- * The round Update Night button at the bottom right of every signed-in page.
+ * The round Update Night button at the bottom right of every signed-in page,
+ * the admin's pages for admins only.
  * It opens the agent popup, spins a thin ring while the agent works and
  * shows the accent dot while a change waits for approval.
  */
 export function AgentLauncher({ signedInHint }: { signedInHint: boolean }) {
 	const pathname = useShellPathname();
-	const { signedIn } = useViewer(signedInHint);
+	const { signedIn, viewer } = useViewer(signedInHint);
 	const shown =
-		signedIn && !pathname.startsWith("/admin") && !isBarePage(pathname);
+		signedIn &&
+		(!pathname.startsWith("/admin") || viewer?.role === "admin") &&
+		!isBarePage(pathname);
 	const [open, setOpen] = useState(false);
 	const [loaded, setLoaded] = useState(false);
 	const [state, setState] = useState({ waiting: false, working: false });
@@ -81,6 +85,8 @@ export function AgentLauncher({ signedInHint }: { signedInHint: boolean }) {
 		document.body.setAttribute(LAUNCHER_BODY_ATTRIBUTE, "");
 		return () => document.body.removeAttribute(LAUNCHER_BODY_ATTRIBUTE);
 	}, [shown]);
+
+	usePageSelectionWatch(shown);
 
 	const openTo = useCallback((tab: AgentTab) => {
 		setLoaded(true);

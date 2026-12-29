@@ -4,6 +4,10 @@ import {
 	actionResultDataSchema,
 	pendingActionDataSchema,
 } from "./agent/agent-contract.ts";
+import {
+	PAGE_CONTEXT_PART,
+	pageContextDataSchema,
+} from "./agent/agent-page-path.ts";
 
 /**
  * The shared gate of the chat stream: the raw UI message history a client
@@ -87,6 +91,11 @@ export const chatMessagePart = z.union([
 			type: z.literal("data-action-result"),
 			id: partId,
 			data: actionResultDataSchema,
+		}),
+		z.strictObject({
+			type: z.literal(PAGE_CONTEXT_PART),
+			id: partId,
+			data: pageContextDataSchema,
 		}),
 	]),
 	toolPart,

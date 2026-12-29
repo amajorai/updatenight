@@ -13,7 +13,7 @@ import {
 	modelWindow,
 	type SavedMessage,
 } from "../src/lib/agent/agent-conversation-turns.ts";
-import type { ActionRecord } from "../src/lib/agent/index.ts";
+import type { ActionRecord, PageContext } from "../src/lib/agent/index.ts";
 
 // A stand-in for @updatenight/api/agent as the chat route reads it: the
 // read and write tools with loose inputs, and a service whose answers each
@@ -50,6 +50,13 @@ export function fakeAgentChat() {
 				state.proposal
 		),
 	};
+	const loadPageContext = mock(
+		(
+			_reader: { id: string; role?: string | null },
+			path: string
+		): Promise<PageContext | null> =>
+			Promise.resolve({ content: { name: "Page record" }, page: "entry", path })
+	);
 	const searchCatalog = mock(async (_input: { query: string }) => [
 		{
 			kind: "tool",
@@ -151,6 +158,7 @@ export function fakeAgentChat() {
 		findSavedToolsInput: z.strictObject({ query: z.string().optional() }),
 		searchCatalog,
 		loadConversationMessages,
+		loadPageContext,
 		mergeTurn,
 		modelWindow,
 		saveConversation,
@@ -159,6 +167,7 @@ export function fakeAgentChat() {
 	return {
 		conversations,
 		findSavedTools,
+		loadPageContext,
 		module,
 		searchCatalog,
 		service,
@@ -176,6 +185,7 @@ export function fakeAgentChat() {
 			findSavedTools.mockClear();
 			conversations.clear();
 			loadConversationMessages.mockClear();
+			loadPageContext.mockClear();
 			saveConversation.mockClear();
 		},
 	};

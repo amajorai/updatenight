@@ -4,6 +4,7 @@ import { cn } from "@updatenight/ui/lib/utils";
 import type { ChatStatus } from "ai";
 import { ArrowUp, Square } from "lucide-react";
 import { type KeyboardEvent, useId, useLayoutEffect, useRef } from "react";
+import { PageContextBar } from "./page-context-bar";
 
 // 14px text on a 1.4 line, five lines and the field's own 8px top and bottom.
 const MAX_FIELD_HEIGHT = Math.ceil(5 * 14 * 1.4 + 16);
@@ -77,6 +78,7 @@ export function Composer({
 				}
 			}}
 		>
+			<PageContextBar />
 			<div className="flex items-end gap-2 rounded-[18px] bg-muted py-1.5 pr-1.5 pl-4 transition-shadow focus-within:ring-1 focus-within:ring-foreground/10">
 				<label className="sr-only" htmlFor={id}>
 					Message Update Night

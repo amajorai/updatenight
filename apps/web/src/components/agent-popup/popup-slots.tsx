@@ -8,6 +8,7 @@ import { AgentStep } from "./agent-steps";
 import { isStepPart, TASK_TOOL } from "./agent-steps-data";
 import { ApproveCard } from "./approve-card";
 import { ComposerSlot } from "./composer";
+import { PopupUserMessage } from "./page-context-bar";
 import { TaskCard } from "./task-card";
 
 /** Each starter sends a real prompt the agent can act on. */
@@ -55,4 +56,5 @@ function PopupToolRenderer(props: SlotToolProps) {
 export const SLOTS: Partial<Slots> = {
 	InputBar: ComposerSlot,
 	ToolRenderer: PopupToolRenderer,
+	UserMessage: PopupUserMessage,
 };

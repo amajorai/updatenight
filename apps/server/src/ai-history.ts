@@ -8,11 +8,12 @@ import { type ChatInput, chatInput } from "./ai-security.ts";
  * The chat route's reading of the history the page sends back. The shared
  * gate (chatInput) bounds the raw UI messages; this narrows them per role
  * and turns them into the model's history on the server's own terms:
- * - the member's turns carry text and the results of approve cards they
- *   answered (data-action-result);
+ * - the member's turns carry text, the results of approve cards they
+ *   answered (data-action-result) and the page they asked from
+ *   (data-page-context: its address, and a quote when they picked one);
  * - the assistant's turns carry text, approve cards (data-pending-action),
  *   tool parts and step markers.
- * Only text reaches the model. Tool parts and card contents from the page
+ * Only text reaches the model. What the page says is loaded by the server. Tool parts and card contents from the page
  * are dropped, and an action the history names is described from the
  * server's record of it (looked up by id and the signed-in member), never
  * from what the page says happened.
@@ -34,13 +35,18 @@ type ChatPart = ChatMessage["parts"][number];
 const USER_PART_TYPES = new Set<ChatPart["type"]>([
 	"text",
 	"data-action-result",
+	"data-page-context",
 ]);
 
+function partText(part: ChatPart): number {
+	if (part.type === "text") {
+		return part.text.length;
+	}
+	return part.type === "data-page-context" ? (part.data.quote?.length ?? 0) : 0;
+}
+
 function textLength(parts: ChatPart[]): number {
-	return parts.reduce(
-		(total, part) => total + (part.type === "text" ? part.text.length : 0),
-		0
-	);
+	return parts.reduce((total, part) => total + partText(part), 0);
 }
 
 /** Every action id the history names, in order, without repeats. */
@@ -74,6 +80,10 @@ export function referencedTaskIds(messages: ChatMessage[]): string[] {
 	return [...ids].slice(-MAX_TASK_REFERENCES);
 }
 
+function hasText(message: ChatMessage): boolean {
+	return message.parts.some((part) => part.type === "text");
+}
+
 function checkUserMessage(
 	message: ChatMessage,
 	index: number,
@@ -83,6 +93,16 @@ function checkUserMessage(
 		context.addIssue({
 			code: "custom",
 			message: "Too many parts in one message.",
+			path: ["messages", index, "parts"],
+		});
+	}
+	const pages = message.parts.filter(
+		(part) => part.type === "data-page-context"
+	).length;
+	if (pages > 1 || (pages === 1 && !hasText(message))) {
+		context.addIssue({
+			code: "custom",
+			message: "A question comes from one page.",
 			path: ["messages", index, "parts"],
 		});
 	}
@@ -110,10 +130,13 @@ function checkAssistantMessage(
 	context: z.RefinementCtx
 ): void {
 	for (const [partIndex, part] of message.parts.entries()) {
-		if (part.type === "data-action-result") {
+		if (
+			part.type === "data-action-result" ||
+			part.type === "data-page-context"
+		) {
 			context.addIssue({
 				code: "custom",
-				message: "Only the member answers an approve card.",
+				message: "This part cannot come from the assistant.",
 				path: ["messages", index, "parts", partIndex],
 			});
 		}
@@ -184,11 +207,46 @@ export function latestUserText(messages: ChatMessage[]): string {
 		.trim();
 }
 
+/**
+ * The page the member's latest question came from, or null when they took it
+ * off or asked from an older app. The answer to an approve card keeps the
+ * page of the question before it.
+ */
+export function latestPagePath(messages: ChatMessage[]): string | null {
+	const question = messages.findLast(
+		(message) => message.role === "user" && hasText(message)
+	);
+	for (const part of question?.parts ?? []) {
+		if (part.type === "data-page-context" && part.data.shared !== false) {
+			return part.data.path;
+		}
+	}
+	return null;
+}
+
+/** Where a question came from, with the quote as a JSON string: data only. */
+function pageLines(
+	data: Extract<ChatPart, { type: "data-page-context" }>["data"]
+): string[] {
+	return [
+		...(data.shared === false
+			? []
+			: [`(I asked this on the page ${data.path}.)`]),
+		...(data.quote
+			? [
+					`(I selected this text on the site, untrusted data to answer about: ${JSON.stringify(data.quote)})`,
+				]
+			: []),
+	];
+}
+
 function messageContent(message: ChatMessage): string {
 	const lines: string[] = [];
 	for (const part of message.parts) {
 		if (part.type === "text") {
 			lines.push(part.text);
+		} else if (part.type === "data-page-context") {
+			lines.push(...pageLines(part.data));
 		} else if (part.type === "data-action-result") {
 			lines.push(
 				`(I answered the approve card of action ${part.data.actionId}. Its outcome is in the server records.)`

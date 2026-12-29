@@ -40,6 +40,10 @@ export {
 	renameConversation,
 	saveConversation,
 } from "./agent-conversations.ts";
+export {
+	loadPageContext,
+	type PageContext,
+} from "./agent-page-context.ts";
 export { type AgentReadTool, agentReadTools } from "./agent-read-registry.ts";
 export {
 	findSavedTools,

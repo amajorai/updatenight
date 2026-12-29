@@ -46,6 +46,7 @@ import { AgentActionsContext } from "./approve-card";
 import { Composer } from "./composer";
 import { CONVERSATIONS_QUERY_KEY, HistoryList } from "./history-list";
 import { ChatLoading, storeChatId, useOpenChat } from "./open-chat";
+import { PageContextProvider, usePageContext } from "./page-context-bar";
 import { SLOTS, STARTERS } from "./popup-slots";
 
 export type AgentTab = "chat" | "history" | "activity";
@@ -112,6 +113,7 @@ export default function AgentPopup({
 	const [draft, setDraft] = useState("");
 	const { settled, settle } = useSettledStore();
 	const openChat = useOpenChat();
+	const pageContext = usePageContext();
 	const transport = useMemo(
 		() =>
 			new DefaultChatTransport({
@@ -247,7 +249,9 @@ export default function AgentPopup({
 		if (!requireConnection()) {
 			return;
 		}
-		sendMessage({ text: message.content });
+		sendMessage({
+			parts: [...pageContext.take(), { type: "text", text: message.content }],
+		});
 	};
 
 	const retry = () => {
@@ -355,7 +359,9 @@ export default function AgentPopup({
 	const body = (
 		// The chat scrolls and takes swipes itself; the drawer moves by its header.
 		<div className="flex min-h-0 flex-1 flex-col" data-base-ui-swipe-ignore="">
-			{view}
+			<PageContextProvider value={pageContext.state}>
+				{view}
+			</PageContextProvider>
 		</div>
 	);
 

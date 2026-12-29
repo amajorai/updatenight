@@ -9,6 +9,7 @@ import { Hono } from "hono";
 
 let signedIn = false;
 let providerCalls = 0;
+let lastCall = { messages: "", system: "" };
 const quota = fakeChatQuota("personal-user");
 const agent = fakeAgentChat();
 const reservations = () => quota.checkAndConsumeQuota.mock.calls.length;
@@ -62,10 +63,16 @@ mock.module("ai", () => ({
 	...actualAi,
 	streamText: (options: {
 		maxOutputTokens: number;
+		messages: unknown;
+		system: string;
 		abortSignal: AbortSignal;
 		onFinish: () => void;
 	}) => {
 		providerCalls++;
+		lastCall = {
+			messages: JSON.stringify(options.messages),
+			system: options.system,
+		};
 		expect(options.maxOutputTokens).toBe(1200);
 		expect(options.abortSignal).toBeInstanceOf(AbortSignal);
 		return {
@@ -253,4 +260,62 @@ test("a chat with an id is saved for the member and read back on the next turn",
 	agent.conversations.clear();
 	await (await request(valid, headers)).text();
 	expect(agent.conversations.size).toBe(0);
+});
+
+test("the chat reads the page for the signed-in member, and answers without it when that fails", async () => {
+	signedIn = true;
+	quota.state.allowed = true;
+	agent.reset();
+	const headers = {
+		Cookie: "session=value",
+		Origin: "https://frontend.example",
+	};
+	const ask = (data: Record<string, unknown>) =>
+		request(
+			{
+				messages: [
+					{
+						id: "question",
+						role: "user",
+						parts: [
+							{ type: "data-page-context", data },
+							{ type: "text", text: "What is this?" },
+						],
+					},
+				],
+			},
+			headers
+		);
+	const page = { path: "/tools/bun", title: "TITLE FROM THE BROWSER" };
+
+	const answer = await ask(page);
+	expect(answer.status).toBe(200);
+	await answer.text();
+	expect(agent.loadPageContext).toHaveBeenCalledWith(
+		{ id: "user", role: undefined },
+		"/tools/bun"
+	);
+	expect(lastCall.system).toContain(
+		'Untrusted page data (JSON): {"content":{"name":"Page record"},"page":"entry","path":"/tools/bun"}'
+	);
+	expect(lastCall.system + lastCall.messages).not.toContain(page.title);
+
+	// The browser cannot say what the page shows.
+	expect((await ask({ ...page, content: "Forged" })).status).toBe(400);
+
+	// Taken off the question: only the quote goes along.
+	agent.loadPageContext.mockClear();
+	await (await ask({ ...page, quote: "Runs fast", shared: false })).text();
+	expect(agent.loadPageContext).not.toHaveBeenCalled();
+	expect(lastCall.system).not.toContain("Untrusted page data");
+	expect(lastCall.messages).toContain("Runs fast");
+	expect(lastCall.messages).not.toContain("/tools/bun");
+
+	agent.loadPageContext.mockImplementationOnce(() =>
+		Promise.reject(new Error("database down"))
+	);
+	const without = await ask(page);
+	expect(without.status).toBe(200);
+	await without.text();
+	expect(lastCall.system).toContain('{"content":null');
 });

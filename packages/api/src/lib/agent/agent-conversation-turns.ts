@@ -1,4 +1,5 @@
 import { z } from "zod";
+import { PAGE_CONTEXT_PART } from "./agent-page-path.ts";
 
 /**
  * The pure rules of saved AI chats: which ids a chat may have, how a new
@@ -85,6 +86,13 @@ function textOf(message: { parts: unknown[] }): number {
 			typeof part.text === "string"
 		) {
 			total += part.text.length;
+		} else if (
+			isRecord(part) &&
+			part.type === PAGE_CONTEXT_PART &&
+			isRecord(part.data) &&
+			typeof part.data.quote === "string"
+		) {
+			total += part.data.quote.length;
 		}
 	}
 	return total;
