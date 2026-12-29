@@ -2,6 +2,7 @@
  * One automatic scrape run: news feeds and trending tools are read, the
  * new ones stored as bulk rows, and the AI stages (triage, extract, news)
  * turn the waiting feed and trending rows into news and catalog entries.
+ * The channels of AUTO_SCRAPE_CHANNELS are read and worked through as well.
  * Every run is one ScrapeJob of sourceKind "auto"; at most one runs at a
  * time, across the server and the command line.
  */
@@ -22,6 +23,11 @@ import type { MakerBackfillResult } from "../makers/backfill.ts";
 import type { OutletBackfillResult } from "../outlets/backfill.ts";
 import { sleep } from "../sleep.ts";
 import { mongoCandidateStore } from "./candidate-store.ts";
+import {
+	type ChannelReaders,
+	type ChannelsResult,
+	ingestChannelsStep,
+} from "./channels-step.ts";
 import { type AutoSettings, loadAutoSettings } from "./config.ts";
 import { createFetchText, type FetchText } from "./http.ts";
 import { linkMakersStep } from "./makers-step.ts";
@@ -47,6 +53,8 @@ const AI_CONCURRENCY = 4;
 const MAX_ERRORS = 50;
 
 export interface AutoRunStats {
+	/** What the channels of AUTO_SCRAPE_CHANNELS gave; unset when none is read. */
+	channels?: ChannelsResult;
 	feeds: NewsStepStats;
 	ingest: { feed?: IngestResult; trending?: IngestResult };
 	/** Tools that were given their maker's profile; unset when none. */
@@ -60,6 +68,8 @@ export interface AutoRunStats {
 
 export interface AutoRunDeps {
 	candidateModel: unknown;
+	/** How each channel is read; the real sources by default. */
+	channelReaders?: ChannelReaders;
 	fetchText: FetchText;
 	pipeline: PipelineDeps;
 	settings: AutoSettings;
@@ -172,10 +182,19 @@ function addStage(a: StageResult, b: StageResult): StageResult {
 	return sum;
 }
 
+function addPass(a: PipelineResult, b: PipelineResult): PipelineResult {
+	return {
+		triage: addStage(a.triage, b.triage),
+		extract: addStage(a.extract, b.extract),
+		news: addStage(a.news, b.news),
+	};
+}
+
 /**
  * The AI stages over the waiting rows: trending tools first, so a busy
- * news day cannot crowd them out of the limit, then the feed stories.
- * The two passes are added up in stats.ai.
+ * news day cannot crowd them out of the limit, then the feed stories, then
+ * the links of the channels, when any is read. The passes are added up in
+ * stats.ai.
  */
 async function runAiStages(
 	deps: AutoRunDeps,
@@ -194,11 +213,15 @@ async function runAiStages(
 		...options,
 		kinds: ["feed"],
 	});
-	return {
-		triage: addStage(tools.triage, stories.triage),
-		extract: addStage(tools.extract, stories.extract),
-		news: addStage(tools.news, stories.news),
-	};
+	const result = addPass(tools, stories);
+	const channels = deps.settings.channels ?? [];
+	if (channels.length === 0) {
+		return result;
+	}
+	return addPass(
+		result,
+		await runPipeline(deps.pipeline, { ...options, kinds: channels })
+	);
 }
 
 /** The steps of a run; each step's stats are saved as soon as it ends. */
@@ -230,6 +253,14 @@ async function runSteps(
 		"stats.ingest.trending": trendingIngest ?? null,
 		inputSize: news.messages.length + trending.messages.length,
 	});
+	const channels = deps.settings.channels?.length
+		? await ingestChannelsStep(
+				pipeline,
+				deps.settings.channels,
+				write,
+				deps.channelReaders
+			)
+		: undefined;
 	const outlets = await linkOutletsStep(pipeline, write);
 	const makers = deps.settings.makersSweep
 		? await linkMakersStep(pipeline, write)
@@ -244,6 +275,7 @@ async function runSteps(
 		feeds: news.stats,
 		trending: trending.stats,
 		ingest: { feed: feedIngest, trending: trendingIngest },
+		...(channels ? { channels } : {}),
 		...(outlets ? { outlets } : {}),
 		...(makers ? { makers } : {}),
 		pipeline: result,

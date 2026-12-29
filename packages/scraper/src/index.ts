@@ -24,6 +24,7 @@ export {
 	parseComponentLibraryIndex,
 	runComponentLibraryImport,
 } from "./component-libraries.ts";
+export * from "./directory-gaps/index.ts";
 export {
 	ingestGithubStars,
 	runDiscordImport,

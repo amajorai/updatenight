@@ -97,6 +97,7 @@ export const env = createEnv({
 		POSTGRES_URL: z.string().min(1).optional(),
 
 		// Integrations — all optional
+		AUTO_SCRAPE_CHANNELS: z.string().optional(),
 		DISCORD_BOT_TOKEN: z.string().optional(),
 		DISCORD_CHANNELS: z.string().optional(),
 		TG_RELAY_URL: z.string().url().optional(),

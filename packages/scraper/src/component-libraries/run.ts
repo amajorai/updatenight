@@ -106,6 +106,8 @@ export async function runLanes<T>(
 export interface DiscoveryRunOptions {
 	concurrency?: number;
 	delayMs?: number;
+	/** Only these libraries. */
+	libraryIds?: readonly unknown[];
 	librarySlug?: string;
 	limit?: number;
 	log?: (line: string) => void;
@@ -136,6 +138,9 @@ export async function runComponentDiscovery(
 		kind: "component-library",
 		status: { $ne: "archived" },
 	};
+	if (options.libraryIds) {
+		filter._id = { $in: options.libraryIds };
+	}
 	if (options.librarySlug) {
 		filter.slug = options.librarySlug;
 	}

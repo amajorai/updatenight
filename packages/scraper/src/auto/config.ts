@@ -9,6 +9,11 @@
  * - AUTO_SCRAPE_NEWS_FEEDS=url,url      feeds read on top of the built-in list
  * - AUTO_SCRAPE_MAKERS_SWEEP=true       each run also links the maker of every
  *                                       older tool that has none (off by default)
+ * - AUTO_SCRAPE_CHANNELS=telegram,discord,github
+ *                                       each run also reads these channels and
+ *                                       runs the AI stages over their waiting
+ *                                       links, AUTO_SCRAPE_AI_LIMIT of them per
+ *                                       stage (none by default)
  * - TRENDING_MIN_YOUTUBE_VIDEOS=5       videos a trending tool needs
  * - TRENDING_MIN_YOUTUBE_CHANNELS=3     channels those videos must come from
  */
@@ -21,9 +26,19 @@ export interface TrendingRules {
 	minVideos: number;
 }
 
+/** The team's own channels a run can read. */
+export const AUTO_CHANNELS = ["telegram", "discord", "github"] as const;
+export type AutoChannel = (typeof AUTO_CHANNELS)[number];
+
 export interface AutoSettings {
 	/** Most items each AI stage (triage, extract, news) takes per run. */
 	aiLimit: number;
+	/**
+	 * The channels a run reads on top of the feeds. Empty unless
+	 * AUTO_SCRAPE_CHANNELS names them, so a deploy does not start reading
+	 * channels, or spend AI calls on their waiting links, by itself.
+	 */
+	channels?: AutoChannel[];
 	enabled: boolean;
 	feeds: NewsFeed[];
 	intervalHours: number;
@@ -101,6 +116,20 @@ function allFeeds(source: Env): NewsFeed[] {
 	return [...feeds.values()];
 }
 
+function channelList(source: Env): AutoChannel[] {
+	const names = setting(source, "AUTO_SCRAPE_CHANNELS")
+		.split(",")
+		.map((name) => name.trim())
+		.filter(Boolean);
+	const known: readonly string[] = AUTO_CHANNELS;
+	if (!names.every((name) => known.includes(name))) {
+		throw new AutoConfigError(
+			`AUTO_SCRAPE_CHANNELS must be a comma list of ${AUTO_CHANNELS.join(", ")}`
+		);
+	}
+	return AUTO_CHANNELS.filter((channel) => names.includes(channel));
+}
+
 export function loadAutoSettings(source: Env = process.env): AutoSettings {
 	const enabledRaw = setting(source, "AUTO_SCRAPE_ENABLED");
 	if (enabledRaw && enabledRaw !== "true" && enabledRaw !== "false") {
@@ -111,6 +140,7 @@ export function loadAutoSettings(source: Env = process.env): AutoSettings {
 		throw new AutoConfigError("AUTO_SCRAPE_MAKERS_SWEEP must be true or false");
 	}
 	return {
+		channels: channelList(source),
 		enabled: enabledRaw === "true",
 		makersSweep: makersRaw === "true",
 		intervalHours: wholeNumber(source, "AUTO_SCRAPE_INTERVAL_HOURS", 4, {

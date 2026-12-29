@@ -1,5 +1,6 @@
 import { Hono } from "hono";
 import { connectedDb } from "../lib/connected-db.ts";
+import { cronDirectory } from "./cron-directory.ts";
 
 const cron = new Hono();
 
@@ -270,6 +271,10 @@ cron.post("/news-outlets", async (c) => {
 		);
 	}
 });
+
+// The other directory backfills: what is missing, empty component libraries,
+// publishers of tools and the Telegram backlog.
+cron.route("/", cronDirectory);
 
 // Archives repeat entries and stories into the one they repeat, archives
 // clear junk and stores the dedupe keys (see packages/db dedupe-cleanup.ts).

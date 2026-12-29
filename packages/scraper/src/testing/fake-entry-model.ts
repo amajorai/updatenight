@@ -38,6 +38,10 @@ export class FakeEntryModel {
 		});
 	}
 
+	distinct(field: string, filter: Doc = {}): Promise<unknown[]> {
+		return this.find(filter).distinct(field);
+	}
+
 	findOne(filter: Doc) {
 		return fakeQuery(() => {
 			const found = this.docs.find((doc) => matchesFilter(doc, filter));

@@ -18,3 +18,19 @@ describe("loadAutoSettings makers sweep", () => {
 		);
 	});
 });
+
+describe("loadAutoSettings channels", () => {
+	test("reads no channel unless AUTO_SCRAPE_CHANNELS names it", () => {
+		expect(loadAutoSettings({}).channels).toEqual([]);
+		expect(
+			loadAutoSettings({ AUTO_SCRAPE_CHANNELS: " github, telegram,github " })
+				.channels
+		).toEqual(["telegram", "github"]);
+	});
+
+	test("an unknown channel is refused", () => {
+		expect(() =>
+			loadAutoSettings({ AUTO_SCRAPE_CHANNELS: "telegram,slack" })
+		).toThrow(AutoConfigError);
+	});
+});
