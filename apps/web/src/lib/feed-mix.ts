@@ -11,9 +11,16 @@ export const FEED_POSTS_PAGE = 20;
  */
 export const FEED_NEWS_PAGE = FEED_POSTS_PAGE / POSTS_PER_STORY;
 
-export type FeedItem<Post, Story> =
+/**
+ * The newest newsletter issue comes no later than after this many rows. News
+ * lands all day, so by its date alone a weekly issue sits far down the feed.
+ */
+export const ISSUE_BY_ROW = 6;
+
+export type FeedItem<Post, Story, Issue = never> =
 	| { kind: "post"; post: Post }
-	| { kind: "news"; story: Story };
+	| { kind: "news"; story: Story }
+	| { kind: "issue"; issue: Issue };
 
 /**
  * The home feed: the posts in their order, with one news story after every
@@ -36,6 +43,57 @@ export function mixFeed<Post, Story>(
 	});
 	for (const story of news.slice(next)) {
 		items.push({ kind: "news", story });
+	}
+	return items;
+}
+
+/** When a row was posted, in milliseconds; NaN when it does not say. */
+function rowTime(
+	item: FeedItem<{ createdAt: string }, { postedAt: string }, unknown>
+): number {
+	if (item.kind === "post") {
+		return Date.parse(item.post.createdAt);
+	}
+	return item.kind === "news" ? Date.parse(item.story.postedAt) : Number.NaN;
+}
+
+/**
+ * Puts the newsletter issues (newest first) between the rows of the feed:
+ * each one before the first row older than it, and the newest no later than
+ * after ISSUE_BY_ROW rows. An issue older than every row loaded waits for the
+ * page that reaches its day, so a row on screen never moves; once the feed is
+ * `done`, what is left goes at its end.
+ */
+export function withIssues<
+	Post extends { createdAt: string },
+	Story extends { postedAt: string },
+	Issue extends { sentAt: string | null },
+>(
+	rows: readonly FeedItem<Post, Story>[],
+	issues: readonly Issue[],
+	done: boolean
+): FeedItem<Post, Story, Issue>[] {
+	const items: FeedItem<Post, Story, Issue>[] = [];
+	let next = 0;
+	const place = (due: (issue: Issue) => boolean) => {
+		let issue = issues[next];
+		while (issue !== undefined && due(issue)) {
+			items.push({ kind: "issue", issue });
+			next++;
+			issue = issues[next];
+		}
+	};
+	rows.forEach((row, index) => {
+		const at = rowTime(row);
+		place(
+			(issue) =>
+				(next === 0 && index === ISSUE_BY_ROW) ||
+				Date.parse(issue.sentAt ?? "") > at
+		);
+		items.push(row);
+	});
+	if (done) {
+		place(() => true);
 	}
 	return items;
 }

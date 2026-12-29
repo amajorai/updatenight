@@ -15,6 +15,7 @@ import type { NewsStory } from "@/src/components/news/news-card";
 import { ONBOARD_CARD_COOKIE } from "@/src/lib/agent-onboarding-card";
 import { getServerSession } from "@/src/lib/auth-server";
 import { type ApiEntry, toEntry } from "@/src/lib/directory-entries";
+import { FEED_ISSUES_PATH, feedIssues } from "@/src/lib/feed-issues";
 import { FEED_NEWS_PAGE, FEED_POSTS_PAGE } from "@/src/lib/feed-mix";
 import {
 	FOR_YOU_COOKIE,
@@ -119,6 +120,7 @@ export default async function HomePage({
 		outlets,
 		topics,
 		starred,
+		issues,
 	] = await Promise.all([
 		fetchPage<CommunityPost>(
 			`/api/community/feed?sort=${postsSort(sort)}&limit=${FEED_POSTS_PAGE}`
@@ -142,6 +144,7 @@ export default async function HomePage({
 			`/api/entries?sort=stars&limit=${RAIL_ROWS * 2}`,
 			emptyPageResult<RailEntry>()
 		),
+		publicJson<unknown>(FEED_ISSUES_PATH, null),
 	]);
 
 	const railTools = tools.items.slice(0, RAIL_TOOLS);
@@ -180,6 +183,7 @@ export default async function HomePage({
 				forYouFirst={forYouFirst}
 				initialPosts={feed.items}
 				initialSort={sort}
+				issues={feedIssues(issues, Date.now())}
 				news={news.items}
 				onboardCard={onboardCard}
 				projects={portfolio}

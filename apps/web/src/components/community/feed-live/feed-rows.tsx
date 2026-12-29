@@ -1,28 +1,44 @@
 "use client";
 
 import type { CommunityPost } from "@updatenight/types";
+import type { IssueSummary } from "@updatenight/types/newsletter";
 import { cn } from "@updatenight/ui/lib/utils";
 import { Fragment, type ReactNode, type RefObject } from "react";
 import type { NewsStory } from "@/src/components/news/news-card";
-import { mixFeed } from "@/src/lib/feed-mix";
+import { type FeedItem, mixFeed, withIssues } from "@/src/lib/feed-mix";
 import type { CardFeedbackSurface } from "@/src/lib/self-library";
+import { FeedIssueCard } from "../feed-issue-card";
 import { FeedNewsCard } from "../feed-news-card";
 import { FeedPostCard } from "../feed-post-card";
 import { FeedSkeleton } from "./feed-skeleton";
 
 export type FeedStatus = "idle" | "loading" | "error";
 
+function rowKey(
+	item: FeedItem<CommunityPost, NewsStory, IssueSummary>
+): string {
+	if (item.kind === "post") {
+		return item.post.id;
+	}
+	return item.kind === "news"
+		? `news-${item.story._id}`
+		: `issue-${item.issue.id}`;
+}
+
 /** The card of the page itself comes after this many rows of the feed. */
 const ROWS_BEFORE_CARD = 3;
 
 /**
- * The rows of the feed: its posts with a story after every two. While the
- * sort switches, skeleton rows stand in their place until the posts arrive.
+ * The rows of the feed: its posts with a story after every two, and the
+ * newsletter issues sent lately. While the sort switches, skeleton rows stand
+ * in their place until the posts arrive.
  */
 export function FeedRows({
 	arrival,
 	authenticated,
 	card,
+	done,
+	issues,
 	news,
 	posts,
 	priorityStory,
@@ -35,6 +51,10 @@ export function FeedRows({
 	authenticated: boolean;
 	/** A card of the page itself, after the third row or at the end. */
 	card?: ReactNode;
+	/** Everything is loaded: no page comes after these rows. */
+	done: boolean;
+	/** Newsletter issues sent lately, newest first. */
+	issues: IssueSummary[];
 	news: NewsStory[];
 	posts: CommunityPost[];
 	/** The story whose picture may be the largest paint of the page. */
@@ -46,7 +66,7 @@ export function FeedRows({
 	if (switching) {
 		return <FeedSkeleton label="Loading the feed" rows={3} />;
 	}
-	const items = mixFeed(posts, news);
+	const items = withIssues(mixFeed(posts, news), issues, done);
 	const cardAt = Math.min(ROWS_BEFORE_CARD, items.length) - 1;
 	return (
 		<div
@@ -56,16 +76,15 @@ export function FeedRows({
 		>
 			{items.length === 0 && card}
 			{items.map((item, index) => (
-				<Fragment
-					key={item.kind === "post" ? item.post.id : `news-${item.story._id}`}
-				>
-					{item.kind === "post" ? (
+				<Fragment key={rowKey(item)}>
+					{item.kind === "post" && (
 						<FeedPostCard
 							authenticated={authenticated}
 							initialPost={item.post}
 							surface={surface}
 						/>
-					) : (
+					)}
+					{item.kind === "news" && (
 						<FeedNewsCard
 							authenticated={authenticated}
 							priority={item.story === priorityStory}
@@ -73,6 +92,7 @@ export function FeedRows({
 							surface={surface}
 						/>
 					)}
+					{item.kind === "issue" && <FeedIssueCard issue={item.issue} />}
 					{index === cardAt && card}
 				</Fragment>
 			))}

@@ -5,6 +5,7 @@ import type {
 	PageResult,
 	ShowcaseProject,
 } from "@updatenight/types";
+import type { IssueSummary } from "@updatenight/types/newsletter";
 import { BriefcaseBusiness } from "lucide-react";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { toast } from "sonner";
@@ -18,6 +19,7 @@ import { appendNew, FEED_NEWS_PAGE, FEED_POSTS_PAGE } from "@/src/lib/feed-mix";
 import { type FeedSort, feedTabs, postsSort } from "@/src/lib/feed-sort";
 import { nearsEnd, scrollArea, viewTopOf } from "@/src/lib/scroll-area";
 import { useViewer } from "@/src/lib/use-viewer";
+import { withRetries } from "@/src/lib/with-retries";
 import type { ComposerViewer } from "../composer/composer-model";
 import { FloatingComposer } from "../composer/floating-composer";
 import { EmptyState } from "./empty-state";
@@ -82,24 +84,11 @@ const newsPath = (page: number) =>
 const postKey = (post: CommunityPost) => post.id;
 const storyKey = (story: NewsStory) => story._id;
 
-/** Waits before each quiet retry of a page, so a short server blip never stops the feed. */
-const RETRY_DELAYS_MS = [1000, 3000];
-
-async function withRetries<T>(load: () => Promise<T>): Promise<T> {
-	for (const delay of RETRY_DELAYS_MS) {
-		try {
-			return await load();
-		} catch {
-			await new Promise((resolve) => setTimeout(resolve, delay));
-		}
-	}
-	return load();
-}
-
 export function FeedClient({
 	forYouFirst: serverForYouFirst,
 	initialPosts,
 	initialSort,
+	issues,
 	news: initialNews,
 	onboardCard,
 	projects,
@@ -111,6 +100,8 @@ export function FeedClient({
 	forYouFirst: boolean;
 	initialPosts: CommunityPost[];
 	initialSort: Sort;
+	/** Newsletter issues sent lately, newest first. */
+	issues: IssueSummary[];
 	news: NewsStory[];
 	/** The MCP, skill and CLI card is not hidden in this browser. */
 	onboardCard: boolean;
@@ -454,6 +445,8 @@ export function FeedClient({
 						arrival={arrival}
 						authenticated={Boolean(viewer)}
 						card={toolsCard}
+						done={done}
+						issues={issues}
 						news={feedNews}
 						posts={posts.items}
 						priorityStory={news.items[0]}
