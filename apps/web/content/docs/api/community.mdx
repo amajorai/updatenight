@@ -75,6 +75,19 @@ The q, type, and category filters are optional. Project types are app, tool, web
 - GET /api/community/projects/:projectId returns one public project.
 - POST /api/community/projects creates a published project for the signed-in user's public profile.
 
+A project whose website is on a proven domain has verified, with the domain and the date it was proven (since). It is left out for every other project.
+
+### Verify a project's domain
+
+Only the owner of the project can call these. The domain is always the one of the project's demoUrl.
+
+- GET /api/community/projects/:projectId/domain returns the domain, the owner's proof (record) and the current badge (verified).
+- POST /api/community/projects/:projectId/domain starts a proof. The record holds the DNS TXT value, the meta tag and the file address; publish one of them. The tag counts only in the head of the home page.
+- POST /api/community/projects/:projectId/domain/check looks for the proof now, at most once every 10 seconds.
+- DELETE /api/community/projects/:projectId/domain removes the proof and its badge.
+
+A team's verified domain also covers the projects of its members. On a hosting platform such as vercel.app only the project's full subdomain counts. A site that many people share, such as github.com, cannot be verified for a project.
+
 Create requests accept title, tagline, description, type, category, tags, coverStyle, demoUrl, and sourceUrl. Link URLs must use http or https and cannot contain embedded credentials.
 
 ## Profiles and talent

@@ -176,6 +176,11 @@ export const env = createEnv({
 		VAPID_PRIVATE_KEY: z.string().min(1).optional(),
 		VAPID_SUBJECT: z.string().min(1).optional(),
 
+		// Verified domains, both on unless "false", "0" or "off". The first is the
+		// proof and badge of projects (routes/community-project-verified.ts), the
+		// second reads every verified domain again from the API server.
+		PROJECT_DOMAINS_ENABLED: z.string().optional(),
+		DOMAIN_RECHECK_ENABLED: z.string().optional(),
 		// The private Discord group of Pro members
 		// (packages/api/src/lib/pro-discord/config.ts), all optional. Off unless
 		// the switch is exactly "true" and all five settings are there; while it

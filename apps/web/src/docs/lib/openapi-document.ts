@@ -23,6 +23,7 @@ import entrySchemas from "../../../openapi/schemas/entries.json";
 import entryDetailSchemas from "../../../openapi/schemas/entry-details.json";
 import librarySchemas from "../../../openapi/schemas/library.json";
 import newsSchemas from "../../../openapi/schemas/news.json";
+import projectDomainSchemas from "../../../openapi/schemas/project-domain.json";
 import requestSponsorshipSchemas from "../../../openapi/schemas/requests-sponsorships.json";
 import commonSchemas from "../../../openapi/schemas/responses-common.json";
 import searchChatSchemas from "../../../openapi/schemas/search-chat.json";
@@ -67,6 +68,7 @@ export const SCHEMA_PARTS: readonly Part[] = [
 	newsSchemas,
 	librarySchemas,
 	communitySchemas,
+	projectDomainSchemas,
 	builderSchemas,
 	billingSchemas,
 	requestSponsorshipSchemas,

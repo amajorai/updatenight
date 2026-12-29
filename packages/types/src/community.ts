@@ -39,6 +39,8 @@ export interface PublicBuilderProfile {
 }
 
 export interface ShowcaseProject {
+	/** Only for the owner, on the project's own page: they may prove its domain. */
+	canVerify?: boolean;
 	category: string;
 	coverStyle: BuildCoverStyle;
 	createdAt: string;
@@ -51,6 +53,8 @@ export interface ShowcaseProject {
 	tags: string[];
 	title: string;
 	type: BuildProjectType;
+	/** The proven domain of the website, and since when; left out without one. */
+	verified?: { domain: string; since: string };
 }
 
 /** What a post is: one of the composer's kinds, or a reply in a thread. */

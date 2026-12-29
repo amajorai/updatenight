@@ -16,11 +16,8 @@ import {
 import { postingStreak } from "../lib/posting-streak.ts";
 import { requireUserMiddleware } from "../middleware/guards.ts";
 import type { AppEnv } from "../types.ts";
-import {
-	publicPost,
-	publicProfile,
-	publicProject,
-} from "./community-public-shapes.ts";
+import { publicProjects } from "./community-project-verified.ts";
+import { publicPost, publicProfile } from "./community-public-shapes.ts";
 import { LISTED } from "./community-visibility.ts";
 
 // Own profile and public people pages. Mounted at "/" by community.ts.
@@ -43,7 +40,7 @@ community.get("/profile/self", requireUserMiddleware(), async (c) => {
 	]);
 	return c.json({
 		profile: profile ? publicProfile(profile) : null,
-		projects: projects.map(publicProject),
+		projects: await publicProjects(projects),
 	});
 });
 
@@ -219,7 +216,7 @@ community.get("/people/:handle", async (c) => {
 		image,
 		own,
 		profile: publicProfile(profile),
-		projects: projects.map(publicProject),
+		projects: await publicProjects(projects),
 		posts: posts.map((post) => publicPost(post, viewerId)),
 		replies,
 		streak,

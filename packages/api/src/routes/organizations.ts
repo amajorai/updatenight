@@ -7,12 +7,15 @@ import { zValidator } from "@hono/zod-validator";
 import { fetchPreview, previewMetadata } from "@updatenight/api/preview";
 import { Hono } from "hono";
 import { z } from "zod";
+import { assertOrgMember } from "../lib/org-member.ts";
 import {
 	PublicWriteLimitError,
 	submitPublicTool,
 } from "../lib/public-writes.ts";
 import { requireUserMiddleware } from "../middleware/guards.ts";
 import type { AppEnv } from "../types.ts";
+
+export { assertOrgMember } from "../lib/org-member.ts";
 
 const ALLOWED_TYPES = ["image/jpeg", "image/png", "image/webp", "image/gif"];
 const MAX_SIZE = 5 * 1024 * 1024; // 5MB
@@ -38,22 +41,6 @@ function ownLogoKey(
 const organizations = new Hono<AppEnv>();
 
 organizations.use("*", requireUserMiddleware());
-
-// Verify the authenticated user is a member (any role) of the given org.
-// better-auth stores org members in the `member` collection via the MongoDB adapter.
-export async function assertOrgMember(
-	userId: string,
-	organizationId: string
-): Promise<{ role: string } | null> {
-	// Loaded on demand: admin and brand routes import this helper, and their
-	// callers should not need the whole database package at module load.
-	const { client } = await import("@updatenight/db");
-	const db = client.db();
-	const member = await db
-		.collection("member")
-		.findOne({ organizationId, userId });
-	return member ? { role: member.role as string } : null;
-}
 
 // ─── Team library ────────────────────────────────────────────────────────────
 // GET /organizations/:orgId/library

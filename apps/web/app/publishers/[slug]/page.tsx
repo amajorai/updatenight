@@ -1,5 +1,6 @@
 import type { FollowState } from "@updatenight/types";
-import { Check, Globe, Settings } from "lucide-react";
+import { VerifiedBadge } from "@updatenight/ui/components/verified-badge";
+import { Globe, Settings } from "lucide-react";
 import type { Metadata } from "next";
 import { headers } from "next/headers";
 import { notFound } from "next/navigation";
@@ -9,7 +10,6 @@ import { FollowBar } from "@/src/components/follows/follow-bar";
 import {
 	PRIMARY_ACTION,
 	SECONDARY_ACTION,
-	TAG,
 } from "@/src/components/gallery/gallery-classes";
 import { JsonLd } from "@/src/components/json-ld";
 import { PageShell } from "@/src/components/page-shell";
@@ -173,20 +173,15 @@ export default async function PublisherPage({ params, searchParams }: Props) {
 								</Fragment>
 							))}
 							{publisher.verified && (
-								<span
-									className={`${TAG} h-6`}
+								<VerifiedBadge
 									data-testid="publisher-verified"
+									domain={publisher.verifiedDomain}
 									title={
 										publisher.verifiedDomain
 											? `This team proved it runs ${publisher.verifiedDomain}`
 											: undefined
 									}
-								>
-									<Check aria-hidden="true" className="size-3" />
-									{publisher.verifiedDomain
-										? `Verified · ${publisher.verifiedDomain}`
-										: "Verified"}
-								</span>
+								/>
 							)}
 						</p>
 						{publisher.description && (

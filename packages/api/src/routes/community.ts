@@ -6,6 +6,7 @@ import { communityFeedRoutes } from "./community-feed-routes.ts";
 import { communityItemRoutes } from "./community-item-routes.ts";
 import { communityLiveCountRoutes } from "./community-live-counts.ts";
 import { communityProfileRoutes } from "./community-profile-routes.ts";
+import { communityProjectDomainRoutes } from "./community-project-domain-routes.ts";
 import { communityProjectRoutes } from "./community-project-routes.ts";
 import { communityQuickSearchRoutes } from "./community-quick-search.ts";
 import { communitySectionRoutes } from "./community-section-routes.ts";
@@ -17,6 +18,8 @@ const community = new Hono<AppEnv>();
 // keeps its own guards and validators inside its group module.
 community.route("/", communityFeedRoutes);
 community.route("/", communityProjectRoutes);
+// The proof of a project's domain, which its owner makes and checks.
+community.route("/", communityProjectDomainRoutes);
 community.route("/", communityProfileRoutes);
 community.route("/", communityEventRoutes);
 // Likes and replies on the news and catalog rows of the feed.

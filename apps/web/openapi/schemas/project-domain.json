@@ -1,0 +1,196 @@
+{
+  "DomainProof": {
+    "type": "object",
+    "description": "A proof of a domain, with what to publish.",
+    "properties": {
+      "_id": {
+        "type": "string"
+      },
+      "domain": {
+        "type": "string"
+      },
+      "status": {
+        "type": "string",
+        "enum": ["pending", "verified", "lapsed"]
+      },
+      "method": {
+        "type": ["string", "null"],
+        "description": "Where the proof was found last: `dns`, `meta`, `file` or null."
+      },
+      "verifiedAt": {
+        "type": ["string", "null"],
+        "format": "date-time"
+      },
+      "lastCheckedAt": {
+        "type": ["string", "null"],
+        "format": "date-time"
+      },
+      "failCount": {
+        "type": "integer",
+        "description": "Checks in a row that found no proof. Two take the badge away."
+      },
+      "proof": {
+        "type": "object",
+        "description": "Publish one of these: the DNS record, the tag or the file.",
+        "properties": {
+          "value": {
+            "type": "string",
+            "description": "The TXT record, or the line in the file."
+          },
+          "token": {
+            "type": "string"
+          },
+          "dnsNames": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            },
+            "description": "Names where the TXT record counts."
+          },
+          "homeUrls": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            },
+            "description": "Pages where the tag counts, in the head."
+          },
+          "fileUrl": {
+            "type": "string"
+          },
+          "metaTag": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "value",
+          "token",
+          "dnsNames",
+          "homeUrls",
+          "fileUrl",
+          "metaTag"
+        ]
+      }
+    },
+    "required": [
+      "_id",
+      "domain",
+      "status",
+      "method",
+      "verifiedAt",
+      "lastCheckedAt",
+      "failCount",
+      "proof"
+    ]
+  },
+  "ProjectDomain": {
+    "type": "object",
+    "properties": {
+      "domain": {
+        "type": ["string", "null"],
+        "description": "The domain of the project's website, without `www.`. Null without a website."
+      },
+      "provable": {
+        "type": "boolean",
+        "description": "False for a host that many people share, such as github.com."
+      },
+      "record": {
+        "anyOf": [
+          {
+            "$ref": "#/components/schemas/DomainProof"
+          },
+          {
+            "type": "null"
+          }
+        ],
+        "description": "The caller's own proof. Null before it is started."
+      },
+      "sharedHost": {
+        "type": "boolean",
+        "description": "True on a hosting platform, where the tag or the file is the way to prove the subdomain."
+      },
+      "verified": {
+        "anyOf": [
+          {
+            "type": "object",
+            "properties": {
+              "domain": {
+                "type": "string"
+              },
+              "since": {
+                "type": "string",
+                "format": "date-time"
+              }
+            },
+            "required": ["domain", "since"]
+          },
+          {
+            "type": "null"
+          }
+        ],
+        "description": "The badge the project has now, also from a team of the caller."
+      }
+    },
+    "required": ["domain", "provable", "record", "sharedHost", "verified"]
+  },
+  "ProjectDomainCheck": {
+    "type": "object",
+    "properties": {
+      "found": {
+        "type": "boolean",
+        "description": "Whether this check found the proof."
+      },
+      "domain": {
+        "type": ["string", "null"],
+        "description": "The domain of the project's website, without `www.`. Null without a website."
+      },
+      "provable": {
+        "type": "boolean",
+        "description": "False for a host that many people share, such as github.com."
+      },
+      "record": {
+        "anyOf": [
+          {
+            "$ref": "#/components/schemas/DomainProof"
+          },
+          {
+            "type": "null"
+          }
+        ],
+        "description": "The caller's own proof. Null before it is started."
+      },
+      "sharedHost": {
+        "type": "boolean",
+        "description": "True on a hosting platform, where the tag or the file is the way to prove the subdomain."
+      },
+      "verified": {
+        "anyOf": [
+          {
+            "type": "object",
+            "properties": {
+              "domain": {
+                "type": "string"
+              },
+              "since": {
+                "type": "string",
+                "format": "date-time"
+              }
+            },
+            "required": ["domain", "since"]
+          },
+          {
+            "type": "null"
+          }
+        ],
+        "description": "The badge the project has now, also from a team of the caller."
+      }
+    },
+    "required": [
+      "found",
+      "domain",
+      "provable",
+      "record",
+      "sharedHost",
+      "verified"
+    ]
+  }
+}

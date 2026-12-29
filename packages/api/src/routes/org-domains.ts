@@ -4,12 +4,11 @@ import { Hono } from "hono";
 import { z } from "zod";
 import { connectedDb } from "../lib/connected-db.ts";
 import {
-	DNS_SUBDOMAIN,
-	newDomainToken,
-	normalizeDomain,
-	proofValue,
-	WELL_KNOWN_PATH,
-} from "../lib/domain-verify.ts";
+	CHECK_COOLDOWN_MS,
+	type DomainDoc,
+	domainShape,
+} from "../lib/domain-shape.ts";
+import { newDomainToken, normalizeDomain } from "../lib/domain-verify.ts";
 import {
 	liveDomainReaders,
 	runStoredCheck,
@@ -21,47 +20,11 @@ import { assertOrgMember } from "./organizations.ts";
 
 /** Domains one team may hold at once. */
 export const MAX_DOMAINS_PER_ORG = 10;
-/** A team asks for a check at most this often per domain. */
-export const CHECK_COOLDOWN_MS = 10_000;
 
 const orgDomains = new Hono<AppEnv>();
 
 orgDomains.use("/:orgId/domains", requireUserMiddleware());
 orgDomains.use("/:orgId/domains/*", requireUserMiddleware());
-
-interface DomainDoc {
-	_id: unknown;
-	createdAt?: Date;
-	domain: string;
-	failCount?: number | null;
-	lastCheckedAt?: Date | null;
-	lastOkAt?: Date | null;
-	method?: string | null;
-	orgId: string;
-	status: string;
-	token: string;
-	verifiedAt?: Date | null;
-}
-
-/** A domain as the team's settings page shows it, with what to publish. */
-export function domainShape(row: DomainDoc) {
-	return {
-		_id: String(row._id),
-		domain: row.domain,
-		status: row.status,
-		method: row.method ?? null,
-		verifiedAt: row.verifiedAt ?? null,
-		lastCheckedAt: row.lastCheckedAt ?? null,
-		failCount: row.failCount ?? 0,
-		proof: {
-			value: proofValue(row.token),
-			token: row.token,
-			dnsNames: [row.domain, `${DNS_SUBDOMAIN}.${row.domain}`],
-			fileUrl: `https://${row.domain}${WELL_KNOWN_PATH}`,
-			metaTag: `<meta name="updatenight-verification" content="${row.token}">`,
-		},
-	};
-}
 
 async function memberRole(userId: string, orgId: string) {
 	const member = await assertOrgMember(userId, orgId);

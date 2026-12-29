@@ -202,6 +202,15 @@ Members can get short alerts (replies, new followers, new posts from people they
 
 **Telegram alerts through the relay.** Sending alerts needs only the bot token, so the bot can stay with the Telegram relay worker (`TG_RELAY_URL`), which owns its webhook for the channel feed. Linking a chat (`/start <code>` and `/stop`) needs the bot's private messages: have the relay forward each `message` update unchanged to `BETTER_AUTH_URL` + `/api/alerts/telegram/webhook` with the header `X-Telegram-Bot-Api-Secret-Token` set to `TELEGRAM_WEBHOOK_SECRET`. The server sends its replies as calls of their own, so it does not matter what the relay answers Telegram. Set `TELEGRAM_SET_WEBHOOK=1` only for a bot used for alerts alone: moving the webhook cuts the relay's channel feed.
 
+### Verified domains
+
+Teams prove their domains in their settings, and the owner of a project proves the domain of its website on the project's page. Neither switch needs a key.
+
+| Variable | Required | Description |
+|---|---|---|
+| `PROJECT_DOMAINS_ENABLED` | No | On unless set to `false`, `0` or `off`. While it is off, the project domain routes answer `404`, the button does not show and no project shows the Verified badge. Proofs that were made stay stored. |
+| `DOMAIN_RECHECK_ENABLED` | No | On unless set to `false`, `0` or `off`. The API server reads each verified domain again once a day, and the badge goes after two misses in a row. While it is off, `POST /api/cron/domain-recheck` still does the same when you call it. |
+
 ### Discord group of Pro members
 
 Pro members can join a private Discord group from their account page. They sign in to Discord, the server adds that Discord account with one role, and takes both back after Pro ends. The group is off unless the switch is exactly `true` and all five settings are set. While it is off, `/api/pro-discord` answers `404` and no page mentions the group.

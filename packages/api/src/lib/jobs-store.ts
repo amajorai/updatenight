@@ -1,30 +1,16 @@
-import { isObjectId } from "@updatenight/db/object-id";
 import type { JobMatch } from "@updatenight/types/jobs";
 import type { Document, Filter } from "mongodb";
-import mongoose from "mongoose";
 import { connectedDb } from "./connected-db.ts";
 import { type MatchCandidate, matchJob } from "./job-match.ts";
+import { verifiedPosterJobs } from "./job-posters.ts";
 import { type JobRow, publicJob } from "./jobs.ts";
+import { storedIds } from "./stored-ids.ts";
 
 /**
  * Jobs against the database: which jobs list (open, in date, from a team
  * that still has a verified domain), who may post, the team as a job shows
  * it, and the matches of a person who is open to work.
  */
-
-/**
- * Auth ids as both shapes they are stored in: the plain string (personal
- * workspaces) and the ObjectId better-auth writes for teams and members.
- */
-export function storedIds(ids: readonly string[]): unknown[] {
-	const out: unknown[] = [...ids];
-	for (const id of ids) {
-		if (isObjectId(id)) {
-			out.push(new mongoose.Types.ObjectId(id));
-		}
-	}
-	return out;
-}
 
 /** The filter of the teams with these ids, whichever shape they are in. */
 function teamsById(ids: readonly string[]): Filter<Document> {
@@ -264,14 +250,15 @@ export async function matchesFor(
 		.sort({ createdAt: -1 })
 		.limit(500)
 		.lean<JobRow[]>();
-	return rows
+	const best = rows
 		.map((row) => ({ row, ...matchJob(row, who) }))
 		.filter((m) => m.score > 0)
 		.sort((a, b) => b.score - a.score)
-		.slice(0, limit)
-		.map(({ row, score, reasons }) => ({
-			job: publicJob(row, now),
-			score,
-			reasons,
-		}));
+		.slice(0, limit);
+	const posters = await verifiedPosterJobs(best.map(({ row }) => row));
+	return best.map(({ row, score, reasons }) => ({
+		job: publicJob(row, now, posters.has(String(row._id))),
+		score,
+		reasons,
+	}));
 }

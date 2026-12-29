@@ -5,6 +5,7 @@ import {
 	MediaPill,
 	RepoTile,
 } from "@updatenight/ui/components/entry-card-media";
+import { VerifiedMark } from "@updatenight/ui/components/verified-badge";
 import { cn } from "@updatenight/ui/lib/utils";
 import { Code2, Globe2 } from "lucide-react";
 import Link from "next/link";
@@ -145,6 +146,12 @@ export function ProjectCard({ project }: { project: ShowcaseProject }) {
 				<Link className="hover:underline" href={`/projects/${project.id}`}>
 					{project.title}
 				</Link>
+				{project.verified && (
+					<>
+						{" "}
+						<VerifiedMark domain={project.verified.domain} />
+					</>
+				)}
 			</h3>
 			<p className="mt-1.5 line-clamp-2 px-0.5 text-[13.5px] text-foreground/55 leading-relaxed">
 				{project.tagline}

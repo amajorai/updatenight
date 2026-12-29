@@ -2,15 +2,9 @@
 
 import { githubAvatarUrl } from "@updatenight/ui/components/entry-card-media";
 import { UserAvatar } from "@updatenight/ui/components/user-avatar";
+import { VerifiedMark } from "@updatenight/ui/components/verified-badge";
 import { cn } from "@updatenight/ui/lib/utils";
-import {
-	ArrowUpRight,
-	BadgeCheck,
-	Link2,
-	MapPin,
-	Newspaper,
-	Star,
-} from "lucide-react";
+import { ArrowUpRight, Link2, MapPin, Newspaper, Star } from "lucide-react";
 import dynamic from "next/dynamic";
 import Link from "next/link";
 import { type ReactNode, useState } from "react";
@@ -270,12 +264,7 @@ function PublisherBody({ path }: { path: string }) {
 			</div>
 			<p className="mt-3 flex min-w-0 items-center gap-1 font-semibold text-[16px] leading-tight">
 				<span className="truncate">{brand.name}</span>
-				{brand.verified && (
-					<BadgeCheck
-						aria-label="Verified"
-						className="size-4 shrink-0 text-sky-500"
-					/>
-				)}
+				{brand.verified && <VerifiedMark />}
 			</p>
 			<p className="truncate text-[14px] text-foreground/50">@{brand.slug}</p>
 			{brand.description && (

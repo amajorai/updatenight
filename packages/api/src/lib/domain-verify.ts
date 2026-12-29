@@ -1,5 +1,7 @@
 import { randomBytes } from "node:crypto";
 import { isIP } from "node:net";
+import { headMetas } from "./domain-proof-tag.ts";
+import { isUnprovableHost, onSharedHost } from "./shared-hosts.ts";
 
 /**
  * Domain verification: a team proves it runs a domain by putting a token
@@ -11,6 +13,8 @@ import { isIP } from "node:net";
  *   home page (https://<domain>/ or https://www.<domain>/);
  * - a file https://<domain>/.well-known/updatenight-verification.txt that
  *   holds the token.
+ *
+ * On hosts that many people share fewer places count (proofPlaces).
  *
  * The readers are passed in, so tests run without the network.
  */
@@ -97,23 +101,15 @@ export function txtHasToken(records: string[][], token: string): boolean {
 	return records.some((chunks) => chunks.join("").trim() === wanted);
 }
 
-const META_RE = /<meta\b[^>]*>/gi;
-const NAME_RE = /\bname\s*=\s*["']?updatenight-verification["'\s/>]/i;
-const CONTENT_RE = /\bcontent\s*=\s*(?:"([^"]*)"|'([^']*)'|([^\s"'>]+))/i;
-
-/** True when an HTML page has the meta tag with the token. */
+/** True when the head of an HTML page has the meta tag with the token. */
 export function htmlHasToken(html: string, token: string): boolean {
-	for (const tag of html.match(META_RE) ?? []) {
-		if (!NAME_RE.test(tag)) {
-			continue;
-		}
-		const match = CONTENT_RE.exec(tag);
-		const content = (match?.[1] ?? match?.[2] ?? match?.[3] ?? "").trim();
-		if (content === token || content === proofValue(token)) {
-			return true;
-		}
-	}
-	return false;
+	return headMetas(html).some((meta) => {
+		const content = meta.get("content")?.trim();
+		return (
+			meta.get("name")?.trim() === RECORD_PREFIX &&
+			(content === token || content === proofValue(token))
+		);
+	});
 }
 
 /** True when the well-known file holds the token, alone or as the record. */
@@ -122,6 +118,32 @@ export function fileHasToken(text: string, token: string): boolean {
 		.split(LINE_BREAK_RE)
 		.map((line) => line.trim())
 		.some((line) => line === token || line === proofValue(token));
+}
+
+export interface ProofPlaces {
+	/** Names whose TXT records count. */
+	dnsNames: string[];
+	/** Home pages whose meta tag counts; without one the file does not either. */
+	homeUrls: string[];
+}
+
+/**
+ * Where a proof of this domain counts. "www" or "_updatenight" under a shared
+ * host can be a customer's own subdomain, so there only the name itself does.
+ * The shared host as a whole belongs to whoever runs its DNS, not to a page
+ * on it.
+ */
+export function proofPlaces(domain: string): ProofPlaces {
+	if (isUnprovableHost(domain)) {
+		return { dnsNames: [domain], homeUrls: [] };
+	}
+	if (onSharedHost(domain)) {
+		return { dnsNames: [domain], homeUrls: [`https://${domain}/`] };
+	}
+	return {
+		dnsNames: [domain, `${DNS_SUBDOMAIN}.${domain}`],
+		homeUrls: [`https://${domain}/`, `https://www.${domain}/`],
+	};
 }
 
 export interface DomainReaders {
@@ -157,14 +179,20 @@ export async function checkDomain(
 	if (!TOKEN_RE.test(token)) {
 		return { ok: false, method: null };
 	}
-	const names = [domain, `${DNS_SUBDOMAIN}.${domain}`];
-	for (const name of names) {
+	const { dnsNames, homeUrls } = proofPlaces(domain);
+	for (const name of dnsNames) {
 		const records = await quietly(() => readers.resolveTxt(name), []);
 		if (txtHasToken(records, token)) {
 			return { ok: true, method: "dns" };
 		}
 	}
-	const onDomain = (host: string) => hostOnDomain(host, domain);
+	if (homeUrls.length === 0) {
+		return { ok: false, method: null };
+	}
+	// Redirects may stay on the domain, and on a shared host on that one name.
+	const shared = onSharedHost(domain);
+	const onDomain = (host: string) =>
+		shared ? host === domain : hostOnDomain(host, domain);
 	const file = await quietly(
 		() =>
 			readers.fetchText(
@@ -177,7 +205,7 @@ export async function checkDomain(
 	if (fileHasToken(file, token)) {
 		return { ok: true, method: "file" };
 	}
-	for (const home of [`https://${domain}/`, `https://www.${domain}/`]) {
+	for (const home of homeUrls) {
 		const html = await quietly(
 			() => readers.fetchText(home, ["text/html"], onDomain),
 			""

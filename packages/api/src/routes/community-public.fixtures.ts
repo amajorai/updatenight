@@ -87,6 +87,34 @@ mock.module("@updatenight/db", () => ({
 	BuildEvent: model("BuildEvent", [...READS, ...WRITES]),
 	BuilderProfile: model("BuilderProfile", [...READS, ...WRITES]),
 	CommunityPost: model("CommunityPost", [...READS, ...WRITES]),
+	DomainVerification: {
+		...model("DomainVerification", [...READS, ...WRITES, "deleteOne"]),
+		// No proofs unless a test stores some.
+		find: (...args: unknown[]) => {
+			const key = "DomainVerification.find";
+			calls[key] = [...(calls[key] ?? []), args];
+			const stored = results[key] ?? [];
+			return fakeQuery(
+				stored instanceof Error
+					? (Promise.reject(stored) as Promise<unknown>)
+					: stored,
+				{}
+			);
+		},
+	},
+	// The memberships of teams, read for the badge of a team's domain.
+	client: {
+		db: () => ({
+			collection: () => ({
+				find: (...args: unknown[]) => {
+					calls["member.find"] = [...(calls["member.find"] ?? []), args];
+					return {
+						toArray: () => Promise.resolve(results["member.find"] ?? []),
+					};
+				},
+			}),
+		}),
+	},
 	connectMongo: budgets.connectMongo,
 	Entry: model("Entry", READS),
 	ItemReaction: model("ItemReaction", [...READS, ...WRITES]),
