@@ -7,6 +7,11 @@
  * It carries an unsubscribe link and header like every other email of the
  * list: whoever gets it without having asked can stop it in one click, and
  * the provider refuses a message without one.
+ *
+ * A reader who gets the digest already and whose account asks for it gets
+ * other words (`connect`): what the link does, and that their subscription
+ * stays as it is. That email shows no link that ends the subscription. The
+ * header stays, for the provider and the mail program.
  */
 import {
 	CONFIRM_TOKEN_DAYS,
@@ -14,6 +19,10 @@ import {
 	signConfirmToken,
 	signManageToken,
 } from "@updatenight/db/newsletter-tokens";
+import {
+	CONNECT_COPY,
+	renderNewsletterConnectHtml,
+} from "@updatenight/email/templates/newsletter/connect";
 import { renderNewsletterConfirmHtml } from "@updatenight/email/templates/newsletter-confirm";
 import { type NewsletterSettings, SENDER_LINE } from "./config.ts";
 import {
@@ -27,6 +36,8 @@ import type { NewsletterMessage, NewsletterProvider } from "./provider.ts";
 export const CONFIRM_SUBJECT = "Confirm your Update Night subscription";
 
 export interface ConfirmationInput {
+	/** The reader is active already: the email connects them to an account. */
+	connect?: boolean;
 	keys: NewsletterTokenKeys | null;
 	/** When this email is made; the link works for CONFIRM_TOKEN_DAYS after. */
 	now: Date;
@@ -49,6 +60,51 @@ function textOf(confirm: string, unsubscribe: string): string {
 	].join("\n");
 }
 
+function connectTextOf(connect: string): string {
+	return [
+		CONNECT_COPY.body,
+		"",
+		`${CONNECT_COPY.button}: ${connect}`,
+		"",
+		CONNECT_COPY.linkLife(CONFIRM_TOKEN_DAYS),
+		"",
+		CONNECT_COPY.ignore,
+		"",
+		SENDER_LINE,
+	].join("\n");
+}
+
+/** The words of one email, for a new reader or for an active one. */
+async function wordsOf(
+	input: ConfirmationInput,
+	confirm: string,
+	manage: string
+): Promise<Pick<NewsletterMessage, "html" | "subject" | "text">> {
+	const { siteUrl } = input.settings;
+	if (input.connect) {
+		return {
+			subject: CONNECT_COPY.subject,
+			text: connectTextOf(confirm),
+			html: await renderNewsletterConnectHtml({
+				connectUrl: confirm,
+				days: CONFIRM_TOKEN_DAYS,
+				siteUrl,
+			}),
+		};
+	}
+	const unsubscribe = unsubscribePageUrl(input.settings, manage);
+	return {
+		subject: CONFIRM_SUBJECT,
+		text: textOf(confirm, unsubscribe),
+		html: await renderNewsletterConfirmHtml({
+			confirmUrl: confirm,
+			days: CONFIRM_TOKEN_DAYS,
+			siteUrl,
+			unsubscribeUrl: unsubscribe,
+		}),
+	};
+}
+
 /**
  * The confirmation email of one reader. Throws NewsletterTokenError when
  * the signing secret is missing, so no email goes out with a dead link.
@@ -62,20 +118,12 @@ export async function confirmationMessage(
 		signConfirmToken(keys, { now, subscriberId })
 	);
 	const manage = signManageToken(keys, { subscriberId });
-	const unsubscribe = unsubscribePageUrl(settings, manage);
-	const html = await renderNewsletterConfirmHtml({
-		confirmUrl: confirm,
-		days: CONFIRM_TOKEN_DAYS,
-		siteUrl: settings.siteUrl,
-		unsubscribeUrl: unsubscribe,
-	});
+	const words = await wordsOf(input, confirm, manage);
 	return {
 		from: settings.from,
 		replyTo: settings.replyTo,
 		to: input.to,
-		subject: CONFIRM_SUBJECT,
-		text: textOf(confirm, unsubscribe),
-		html,
+		...words,
 		headers: unsubscribeHeaders(oneClickUnsubscribeUrl(settings, manage)),
 		// One key per reader and send time: a retried request of the same
 		// email is not delivered twice, a later one is a new email.

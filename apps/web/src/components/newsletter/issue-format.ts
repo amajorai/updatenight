@@ -1,7 +1,8 @@
 import {
+	ARCHIVE_KINDS,
+	type ArchiveKind,
 	type IssueSummary,
 	type IssueTrendingPick,
-	NEWSLETTER_KINDS,
 	type NewsletterKind,
 } from "@updatenight/types/newsletter";
 import {
@@ -17,12 +18,14 @@ import {
 export const KIND_LABELS: Record<NewsletterKind, string> = {
 	weekly: "Weekly digest",
 	daily: "Daily digest",
+	"for-you": "For You",
 };
 
 /** The pill names of the archive filter. */
 export const KIND_FILTER_LABELS: Record<NewsletterKind, string> = {
 	weekly: "Weekly",
 	daily: "Daily",
+	"for-you": "For You",
 };
 
 export const NEWSLETTER_PATH = "/newsletter";
@@ -72,16 +75,16 @@ export function issueHref(slug: string): string {
 }
 
 /** The archive, all issues or one kind. */
-export function archiveHref(kind?: NewsletterKind): string {
+export function archiveHref(kind?: ArchiveKind): string {
 	return kind ? `${NEWSLETTER_PATH}?kind=${kind}` : NEWSLETTER_PATH;
 }
 
 /** The kind filter of the archive from the address; anything else is "all". */
 export function archiveKind(
 	value: string | string[] | undefined
-): NewsletterKind | undefined {
+): ArchiveKind | undefined {
 	const text = Array.isArray(value) ? value[0] : value;
-	return NEWSLETTER_KINDS.find((kind) => kind === text);
+	return ARCHIVE_KINDS.find((kind) => kind === text);
 }
 
 /** True when a reader without a paid plan cannot read the issue. */

@@ -25,6 +25,16 @@ describe("effectiveCadences", () => {
 			effectiveCadences({ status: "pending", weekly: false, daily: true })
 		).toEqual({ weekly: false, daily: true });
 	});
+
+	test("For You is there only when the server offers it", () => {
+		const choice = { weekly: true, daily: false, forYou: true };
+		expect(effectiveCadences({ status: "active", ...choice })).toEqual(choice);
+		expect(effectiveCadences({ status: "unsubscribed", ...choice })).toEqual({
+			weekly: false,
+			daily: false,
+			forYou: false,
+		});
+	});
 });
 
 describe("status lines", () => {

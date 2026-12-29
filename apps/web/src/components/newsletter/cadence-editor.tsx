@@ -25,7 +25,7 @@ type SaveState =
 	| { message: string; step: "failed" };
 
 /**
- * The two cadence switches with their Save button and what the save did.
+ * The cadence switches with their Save button and what the save did.
  * The email settings page and the account page both use it; each passes
  * how it saves (by the email link's token, or by the session).
  */
@@ -64,7 +64,9 @@ export function CadenceEditor({
 	const current = emailedFor ?? effectiveCadences(preferences);
 	const stopped = preferences ? sendingStopped(preferences.status) : false;
 	const changed =
-		choice.weekly !== current.weekly || choice.daily !== current.daily;
+		choice.weekly !== current.weekly ||
+		choice.daily !== current.daily ||
+		choice.forYou !== current.forYou;
 	const note = preferences ? subscriptionNote(preferences) : null;
 
 	async function onClick() {

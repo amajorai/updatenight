@@ -5,7 +5,9 @@ import type { ReaderRow } from "./reader-state.ts";
 import "./readers.fixtures.ts";
 
 // Loaded after the fixtures, which give the database package its settings.
-const { cadenceUpdate, maskAddress } = await import("./reader-state.ts");
+const { cadenceUpdate, maskAddress, preferencesOf } = await import(
+	"./reader-state.ts"
+);
 
 const NOW = new Date("2026-12-05T12:00:00.000Z");
 const KEYS = { current: "reader-state-test-secret-0123456789abcdefg" };
@@ -25,6 +27,50 @@ describe("masked addresses", () => {
 	it("keeps the first letter and the domain", () => {
 		expect(maskAddress("jane@example.com")).toBe("j***@example.com");
 		expect(maskAddress("broken")).toBe("***");
+	});
+});
+
+describe("For You", () => {
+	const options = {
+		dailyAvailable: false,
+		forYouOffered: true,
+		mayActivate: true,
+		now: NOW,
+	};
+	const weekly = { weekly: true, daily: false };
+
+	it("is off until the reader turns it on, and named only when offered", () => {
+		expect(preferencesOf(row("active"), false)).not.toHaveProperty("forYou");
+		expect(preferencesOf(row("active"), false, true).forYou).toBe(false);
+		expect(cadenceUpdate(row("active"), weekly, options).set).toEqual(weekly);
+		expect(
+			cadenceUpdate(row("active"), { ...weekly, forYou: true }, options).set
+		).toEqual({ ...weekly, forYou: true });
+	});
+
+	it("cannot be turned on while it is not offered", () => {
+		expect(
+			cadenceUpdate(
+				row("active"),
+				{ ...weekly, forYou: true },
+				{ ...options, forYouOffered: false }
+			).set
+		).toEqual(weekly);
+	});
+
+	it("keeps a reader on the list alone, and goes with a full unsubscribe", () => {
+		const reader = { ...row("active"), forYou: true };
+		const off = { weekly: false, daily: false };
+		expect(
+			cadenceUpdate(reader, { ...off, forYou: true }, options).set
+		).toEqual(off);
+		// A request that does not name For You means all of it.
+		expect(cadenceUpdate(reader, off, options).set).toEqual({
+			...off,
+			forYou: false,
+			status: "unsubscribed",
+			unsubscribedAt: NOW,
+		});
 	});
 });
 
@@ -172,6 +218,32 @@ describe("confirmation email", () => {
 		expect(message.text).not.toContain("jane@example.com");
 		expect(message.idempotencyKey).toBe(
 			`newsletter-confirm-${READER}-${NOW.getTime()}`
+		);
+	});
+
+	it("has its own words for a reader who already gets the digest", async () => {
+		const message = await confirmationMessage({
+			connect: true,
+			keys: KEYS,
+			now: NOW,
+			settings,
+			subscriberId: READER,
+			to: "jane@example.com",
+		});
+		expect(message.subject).not.toBe(CONFIRM_SUBJECT);
+		const confirmLinks =
+			message.html.match(/newsletter\/confirm\?token=/g) ?? [];
+		expect(confirmLinks).toHaveLength(1);
+		for (const words of [message.html, message.text]) {
+			expect(words).toContain("An account with this address asked");
+			expect(words).toContain("Your subscription stays as it is.");
+			// Nothing in it ends the subscription the reader has.
+			expect(words).not.toContain("Never send");
+			expect(words).not.toContain("newsletter/unsubscribe");
+		}
+		// The provider takes no newsletter email without this header.
+		expect(message.headers["List-Unsubscribe-Post"]).toBe(
+			"List-Unsubscribe=One-Click"
 		);
 	});
 

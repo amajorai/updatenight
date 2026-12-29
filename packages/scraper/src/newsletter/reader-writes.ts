@@ -46,7 +46,9 @@ export async function leaveList(
 	for (const status of LEAVABLE) {
 		const result = await NewsletterSubscriber.updateOne(
 			{ _id: readerId, status },
-			{ $set: leaveUpdate(status, now) }
+			// For You is personal: a reader who comes back later turns it on
+			// again themselves.
+			{ $set: leaveUpdate(status, now), $unset: { forYou: "" } }
 		);
 		if (result.modifiedCount) {
 			return status;

@@ -43,6 +43,8 @@ export interface RecipientRow {
 export interface ReaderNow {
 	daily: boolean;
 	email: string;
+	/** Only true for a reader who turned the For You edition on. */
+	forYou?: boolean;
 	status: SubscriberStatus;
 	userId: string | null;
 	weekly: boolean;
@@ -134,7 +136,7 @@ export interface SendStore {
 	readerNow(subscriberId: string): Promise<ReaderNow | null>;
 	/**
 	 * Active readers with the cadence on, in id order after `afterId`. For
-	 * the daily kind only readers linked to an account.
+	 * the daily and For You kinds only readers linked to an account.
 	 */
 	recipientPage(
 		kind: NewsletterKind,

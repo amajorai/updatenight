@@ -14,7 +14,7 @@ import {
 } from "@updatenight/types/newsletter";
 import { loadNewsletterSettings } from "./config.ts";
 import type { NewsletterMessage, NewsletterProvider } from "./provider.ts";
-import { dailyIncluded } from "./recipients.ts";
+import { CADENCE_FIELDS, dailyIncluded } from "./recipients.ts";
 import type {
 	ClaimedDelivery,
 	ReaderNow,
@@ -137,6 +137,7 @@ export class MemorySendStore implements SendStore {
 
 	addReader(input: {
 		daily?: boolean;
+		forYou?: boolean;
 		status?: SubscriberStatus;
 		userId?: string | null;
 		weekly?: boolean;
@@ -148,6 +149,7 @@ export class MemorySendStore implements SendStore {
 			status: input.status ?? "active",
 			weekly: input.weekly ?? true,
 			daily: input.daily ?? false,
+			forYou: input.forYou ?? false,
 			userId: input.userId ?? null,
 		};
 		this.readers.push(reader);
@@ -246,7 +248,7 @@ export class MemorySendStore implements SendStore {
 			.filter(
 				(reader) =>
 					reader.status === "active" &&
-					reader[kind] &&
+					reader[CADENCE_FIELDS[kind]] === true &&
 					(kind === "weekly" || reader.userId !== null) &&
 					(afterId === null || reader.id > afterId)
 			)

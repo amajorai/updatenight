@@ -173,7 +173,7 @@ export function buildPrompt(input: WriteIssueInput): string {
 	const { candidates, kind } = input;
 	const size = ISSUE_SIZES[kind];
 	const ids = candidateIds(candidates);
-	const span = kind === "weekly" ? "week" : "day";
+	const span = kind === "daily" ? "day" : "week";
 	const counts = Object.entries(candidates.counts.newByKind)
 		.map(([entryKind, count]) => `${count} ${kindLabel(entryKind)}`)
 		.join(", ");
@@ -339,7 +339,9 @@ function factsOf(candidate: ToolCandidate | NewsCandidate | undefined): string {
 }
 
 function aiUsable(input: WriteIssueInput, deps: EditorDeps): boolean {
-	if (input.settings.writer !== "ai") {
+	// A For You issue is a pool of up to 50 picks, and each reader gets a few
+	// of them with a subject of their own: the rules word every pick.
+	if (input.settings.writer !== "ai" || input.kind === "for-you") {
 		return false;
 	}
 	const until = deps.pause.until;

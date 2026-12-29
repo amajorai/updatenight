@@ -38,13 +38,14 @@ export interface ReaderRow {
 	confirmSentAt?: Date | null;
 	daily?: boolean;
 	email: string;
+	forYou?: boolean;
 	status: SubscriberStatus;
 	userId?: unknown;
 	weekly?: boolean;
 }
 
 export const READER_FIELDS =
-	"email status weekly daily userId confirmSentAt confirmRefusedAt" as const;
+	"email status weekly daily forYou userId confirmSentAt confirmRefusedAt" as const;
 
 /** Statuses that a request can never undo. */
 export const FINAL_STATUSES: readonly SubscriberStatus[] = [
@@ -84,10 +85,14 @@ export async function accountIncludesDaily(
 	return dailyIncluded(tierOfSubscription(subscription, now.getTime()));
 }
 
-/** The answer of a preferences request for one reader row. */
+/**
+ * The answer of a preferences request for one reader row. For You is named
+ * only when it is offered to the reader (offersForYou in readers.ts).
+ */
 export function preferencesOf(
 	row: ReaderRow,
-	dailyAvailable: boolean
+	dailyAvailable: boolean,
+	forYouOffered = false
 ): SubscriberPreferences {
 	return {
 		email: maskAddress(row.email),
@@ -95,6 +100,7 @@ export function preferencesOf(
 		weekly: row.weekly === true,
 		daily: row.daily === true,
 		dailyAvailable,
+		...(forYouOffered ? { forYou: row.forYou === true } : {}),
 	};
 }
 
@@ -115,6 +121,8 @@ export function leaveUpdate(
 
 export interface CadenceChange {
 	daily: boolean;
+	/** Left out by a request that does not know the For You edition. */
+	forYou?: boolean;
 	weekly: boolean;
 }
 
@@ -133,10 +141,28 @@ export interface CadenceUpdate {
 const NO_CHANGE: CadenceUpdate = { mailbox: null, set: null, unset: null };
 
 /**
+ * Whether the reader has For You on after a change. Only a request that
+ * names it while it is offered turns it on. A request that does not name it
+ * keeps it for a reader who still gets another edition, and takes it off
+ * with everything else.
+ */
+function forYouAfter(
+	row: ReaderRow,
+	change: CadenceChange,
+	options: { offered: boolean; others: boolean }
+): boolean {
+	if (options.offered && change.forYou !== undefined) {
+		return change.forYou;
+	}
+	const onList = row.status === "active" || row.status === "pending";
+	return row.forYou === true && onList && options.others;
+}
+
+/**
  * What turning the cadences of a reader on or off writes. The daily digest
  * can only be turned on while the plan includes it; asking for it without
- * one leaves it off. Both off is an unsubscribe. A cadence turned on makes
- * a pending or unsubscribed reader active when `mayActivate` (the caller
+ * one leaves it off. For You follows forYouAfter. All off is an unsubscribe.
+ * A cadence turned on makes a pending or unsubscribed reader active when `mayActivate` (the caller
  * proved the reader owns the address: a link mailed to it, or a verified
  * account address). Without that proof a pending reader stays pending (the
  * reader must confirm first) and an unsubscribed one stays as they are: an
@@ -145,15 +171,28 @@ const NO_CHANGE: CadenceUpdate = { mailbox: null, set: null, unset: null };
 export function cadenceUpdate(
 	row: ReaderRow,
 	change: CadenceChange,
-	options: { dailyAvailable: boolean; mayActivate: boolean; now: Date }
+	options: {
+		dailyAvailable: boolean;
+		forYouOffered?: boolean;
+		mayActivate: boolean;
+		now: Date;
+	}
 ): CadenceUpdate {
 	if (isFinal(row.status)) {
 		return { ...NO_CHANGE };
 	}
 	const weekly = change.weekly;
 	const daily = change.daily && options.dailyAvailable;
-	const set: Record<string, unknown> = { weekly, daily };
-	if (!(weekly || daily)) {
+	const forYou = forYouAfter(row, change, {
+		offered: options.forYouOffered === true,
+		others: weekly || daily,
+	});
+	const set: Record<string, unknown> = {
+		weekly,
+		daily,
+		...(forYou === (row.forYou === true) ? {} : { forYou }),
+	};
+	if (!(weekly || daily || forYou)) {
 		if (row.status === "active" || row.status === "pending") {
 			Object.assign(set, leaveUpdate(row.status, options.now));
 		}

@@ -18,7 +18,7 @@ import { safeUrl } from "./select-urls.ts";
 import { type DigestProps, digestProps } from "./template-props.ts";
 import { digestText } from "./template-text.ts";
 
-export const TEMPLATE_VERSION = "newsletter-2026-12-14.1";
+export const TEMPLATE_VERSION = "newsletter-2026-12-30.1";
 
 /** Gmail cuts a message whose HTML is longer than about 102 kB. */
 export const HTML_BYTE_LIMIT = 100_000;
@@ -33,7 +33,7 @@ export interface RenderLinks {
 	unsubscribeUrl: string;
 	/** The pricing page, for the "get the daily" line of the weekly issue. */
 	upgradeUrl: string;
-	/** The issue in the web archive. */
+	/** The issue in the web archive; blank for For You, which has no page. */
 	webViewUrl: string;
 }
 
@@ -52,12 +52,12 @@ export interface RenderableIssue {
  * The way out and the site must work in every email: an address that is
  * not https (or this machine's http in development) stops the render.
  */
-function assertSystemLinks(links: RenderLinks): void {
+function assertSystemLinks(links: RenderLinks, kind: NewsletterKind): void {
 	const required = {
 		preferencesUrl: links.preferencesUrl,
 		siteUrl: links.siteUrl,
 		unsubscribeUrl: links.unsubscribeUrl,
-		webViewUrl: links.webViewUrl,
+		...(kind === "for-you" ? {} : { webViewUrl: links.webViewUrl }),
 	};
 	for (const [name, value] of Object.entries(required)) {
 		if (!safeUrl(value)) {
@@ -88,7 +88,7 @@ export async function renderIssue(
 	issue: RenderableIssue,
 	links: RenderLinks
 ): Promise<RenderedIssue> {
-	assertSystemLinks(links);
+	assertSystemLinks(links, issue.kind);
 	const digest = issueProps(issue, links);
 	const html = await renderHtml(digest);
 	return { html, text: digestText(digest) };

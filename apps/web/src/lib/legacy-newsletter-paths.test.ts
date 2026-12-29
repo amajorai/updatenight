@@ -17,6 +17,8 @@ const PUBLIC_DIR = join(WEB_ROOT, "public");
 
 interface LegacyPaths {
 	keptByApp: Record<string, string>;
+	ourPages: { map: Record<string, string> };
+	postsWithoutPage: { paths: string[] };
 	redirect: string[];
 	target: string;
 }
@@ -284,6 +286,36 @@ describe("old newsletter paths", () => {
 					rewrite: null,
 				});
 			}
+		}
+	});
+
+	test("an old path with a page of our own is on the list and leads to a real page", () => {
+		const routes = appRoutes();
+		for (const [old, page] of Object.entries(LEGACY.ourPages.map)) {
+			expect(old).toMatch(LEGACY_PATH_SHAPE);
+			expect(
+				LEGACY.redirect.some((legacy) => coveredBy(legacy, segmentsOf(old))),
+				old
+			).toBe(true);
+			expect(
+				routes.some((route) => routeMatches(route, segmentsOf(page))),
+				page
+			).toBe(true);
+			// The page is no old path itself, or the two rules would loop.
+			expect(
+				LEGACY.redirect.some((legacy) => coveredBy(legacy, segmentsOf(page))),
+				page
+			).toBe(false);
+		}
+	});
+
+	test("every known post without a page here still reaches the old host", () => {
+		const { paths } = LEGACY.postsWithoutPage;
+		expect(paths.length).toBeGreaterThan(0);
+		expect(new Set(paths).size).toBe(paths.length);
+		for (const post of paths) {
+			expect(coveredBy("/p/*", segmentsOf(post)), post).toBe(true);
+			expect(LEGACY.ourPages.map[post], post).toBeUndefined();
 		}
 	});
 

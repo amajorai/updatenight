@@ -21,7 +21,7 @@ import {
 	readNewsletterTokenKeys,
 	verifyNewsletterToken,
 } from "@updatenight/db/newsletter-tokens";
-import { NEWSLETTER_KINDS } from "@updatenight/types/newsletter";
+import { ARCHIVE_KINDS } from "@updatenight/types/newsletter";
 import type { Context } from "hono";
 import { Hono } from "hono";
 import { z } from "zod";
@@ -54,10 +54,15 @@ const subscribeInput = z.object({
 	source: z.string().max(40).optional(),
 });
 const confirmInput = z.object({ token: tokenField });
-const cadencesInput = z.object({ weekly: z.boolean(), daily: z.boolean() });
+const cadencesInput = z.object({
+	weekly: z.boolean(),
+	daily: z.boolean(),
+	// Only sent by a page that offers the For You edition.
+	forYou: z.boolean().optional(),
+});
 const readerCadencesInput = cadencesInput.extend({ token: tokenField });
 const archiveQuery = z.object({
-	kind: z.enum(NEWSLETTER_KINDS).optional(),
+	kind: z.enum(ARCHIVE_KINDS).optional(),
 	before: z.string().datetime({ offset: true }).optional(),
 	limit: z.coerce.number().int().min(1).max(50).default(DEFAULT_PAGE),
 });
@@ -183,6 +188,9 @@ newsletter.post("/subscribe", publicOnly, async (c) => {
 });
 
 newsletter.post("/confirm", publicOnly, async (c) => {
+	if (!saysJson(c)) {
+		return c.json({ error: "Send the request as JSON." }, 415);
+	}
 	const input = confirmInput.safeParse(await jsonBody(c));
 	if (!input.success) {
 		return refuse(c, "invalid");
@@ -241,8 +249,12 @@ newsletter.post("/preferences", publicOnly, async (c) => {
 		return limited;
 	}
 	const { updateReaderPreferences } = await scraper();
-	const { token, weekly, daily } = input.data;
-	const result = await updateReaderPreferences(token, { weekly, daily });
+	const { token, weekly, daily, forYou } = input.data;
+	const result = await updateReaderPreferences(token, {
+		weekly,
+		daily,
+		...(forYou === undefined ? {} : { forYou }),
+	});
 	return result.ok ? c.json(result.value) : refuse(c, result.reason);
 });
 

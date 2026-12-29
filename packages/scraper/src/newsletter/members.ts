@@ -32,6 +32,7 @@ import type {
 } from "@updatenight/types/newsletter";
 import { isValidAddress, normalizeAddress } from "./addresses.ts";
 import { requestConfirmation } from "./confirmation-requests.ts";
+import { forYouEnabled } from "./for-you-switch.ts";
 import { reopenMailbox } from "./mailbox-limits.ts";
 import {
 	accountIncludesDaily,
@@ -115,26 +116,41 @@ async function memberRow(account: Account): Promise<MemberRow | null> {
 	return { linked: false, row: byAddress };
 }
 
+/** The answer for a write that lost to another reader of the account. */
+function takenOrThrow(error: unknown): "taken" {
+	if (isDuplicateKeyError(error)) {
+		return "taken";
+	}
+	throw error;
+}
+
+/** Fills the empty account field of a row, unless the account has a reader. */
+async function linkRow(
+	filter: Record<string, unknown>,
+	userId: string
+): Promise<void> {
+	await NewsletterSubscriber.updateOne(
+		// Linking only ever fills an empty account field.
+		{ ...filter, userId: { $exists: false } },
+		{ $set: { userId } }
+	).catch(takenOrThrow);
+}
+
 /**
  * Links the unlinked row of a verified member's address to the account, the
  * first time the member is shown it. A reader who joined signed out, or
  * before accounts were linked, is then the member's row from here on, also
  * after the address of the account changes. Only an empty account field is
  * ever filled, so a row another request linked meanwhile stays as it is.
+ * The database holds one reader per account: when another reader was linked
+ * to the account at the same moment, this one stays unlinked (linkRow).
  */
 async function linkOwnRow(account: Account, found: MemberRow): Promise<void> {
 	const own = account.verified && found.row.email === account.email;
 	if (found.linked || !own) {
 		return;
 	}
-	await NewsletterSubscriber.updateOne(
-		{
-			_id: found.row._id,
-			email: account.email,
-			userId: { $exists: false },
-		},
-		{ $set: { userId: account.id } }
-	);
+	await linkRow({ _id: found.row._id, email: account.email }, account.id);
 }
 
 /**
@@ -159,7 +175,9 @@ export async function memberNewsletter(
 	}
 	return {
 		dailyAvailable,
-		preferences: visible ? preferencesOf(found.row, dailyAvailable) : null,
+		preferences: visible
+			? preferencesOf(found.row, dailyAvailable, forYouEnabled(deps.env))
+			: null,
 	};
 }
 
@@ -191,15 +209,9 @@ export async function linkConfirmedReader(
 	if (await NewsletterSubscriber.exists({ userId: account.id })) {
 		return;
 	}
-	await NewsletterSubscriber.updateOne(
-		{
-			_id: row._id,
-			email: account.email,
-			status: "active",
-			// Linking only ever fills an empty account field.
-			userId: { $exists: false },
-		},
-		{ $set: { userId: account.id } }
+	await linkRow(
+		{ _id: row._id, email: account.email, status: "active" },
+		account.id
 	);
 }
 
@@ -228,16 +240,32 @@ async function confirmIfPending(
 	}
 }
 
+interface ChangeContext {
+	dailyAvailable: boolean;
+	deps: ReaderDeps;
+	now: Date;
+}
+
+/** The answer for the member's own row; the row is linked to the account. */
+function answerOf(row: ReaderRow, context: ChangeContext) {
+	return preferencesOf(
+		row,
+		context.dailyAvailable,
+		forYouEnabled(context.deps.env)
+	);
+}
+
 async function changeOwnRow(
 	account: Account,
 	found: MemberRow,
 	change: CadenceChange,
-	context: { dailyAvailable: boolean; deps: ReaderDeps; now: Date }
+	context: ChangeContext
 ): Promise<MemberNewsletterSaved> {
 	const { row } = found;
 	const owner = account.verified && row.email === account.email;
 	const update = cadenceUpdate(row, change, {
 		dailyAvailable: context.dailyAvailable,
+		forYouOffered: forYouEnabled(context.deps.env),
 		mayActivate: owner,
 		now: context.now,
 	});
@@ -258,7 +286,7 @@ async function changeOwnRow(
 	const visible = after && String(after.userId ?? "") === account.id;
 	return {
 		confirmationSent,
-		preferences: visible ? preferencesOf(after, context.dailyAvailable) : null,
+		preferences: visible ? answerOf(after, context) : null,
 	};
 }
 
@@ -297,10 +325,11 @@ async function askAddressOwner(
 async function createMemberRow(
 	account: Account,
 	change: CadenceChange,
-	context: { dailyAvailable: boolean; deps: ReaderDeps; now: Date }
+	context: ChangeContext
 ): Promise<MemberNewsletterSaved | "taken"> {
 	const daily = change.daily && context.dailyAvailable;
-	if (!(change.weekly || daily)) {
+	const forYou = change.forYou === true && forYouEnabled(context.deps.env);
+	if (!(change.weekly || daily || forYou)) {
 		return { ...UNCHANGED };
 	}
 	try {
@@ -310,6 +339,7 @@ async function createMemberRow(
 			source: "account",
 			weekly: change.weekly,
 			daily,
+			...(forYou ? { forYou } : {}),
 			status: "active",
 			confirmedAt: context.now,
 		});
@@ -321,13 +351,10 @@ async function createMemberRow(
 			.lean<ReaderRow | null>();
 		return {
 			confirmationSent: false,
-			preferences: row ? preferencesOf(row, context.dailyAvailable) : null,
+			preferences: row ? answerOf(row, context) : null,
 		};
 	} catch (error) {
-		if (isDuplicateKeyError(error)) {
-			return "taken";
-		}
-		throw error;
+		return takenOrThrow(error);
 	}
 }
 
@@ -353,15 +380,18 @@ export async function updateMemberNewsletter(
 		return { ok: false, reason: "plan" };
 	}
 	const context = { dailyAvailable, deps, now };
-	// Two tries: a row made by another request between the read and the
-	// insert is read again and changed instead.
+	// Two tries: a row made or linked by another request between the read
+	// and the write is read again and changed instead.
 	for (let attempt = 0; attempt < 2; attempt++) {
 		const found = await memberRow(account);
 		if (found && (found.linked || account.verified)) {
-			return {
-				ok: true,
-				value: await changeOwnRow(account, found, change, context),
-			};
+			const changed = await changeOwnRow(account, found, change, context).catch(
+				takenOrThrow
+			);
+			if (changed !== "taken") {
+				return { ok: true, value: changed };
+			}
+			continue;
 		}
 		// Only a verified address may take over or make the row of an
 		// address. Everybody else asks its owner.

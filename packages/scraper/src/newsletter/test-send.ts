@@ -17,6 +17,7 @@ import { readNewsletterTokenKeys } from "@updatenight/db/newsletter-tokens";
 import { errorText } from "../error-text.ts";
 import { isValidAddress, normalizeAddress } from "./addresses.ts";
 import { deliveryBlockers, readSettings } from "./automation.ts";
+import { sampleContent } from "./for-you-content.ts";
 import { testLinks } from "./links.ts";
 import {
 	type NewsletterProvider,
@@ -107,7 +108,10 @@ export async function sendIssueTest(
 		subscriberId: reader.id,
 	});
 	const message = await issueMessage({
-		issue,
+		issue:
+			issue.kind === "for-you"
+				? { ...issue, content: sampleContent(issue.content) }
+				: issue,
 		links,
 		oneClickUnsubscribeUrl: links.oneClickUnsubscribeUrl,
 		settings: read.settings,

@@ -11,6 +11,37 @@
     "/feed",
     "/subscribe"
   ],
+  "ourPages": {
+    "about": "Old paths that have a page of our own. They answer 301 to that page on this site, before the redirect list above, once the newsletter is sent from here (GitHub issue #152). Until then readers still sign up on Substack, so do not set these rules earlier.",
+    "map": {
+      "/subscribe": "/newsletter"
+    }
+  },
+  "postsWithoutPage": {
+    "about": "The posts in https://updatenight.substack.com/feed, read on 30 Dec 2026. None of them is stored on this site, so each keeps the 301 to the same post on the host above. When a post gets a page here, move it to ourPages. The feed lists only the newest 20 posts; older ones can exist.",
+    "paths": [
+      "/p/openai-cut-gpt-6-in-half",
+      "/p/kimi-sent-your-prompts-to-claude",
+      "/p/stripe-paid-75-billion-for-a-router",
+      "/p/an-agent-catfished-a-maintainer",
+      "/p/claude-hacked-three-companies-too",
+      "/p/openais-own-models-hacked-hugging",
+      "/p/an-open-model-hit-3-trillion",
+      "/p/openai-killed-its-own-browser",
+      "/p/the-models-washington-banned-are",
+      "/p/mythos-broke-into-the-nsa-in-hours",
+      "/p/apple-built-the-new-siri-with-google",
+      "/p/anthropic-beat-openai-to-the-ipo",
+      "/p/composio-got-breached-through-its",
+      "/p/google-killed-gemini-cli-to-ship",
+      "/p/openai-fast-tracked-a-phone-for-2027",
+      "/p/cloudflare-cut-1100-jobs-blaming",
+      "/p/icymi-april-2026-anthropic-spent",
+      "/p/github-silently-reverted-merged-prs",
+      "/p/update-night-isnt-one-thing-anymore",
+      "/p/ai-emails-fbi-over-2-fee"
+    ]
+  },
   "keptByApp": {
     "/account": "The app's own account pages (apps/web/app/account). Substack's /account page is not redirected; a reader who needs it uses updatenight.substack.com/account."
   }

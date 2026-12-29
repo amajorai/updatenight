@@ -42,6 +42,9 @@ function readersOf(
 	if (!overview) {
 		return null;
 	}
+	if (kind === "for-you") {
+		return overview.counts.forYou ?? 0;
+	}
 	return kind === "weekly" ? overview.counts.weekly : overview.counts.daily;
 }
 
@@ -54,7 +57,10 @@ function isNextDraft(
 		return false;
 	}
 	const next = overview.next[issue.kind];
-	return localDayKey(next, overview.automation.timezone) === issue.periodKey;
+	return (
+		next !== undefined &&
+		localDayKey(next, overview.automation.timezone) === issue.periodKey
+	);
 }
 
 function subtitle(

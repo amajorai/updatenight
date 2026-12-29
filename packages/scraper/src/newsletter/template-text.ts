@@ -67,9 +67,20 @@ function leadLines(digest: DigestProps): string[] {
 	];
 }
 
+function copyOf(digest: DigestProps) {
+	switch (digest.kind) {
+		case "weekly":
+			return DIGEST_COPY.weekly;
+		case "daily":
+			return DIGEST_COPY.daily;
+		default:
+			return DIGEST_COPY.forYou;
+	}
+}
+
 function storiesTitle(digest: DigestProps): string {
-	if (digest.kind === "daily") {
-		return DIGEST_COPY.daily.storiesTitle;
+	if (digest.kind !== "weekly") {
+		return copyOf(digest).storiesTitle;
 	}
 	return digest.props.lead
 		? DIGEST_COPY.weekly.alsoTitle
@@ -90,8 +101,7 @@ function upgradeLines(digest: DigestProps): string[] {
 
 export function digestText(digest: DigestProps): string {
 	const { props } = digest;
-	const copy =
-		digest.kind === "weekly" ? DIGEST_COPY.weekly : DIGEST_COPY.daily;
+	const copy = copyOf(digest);
 	const meta =
 		digest.kind === "weekly" ? digest.props.rangeLabel : digest.props.dateLabel;
 	const lines: string[] = [
@@ -145,7 +155,7 @@ export function digestText(digest: DigestProps): string {
 		"",
 		RULE,
 		copy.reason,
-		`${footer.web}: ${props.links.webUrl}`,
+		...(props.links.webUrl ? [`${footer.web}: ${props.links.webUrl}`] : []),
 		`${footer.preferences}: ${props.links.preferencesUrl}`,
 		`${footer.unsubscribe}: ${props.links.unsubscribeUrl}`
 	);

@@ -22,7 +22,7 @@ import {
 	type SubscriberStatus,
 	UNANSWERED_LEFT_OUT_REASON,
 } from "@updatenight/types/newsletter";
-import { dailyIncluded } from "./recipients.ts";
+import { CADENCE_FIELDS, dailyIncluded } from "./recipients.ts";
 import type {
 	ClaimedDelivery,
 	IssueProgress,
@@ -48,6 +48,7 @@ interface ReaderRow {
 	_id: unknown;
 	daily?: boolean;
 	email: string;
+	forYou?: boolean;
 	status: SubscriberStatus;
 	userId?: unknown;
 	weekly?: boolean;
@@ -134,9 +135,12 @@ async function recipientPage(
 	afterId: string | null,
 	limit: number
 ): Promise<RecipientRow[]> {
-	const filter: Record<string, unknown> = { status: "active", [kind]: true };
-	if (kind === "daily") {
-		// The daily digest needs a plan, and only an account has one.
+	const filter: Record<string, unknown> = {
+		status: "active",
+		[CADENCE_FIELDS[kind]]: true,
+	};
+	if (kind !== "weekly") {
+		// The daily needs a plan and For You an account's saves and picks.
 		filter.userId = { $exists: true, $ne: null };
 	}
 	if (afterId) {
@@ -187,7 +191,7 @@ async function readerNow(subscriberId: string): Promise<ReaderNow | null> {
 		return null;
 	}
 	const row = await NewsletterSubscriber.findById(subscriberId)
-		.select("email status weekly daily userId")
+		.select("email status weekly daily forYou userId")
 		.lean<ReaderRow | null>();
 	if (!row) {
 		return null;
@@ -197,6 +201,7 @@ async function readerNow(subscriberId: string): Promise<ReaderNow | null> {
 		status: row.status,
 		weekly: row.weekly === true,
 		daily: row.daily === true,
+		forYou: row.forYou === true,
 		userId: idOf(row.userId),
 	};
 }

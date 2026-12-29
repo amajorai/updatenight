@@ -23,6 +23,7 @@ import {
 	type WrittenIssue,
 	writeIssue,
 } from "./editor.ts";
+import { issuePageUrl } from "./links.ts";
 import type { IssuePeriod } from "./schedule.ts";
 import { selectCandidates } from "./select.ts";
 import type { IssueCandidates } from "./select-score.ts";
@@ -178,7 +179,7 @@ export function collectIssueLinks(
 		},
 		{
 			siteUrl,
-			webViewUrl: `${siteUrl}/newsletter/${options.slug}`,
+			webViewUrl: issuePageUrl(siteUrl, options.slug),
 			// The daily offer of the weekly, only while a plan sells the daily.
 			upgradeUrl: DAILY_DIGEST_SOLD ? `${siteUrl}/pricing` : "",
 			preferencesUrl: "",

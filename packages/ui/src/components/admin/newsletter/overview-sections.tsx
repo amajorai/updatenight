@@ -220,6 +220,18 @@ export function AutomationSection({
 							<LocalTime format="dateTime" value={next.daily} zoneName="long" />
 						}
 					/>
+					{next["for-you"] && (
+						<Row
+							label="Next For You"
+							value={
+								<LocalTime
+									format="dateTime"
+									value={next["for-you"]}
+									zoneName="long"
+								/>
+							}
+						/>
+					)}
 					<Row label="Sender" value={automation.from} />
 				</RowsPanel>
 			</div>

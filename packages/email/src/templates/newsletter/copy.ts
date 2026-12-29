@@ -24,6 +24,13 @@ export const DIGEST_COPY = {
 		reason:
 			"You get the daily as a member of Update Night. Thank you for keeping it running.",
 	},
+	forYou: {
+		edition: "For You",
+		storiesTitle: "Stories for you",
+		toolsTitle: "Tools for you",
+		reason:
+			"You get For You because you turned it on. It is picked from what you save, pick and read on Update Night.",
+	},
 	upgrade: {
 		kicker: "Update Night Daily",
 		title: "Get it every evening.",

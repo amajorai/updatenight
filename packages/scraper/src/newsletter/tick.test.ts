@@ -90,7 +90,13 @@ function fakeDeps(existing: Record<string, TickIssue> = {}) {
 describe("tickKinds", () => {
 	it("leaves the daily out while no plan sells it", () => {
 		expect(tickKinds(false)).toEqual(["weekly"]);
-		expect(tickKinds(true)).toEqual([...NEWSLETTER_KINDS]);
+		expect(tickKinds(true)).toEqual(["weekly", "daily"]);
+	});
+
+	it("leaves For You out until its switch is on", () => {
+		expect(tickKinds(false)).not.toContain("for-you");
+		expect(tickKinds(false, true)).toEqual(["weekly", "for-you"]);
+		expect(tickKinds(true, true)).toEqual([...NEWSLETTER_KINDS]);
 	});
 });
 

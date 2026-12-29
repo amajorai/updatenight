@@ -40,17 +40,32 @@ export function resubscribed(
  * What the switches show: what the reader gets now. An address that gets
  * nothing (not on the list, unsubscribed, stopped) shows both off, so
  * turning one on is a change the reader can save. A pending address shows
- * the choices kept for when it is confirmed.
+ * the choices kept for when it is confirmed. For You is there only when the
+ * server offers it.
  */
 export function effectiveCadences(
-	preferences: Pick<SubscriberPreferences, "daily" | "status" | "weekly"> | null
-): { daily: boolean; weekly: boolean } {
+	preferences: Pick<
+		SubscriberPreferences,
+		"daily" | "forYou" | "status" | "weekly"
+	> | null
+): { daily: boolean; forYou?: boolean; weekly: boolean } {
+	if (!preferences) {
+		return { weekly: false, daily: false };
+	}
+	const { forYou } = preferences;
 	if (
-		!preferences ||
 		preferences.status === "unsubscribed" ||
 		sendingStopped(preferences.status)
 	) {
-		return { weekly: false, daily: false };
+		return {
+			weekly: false,
+			daily: false,
+			...(forYou === undefined ? {} : { forYou: false }),
+		};
 	}
-	return { weekly: preferences.weekly, daily: preferences.daily };
+	return {
+		weekly: preferences.weekly,
+		daily: preferences.daily,
+		...(forYou === undefined ? {} : { forYou }),
+	};
 }

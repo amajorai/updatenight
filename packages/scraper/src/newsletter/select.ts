@@ -230,7 +230,7 @@ export async function selectTools(
 				})
 			: [];
 	const ordered = [...fresh, ...fill];
-	const cap = period.kind === "weekly" ? kindCap(wanted) : wanted;
+	const cap = period.kind === "daily" ? wanted : kindCap(wanted);
 	return { newByKind, tools: pickWithVariety(ordered, wanted, cap) };
 }
 

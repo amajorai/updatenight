@@ -306,6 +306,24 @@ describe("answer readers", () => {
 		expect(readPreferences(null)).toBeNull();
 	});
 
+	test("For You is read and sent only when the server names it", async () => {
+		expect(readPreferences({ ...PREFERENCES, forYou: false })).toEqual({
+			...PREFERENCES,
+			forYou: false,
+		});
+		expect(readPreferences({ ...PREFERENCES, forYou: "yes" })).toEqual(
+			PREFERENCES
+		);
+		answer(() => Response.json(PREFERENCES));
+		await savePreferences(TOKEN, { weekly: true, daily: false, forYou: true });
+		expect(JSON.parse(String(calls.at(-1)?.init?.body))).toEqual({
+			token: TOKEN,
+			weekly: true,
+			daily: false,
+			forYou: true,
+		});
+	});
+
 	test("an archive page keeps the issues it can read and a missing cursor is null", () => {
 		expect(
 			readIssuePage({ issues: [ISSUE, { ...ISSUE, kind: "monthly" }] })

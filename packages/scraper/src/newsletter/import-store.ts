@@ -72,7 +72,10 @@ export const mongoImportStore: ImportStore = {
 			try {
 				await NewsletterSubscriber.bulkWrite(
 					batch.map((document) => ({ insertOne: { document } })),
-					{ ordered: false }
+					// Without the second option Mongoose leaves out a row that
+					// breaks a rule of the model and says nothing, and the
+					// import would count it as added.
+					{ ordered: false, throwOnValidationError: true }
 				);
 			} catch (error) {
 				failure = error;

@@ -15,6 +15,9 @@ import type {
 } from "@updatenight/types/newsletter";
 import { errorText } from "../error-text.ts";
 import { readSettings, sendBlockers } from "./automation.ts";
+import { sampleContent } from "./for-you-content.ts";
+import { forYouWriter } from "./for-you-store.ts";
+import { FOR_YOU_SWITCH_OFF, forYouEnabled } from "./for-you-switch.ts";
 import { type BuildIssueResult, buildIssue } from "./issue.ts";
 import { plainLinks } from "./links.ts";
 import { newsletterProvider } from "./provider.ts";
@@ -85,6 +88,7 @@ function loopDeps(deps: RunDeps): SendLoopDeps | string {
 		clock: deps.now,
 		sleep: deps.sleep,
 		log: deps.log,
+		...(forYouEnabled(deps.env) ? { forYou: forYouWriter } : {}),
 	};
 }
 
@@ -115,6 +119,9 @@ export async function ensureIssueDraft(
 	kind: NewsletterKind,
 	options: { now?: Date; replaceDraft?: boolean } = {}
 ): Promise<BuildIssueResult> {
+	if (kind === "for-you" && !forYouEnabled()) {
+		throw new NewsletterSendError(FOR_YOU_SWITCH_OFF);
+	}
 	const read = readSettings(process.env);
 	if (!read.ok) {
 		throw new NewsletterSendError(read.error);
@@ -162,6 +169,9 @@ export async function startIssueSend(
 	const issue = await deps.store.loadIssue(issueId);
 	if (!issue) {
 		return { started: false, reason: "There is no such issue" };
+	}
+	if (issue.kind === "for-you" && !loop.forYou) {
+		return { started: false, reason: FOR_YOU_SWITCH_OFF };
 	}
 	const refusal = startRefusal(issue);
 	if (refusal) {
@@ -229,7 +239,9 @@ export async function previewIssueHtml(
 		throw new NewsletterSendError(read.error);
 	}
 	const rendered = await renderIssue(
-		issue,
+		issue.kind === "for-you"
+			? { ...issue, content: sampleContent(issue.content) }
+			: issue,
 		plainLinks(read.settings, issue.slug)
 	);
 	return rendered.html;

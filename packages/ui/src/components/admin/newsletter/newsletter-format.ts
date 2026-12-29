@@ -155,6 +155,7 @@ export const SOURCE_LABEL: Record<SubscriberSource, string> = {
 export const KIND_LABEL: Record<NewsletterKind, string> = {
 	weekly: "Weekly",
 	daily: "Daily",
+	"for-you": "For You",
 };
 
 const WEEKDAYS = [

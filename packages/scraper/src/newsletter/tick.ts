@@ -22,6 +22,7 @@ import { NEWSLETTER_KINDS } from "@updatenight/types/newsletter";
 import { errorText } from "../error-text.ts";
 import { readSettings, sendBlockers } from "./automation.ts";
 import type { NewsletterSettings } from "./config.ts";
+import { forYouEnabled } from "./for-you-switch.ts";
 import type { BuildIssueInput, BuildIssueResult } from "./issue.ts";
 import {
 	duePeriod,
@@ -80,23 +81,30 @@ export function overdueReason(
 
 /**
  * How long before its send a draft is made. The weekly a day ahead, so the
- * owner can read it; the daily an hour ahead, so it misses little news.
+ * owner can read it; the daily an hour ahead, so it misses little news. For
+ * You an hour ahead too: its draft is a list of picks with nothing to edit.
  */
 export const DRAFT_LEAD_MS: Record<NewsletterKind, number> = {
 	weekly: 24 * HOUR_MS,
 	daily: HOUR_MS,
+	"for-you": HOUR_MS,
 };
 
 /**
  * The kinds the tick makes and sends. The daily digest only while a paid
- * plan sells it (DAILY_DIGEST_SOLD), so no daily draft is built for nobody.
+ * plan sells it (DAILY_DIGEST_SOLD), so no daily draft is built for nobody,
+ * and For You only while its switch is on (for-you-switch.ts).
  */
 export function tickKinds(
-	sold: boolean = DAILY_DIGEST_SOLD
+	sold: boolean = DAILY_DIGEST_SOLD,
+	forYou = false
 ): readonly NewsletterKind[] {
-	return sold
-		? NEWSLETTER_KINDS
-		: NEWSLETTER_KINDS.filter((k) => k !== "daily");
+	return NEWSLETTER_KINDS.filter(
+		(kind) =>
+			kind === "weekly" ||
+			(kind === "daily" && sold) ||
+			(kind === "for-you" && forYou)
+	);
 }
 
 export interface TickIssue {
@@ -117,7 +125,7 @@ export interface TickDeps {
 		kind: NewsletterKind,
 		periodKey: string
 	) => Promise<TickIssue | null>;
-	/** The kinds to look at; tickKinds() when left out. */
+	/** The kinds to look at; tickKinds of the settings when left out. */
 	kinds?: readonly NewsletterKind[];
 	log: (line: string) => void;
 	resume: () => Promise<string[]>;
@@ -258,8 +266,9 @@ export async function runNewsletterTick(
 		settings: read.settings,
 		sendOpen: sendBlockers(env).length === 0,
 	};
+	const kinds = deps.kinds ?? tickKinds(DAILY_DIGEST_SOLD, forYouEnabled(env));
 	if (read.settings.enabled) {
-		for (const kind of deps.kinds ?? tickKinds()) {
+		for (const kind of kinds) {
 			await tickDue(kind, tick);
 			await tickNext(kind, tick);
 		}
@@ -270,7 +279,7 @@ export async function runNewsletterTick(
 	}
 	if (read.settings.enabled) {
 		const blockers = sendBlockers(env);
-		for (const kind of deps.kinds ?? tickKinds()) {
+		for (const kind of kinds) {
 			await checkOverdue(kind, tick, blockers);
 		}
 	}

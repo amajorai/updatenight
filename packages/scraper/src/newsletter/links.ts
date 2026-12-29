@@ -32,11 +32,21 @@ export interface RecipientLinkInput {
 	subscriberId: string;
 }
 
+const FOR_YOU_SLUG = "for-you-";
+
+/**
+ * The page of an issue in the web archive. A For You issue differs per
+ * member and has no public page, so it gets no link.
+ */
+export function issuePageUrl(siteUrl: string, slug: string): string {
+	return slug.startsWith(FOR_YOU_SLUG) ? "" : `${siteUrl}/newsletter/${slug}`;
+}
+
 /** The pages every email points to, whoever reads it. */
 function sharedLinks(settings: Origins, slug: string) {
 	return {
 		siteUrl: settings.siteUrl,
-		webViewUrl: `${settings.siteUrl}/newsletter/${slug}`,
+		webViewUrl: issuePageUrl(settings.siteUrl, slug),
 		// The daily offer of the weekly, only while a plan sells the daily.
 		upgradeUrl: DAILY_DIGEST_SOLD ? `${settings.siteUrl}/pricing` : "",
 	};

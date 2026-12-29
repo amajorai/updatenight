@@ -79,6 +79,20 @@ export function scheduleOffWarning(source: Env): string | null {
 	return "The newsletter pages are public, but NEWSLETTER_ENABLED and NEWSLETTER_SEND_ENABLED are not set on this server, so no weekly digest is made or sent. Set both to true on the server.";
 }
 
+/** Makes "one reader per account" a rule of the database when it can be. */
+async function readerAccountIndex(): Promise<void> {
+	const [{ connectMongo, NewsletterSubscriber }, { ensureReaderAccountIndex }] =
+		await Promise.all([
+			import("@updatenight/db"),
+			import("@updatenight/db/newsletter-reader-index"),
+		]);
+	await connectMongo();
+	await ensureReaderAccountIndex(
+		NewsletterSubscriber.collection,
+		NEWSLETTER_LOG
+	);
+}
+
 export async function startNewsletterInServer(
 	source: Env = process.env,
 	alert: (subject: string, text: string) => void = defaultAlert
@@ -97,6 +111,10 @@ export async function startNewsletterInServer(
 	) {
 		return;
 	}
+	// The schedule does not wait for it, and a failure stops nothing.
+	readerAccountIndex().catch(() =>
+		NEWSLETTER_LOG("The reader index was not checked: no database.")
+	);
 	const { startNewsletterScheduler } = await import("@updatenight/scraper");
 	startNewsletterScheduler(source, {
 		alert,

@@ -41,12 +41,13 @@ export interface PropsLinks {
 	siteUrl: string;
 	unsubscribeUrl: string;
 	upgradeUrl: string;
+	/** The issue in the web archive; blank for an issue without a page. */
 	webViewUrl: string;
 }
 
 export type DigestProps =
 	| { kind: "weekly"; props: WeeklyDigestInput }
-	| { kind: "daily"; props: DailyDigestInput };
+	| { kind: "daily" | "for-you"; props: DailyDigestInput };
 
 type Story = NonNullable<WeeklyDigestInput["lead"]>;
 type Tool = WeeklyDigestInput["tools"][number];
@@ -213,6 +214,13 @@ function sponsor(
 	return url && name && line ? { name, line, url } : undefined;
 }
 
+/** The page of the issue on the site, "" for an edition without one. */
+function browserUrl(links: PropsLinks, link: LinkFn): string {
+	return links.webViewUrl
+		? (link(links.webViewUrl, SITE_LINK_LABELS.web, "site") ?? "")
+		: "";
+}
+
 /**
  * Calls `link` for the pick links of the issue in the order the template
  * shows them, then for the site links, and returns the template props.
@@ -251,7 +259,7 @@ export function digestProps(
 		kind === "weekly" && links.upgradeUrl
 			? link(links.upgradeUrl, SITE_LINK_LABELS.upgrade, "site")
 			: null;
-	const webUrl = link(links.webViewUrl, SITE_LINK_LABELS.web, "site") ?? "";
+	const webUrl = browserUrl(links, link);
 	const pixelUrl = links.openPixelUrl ? safeUrl(links.openPixelUrl) : null;
 	const base = {
 		headline: cleanText(content.subject),
@@ -271,10 +279,14 @@ export function digestProps(
 		...(sponsorBlock ? { sponsor: sponsorBlock } : {}),
 		...(trendingLines.length > 0 ? { trending: trendingLines } : {}),
 	};
-	if (kind === "daily") {
+	if (kind !== "weekly") {
 		return {
 			kind,
-			props: { ...base, dateLabel: dayLabel(issue.periodKey) },
+			props: {
+				...base,
+				dateLabel: dayLabel(issue.periodKey),
+				edition: kind === "daily" ? "daily" : "forYou",
+			},
 		};
 	}
 	return {

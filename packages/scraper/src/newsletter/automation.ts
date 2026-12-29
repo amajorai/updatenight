@@ -17,6 +17,7 @@ import { readNewsletterTokenKeys } from "@updatenight/db/newsletter-tokens";
 import type {
 	NewsletterAutomation,
 	NewsletterKind,
+	NextSendTimes,
 } from "@updatenight/types/newsletter";
 import {
 	DEFAULT_FROM,
@@ -25,6 +26,7 @@ import {
 	NewsletterConfigError,
 	type NewsletterSettings,
 } from "./config.ts";
+import { forYouEnabled } from "./for-you-switch.ts";
 import { providerBlocker } from "./provider.ts";
 import { nextPeriod } from "./schedule.ts";
 
@@ -110,14 +112,21 @@ export function newsletterAutomation(
 	};
 }
 
-/** The next send of each kind after `now`, as ISO times. */
+/**
+ * The next send of each kind after `now`, as ISO times. For You is there
+ * only while its switch is on.
+ */
 export function nextSendTimes(
 	now: Date,
 	env: Env = process.env
-): Record<NewsletterKind, string> {
+): NextSendTimes {
 	const read = readSettings(env);
 	const schedule = read.ok ? read.settings : DEFAULT_SCHEDULE;
 	const at = (kind: NewsletterKind) =>
 		nextPeriod(kind, schedule, now).scheduledAt.toISOString();
-	return { weekly: at("weekly"), daily: at("daily") };
+	return {
+		weekly: at("weekly"),
+		daily: at("daily"),
+		...(forYouEnabled(env) ? { "for-you": at("for-you") } : {}),
+	};
 }

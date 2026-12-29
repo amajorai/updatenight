@@ -16,10 +16,16 @@
  * again only within 23 hours of that try; after that it is closed as left
  * out, with a reason the admin's issue report shows (send-rules.ts,
  * pastRetryWindow).
+ *
+ * A For You issue holds the pool of the week; the words of each email are
+ * made for its reader right before it is sent, and a reader with too few
+ * picks that fit is left out instead of getting an almost empty email.
  */
 import type { NewsletterTokenKeys } from "@updatenight/db/newsletter-tokens";
+import type { IssueContent } from "@updatenight/types/newsletter";
 import { errorText } from "../error-text.ts";
 import type { NewsletterSettings } from "./config.ts";
+import type { ForYouWriter } from "./for-you-store.ts";
 import { recipientLinks } from "./links.ts";
 import {
 	type NewsletterMessage,
@@ -45,6 +51,11 @@ import type { ClaimedDelivery, SendIssue, SendStore } from "./send-store.ts";
 
 export interface SendLoopDeps {
 	clock: () => Date;
+	/**
+	 * Makes the writer of a For You issue from its pool. Left out while the
+	 * edition is off: such an issue then waits and nothing of it is sent.
+	 */
+	forYou?: (pool: IssueContent) => Promise<ForYouWriter>;
 	keys: NewsletterTokenKeys;
 	log: (line: string) => void;
 	provider: NewsletterProvider;
@@ -71,7 +82,8 @@ export type SendOutcome =
 export interface SendRunResult {
 	/**
 	 * Queued readers left out: they left the list or lost the plan before
-	 * their email, or their first try got no answer for 23 hours.
+	 * their email, their first try got no answer for 23 hours, or too little
+	 * of a For You issue fits them.
 	 */
 	dropped: number;
 	failed: number;
@@ -113,6 +125,7 @@ async function handOver(
 class SendRun {
 	private readonly deps: SendLoopDeps;
 	private readonly issue: SendIssue;
+	private writer: ForYouWriter | null = null;
 	private held: Date;
 	private lastHandover = Number.NEGATIVE_INFINITY;
 	private unavailableInRow = 0;
@@ -170,7 +183,21 @@ class SendRun {
 		this.lastHandover = this.deps.clock().getTime();
 	}
 
-	private message(delivery: ClaimedDelivery): Promise<NewsletterMessage> {
+	/** The words for one reader; null when too little fits them. */
+	private async contentFor(
+		userId: string | null,
+		now: Date
+	): Promise<IssueContent | null> {
+		if (this.issue.kind !== "for-you") {
+			return this.issue.content;
+		}
+		return this.writer && userId ? await this.writer(userId, now) : null;
+	}
+
+	private message(
+		delivery: ClaimedDelivery,
+		content: IssueContent
+	): Promise<NewsletterMessage> {
 		const { deps, issue } = this;
 		const links = recipientLinks({
 			deliveryId: delivery.id,
@@ -181,7 +208,7 @@ class SendRun {
 			slug: issue.slug,
 		});
 		return issueMessage({
-			issue,
+			issue: { ...issue, content },
 			links,
 			oneClickUnsubscribeUrl: links.oneClickUnsubscribeUrl,
 			settings: deps.settings,
@@ -205,14 +232,15 @@ class SendRun {
 			this.issue.kind,
 			now
 		);
-		if (!reader) {
+		const content = reader && (await this.contentFor(reader.userId, now));
+		if (!content) {
 			await store.dropDelivery(delivery.id);
 			this.result.dropped++;
 			return true;
 		}
 		let message: NewsletterMessage;
 		try {
-			message = await this.message(delivery);
+			message = await this.message(delivery, content);
 		} catch (error) {
 			// The same template and secret make every reader's email: when
 			// one cannot be made, none can.
@@ -283,6 +311,13 @@ class SendRun {
 
 	async run(): Promise<void> {
 		const { store } = this.deps;
+		if (this.issue.kind === "for-you") {
+			if (!this.deps.forYou) {
+				this.result.outcome = "paused";
+				return;
+			}
+			this.writer = await this.deps.forYou(this.issue.content);
+		}
 		await this.queueOnce();
 		for (;;) {
 			const now = this.deps.clock();

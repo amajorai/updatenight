@@ -13,6 +13,8 @@
  * - NEWSLETTER_WEEKLY_DAY=6          day of the weekly digest, 0 is Sunday
  * - NEWSLETTER_WEEKLY_HOUR=10        hour of the weekly digest (0 to 23)
  * - NEWSLETTER_DAILY_HOUR=20         hour of the daily digest (0 to 23)
+ * - NEWSLETTER_FOR_YOU_ENABLED=true  offers the For You edition to members
+ *                                    (for-you-switch.ts); off when unset
  * - NEWSLETTER_FROM="Update Night <hello@updatenight.com>"   the sender; its
  *                                    domain must be verified in useSend
  * - NEWSLETTER_REPLY_TO=hello@updatenight.com
@@ -80,19 +82,24 @@ export const DEFAULT_TIMEZONE = "Asia/Singapore";
 /** The true sender name and address every email carries (Spam Control Act). */
 export const SENDER_LINE = "Update Night, A Major Pte. Ltd., Singapore";
 
-/** How many picks an issue holds at most, per kind. */
+/**
+ * How many picks an issue holds at most, per kind. For You holds the pool
+ * that each reader's own picks are taken from (for-you-content.ts).
+ */
 export const ISSUE_SIZES: Record<
 	NewsletterKind,
 	{ news: number; tools: number; trending: number }
 > = {
 	weekly: { tools: 6, news: 7, trending: 4 },
 	daily: { tools: 3, news: 5, trending: 2 },
+	"for-you": { tools: 30, news: 20, trending: 0 },
 };
 
 /** An issue with fewer picks than this in total is not worth an email. */
 export const MIN_ISSUE_PICKS: Record<NewsletterKind, number> = {
 	weekly: 4,
 	daily: 3,
+	"for-you": 4,
 };
 
 const TRAILING_SLASHES_RE = /\/+$/;

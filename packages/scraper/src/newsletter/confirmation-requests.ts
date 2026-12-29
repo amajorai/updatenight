@@ -9,7 +9,8 @@
  *
  * One reader who is not pending can get it too, inside the same limits: an
  * active one with no account, when the account of that address asks while
- * its address is not verified (`again`). Opening the link then links the
+ * its address is not verified (`again`). That email has its own words, which
+ * say that the subscription stays as it is. Opening the link then links the
  * reader to that account (linkConfirmedReader in members.ts).
  *
  * Each limit is kept twice: on the reader row, for the address as typed,
@@ -158,6 +159,7 @@ export async function requestConfirmation(
 	let providerId: string;
 	try {
 		providerId = await sendConfirmation(services.provider, {
+			connect: options.again === true,
 			keys: services.keys,
 			settings: services.settings,
 			now,

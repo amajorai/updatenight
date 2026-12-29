@@ -1,11 +1,22 @@
 /**
  * The Update Night newsletter: who gets it, the issues that were made, and
  * one row per email with what the reader did with it. The weekly digest is
- * free; the daily digest is for paid plans.
+ * free; the daily digest is for paid plans. The For You edition is free for
+ * members who turn it on: it needs an account, because it is made from what
+ * the member saved, picked and read.
  */
 
-export const NEWSLETTER_KINDS = ["weekly", "daily"] as const;
+export const NEWSLETTER_KINDS = ["weekly", "daily", "for-you"] as const;
 export type NewsletterKind = (typeof NEWSLETTER_KINDS)[number];
+
+/** The kinds with public pages. A For You issue differs per reader. */
+export const ARCHIVE_KINDS = ["weekly", "daily"] as const;
+export type ArchiveKind = (typeof ARCHIVE_KINDS)[number];
+
+/** The next send of each kind; For You only while the edition is on. */
+export type NextSendTimes = Record<ArchiveKind, string> & {
+	"for-you"?: string;
+};
 
 /**
  * "pending": typed an address and has not confirmed it yet, gets nothing.
@@ -226,6 +237,11 @@ export interface SubscriberPreferences {
 	dailyAvailable: boolean;
 	/** The address with its name part masked, "j***@example.com". */
 	email: string;
+	/**
+	 * Whether the reader gets the For You edition. Left out while it is not
+	 * offered to them: the edition is off, or they have no account.
+	 */
+	forYou?: boolean;
 	status: SubscriberStatus;
 	weekly: boolean;
 }
@@ -269,6 +285,8 @@ export interface SubscriberCounts {
 	complained: number;
 	/** Active readers with the daily digest on and a paid plan. */
 	daily: number;
+	/** Active members with For You on; left out while the edition is off. */
+	forYou?: number;
 	pending: number;
 	unsubscribed: number;
 	/** Active readers with the weekly digest on. */
@@ -310,7 +328,7 @@ export interface AdminNewsletterOverview {
 	growth: SubscriberGrowthPoint[];
 	issues: (IssueSummary & { stats: IssueStats })[];
 	/** Next send per kind as ISO times. */
-	next: Record<NewsletterKind, string>;
+	next: NextSendTimes;
 	/** Signups by source, for readers that are active. */
 	sources: Record<SubscriberSource, number>;
 }

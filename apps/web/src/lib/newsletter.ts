@@ -61,6 +61,8 @@ export type SubscribeSource =
 
 export interface CadenceChoice {
 	daily: boolean;
+	/** Only there when the server offers the For You edition to this reader. */
+	forYou?: boolean;
 	weekly: boolean;
 }
 
@@ -246,6 +248,7 @@ export function readPreferences(value: unknown): SubscriberPreferences | null {
 		weekly: value.weekly,
 		daily: value.daily,
 		dailyAvailable: value.dailyAvailable,
+		...(typeof value.forYou === "boolean" ? { forYou: value.forYou } : {}),
 	};
 }
 
@@ -409,6 +412,11 @@ export function getPreferences(
 	);
 }
 
+/** The cadences as a save sends them; For You only when it was offered. */
+function choiceBody({ daily, forYou, weekly }: CadenceChoice): CadenceChoice {
+	return { weekly, daily, ...(forYou === undefined ? {} : { forYou }) };
+}
+
 /** Saves the cadences; turning one on again subscribes an unsubscribed reader. */
 export function savePreferences(
 	token: string,
@@ -417,7 +425,7 @@ export function savePreferences(
 	return request(
 		"/preferences",
 		"token",
-		jsonBody("POST", { token, weekly: choice.weekly, daily: choice.daily }),
+		jsonBody("POST", { token, ...choiceBody(choice) }),
 		readPreferences
 	);
 }
@@ -449,7 +457,7 @@ export function saveMyNewsletter(
 	return request(
 		"/me",
 		"member",
-		jsonBody("PUT", { weekly: choice.weekly, daily: choice.daily }),
+		jsonBody("PUT", choiceBody(choice)),
 		readMyNewsletterSaved
 	);
 }

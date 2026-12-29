@@ -57,8 +57,9 @@ function CadenceRow({
 }
 
 /**
- * The two cadences a reader can switch: the weekly digest for everyone and
- * the daily digest for paid plans. Without the plan the daily switch is off
+ * The cadences a reader can switch: the weekly digest for everyone, the
+ * daily digest for paid plans, and For You when the server offers it to this
+ * reader (NEWSLETTER_FOR_YOU_ENABLED, an address linked to an account). Without the plan the daily switch is off
  * and points at the pricing page. While no plan sells the daily
  * (DAILY_DIGEST_SOLD) only the weekly switch shows. Used by the email
  * settings page and the account page.
@@ -102,6 +103,15 @@ export function CadenceSwitches({
 						</p>
 					)}
 				</CadenceRow>
+			)}
+			{value.forYou !== undefined && (
+				<CadenceRow
+					checked={value.forYou}
+					description="Once a week: tools and stories picked from what you save, pick and follow here. Free."
+					disabled={disabled}
+					label="For You"
+					onCheckedChange={(forYou) => onChange({ ...value, forYou })}
+				/>
 			)}
 		</div>
 	);

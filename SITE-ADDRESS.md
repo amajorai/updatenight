@@ -26,4 +26,4 @@ The old address answers every path with a 301 to the same path and query on the 
 
 ## The old newsletter paths
 
-The Substack newsletter lived on `updatenight.com`. Its paths are listed in `apps/web/legacy-newsletter-paths.json`; the new address answers each of them with a 301 to the newsletter host named in that file. A test (`apps/web/src/lib/legacy-newsletter-paths.test.ts`) keeps the app from taking a route, redirect, rewrite or public file under any of them.
+The Substack newsletter lived on `updatenight.com`. Its paths are listed in `apps/web/legacy-newsletter-paths.json`; the new address answers each of them with a 301 to the newsletter host named in that file. A test (`apps/web/src/lib/legacy-newsletter-paths.test.ts`) keeps the app from taking a route, redirect, rewrite or public file under any of them. The file also names the old paths that get a page here once the newsletter is sent from this site (`ourPages`), and the known posts that have none (`postsWithoutPage`).

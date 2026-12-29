@@ -5,7 +5,7 @@ import type {
 	IssueSummary,
 	NewsletterKind,
 } from "@updatenight/types/newsletter";
-import { NEWSLETTER_KINDS } from "@updatenight/types/newsletter";
+import { ARCHIVE_KINDS } from "@updatenight/types/newsletter";
 import { useAdminKit } from "@updatenight/ui/components/admin/admin-kit";
 import {
 	ADMIN_PANEL_FILL,
@@ -122,7 +122,10 @@ function IssueTableRow({
 	);
 }
 
-/** "Make a draft" for the next weekly and the next daily issue. */
+/**
+ * "Make a draft" for the next weekly and the next daily issue. For You has
+ * no words to check first: the automation makes it, one per reader.
+ */
 function DraftButtons({ api }: { api: NewsletterApi }) {
 	const { Link } = useAdminKit();
 	const { busy, run } = useNewsletterWrite();
@@ -146,7 +149,7 @@ function DraftButtons({ api }: { api: NewsletterApi }) {
 	return (
 		<div className="flex flex-col gap-3">
 			<div className="flex flex-wrap gap-2">
-				{NEWSLETTER_KINDS.map((kind) => (
+				{ARCHIVE_KINDS.map((kind) => (
 					<Button
 						disabled={busy !== null}
 						key={kind}

@@ -21,6 +21,9 @@ const newsletterSubscriberSchema = new Schema(
 		// while the linked account has a paid plan, whatever this says.
 		weekly: { type: Boolean, default: true },
 		daily: { type: Boolean, default: false },
+		// The For You edition: only sent to a reader linked to an account who
+		// turned it on themselves.
+		forYou: { type: Boolean, default: false },
 		// The account with this address, once one is known. Only set from a
 		// signed-in request or from an account whose address is verified.
 		userId: { type: Schema.Types.ObjectId, ref: "User" },
@@ -61,6 +64,10 @@ newsletterSubscriberSchema.index({ email: 1 }, { unique: true });
 // The readers of a send: active, with the cadence on, in id order.
 newsletterSubscriberSchema.index({ status: 1, weekly: 1, _id: 1 });
 newsletterSubscriberSchema.index({ status: 1, daily: 1, _id: 1 });
+newsletterSubscriberSchema.index(
+	{ status: 1, forYou: 1, _id: 1 },
+	{ partialFilterExpression: { forYou: true } }
+);
 newsletterSubscriberSchema.index(
 	{ userId: 1 },
 	{ partialFilterExpression: { userId: { $exists: true } } }

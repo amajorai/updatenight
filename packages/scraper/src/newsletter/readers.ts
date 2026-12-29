@@ -31,6 +31,7 @@ import {
 	type ConfirmationServices,
 	requestConfirmation,
 } from "./confirmation-requests.ts";
+import { forYouEnabled } from "./for-you-switch.ts";
 import { mailboxOpen, reopenMailbox } from "./mailbox-limits.ts";
 import { type NewsletterProvider, newsletterProvider } from "./provider.ts";
 import {
@@ -316,6 +317,14 @@ export async function confirmedReader(
 	return row?.status === "active" ? row : null;
 }
 
+/**
+ * Whether the For You edition is offered to a reader: its switch is on, and
+ * the reader has an account whose saves and picks it is made from.
+ */
+function offersForYou(row: ReaderRow, deps: ReaderDeps): boolean {
+	return Boolean(row.userId) && forYouEnabled(deps.env);
+}
+
 /** The cadences of the reader a manage link was sent to. */
 export async function readerPreferences(
 	token: unknown,
@@ -333,7 +342,7 @@ export async function readerPreferences(
 		row.userId,
 		deps.now ?? new Date()
 	);
-	return done(preferencesOf(row, dailyAvailable));
+	return done(preferencesOf(row, dailyAvailable, offersForYou(row, deps)));
 }
 
 /**
@@ -378,7 +387,7 @@ async function countUnsubscribeOn(
  * Changes the cadences of the reader a manage link was sent to. The link
  * was mailed to the address, so turning a cadence on again re-subscribes an
  * unsubscribed reader at once. The daily digest stays off without a plan
- * that includes it. Both off is an unsubscribe.
+ * that includes it. All off is an unsubscribe.
  */
 export async function updateReaderPreferences(
 	token: unknown,
@@ -395,8 +404,10 @@ export async function updateReaderPreferences(
 		return refuse("invalid");
 	}
 	const dailyAvailable = await accountIncludesDaily(row.userId, now);
+	const forYouOffered = offersForYou(row, deps);
 	const update = cadenceUpdate(row, change, {
 		dailyAvailable,
+		forYouOffered,
 		mayActivate: true,
 		now,
 	});
@@ -405,7 +416,9 @@ export async function updateReaderPreferences(
 		await countUnsubscribeOn(claims.value.deliveryId, row._id, now);
 	}
 	const after = await findReader(row._id);
-	return after ? done(preferencesOf(after, dailyAvailable)) : refuse("invalid");
+	return after
+		? done(preferencesOf(after, dailyAvailable, forYouOffered))
+		: refuse("invalid");
 }
 
 /** What the unsubscribe page shows before the reader presses the button. */

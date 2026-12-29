@@ -129,6 +129,12 @@ describe("the member's lines", () => {
 		expect(subscribedText({ weekly: true, daily: true })).toBe(
 			"You get the weekly and daily digest"
 		);
+		expect(subscribedText({ weekly: false, daily: false, forYou: true })).toBe(
+			"You get the For You digest"
+		);
+		expect(subscribedText({ weekly: true, daily: true, forYou: true })).toBe(
+			"You get the weekly, daily and For You digest"
+		);
 	});
 
 	test("Manage opens the Email section of the account page", () => {

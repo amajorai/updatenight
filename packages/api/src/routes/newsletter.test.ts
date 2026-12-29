@@ -136,6 +136,23 @@ describe("subscribe and confirm", () => {
 		expect(called("subscribeReader")).toHaveLength(1);
 	});
 
+	it("takes a confirm only as JSON too", async () => {
+		answers.confirmReader = { ok: true, value: { email: "a***@example.com" } };
+		const body = JSON.stringify({ token: CONFIRM });
+		for (const type of ["text/plain", "application/x-www-form-urlencoded"]) {
+			const response = await request("/newsletter/confirm", {
+				method: "POST",
+				headers: { "Content-Type": type },
+				body,
+			});
+			expect(response.status).toBe(415);
+		}
+		expect(called("confirmReader")).toHaveLength(0);
+		expect((await post("/newsletter/confirm", { token: CONFIRM })).status).toBe(
+			200
+		);
+	});
+
 	it("limits subscribes per visitor", async () => {
 		answers.subscribeReader = { ok: true, value: { ok: true } };
 		const headers = { "X-Forwarded-For": "203.0.113.9" };
@@ -182,6 +199,17 @@ describe("preferences and unsubscribe by link", () => {
 			MANAGE,
 			{ weekly: false, daily: true },
 		]);
+		await post("/newsletter/preferences", {
+			token: MANAGE,
+			weekly: true,
+			daily: false,
+			forYou: true,
+		});
+		expect(called("updateReaderPreferences")[1]?.args[1]).toEqual({
+			weekly: true,
+			daily: false,
+			forYou: true,
+		});
 		expect(
 			(
 				await post("/newsletter/preferences", {

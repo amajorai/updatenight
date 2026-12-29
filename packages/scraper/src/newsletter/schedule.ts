@@ -8,6 +8,8 @@ import type { NewsletterSettings } from "./config.ts";
 export const HOUR_MS = 3_600_000;
 export const DAY_MS = 24 * HOUR_MS;
 const DAYS_PER_WEEK = 7;
+/** For You goes out this many days after the weekly, at the same hour. */
+const FOR_YOU_DAYS_AFTER_WEEKLY = 4;
 
 /**
  * How late an issue may still go out. After a longer outage its time has
@@ -17,12 +19,14 @@ const DAYS_PER_WEEK = 7;
 export const SEND_GRACE_MS: Record<NewsletterKind, number> = {
 	weekly: 2 * DAY_MS,
 	daily: 6 * HOUR_MS,
+	"for-you": 2 * DAY_MS,
 };
 
 /** How far back an issue looks for its picks. */
 export const WINDOW_MS: Record<NewsletterKind, number> = {
 	weekly: DAYS_PER_WEEK * DAY_MS,
 	daily: DAY_MS,
+	"for-you": DAYS_PER_WEEK * DAY_MS,
 };
 
 export interface IssuePeriod {
@@ -154,6 +158,16 @@ function periodAt(
 	};
 }
 
+/** The weekday a kind goes out on, 0 is Sunday; null is every day. */
+function sendWeekday(kind: NewsletterKind, schedule: Schedule): number | null {
+	if (kind === "daily") {
+		return null;
+	}
+	return kind === "weekly"
+		? schedule.weeklyDay
+		: (schedule.weeklyDay + FOR_YOU_DAYS_AFTER_WEEKLY) % DAYS_PER_WEEK;
+}
+
 /**
  * The send of a kind `offset` sends away from the last one at or before
  * `now`. 0 is that last send, 1 the one after it.
@@ -166,12 +180,13 @@ function periodNear(
 ): IssuePeriod {
 	const zone = schedule.timezone;
 	const today = localParts(now, zone);
-	const hour = kind === "weekly" ? schedule.weeklyHour : schedule.dailyHour;
-	const step = kind === "weekly" ? DAYS_PER_WEEK : 1;
+	const weekday = sendWeekday(kind, schedule);
+	const hour = weekday === null ? schedule.dailyHour : schedule.weeklyHour;
+	const step = weekday === null ? 1 : DAYS_PER_WEEK;
 	// Walk back from tomorrow to the first send day whose time has come.
 	for (let back = -1; back <= DAYS_PER_WEEK + 1; back++) {
 		const day = shiftDay(today, -back);
-		if (kind === "weekly" && day.weekday !== schedule.weeklyDay) {
+		if (weekday !== null && day.weekday !== weekday) {
 			continue;
 		}
 		const period = periodAt(kind, day, hour, zone);

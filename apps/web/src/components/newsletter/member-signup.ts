@@ -33,10 +33,10 @@ export interface SignedInAccount {
 
 /** What the signup shows a signed-in member instead of, or as, the field. */
 export type MemberDigestView =
-	/** Not on the list, unsubscribed, or both digests off: the field, filled in. */
+	/** Not on the list, unsubscribed, or every digest off: the field, filled in. */
 	| { kind: "form" }
 	/** Gets at least one digest. */
-	| { daily: boolean; kind: "subscribed"; weekly: boolean }
+	| { daily: boolean; forYou?: boolean; kind: "subscribed"; weekly: boolean }
 	/** Waits for the owner of the address to open the confirmation email. */
 	| { kind: "pending" }
 	/** Mail to the address bounced or was marked as spam: nothing is sent. */
@@ -63,7 +63,10 @@ export function memberDigestView(
 		return accountVerified ? { kind: "form" } : { kind: "pending" };
 	}
 	const cadences = effectiveCadences(preferences);
-	if (status === "active" && (cadences.weekly || cadences.daily)) {
+	if (
+		status === "active" &&
+		(cadences.weekly || cadences.daily || cadences.forYou)
+	) {
 		return { kind: "subscribed", ...cadences };
 	}
 	return { kind: "form" };
@@ -108,10 +111,16 @@ export function accountChoice(
 /** The line of a member who gets the digest. */
 export function subscribedText(view: {
 	daily: boolean;
+	forYou?: boolean;
 	weekly: boolean;
 }): string {
-	if (view.weekly && view.daily) {
-		return "You get the weekly and daily digest";
-	}
-	return view.daily ? "You get the daily digest" : "You get the weekly digest";
+	const names = [
+		view.weekly ? "weekly" : null,
+		view.daily ? "daily" : null,
+		view.forYou ? "For You" : null,
+	].filter((name) => name !== null);
+	const last = names.pop() ?? "weekly";
+	return names.length > 0
+		? `You get the ${names.join(", ")} and ${last} digest`
+		: `You get the ${last} digest`;
 }

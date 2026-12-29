@@ -311,7 +311,7 @@ function SubscribedPanel({
 	fieldClassName?: string;
 	joined: boolean;
 	onLeft: () => void;
-	view: { daily: boolean; weekly: boolean };
+	view: { daily: boolean; forYou?: boolean; weekly: boolean };
 }) {
 	const [leaving, setLeaving] = useState(false);
 	const [failure, setFailure] = useState<string | null>(null);

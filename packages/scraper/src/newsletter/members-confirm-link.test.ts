@@ -11,6 +11,7 @@ import {
 	newsletterPublicEnabled,
 } from "@updatenight/config/newsletter";
 import { signConfirmToken } from "@updatenight/db/newsletter-tokens";
+import { CONFIRM_SUBJECT } from "./confirm-email.ts";
 import {
 	account,
 	address,
@@ -88,6 +89,7 @@ describe("a confirmation link opened by a signed-in member", () => {
 			});
 			await later.settle();
 			expect(provider.messages).toHaveLength(1);
+			expect(provider.messages[0]?.subject).toBe(CONFIRM_SUBJECT);
 			const token = lastConfirmToken();
 
 			const confirmed = await confirmReader(token, deps());
@@ -125,6 +127,9 @@ describe("a confirmation link opened by a signed-in member", () => {
 			await later.settle();
 			expect(provider.messages).toHaveLength(1);
 			expect(provider.messages[0]?.to).toBe(email);
+			expect(provider.messages[0]?.text).toContain(
+				"Your subscription stays as it is."
+			);
 			// The reader stays a reader while the link is unopened.
 			expect((await readerRow(rowId))?.status).toBe("active");
 			expect(await ownerOf(rowId)).toBeNull();

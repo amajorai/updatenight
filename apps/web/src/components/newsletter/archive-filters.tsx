@@ -1,8 +1,5 @@
 import { DAILY_DIGEST_SOLD } from "@updatenight/config/newsletter";
-import {
-	NEWSLETTER_KINDS,
-	type NewsletterKind,
-} from "@updatenight/types/newsletter";
+import { ARCHIVE_KINDS, type ArchiveKind } from "@updatenight/types/newsletter";
 import Link from "next/link";
 import { pillClass } from "@/src/components/gallery/gallery-classes";
 import { archiveHref, KIND_FILTER_LABELS } from "./issue-format";
@@ -15,14 +12,14 @@ import { archiveHref, KIND_FILTER_LABELS } from "./issue-format";
 export function ArchiveFilters({
 	active,
 }: {
-	active: NewsletterKind | undefined;
+	active: ArchiveKind | undefined;
 }) {
 	if (!DAILY_DIGEST_SOLD) {
 		return null;
 	}
 	const pills = [
 		{ href: archiveHref(), label: "All", on: !active },
-		...NEWSLETTER_KINDS.map((kind) => ({
+		...ARCHIVE_KINDS.map((kind) => ({
 			href: archiveHref(kind),
 			label: KIND_FILTER_LABELS[kind],
 			on: active === kind,

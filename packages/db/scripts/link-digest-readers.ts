@@ -16,10 +16,12 @@
  * Apply:
  *   DATABASE_URL=... bun packages/db/scripts/link-digest-readers.ts --apply
  *
- * It only fills an empty account field and can run again safely. Only
+ * It only fills an empty account field and can run again safely. An account
+ * that gets a reader while this runs counts as accountHasReader. Only
  * counts are printed, never an address.
  */
 import { MongoClient, type ObjectId } from "mongodb";
+import { isDuplicateKeyError } from "../src/duplicate-key.ts";
 
 const args = process.argv.slice(2);
 if (args.some((arg) => arg !== "--apply")) {
@@ -94,16 +96,27 @@ try {
 			continue;
 		}
 		if (apply) {
-			const result = await readers.updateOne(
-				{
-					_id: reader._id,
-					email: reader.email,
-					status: "active",
-					userId: { $exists: false },
-				},
-				{ $set: { userId: account._id } }
-			);
-			counts.linked += result.modifiedCount;
+			const result = await readers
+				.updateOne(
+					{
+						_id: reader._id,
+						email: reader.email,
+						status: "active",
+						userId: { $exists: false },
+					},
+					{ $set: { userId: account._id } }
+				)
+				.catch((error: unknown) => {
+					if (isDuplicateKeyError(error)) {
+						return null;
+					}
+					throw error;
+				});
+			if (result) {
+				counts.linked += result.modifiedCount;
+			} else {
+				counts.accountHasReader++;
+			}
 		} else {
 			counts.linked++;
 		}

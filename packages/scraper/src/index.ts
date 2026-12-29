@@ -48,6 +48,10 @@ export {
 } from "./newsletter/config.ts";
 export { recordClick, recordOpen } from "./newsletter/events.ts";
 export {
+	forYouEnabled,
+	NEWSLETTER_FOR_YOU_ENV,
+} from "./newsletter/for-you-switch.ts";
+export {
 	importSubscribers,
 	importWaitlist,
 	SubscriberImportStoppedError,

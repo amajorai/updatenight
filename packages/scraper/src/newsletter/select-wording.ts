@@ -154,7 +154,7 @@ export function rulesSubject(input: WordingInput): string {
 		return withTail.length <= TEXT_MAX.subject ? withTail : core;
 	}
 	const names = input.tools.slice(0, 2).map((tool) => tool.name);
-	const subject = `New this ${input.kind === "weekly" ? "week" : "day"}: ${joinWords(names)}`;
+	const subject = `New this ${input.kind === "daily" ? "day" : "week"}: ${joinWords(names)}`;
 	return names.length > 0 && subject.length <= TEXT_MAX.subject
 		? subject
 		: headlineCore(subject, TEXT_MAX.subject);
@@ -197,7 +197,7 @@ function newEntriesPhrase(byKind: Record<string, number>): string {
 /** The counts of the period and what follows, in two or three sentences. */
 export function rulesIntro(input: WordingInput): string {
 	const { candidates, kind } = input;
-	const span = kind === "weekly" ? "This week" : "In the last day";
+	const span = kind === "daily" ? "In the last day" : "This week";
 	const added = newToolCount(candidates);
 	const stories = candidates.counts.news;
 	const what: string[] = [];

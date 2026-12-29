@@ -5,11 +5,21 @@
  * the send: a reader without an account, or whose plan ended, gets no daily
  * whatever their row says. The plan is read from the Subscription row of the
  * account, through the same function as the rest of the site.
+ *
+ * For You is made from what an account saved and read, so it goes only to
+ * active readers who turned it on and are linked to an account.
  */
 import { isPlanTier } from "@updatenight/config/constants";
 import { DAILY_DIGEST_SOLD } from "@updatenight/config/newsletter";
 import type { NewsletterKind } from "@updatenight/types/newsletter";
 import type { ReaderNow, RecipientRow, SendStore } from "./send-store.ts";
+
+/** The field of a reader row that says whether they asked for a kind. */
+export const CADENCE_FIELDS = {
+	weekly: "weekly",
+	daily: "daily",
+	"for-you": "forYou",
+} as const satisfies Record<NewsletterKind, keyof ReaderNow>;
 
 /** Readers read and queued per database round trip. */
 export const RECIPIENT_PAGE_SIZE = 500;
@@ -31,7 +41,7 @@ export function dailyIncluded(
  * the daily kind `paid` says whether their account has a paid plan now.
  */
 export function mayReceive(
-	reader: Pick<ReaderNow, "daily" | "status" | "userId" | "weekly">,
+	reader: Pick<ReaderNow, "daily" | "forYou" | "status" | "userId" | "weekly">,
 	kind: NewsletterKind,
 	paid: boolean
 ): boolean {
@@ -40,6 +50,9 @@ export function mayReceive(
 	}
 	if (kind === "weekly") {
 		return reader.weekly;
+	}
+	if (kind === "for-you") {
+		return reader.forYou === true && reader.userId !== null;
 	}
 	return reader.daily && reader.userId !== null && paid;
 }
@@ -53,6 +66,9 @@ async function eligibleOfPage(
 ): Promise<RecipientRow[]> {
 	if (kind === "weekly") {
 		return page;
+	}
+	if (kind === "for-you") {
+		return page.filter((row) => row.userId !== null);
 	}
 	const userIds = page.flatMap((row) => (row.userId ? [row.userId] : []));
 	const paid = await store.paidUserIds(userIds, now);

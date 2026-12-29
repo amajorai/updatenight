@@ -88,6 +88,8 @@ export interface WeeklyDigestProps extends DigestBase {
 export interface DailyDigestProps extends DigestBase {
 	/** "Saturday, 5 December". */
 	dateLabel: string;
+	/** The daily, or the For You edition, which has the same short form. */
+	edition?: "daily" | "forYou";
 	/** The line on the cover: the day in one sentence. */
 	headline: string;
 	stories: DigestStory[];

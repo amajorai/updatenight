@@ -3,7 +3,8 @@
  * first, and one issue by its address. Weekly issues are open to everybody.
  * A daily issue shows its words only to an account whose plan includes the
  * daily digest; everybody else sees the subject, the preheader and that it
- * is locked. Drafts, skipped and halted issues are never public.
+ * is locked. Drafts, skipped and halted issues are never public, and
+ * neither is a For You issue: every member gets a different one.
  */
 import { NewsletterIssue } from "@updatenight/db";
 import type {
@@ -13,6 +14,7 @@ import type {
 	NewsletterKind,
 	PublicIssue,
 } from "@updatenight/types/newsletter";
+import { ARCHIVE_KINDS, type ArchiveKind } from "@updatenight/types/newsletter";
 import { accountIncludesDaily } from "./reader-state.ts";
 
 export const MAX_ARCHIVE_PAGE = 50;
@@ -49,7 +51,7 @@ function summaryOf(row: IssueRow): IssueSummary {
 export interface ArchiveQuery {
 	/** Only issues sent before this time (the next page). */
 	before?: Date;
-	kind?: NewsletterKind;
+	kind?: ArchiveKind;
 	/** 1 to MAX_ARCHIVE_PAGE. */
 	limit: number;
 }
@@ -68,10 +70,10 @@ export async function listPublicIssues(
 		Math.max(Math.trunc(query.limit), 1),
 		MAX_ARCHIVE_PAGE
 	);
-	const filter: Record<string, unknown> = { status: "sent" };
-	if (query.kind) {
-		filter.kind = query.kind;
-	}
+	const filter: Record<string, unknown> = {
+		status: "sent",
+		kind: query.kind ?? { $in: ARCHIVE_KINDS },
+	};
 	if (query.before) {
 		filter.sentAt = { $lt: query.before };
 	}
@@ -104,7 +106,7 @@ export async function publicIssue(
 	const row = await NewsletterIssue.findOne({ slug, status: "sent" })
 		.select("kind periodKey slug status sentAt content")
 		.lean<IssueRow | null>();
-	if (!row) {
+	if (!row || row.kind === "for-you") {
 		return null;
 	}
 	const summary = summaryOf(row);

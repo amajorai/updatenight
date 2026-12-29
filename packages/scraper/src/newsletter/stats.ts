@@ -17,6 +17,7 @@ import type {
 	SubscriberGrowthPoint,
 } from "@updatenight/types/newsletter";
 import { loadNewsletterSettings } from "./config.ts";
+import { forYouEnabled } from "./for-you-switch.ts";
 import { dailyIncluded } from "./run.ts";
 import {
 	countMap,
@@ -49,7 +50,7 @@ interface CountRow {
 }
 
 async function subscriberCounts(now: Date): Promise<SubscriberCounts> {
-	const [byStatus, weekly, dailyReaders] = await Promise.all([
+	const [byStatus, weekly, dailyReaders, forYou] = await Promise.all([
 		NewsletterSubscriber.aggregate<CountRow>([
 			{ $group: { _id: "$status", count: { $sum: 1 } } },
 		]),
@@ -58,6 +59,13 @@ async function subscriberCounts(now: Date): Promise<SubscriberCounts> {
 			{ status: "active", daily: true, userId: { $exists: true } },
 			{ userId: 1 }
 		).lean<{ userId?: unknown }[]>(),
+		forYouEnabled()
+			? NewsletterSubscriber.countDocuments({
+					status: "active",
+					forYou: true,
+					userId: { $exists: true },
+				})
+			: null,
 	]);
 	const userIds = dailyReaders.map((row) => row.userId);
 	const plans =
@@ -81,6 +89,7 @@ async function subscriberCounts(now: Date): Promise<SubscriberCounts> {
 			(plan) => tierOfSubscription(plan, now.getTime()),
 			dailyIncluded
 		),
+		...(forYou === null ? {} : { forYou }),
 	};
 }
 
