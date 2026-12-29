@@ -7,7 +7,10 @@ import {
 	PANEL_ACTION,
 	SECTION_TITLE,
 } from "@/src/components/gallery/gallery-classes";
-import { useTurnstile } from "@/src/components/turnstile-widget";
+import {
+	HIDDEN_CHECK_TIMEOUT_MS,
+	useTurnstile,
+} from "@/src/components/turnstile-widget";
 import { requestVerificationLink } from "@/src/lib/verification-link";
 
 type SendState =
@@ -20,17 +23,15 @@ type SendState =
 export const VERIFY_EFFECT =
 	"Opening the link removes the password set before and signs out your other devices. You can set a new password here after.";
 
-/** The hidden check took up to 7 seconds on the live site. */
-const CHECK_TIMEOUT_MS = 15_000;
-
 function useVerificationLink(email: string) {
 	const [state, setState] = useState<SendState>({ step: "idle" });
-	// Hidden unless Cloudflare needs a click; nothing without a site key.
+	// Loads when the button is pressed, and is hidden unless Cloudflare needs
+	// a click; nothing without a site key.
 	const captcha = useTurnstile({ appearance: "interaction-only" });
 
 	async function send() {
 		setState({ step: "sending" });
-		await captcha.finished(CHECK_TIMEOUT_MS);
+		await captcha.finished(HIDDEN_CHECK_TIMEOUT_MS);
 		const blocked = captcha.blocker();
 		if (blocked) {
 			setState({ step: "failed", words: blocked });
@@ -45,9 +46,12 @@ function useVerificationLink(email: string) {
 	return { send, state, widget: captcha.widget };
 }
 
-function buttonWords(step: SendState["step"]): string {
+export function buttonWords(step: SendState["step"]): string {
 	if (step === "sending") {
 		return "Sending";
+	}
+	if (step === "failed") {
+		return "Try again";
 	}
 	return step === "sent" ? "Send again" : "Resend verification email";
 }

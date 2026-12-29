@@ -1,11 +1,12 @@
 "use client";
 
+import { Button } from "@updatenight/ui/components/button";
 import { useTheme } from "next-themes";
 import {
 	type ReactNode,
-	type RefObject,
 	useCallback,
 	useEffect,
+	useMemo,
 	useRef,
 	useState,
 } from "react";
@@ -15,11 +16,21 @@ import {
 	TURNSTILE_SITE_KEY,
 	turnstileTheme,
 } from "@/src/lib/turnstile";
+import { type CheckEvents, drawCheck } from "@/src/lib/turnstile-check";
 
 type Appearance = "always" | "interaction-only";
 
 /** How often finished() looks again. */
 const POLL_MS = 150;
+
+/** After this long without Cloudflare's script the form says so. */
+const LOAD_LIMIT_MS = 15_000;
+
+/**
+ * How long a form with a hidden check waits for it: the script has to load,
+ * and the check itself took up to 7 seconds on the live site.
+ */
+export const HIDDEN_CHECK_TIMEOUT_MS = 20_000;
 
 /** The Turnstile check of one form (src/lib/turnstile.ts). */
 export interface TurnstileCheck {
@@ -30,15 +41,15 @@ export interface TurnstileCheck {
 	blocker: () => string | undefined;
 	/**
 	 * Waits until the check is done or failed, or the time is up. A form with
-	 * a hidden check calls it on submit: there the check can still be running
-	 * and the person can not see that.
+	 * a hidden check calls it on submit: that starts the check, or starts it
+	 * again after it failed.
 	 */
 	finished: (timeoutMs: number) => Promise<void>;
-	/** Draws a fresh check; call it after every request that used the token. */
+	/** Call it after every request that used the token, which works once. */
 	reset: () => void;
 	/** The token for the next request; undefined without one. */
 	token: () => string | undefined;
-	/** The widget to put in the form; null in a build without a site key. */
+	/** The widget to put in the form; null while there is nothing to draw. */
 	widget: ReactNode;
 }
 
@@ -47,7 +58,12 @@ export interface TurnstileCheck {
  * dark theme. A build without NEXT_PUBLIC_TURNSTILE_SITE_KEY draws nothing
  * and every form works as it did before.
  *
- * Each token works once: reset after a request, whatever its answer.
+ * - "always" (sign in, sign up, forgot password): drawn with the form.
+ *   After a request a fresh check is drawn; after a failure the form shows
+ *   "Try again".
+ * - "interaction-only" (the email buttons of the account page): nothing is
+ *   loaded or drawn until finished() asks for it, and it is taken away after
+ *   the request. The form says what went wrong; its button tries again.
  */
 export function useTurnstile({
 	appearance = "always",
@@ -57,56 +73,91 @@ export function useTurnstile({
 	appearance?: Appearance;
 	siteKey?: string;
 } = {}): TurnstileCheck {
+	const onDemand = appearance === "interaction-only";
 	// Refs, not state: the forms read them inside submit handlers made on an
 	// earlier render.
 	const tokenRef = useRef<string | undefined>(undefined);
 	const failedRef = useRef(false);
-	const widgetRef = useRef<string | undefined>(undefined);
+	const interactiveRef = useRef(false);
+	// The check that is drawn now, 0 for none. A new number draws a new one.
+	const [run, setRun] = useState(onDemand ? 0 : 1);
+	const runRef = useRef(run);
+	const countRef = useRef(1);
 	const [failed, setFailed] = useState(false);
 
-	const onToken = useCallback((value: string | undefined) => {
-		tokenRef.current = value;
-		if (value) {
-			failedRef.current = false;
-			setFailed(false);
-		}
-	}, []);
-	const onFailure = useCallback(() => {
+	const show = useCallback((next: number) => {
 		tokenRef.current = undefined;
-		failedRef.current = true;
-		setFailed(true);
+		failedRef.current = false;
+		interactiveRef.current = false;
+		runRef.current = next;
+		setFailed(false);
+		setRun(next);
 	}, []);
-
+	const begin = useCallback(() => {
+		countRef.current += 1;
+		show(countRef.current);
+	}, [show]);
 	const reset = useCallback(() => {
-		tokenRef.current = undefined;
-		const id = widgetRef.current;
-		if (id && window.turnstile) {
-			window.turnstile.reset(id);
+		if (onDemand) {
+			show(0);
+		} else {
+			begin();
 		}
-	}, []);
+	}, [begin, onDemand, show]);
+
+	const events = useMemo<CheckEvents>(
+		() => ({
+			onExpired: () => {
+				if (onDemand) {
+					show(0);
+				} else {
+					tokenRef.current = undefined;
+				}
+			},
+			onFailure: () => {
+				tokenRef.current = undefined;
+				failedRef.current = true;
+				setFailed(true);
+			},
+			onInteractive: () => {
+				interactiveRef.current = true;
+			},
+			onToken: (value) => {
+				tokenRef.current = value;
+				failedRef.current = false;
+				setFailed(false);
+			},
+		}),
+		[onDemand, show]
+	);
 
 	const blocker = useCallback(() => {
-		if (!siteKey) {
+		if (!siteKey || tokenRef.current) {
 			return;
 		}
 		if (failedRef.current) {
 			return CAPTCHA_WORDS.unavailable;
 		}
-		return tokenRef.current ? undefined : CAPTCHA_WORDS.missing;
-	}, [siteKey]);
+		// Nobody can complete a check that shows nothing.
+		return onDemand && !interactiveRef.current
+			? CAPTCHA_WORDS.slow
+			: CAPTCHA_WORDS.missing;
+	}, [onDemand, siteKey]);
 
 	const finished = useCallback(
 		async (timeoutMs: number) => {
+			if (!siteKey) {
+				return;
+			}
+			if (onDemand && (runRef.current === 0 || failedRef.current)) {
+				begin();
+			}
 			const end = Date.now() + timeoutMs;
-			while (
-				siteKey &&
-				!(tokenRef.current || failedRef.current) &&
-				Date.now() < end
-			) {
+			while (!(tokenRef.current || failedRef.current) && Date.now() < end) {
 				await new Promise((resolve) => setTimeout(resolve, POLL_MS));
 			}
 		},
-		[siteKey]
+		[begin, onDemand, siteKey]
 	);
 
 	const token = useCallback(
@@ -119,33 +170,43 @@ export function useTurnstile({
 		finished,
 		reset,
 		token,
-		widget: siteKey ? (
-			<TurnstileBox
-				appearance={appearance}
-				failed={failed}
-				onFailure={onFailure}
-				onToken={onToken}
-				siteKey={siteKey}
-				widgetRef={widgetRef}
-			/>
-		) : null,
+		widget:
+			siteKey && run > 0 ? (
+				<div data-testid="turnstile">
+					<TurnstileBox
+						appearance={appearance}
+						events={events}
+						key={run}
+						siteKey={siteKey}
+					/>
+					{failed && !onDemand ? <CheckFailed onRetry={begin} /> : null}
+				</div>
+			) : null,
 	};
+}
+
+/** Under a check that gave up: what happened, and a button for a new one. */
+export function CheckFailed({ onRetry }: { onRetry: () => void }) {
+	return (
+		<div className="mt-2 flex flex-col items-center gap-2">
+			<p className="text-center text-destructive text-sm" role="alert">
+				{CAPTCHA_WORDS.unavailable}
+			</p>
+			<Button onClick={onRetry} size="sm" type="button" variant="outline">
+				Try again
+			</Button>
+		</div>
+	);
 }
 
 function TurnstileBox({
 	appearance,
-	failed,
-	onFailure,
-	onToken,
+	events,
 	siteKey,
-	widgetRef,
 }: {
 	appearance: Appearance;
-	failed: boolean;
-	onFailure: () => void;
-	onToken: (value: string | undefined) => void;
+	events: CheckEvents;
 	siteKey: string;
-	widgetRef: RefObject<string | undefined>;
 }) {
 	const box = useRef<HTMLDivElement>(null);
 	const { resolvedTheme } = useTheme();
@@ -153,56 +214,43 @@ function TurnstileBox({
 
 	useEffect(() => {
 		let cancelled = false;
-		let id: string | undefined;
-		onToken(undefined);
-		loadTurnstile().then(
-			(turnstile) => {
+		let remove: (() => void) | undefined;
+		// A script that hangs gives no error. When it comes later after all,
+		// the check still starts, and its token takes the message away.
+		const limit = setTimeout(events.onFailure, LOAD_LIMIT_MS);
+		loadTurnstile()
+			.then((turnstile) => {
+				clearTimeout(limit);
 				const container = box.current;
 				if (cancelled || !container) {
 					return;
 				}
-				id = turnstile.render(container, {
+				remove = drawCheck(turnstile, container, {
+					...events,
 					appearance,
-					callback: (value) => onToken(value),
-					// Handled here: the form says what went wrong.
-					"error-callback": () => {
-						onFailure();
-						return true;
-					},
-					"expired-callback": () => onToken(undefined),
-					sitekey: siteKey,
+					siteKey,
 					theme,
 				});
-				widgetRef.current = id;
-			},
-			() => {
+			})
+			.catch(() => {
+				clearTimeout(limit);
 				if (!cancelled) {
-					onFailure();
+					events.onFailure();
 				}
-			}
-		);
+			});
 		return () => {
 			cancelled = true;
-			if (id) {
-				window.turnstile?.remove(id);
-			}
-			widgetRef.current = undefined;
+			clearTimeout(limit);
+			remove?.();
 		};
-	}, [appearance, onFailure, onToken, siteKey, theme, widgetRef]);
+	}, [appearance, events, siteKey, theme]);
 
 	return (
-		<div data-testid="turnstile">
-			<div
-				className={
-					appearance === "always" ? "flex min-h-[65px] justify-center" : ""
-				}
-				ref={box}
-			/>
-			{failed ? (
-				<p className="mt-2 text-center text-destructive text-sm" role="alert">
-					{CAPTCHA_WORDS.unavailable}
-				</p>
-			) : null}
-		</div>
+		<div
+			className={
+				appearance === "always" ? "flex min-h-[65px] justify-center" : ""
+			}
+			ref={box}
+		/>
 	);
 }

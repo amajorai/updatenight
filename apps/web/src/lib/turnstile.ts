@@ -49,23 +49,35 @@ export function turnstileTheme(
 export const CAPTCHA_WORDS = {
 	failed: "The security check failed. Please try again.",
 	missing: "Please complete the security check, then try again.",
+	slow: "The security check is taking longer than usual. Please try again in a moment.",
 	unavailable:
-		"The security check did not work. Refresh the page and try again.",
+		"The security check did not work. Try again, or refresh the page.",
 } as const;
+
+/**
+ * What the forms ask of the widget. Every option and its default:
+ * developers.cloudflare.com/turnstile/get-started/client-side-rendering/widget-configurations
+ */
+export interface TurnstileOptions {
+	appearance: "always" | "interaction-only";
+	"before-interactive-callback": () => void;
+	callback: (token: string) => void;
+	"error-callback": (code?: unknown) => boolean;
+	"expired-callback": () => void;
+	"refresh-expired": "auto" | "never";
+	"refresh-timeout": "auto" | "manual";
+	retry: "never";
+	sitekey: string;
+	theme: "dark" | "light";
+	"unsupported-callback": () => void;
+}
 
 /** The parts of window.turnstile the forms use. */
 export interface TurnstileApi {
 	remove: (widgetId: string) => void;
 	render: (
 		container: HTMLElement,
-		options: {
-			appearance?: "always" | "interaction-only";
-			callback: (token: string) => void;
-			"error-callback": () => boolean;
-			"expired-callback": () => void;
-			sitekey: string;
-			theme: "dark" | "light";
-		}
+		options: TurnstileOptions
 	) => string | undefined;
 	reset: (widgetId: string) => void;
 }

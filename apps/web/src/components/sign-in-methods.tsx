@@ -9,7 +9,12 @@ import {
 	PANEL_ACTION,
 	SECTION_TITLE,
 } from "@/src/components/gallery/gallery-classes";
-import { useTurnstile } from "@/src/components/turnstile-widget";
+import { ContentSkeleton } from "@/src/components/skeletons/content-skeleton";
+import { MethodRowsSample } from "@/src/components/skeletons/samples";
+import {
+	HIDDEN_CHECK_TIMEOUT_MS,
+	useTurnstile,
+} from "@/src/components/turnstile-widget";
 import { loadSignInProviders } from "@/src/hooks/use-sign-in-provider";
 import { authClient } from "@/src/lib/auth-client";
 import {
@@ -98,9 +103,6 @@ async function unlinkProvider(
 	return answers.find((answer) => answer.error)?.error ?? null;
 }
 
-/** The hidden check can still be running when the button is pressed. */
-const CHECK_TIMEOUT_MS = 15_000;
-
 /**
  * "Sign-in methods" on the Account page. One address is one account: the
  * password and every connected GitHub or Google sign-in open the same
@@ -121,8 +123,8 @@ export function SignInMethods({ email }: { email: string }) {
 	const [loadError, setLoadError] = useState(false);
 	const [busy, setBusy] = useState<SignInMethodId | null>(null);
 	// "Set a password" and "Change password" go through the same Turnstile
-	// check as "Forgot password". Hidden unless Cloudflare needs a click;
-	// nothing in a build without a site key.
+	// check as "Forgot password". It loads when the button is pressed and is
+	// hidden unless Cloudflare needs a click; nothing without a site key.
 	const captcha = useTurnstile({ appearance: "interaction-only" });
 
 	const load = useCallback(async () => {
@@ -145,11 +147,14 @@ export function SignInMethods({ email }: { email: string }) {
 
 	async function sendPasswordLink() {
 		setBusy(PASSWORD_METHOD);
-		await captcha.finished(CHECK_TIMEOUT_MS);
+		await captcha.finished(HIDDEN_CHECK_TIMEOUT_MS);
 		const blocked = captcha.blocker();
 		if (blocked) {
 			setBusy(null);
-			toast.error("The email was not sent", { description: blocked });
+			toast.error("The email was not sent", {
+				action: { label: "Try again", onClick: () => sendPasswordLink() },
+				description: blocked,
+			});
 			return;
 		}
 		const failure = await requestPasswordLink(email, captcha.token());
@@ -238,7 +243,9 @@ export function SignInMethods({ email }: { email: string }) {
 				</div>
 			)}
 			{!(loadError || accounts) && (
-				<p className="text-[14px] text-muted-foreground">Loading…</p>
+				<ContentSkeleton label="Loading your sign-in methods">
+					<MethodRowsSample rows={3} />
+				</ContentSkeleton>
 			)}
 			{/* Rows are set apart by room alone: no rules between them. */}
 			<ul className="space-y-4">

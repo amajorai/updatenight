@@ -1,6 +1,7 @@
 import { describe, expect, test } from "bun:test";
 import { renderToStaticMarkup } from "react-dom/server";
 import {
+	buttonWords,
 	VERIFY_EFFECT,
 	VerifyEmailLine,
 	VerifyEmailPanel,
@@ -20,5 +21,10 @@ describe("resend verification email", () => {
 		const markup = renderToStaticMarkup(<VerifyEmailLine email={EMAIL} />);
 		expect(markup).toContain("Resend verification email");
 		expect(markup).not.toContain("Sent to");
+	});
+
+	test("after a failure the button offers another try", () => {
+		expect(buttonWords("failed")).toBe("Try again");
+		expect(buttonWords("sent")).toBe("Send again");
 	});
 });
