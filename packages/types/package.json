@@ -64,6 +64,9 @@
     "./newsletter": {
       "default": "./src/newsletter.ts"
     },
+    "./profile-import": {
+      "default": "./src/profile-import.ts"
+    },
     "./pro-discord": {
       "default": "./src/pro-discord.ts"
     },

@@ -9,11 +9,13 @@ import {
 	CredenzaTitle,
 } from "@updatenight/ui/components/credenza";
 import { useRouter } from "next/navigation";
-import type { ReactNode } from "react";
-import { personPagePath } from "@/src/lib/person-page";
-import { ProfileForm } from "../profile-form";
+import { type ReactNode, useEffect, useRef } from "react";
+import { ImportPanel } from "@/src/components/profile-import/import-panel";
+import { personPagePath, profileInput } from "@/src/lib/person-page";
+import { newProfileInput } from "@/src/lib/profile-import";
+import { ProfileForm, readProfileForm } from "../profile-form";
 import { ProjectForm } from "../project-form";
-import { MakePublicButton } from "./person-actions";
+import { ImportProfileButton, MakePublicButton } from "./person-actions";
 import { usePersonState } from "./use-person-state";
 
 /** Below the header the form scrolls inside the sheet. */
@@ -53,8 +55,8 @@ function Sheet({
 }
 
 /**
- * The owner's Edit profile and Add project sheets. Which one is open lives
- * in the address (`?sheet=`), so Back closes it and a reload keeps it.
+ * The owner's Edit profile, import and Add project sheets. Which one is open
+ * lives in the address (`?sheet=`), so Back closes it and a reload keeps it.
  */
 export function PersonSheets({
 	defaultHandle,
@@ -68,6 +70,20 @@ export function PersonSheets({
 }) {
 	const router = useRouter();
 	const { closeSheet, openSheet, sheet, tab } = usePersonState();
+	const form = useRef<HTMLDivElement>(null);
+	/** Saved by an import that stays open because some projects are left. */
+	const unseen = useRef<PublicBuilderProfile | null>(null);
+
+	/** What the form holds now, so an import keeps what was typed in it. */
+	function currentInput() {
+		const typed = form.current?.querySelector("form");
+		if (typed) {
+			return readProfileForm(new FormData(typed));
+		}
+		return profile
+			? profileInput(profile)
+			: newProfileInput(defaultHandle, defaultName);
+	}
 
 	function saved(next: PublicBuilderProfile) {
 		if (next.handle === profile?.handle) {
@@ -78,6 +94,25 @@ export function PersonSheets({
 		// A first profile or a new handle: the page moves to its address.
 		router.replace(personPagePath(next.handle, { tab }), { scroll: false });
 		router.refresh();
+	}
+
+	// However the sheet closed, the page then shows what the import saved.
+	useEffect(() => {
+		const next = unseen.current;
+		if (sheet !== null || !next) {
+			return;
+		}
+		unseen.current = null;
+		if (next.handle !== profile?.handle) {
+			router.replace(personPagePath(next.handle, { tab }), { scroll: false });
+		}
+		router.refresh();
+	}, [profile?.handle, router, sheet, tab]);
+
+	const isImport = sheet === "import";
+	let profileTitle = profile ? "Edit profile" : "Create your profile";
+	if (isImport) {
+		profileTitle = "Fill your profile";
 	}
 
 	let projectBody: ReactNode;
@@ -116,17 +151,38 @@ export function PersonSheets({
 	return (
 		<>
 			<Sheet
-				description="Your name, handle and what you build, as people see them."
+				description={
+					isImport
+						? "Pick what to keep. Nothing is saved before you press Save."
+						: "Your name, handle and what you build, as people see them."
+				}
 				onClose={closeSheet}
-				open={sheet === "edit"}
-				title={profile ? "Edit profile" : "Create your profile"}
+				open={sheet === "edit" || isImport}
+				title={profileTitle}
 			>
-				<ProfileForm
-					defaultHandle={defaultHandle}
-					defaultName={defaultName}
-					onSaved={saved}
-					profile={profile}
-				/>
+				<div className="space-y-5" hidden={isImport} ref={form}>
+					<ImportProfileButton />
+					<ProfileForm
+						defaultHandle={defaultHandle}
+						defaultName={defaultName}
+						onSaved={saved}
+						profile={profile}
+					/>
+				</div>
+				{isImport && (
+					<ImportPanel
+						getBase={currentInput}
+						onEdit={() => openSheet("edit")}
+						onPartlySaved={(next) => {
+							unseen.current = next;
+						}}
+						onSaved={(next) => {
+							unseen.current = null;
+							saved(next);
+						}}
+						profile={profile}
+					/>
+				)}
 			</Sheet>
 			<Sheet
 				description="It shows first under Projects on your page."

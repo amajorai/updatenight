@@ -194,6 +194,10 @@ export const env = createEnv({
 		VAPID_PRIVATE_KEY: z.string().min(1).optional(),
 		VAPID_SUBJECT: z.string().min(1).optional(),
 
+		// "true" lets members read a resume (PDF or text) into suggestions for
+		// their profile. Off until Security has reviewed the file reading;
+		// while off the route answers 404 and the web shows no file field.
+		RESUME_IMPORT_ENABLED: z.enum(["true", "false"]).optional(),
 		// Verified domains, both on unless "false", "0" or "off". The first is the
 		// proof and badge of projects (routes/community-project-verified.ts), the
 		// second reads every verified domain again from the API server.

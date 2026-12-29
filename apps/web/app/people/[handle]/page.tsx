@@ -16,6 +16,7 @@ import { CARD, CARD_TEXT } from "@/src/components/community/home-rail-parts";
 import {
 	AddProjectTile,
 	EditProfileButton,
+	ImportProfileButton,
 	MakePublicButton,
 } from "@/src/components/community/person/person-actions";
 import { PersonPosts } from "@/src/components/community/person/person-posts";
@@ -203,8 +204,9 @@ async function DraftPage({ search }: { search: Awaited<PersonSearch> }) {
 				Make your profile to show your projects, posts, articles, todos and
 				replies here.
 			</p>
-			<div className="mt-5">
+			<div className="mt-5 flex flex-wrap gap-2">
 				<EditProfileButton />
+				<ImportProfileButton />
 			</div>
 			<PersonSheets
 				defaultHandle={suggestHandle(session.user.username || name)}

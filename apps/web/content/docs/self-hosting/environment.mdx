@@ -210,6 +210,15 @@ Members can get short alerts (replies, new followers, new posts from people they
 
 **Telegram alerts through the relay.** Sending alerts needs only the bot token, so the bot can stay with the Telegram relay worker (`TG_RELAY_URL`), which owns its webhook for the channel feed. Linking a chat (`/start <code>` and `/stop`) needs the bot's private messages: have the relay forward each `message` update unchanged to `BETTER_AUTH_URL` + `/api/alerts/telegram/webhook` with the header `X-Telegram-Bot-Api-Secret-Token` set to `TELEGRAM_WEBHOOK_SECRET`. The server sends its replies as calls of their own, so it does not matter what the relay answers Telegram. Set `TELEGRAM_SET_WEBHOOK=1` only for a bot used for alerts alone: moving the webhook cuts the relay's channel feed.
 
+### Profile import
+
+Members can fill their profile from GitHub and links without any setting.
+
+| Variable | Required | Description |
+|----------|----------|-------------|
+| `RESUME_IMPORT_ENABLED` | No | `true` lets members also read a resume (PDF or text). Off by default: the choice does not show and the route answers 404 |
+| `GITHUB_PUBLIC_TOKEN` | No | Raises GitHub's hourly request limit for reading public profiles. Read access to public repositories only |
+
 ### Linked accounts (Bluesky and Mastodon)
 
 Pro members can link their own Bluesky and Mastodon accounts, and pick in the composer where a new post also goes. Off unless the switch is exactly `true` and the key is set. While off, `/api/social-links` answers `404`, and neither the account page nor the composer shows it.

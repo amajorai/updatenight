@@ -99,6 +99,18 @@ Create requests accept title, tagline, description, type, category, tags, coverS
 
 accountType is builder or employer. Handles are 3 to 24 letters, digits, underscores, or hyphens. Profile fields include displayName, handle, headline, bio, location, skills, websiteUrl, openToWork, and isPublic. Email addresses are never included in public profile responses.
 
+### Fill a profile
+
+These need a signed-in user and only suggest values. Nothing is saved until you send it back.
+
+- GET /api/community/profile/import says which sources are ready: whether GitHub is connected, and whether resume reading is on.
+- POST /api/community/profile/import/github reads the GitHub account you connected and up to 12 of its public repositories. With username it reads only that public profile.
+- POST /api/community/profile/import/links reads up to 5 web addresses in links.
+- POST /api/community/profile/import/resume reads a PDF or text file of up to 2 MB, sent as file. The file is not kept. It answers 404 while the server has resume reading off.
+- POST /api/community/profile/import/projects adds up to 10 projects to your public profile. The answer lists each as added, existing, or later when your hourly project limit is used up.
+
+Send the fields you keep with PUT /api/community/profile/self. You can read 20 sources an hour.
+
 Changing isPublic also hides or restores that profile's published projects, posts, and hosted events.
 
 ## Events

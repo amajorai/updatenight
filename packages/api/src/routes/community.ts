@@ -11,6 +11,7 @@ import { communityProjectDomainRoutes } from "./community-project-domain-routes.
 import { communityProjectRoutes } from "./community-project-routes.ts";
 import { communityQuickSearchRoutes } from "./community-quick-search.ts";
 import { communitySectionRoutes } from "./community-section-routes.ts";
+import { profileImportRoutes } from "./profile-import-routes.ts";
 
 const community = new Hono<AppEnv>();
 
@@ -22,6 +23,9 @@ community.route("/", communityProjectRoutes);
 // The proof of a project's domain, which its owner makes and checks.
 community.route("/", communityProjectDomainRoutes);
 community.route("/", communityProfileRoutes);
+// Suggestions for a profile from GitHub, links or a resume, and the projects
+// a member picked from them.
+community.route("/", profileImportRoutes);
 community.route("/", communityEventRoutes);
 // Likes and replies on the news and catalog rows of the feed.
 community.route("/", communityItemRoutes);

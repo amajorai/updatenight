@@ -35,6 +35,7 @@ describe("person page state", () => {
 
 	it("reads the sheet, none by default", () => {
 		expect(personSheetOf("edit")).toBe("edit");
+		expect(personSheetOf("import")).toBe("import");
 		expect(personSheetOf("project")).toBe("project");
 		expect(personSheetOf("settings")).toBeNull();
 		expect(personSheetOf(null)).toBeNull();
@@ -102,6 +103,17 @@ describe("ownProfileTarget", () => {
 				signedIn: true,
 			})
 		).toBe("/people/me?sheet=edit");
+	});
+
+	it("opens the import there when that was asked for", () => {
+		expect(
+			ownProfileTarget({
+				from: "/profile",
+				handle: null,
+				search: new URLSearchParams("sheet=import"),
+				signedIn: true,
+			})
+		).toBe("/people/me?sheet=import");
 	});
 });
 

@@ -269,6 +269,7 @@ export type CommunityWriteKind =
 	| "event"
 	| "follow"
 	| "draft"
+	| "import"
 	| "launch"
 	| "todo";
 // Admits one community write of a signed-in user, or throws

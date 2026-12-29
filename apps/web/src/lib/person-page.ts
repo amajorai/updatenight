@@ -15,7 +15,7 @@ export const PERSON_TABS = [
 ] as const;
 export type PersonTab = (typeof PERSON_TABS)[number];
 
-export const PERSON_SHEETS = ["edit", "project"] as const;
+export const PERSON_SHEETS = ["edit", "import", "project"] as const;
 export type PersonSheet = (typeof PERSON_SHEETS)[number];
 
 /**
@@ -86,7 +86,7 @@ export function personPagePath(
 /**
  * Where `/profile` and `/portfolio` send you: sign in first, then your own
  * page with the tab and sheet asked for, or, with no profile yet, your page
- * to be with the Edit sheet open.
+ * to be with the Edit sheet open, or the import when that was asked for.
  */
 export function ownProfileTarget({
 	from,
@@ -106,7 +106,10 @@ export function ownProfileTarget({
 	const tab = personTabOf(search.get("tab"));
 	const sheet = personSheetOf(search.get("sheet"));
 	if (!handle) {
-		return personPagePath(OWN_DRAFT_HANDLE, { sheet: "edit", tab });
+		return personPagePath(OWN_DRAFT_HANDLE, {
+			sheet: sheet === "import" ? sheet : "edit",
+			tab,
+		});
 	}
 	return personPagePath(handle, { sheet, tab });
 }
@@ -130,3 +133,5 @@ export function profileInput(
 		websiteUrl: next.websiteUrl || undefined,
 	};
 }
+
+export type ProfileInput = ReturnType<typeof profileInput>;

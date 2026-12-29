@@ -103,6 +103,9 @@ const WRITE_BUDGETS = {
 	"community-follow": { perIdentityPerHour: 120, globalPerDay: 10_000 },
 	// Saving a post as a draft. Drafts are capped per account as well.
 	"community-draft": { perIdentityPerHour: 120, globalPerDay: 20_000 },
+	// Reading GitHub, links or a resume for profile suggestions. It stores
+	// nothing, but each one fetches from another site or reads a file.
+	"community-import": { perIdentityPerHour: 20, globalPerDay: 5000 },
 	// Scheduling, moving or canceling the launch of a project.
 	"community-launch": { perIdentityPerHour: 30, globalPerDay: 2000 },
 	// Adding, changing, ticking or removing an item of the own todo list.

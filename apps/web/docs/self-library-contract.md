@@ -327,10 +327,12 @@ All props are exact. `?` marks an optional prop.
 `apps/web/src/components/onboarding/onboarding-flow.tsx`
 
 ```ts
-{ pools: { items: OnboardingCandidate[]; step: OnboardingStepId }[] }
+{ importer: OnboardingImporter | null; pools: OnboardingPool[] }
 ```
 
-- Up to three steps, each a grid of 12 tiles.
+- Up to three steps, each a grid of 12 tiles. The picks are saved after them.
+- A signed-in member then gets `ImportStep`, to fill their profile. It is not
+  one of `ONBOARDING_STEPS`, so it is never sent with the picks.
 - A removed tile is replaced in its own place from the waiting pool, and focus
   stays in that place.
 - A tile whose logo fails to load is swapped the same way, without being
@@ -338,7 +340,7 @@ All props are exact. `?` marks an optional prop.
 - Each step has short progress marks and one question. Only the first step has
   a line under it.
 - `StepActions` (`step-actions.tsx`) stays at the foot with Skip and Continue.
-  On the last step Continue reads "Show my feed". The count ("N selected") is
+  On the last step Continue reads "Show my feed", or what `label` says. The count ("N selected") is
   read out to screen readers and not shown.
 - The end goes to `/?sort=for-you` (For you). The old `/?sort=trending`
   now opens the Trending tab, or For you while Trending is hidden.
