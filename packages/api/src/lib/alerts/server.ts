@@ -8,6 +8,7 @@ import {
 } from "./config.ts";
 import { alertNewDigests } from "./events.ts";
 import { alertNewJobs } from "./job-alerts.ts";
+import { checkPhoneReceipts } from "./phone-deliver.ts";
 import { setTelegramWebhook } from "./telegram.ts";
 
 const DIGEST_CHECK_MS = 5 * 60 * 1000;
@@ -85,6 +86,8 @@ export async function startAlertsInServer(
 			console.error(`[alerts] digest check failed: ${name}`);
 		});
 		alertNewJobs();
+		// Drops the phones whose token is dead; does nothing while phones are off.
+		checkPhoneReceipts();
 	};
 	const timer = setInterval(check, DIGEST_CHECK_MS);
 	timer.unref?.();

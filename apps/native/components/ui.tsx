@@ -1,6 +1,6 @@
 import { Ionicons } from "@expo/vector-icons";
 import { Button, cn, Spinner, useThemeColor } from "heroui-native";
-import { type ComponentProps, useState } from "react";
+import { type ComponentProps, type ReactNode, useState } from "react";
 import { Image, Pressable, Text, View } from "react-native";
 
 import { initialOf } from "@/lib/format";
@@ -178,6 +178,24 @@ export function ListFooter({ loading }: { loading: boolean }) {
 	return (
 		<View className="items-center py-6">
 			<Spinner size="sm" />
+		</View>
+	);
+}
+
+/** A titled group of rows on a settings screen. */
+export function Section({
+	title,
+	children,
+}: {
+	title: string;
+	children: ReactNode;
+}) {
+	return (
+		<View className="mt-6">
+			<Text className="px-4 pb-2 font-semibold text-muted text-xs uppercase tracking-wider">
+				{title}
+			</Text>
+			<View className="border-border border-y bg-background">{children}</View>
 		</View>
 	);
 }

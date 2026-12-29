@@ -22,6 +22,37 @@ describe("community input schemas", () => {
 		expect(result.skills).toEqual(["typescript", "react"]);
 	});
 
+	it("puts a public profile on the map only with the switch on and a listed place", () => {
+		const base = { accountType: "builder", displayName: "Ada", handle: "ada" };
+		const off = { mapPlace: "", onMap: false };
+
+		// Neither a typed location nor a place alone is a yes.
+		expect(
+			publicProfileInputSchema.parse({
+				...base,
+				location: "Singapore",
+				mapPlace: "sg",
+			})
+		).toMatchObject(off);
+		expect(
+			publicProfileInputSchema.parse({ ...base, mapPlace: "sg", onMap: true })
+		).toMatchObject({ mapPlace: "sg", onMap: true });
+		expect(
+			publicProfileInputSchema.parse({
+				...base,
+				isPublic: false,
+				mapPlace: "sg",
+				onMap: true,
+			})
+		).toMatchObject(off);
+		for (const mapPlace of ["", "Singapore", "1.3521,103.8198"]) {
+			expect(
+				publicProfileInputSchema.safeParse({ ...base, mapPlace, onMap: true })
+					.success
+			).toBe(false);
+		}
+	});
+
 	it("rejects project URLs with unsupported protocols or embedded credentials", () => {
 		const base = {
 			category: "Developer tools",

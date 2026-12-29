@@ -41,6 +41,7 @@ import { orgJobs } from "./routes/org-jobs.ts";
 import { organizations } from "./routes/organizations.ts";
 import { outreachOptOut } from "./routes/outreach-opt-out.ts";
 import { outreachWebhooks } from "./routes/outreach-webhooks.ts";
+import { phoneAlerts } from "./routes/phone-alerts.ts";
 import { proDiscord } from "./routes/pro-discord.ts";
 import { profile } from "./routes/profile.ts";
 import { progressDrafts } from "./routes/progress-drafts.ts";
@@ -156,6 +157,8 @@ app.route("/reports", reports);
 app.route("/usage", usage);
 // Progress posts from `un progress`: saved drafts, posted only on approve.
 app.route("/progress-drafts", progressDrafts);
+// The phone app's alerts; a 404 while PHONE_PUSH_ENABLED is off.
+app.route("/alerts/phone", phoneAlerts);
 // Telegram and browser alerts; every route is a 404 while its switch is off.
 app.route("/alerts", alerts);
 // Direct messages; every route is a 404 while the switch is off.

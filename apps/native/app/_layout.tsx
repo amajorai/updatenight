@@ -9,6 +9,7 @@ import { KeyboardProvider } from "react-native-keyboard-controller";
 
 import { AppThemeProvider, useAppTheme } from "@/contexts/app-theme-context";
 import { queryClient } from "@/lib/query-client";
+import { usePushNotices } from "@/lib/use-push-notices";
 
 export const unstable_settings = {
 	initialRouteName: "(tabs)",
@@ -18,6 +19,7 @@ function StackLayout() {
 	const { isDark } = useAppTheme();
 	const background = useThemeColor("background");
 	const foreground = useThemeColor("foreground");
+	usePushNotices();
 	return (
 		<>
 			<StatusBar style={isDark ? "light" : "dark"} />

@@ -24,6 +24,15 @@ import { LISTED } from "./community-visibility.ts";
 // Own profile and public people pages. Mounted at "/" by community.ts.
 const community = new Hono<AppEnv>();
 
+/** A profile as its owner sees it: also their choice for the world map. */
+function ownProfile(profile: BuilderProfileRecord) {
+	return {
+		...publicProfile(profile),
+		mapPlace: profile.mapPlace ?? "",
+		onMap: profile.onMap === true,
+	};
+}
+
 community.get("/profile/self", requireUserMiddleware(), async (c) => {
 	const user = c.get("user");
 	if (!user) {
@@ -40,7 +49,7 @@ community.get("/profile/self", requireUserMiddleware(), async (c) => {
 			.lean<ShowcaseProjectRecord[]>(),
 	]);
 	return c.json({
-		profile: profile ? publicProfile(profile) : null,
+		profile: profile ? ownProfile(profile) : null,
 		projects: await publicProjects(projects),
 	});
 });
@@ -131,7 +140,7 @@ community.put(
 					}
 				),
 			]);
-			return c.json(publicProfile(profile));
+			return c.json(ownProfile(profile));
 		} catch (error) {
 			if (isDuplicateKeyError(error)) {
 				return c.json({ error: "That handle is already taken." }, 409);
@@ -221,7 +230,7 @@ community.get("/people/:handle", async (c) => {
 		},
 		image,
 		own,
-		profile: publicProfile(profile),
+		profile: own ? ownProfile(profile) : publicProfile(profile),
 		projects: await publicProjects(projects),
 		posts: posts.map((post) => publicPost(post, viewerId)),
 		replies,

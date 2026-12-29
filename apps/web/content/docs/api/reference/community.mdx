@@ -52,6 +52,9 @@ _openapi:
       title: List builder profiles
       url: '#list-builder-profiles'
     - depth: 2
+      title: Get the world map of builders
+      url: '#get-the-world-map-of-builders'
+    - depth: 2
       title: Get a public profile
       url: '#get-a-public-profile'
     - depth: 2
@@ -107,6 +110,8 @@ _openapi:
         id: check-the-proof-of-your-projects-domain
       - content: List builder profiles
         id: list-builder-profiles
+      - content: Get the world map of builders
+        id: get-the-world-map-of-builders
       - content: Get a public profile
         id: get-a-public-profile
       - content: Get your profile
@@ -209,6 +214,14 @@ _openapi:
           skills. Each profile has the count of its listed projects.
         heading: list-builder-profiles
       - content: >-
+          Returns the builders who turned on the world map in their public
+          profile, grouped by the country or city they picked from a fixed list,
+          the fullest place first. The point is the place's own, never a
+          person's, and the free-text `location` is not used. It covers the
+          2,000 most recently changed profiles and names up to 30 people per
+          place; `count` has them all.
+        heading: get-the-world-map-of-builders
+      - content: >-
           Returns one public profile with its listed projects, recent posts and
           recent replies. Each reply comes with the post or item it answers.
           With a session, `liked` says whether the viewer liked each post. Email
@@ -224,7 +237,8 @@ _openapi:
           omitted and cannot be cleared. The handle and display name are also
           written to the caller's posts, projects and events. Setting `isPublic`
           to false hides the caller's published projects, posts and hosted
-          events; setting it back restores them.
+          events; setting it back restores them. Hiding a profile also turns
+          `onMap` off, and it stays off until it is turned on again.
         heading: create-or-update-your-profile
       - content: >-
           Returns published events of public organizers. `upcoming` (default)
@@ -259,7 +273,7 @@ export default function Layout(props) {
   return (
     <>
       {props.children}
-      <Comp document="updatenight-public" webhooks={[]} operations={[{"path":"/api/community/feed","method":"get"},{"path":"/api/community/feed","method":"post"},{"path":"/api/community/feed/{postId}/like","method":"post"},{"path":"/api/community/posts/{postId}","method":"get"},{"path":"/api/community/posts/{postId}","method":"delete"},{"path":"/api/community/posts/{postId}/replies","method":"get"},{"path":"/api/community/items/{type}/{id}/replies","method":"get"},{"path":"/api/community/projects","method":"get"},{"path":"/api/community/projects","method":"post"},{"path":"/api/community/projects/{projectId}","method":"get"},{"path":"/api/community/projects/{projectId}/domain","method":"get"},{"path":"/api/community/projects/{projectId}/domain","method":"post"},{"path":"/api/community/projects/{projectId}/domain","method":"delete"},{"path":"/api/community/projects/{projectId}/domain/check","method":"post"},{"path":"/api/community/talent","method":"get"},{"path":"/api/community/people/{handle}","method":"get"},{"path":"/api/community/profile/self","method":"get"},{"path":"/api/community/profile/self","method":"put"},{"path":"/api/community/events","method":"get"},{"path":"/api/community/events","method":"post"},{"path":"/api/community/events/{eventId}","method":"get"},{"path":"/api/community/events/{eventId}/join","method":"post"},{"path":"/api/community/events/{eventId}/leave","method":"post"}]} showTitle showDescription />
+      <Comp document="updatenight-public" webhooks={[]} operations={[{"path":"/api/community/feed","method":"get"},{"path":"/api/community/feed","method":"post"},{"path":"/api/community/feed/{postId}/like","method":"post"},{"path":"/api/community/posts/{postId}","method":"get"},{"path":"/api/community/posts/{postId}","method":"delete"},{"path":"/api/community/posts/{postId}/replies","method":"get"},{"path":"/api/community/items/{type}/{id}/replies","method":"get"},{"path":"/api/community/projects","method":"get"},{"path":"/api/community/projects","method":"post"},{"path":"/api/community/projects/{projectId}","method":"get"},{"path":"/api/community/projects/{projectId}/domain","method":"get"},{"path":"/api/community/projects/{projectId}/domain","method":"post"},{"path":"/api/community/projects/{projectId}/domain","method":"delete"},{"path":"/api/community/projects/{projectId}/domain/check","method":"post"},{"path":"/api/community/talent","method":"get"},{"path":"/api/community/map","method":"get"},{"path":"/api/community/people/{handle}","method":"get"},{"path":"/api/community/profile/self","method":"get"},{"path":"/api/community/profile/self","method":"put"},{"path":"/api/community/events","method":"get"},{"path":"/api/community/events","method":"post"},{"path":"/api/community/events/{eventId}","method":"get"},{"path":"/api/community/events/{eventId}/join","method":"post"},{"path":"/api/community/events/{eventId}/leave","method":"post"}]} showTitle showDescription />
     </>
   );
 }

@@ -141,9 +141,20 @@ describe("profileInput", () => {
 			headline: "",
 			isPublic: true,
 			location: "",
+			mapPlace: "",
+			onMap: false,
 			openToWork: false,
 			skills: ["rust"],
 			websiteUrl: undefined,
+		});
+	});
+
+	it("keeps a person on the world map when something else is saved", () => {
+		const onMap = { ...profile, isPublic: true, mapPlace: "SG", onMap: true };
+		expect(profileInput(onMap, { bio: "New words" })).toMatchObject({
+			bio: "New words",
+			mapPlace: "SG",
+			onMap: true,
 		});
 	});
 });

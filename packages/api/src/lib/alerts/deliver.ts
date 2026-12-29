@@ -5,6 +5,7 @@ import {
 	webPushConfig,
 } from "./config.ts";
 import type { AlertMessage } from "./messages.ts";
+import { type PhoneChannel, phoneChannel } from "./phone-deliver.ts";
 import { wantsType } from "./prefs.ts";
 import {
 	type PushSender,
@@ -27,6 +28,8 @@ import {
 
 export interface DeliverDeps {
 	deletePushEndpoint: (endpoint: string) => Promise<void>;
+	/** The phone app; left out, no phone is asked. */
+	phone?: PhoneChannel;
 	push: () => WebPushConfig | null;
 	pushSubscriptionsOf: (userId: string) => Promise<PushSubscriptionInput[]>;
 	readSettings: (userId: string) => Promise<AlertSettingsView>;
@@ -42,6 +45,7 @@ export interface DeliverDeps {
 
 export const defaultDeliverDeps: DeliverDeps = {
 	deletePushEndpoint,
+	phone: phoneChannel,
 	push: () => webPushConfig(),
 	pushSubscriptionsOf,
 	readSettings,
@@ -53,6 +57,8 @@ export const defaultDeliverDeps: DeliverDeps = {
 
 /** Which channels got the alert. */
 export interface DeliverResult {
+	/** How many phones; left out while phone alerts are off. */
+	phone?: number;
 	push: number;
 	telegram: boolean;
 }
@@ -112,15 +118,17 @@ export async function deliverAlert(
 	deps: DeliverDeps = defaultDeliverDeps
 ): Promise<DeliverResult> {
 	try {
-		if (!(deps.telegram() || deps.push())) {
+		const phones = deps.phone?.on() ? deps.phone : null;
+		if (!(deps.telegram() || deps.push() || phones)) {
 			return { push: 0, telegram: false };
 		}
 		const settings = await deps.readSettings(userId);
-		const [telegram, push] = await Promise.all([
+		const [telegram, push, phone] = await Promise.all([
 			toTelegram(settings, message, deps),
 			toBrowsers(userId, settings, message, deps),
+			phones?.send(userId, message),
 		]);
-		return { push, telegram };
+		return { ...(phone === undefined ? {} : { phone }), push, telegram };
 	} catch (error) {
 		const name = error instanceof Error ? error.name : "error";
 		console.error(`[alerts] delivery failed: ${name}`);

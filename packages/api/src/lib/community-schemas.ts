@@ -9,6 +9,7 @@ import {
 	REPLY_SORTS,
 	REPLY_TARGET_TYPES,
 } from "@updatenight/types";
+import { mapPlaceOf } from "@updatenight/types/map-places";
 import { MAX_LINKED_ACCOUNTS } from "@updatenight/types/social-links";
 import { z } from "zod";
 
@@ -48,7 +49,7 @@ const eachTagOnce = (tags: string[]) => [
 ];
 const tagsSchema = tagListSchema.default([]).transform(eachTagOnce);
 
-export const publicProfileInputSchema = z.object({
+const profileFieldsSchema = z.object({
 	accountType: z.enum(BUILDER_ACCOUNT_TYPES),
 	bio: z.string().trim().max(600).default(""),
 	displayName: z.string().trim().min(1).max(80),
@@ -56,6 +57,8 @@ export const publicProfileInputSchema = z.object({
 	headline: z.string().trim().max(120).default(""),
 	isPublic: z.boolean().default(true),
 	location: z.string().trim().max(80).default(""),
+	mapPlace: z.string().max(80).default(""),
+	onMap: z.boolean().default(false),
 	openToWork: z.boolean().default(false),
 	skills: z
 		.array(z.string().trim().min(1).max(32))
@@ -66,6 +69,21 @@ export const publicProfileInputSchema = z.object({
 		]),
 	websiteUrl: webUrlSchema.optional(),
 });
+
+/**
+ * A profile is on the world map only while it is public, with the switch on
+ * and a place from the list. Anything else saves it as off, with no place.
+ */
+export const publicProfileInputSchema = profileFieldsSchema
+	.refine(
+		({ isPublic, mapPlace, onMap }) =>
+			!(isPublic && onMap) || mapPlaceOf(mapPlace) !== undefined,
+		{ message: "Pick a country or city for the map.", path: ["mapPlace"] }
+	)
+	.transform((profile) => {
+		const onMap = profile.isPublic && profile.onMap;
+		return { ...profile, mapPlace: onMap ? profile.mapPlace : "", onMap };
+	});
 
 export const projectInputSchema = z.object({
 	category: z.string().trim().min(1).max(48),

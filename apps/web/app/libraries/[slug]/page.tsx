@@ -20,6 +20,7 @@ import {
 	mapComponentRecord,
 } from "@/src/lib/component-library-data";
 import { breadcrumbJsonLd, entryJsonLd } from "@/src/lib/json-ld";
+import { kindListingPath } from "@/src/lib/kind-path";
 import {
 	LIBRARY_SORT_LABELS,
 	LIBRARY_SORTS,
@@ -102,7 +103,10 @@ export default async function ComponentLibraryPage({
 					}),
 					breadcrumbJsonLd([
 						{ name: "Home", path: "/" },
-						{ name: "Components", path: "/libraries" },
+						{
+							name: "Components",
+							path: kindListingPath("component-library"),
+						},
 						{ name: library.name, path },
 					]),
 				]}
@@ -138,7 +142,9 @@ export default async function ComponentLibraryPage({
 						),
 					},
 				]}
-				crumbs={[{ href: "/libraries", label: "Components" }]}
+				crumbs={[
+					{ href: kindListingPath("component-library"), label: "Components" },
+				]}
 				docsUrl={library.docsUrl}
 				entryLogo={entryOwnLogo(library)}
 				homepageUrl={library.homepageUrl}

@@ -167,6 +167,8 @@ export {
 export { OutreachMessage } from "./models/outreach-message.model.ts";
 export { OutreachEvent, OutreachState } from "./models/outreach-state.model.ts";
 export { OutreachTarget } from "./models/outreach-target.model.ts";
+export type { PhoneDeviceRecord } from "./models/phone-device.model.ts";
+export { PhoneDevice } from "./models/phone-device.model.ts";
 export type { PostCheckRecord } from "./models/post-check.model.ts";
 export { PostCheck } from "./models/post-check.model.ts";
 export type { PostDraftRecord } from "./models/post-draft.model.ts";

@@ -267,14 +267,15 @@ export async function pushSubscriptionsOf(
 	return docs.map(({ auth, endpoint, p256dh }) => ({ auth, endpoint, p256dh }));
 }
 
-/** Everyone with a linked chat or a subscribed browser. */
+/** Everyone with a linked chat, a subscribed browser or a phone. */
 export async function membersWithAlerts(): Promise<string[]> {
-	const { AlertSettings, PushSubscription } = await db();
-	const [linked, subscribed] = await Promise.all([
+	const { AlertSettings, PhoneDevice, PushSubscription } = await db();
+	const [linked, subscribed, phones] = await Promise.all([
 		AlertSettings.distinct("userId", {
 			telegramChatId: { $type: "string" },
 		}),
 		PushSubscription.distinct("userId"),
+		PhoneDevice.distinct("userId"),
 	]);
-	return [...new Set([...linked, ...subscribed].map(String))];
+	return [...new Set([...linked, ...subscribed, ...phones].map(String))];
 }

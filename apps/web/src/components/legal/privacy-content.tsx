@@ -26,7 +26,7 @@ const COLLECTED = [
 	],
 	[
 		"Profile",
-		"Photo, display name, headline, bio, location, skills, website, whether you are open to work.",
+		"Photo, display name, headline, bio, location, skills, website, whether you are open to work. If you turn on the world map, the country or city you pick for it, which anyone can see.",
 		"You, if you fill them in.",
 	],
 	[

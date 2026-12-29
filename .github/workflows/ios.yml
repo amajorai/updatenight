@@ -1,0 +1,50 @@
+name: iPhone app
+
+# An unsigned simulator build of apps/native, with two pictures of it running.
+# Started by hand only. No Apple account, no Expo account, no secrets: the app
+# in the zip runs in a simulator on a Mac, not on a phone and not in the store.
+on:
+  workflow_dispatch:
+
+concurrency:
+  group: ios-${{ github.ref }}
+  cancel-in-progress: true
+
+permissions:
+  contents: read
+
+jobs:
+  simulator:
+    name: Simulator build
+    # Expo SDK 55 needs Xcode 26.2 or newer, which this image has.
+    runs-on: macos-26
+    timeout-minutes: 90
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      # .github/actions/setup-bun is for Linux. The version comes from
+      # `packageManager`; the hash is the bun-darwin-aarch64.zip line of that
+      # release's SHASUMS256.txt, so a new version needs a new hash here.
+      - name: Install Bun
+        env:
+          BUN_SHA256: c240d7f0ccb90c263a849fcdb09b7ee62630d921348ed6aafda86b9d577bc510
+        run: |
+          version=$(node -p 'require("./package.json").packageManager.replace("bun@", "")')
+          archive="$RUNNER_TEMP/bun.zip"
+          curl --fail --silent --show-error --location --retry 3 --output "$archive" \
+            "https://github.com/oven-sh/bun/releases/download/bun-v${version}/bun-darwin-aarch64.zip"
+          echo "${BUN_SHA256}  ${archive}" | shasum -a 256 --check
+          unzip -q "$archive" -d "$RUNNER_TEMP"
+          echo "$RUNNER_TEMP/bun-darwin-aarch64" >> "$GITHUB_PATH"
+
+      - name: Build and take the pictures
+        run: bash apps/native/ios-build/build.sh
+
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: update-night-ios-simulator
+          path: apps/native/ios/build/out
+          if-no-files-found: error
+          retention-days: 14

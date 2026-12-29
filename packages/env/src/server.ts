@@ -226,6 +226,10 @@ export const env = createEnv({
 		// second reads every verified domain again from the API server.
 		PROJECT_DOMAINS_ENABLED: z.string().optional(),
 		DOMAIN_RECHECK_ENABLED: z.string().optional(),
+		// Alerts in the phone app, through Expo's push service. Off by default.
+		PHONE_PUSH_ENABLED: z.enum(["true", "false"]).optional(),
+		EXPO_ACCESS_TOKEN: z.string().min(1).optional(),
+
 		// The private Discord group of Pro members
 		// (packages/api/src/lib/pro-discord/config.ts), all optional. Off unless
 		// the switch is exactly "true" and all five settings are there; while it

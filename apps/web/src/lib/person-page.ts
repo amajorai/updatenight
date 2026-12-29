@@ -128,6 +128,9 @@ export function profileInput(
 		headline: next.headline,
 		isPublic: next.isPublic,
 		location: next.location,
+		// Kept with every save, or saving anything else would take them off the map.
+		mapPlace: next.mapPlace ?? "",
+		onMap: next.onMap === true,
 		openToWork: next.openToWork,
 		skills: next.skills,
 		websiteUrl: next.websiteUrl || undefined,

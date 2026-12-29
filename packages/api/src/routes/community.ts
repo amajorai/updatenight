@@ -6,6 +6,7 @@ import { communityEventRoutes } from "./community-event-routes.ts";
 import { communityFeedRoutes } from "./community-feed-routes.ts";
 import { communityItemRoutes } from "./community-item-routes.ts";
 import { communityLiveCountRoutes } from "./community-live-counts.ts";
+import { communityMapRoutes } from "./community-map-routes.ts";
 import { communityPhotoRoutes } from "./community-photo-routes.ts";
 import { communityProfileRoutes } from "./community-profile-routes.ts";
 import { communityProjectDomainRoutes } from "./community-project-domain-routes.ts";
@@ -29,6 +30,7 @@ community.route("/", communityProfileRoutes);
 // Suggestions for a profile from GitHub, links or a resume, and the projects
 // a member picked from them.
 community.route("/", profileImportRoutes);
+community.route("/", communityMapRoutes);
 community.route("/", communityEventRoutes);
 // Likes and replies on the news and catalog rows of the feed.
 community.route("/", communityItemRoutes);

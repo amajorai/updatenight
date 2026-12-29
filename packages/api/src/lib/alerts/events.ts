@@ -40,7 +40,9 @@ async function deliverToMany(
 		const results = await Promise.all(
 			batch.map((userId) => deliverAlert(userId, message))
 		);
-		reached += results.filter((r) => r.telegram || r.push > 0).length;
+		reached += results.filter(
+			(r) => r.telegram || r.push > 0 || (r.phone ?? 0) > 0
+		).length;
 	}
 	return reached;
 }

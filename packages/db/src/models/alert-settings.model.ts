@@ -22,6 +22,7 @@ const alertSettingsSchema = new Schema(
 		linkCodeExpiresAt: { type: Date },
 		pushTypes: { type: [String], default: undefined },
 		emailOff: { type: [String], default: undefined },
+		phoneTypes: { type: [String], default: undefined },
 	},
 	{ timestamps: true }
 );

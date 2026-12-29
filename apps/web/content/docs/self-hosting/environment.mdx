@@ -215,6 +215,8 @@ Members can get short alerts (replies, new followers, new posts from people they
 | `VAPID_PUBLIC_KEY` | No | VAPID public key. Make the pair once with `bunx web-push generate-vapid-keys` |
 | `VAPID_PRIVATE_KEY` | No | VAPID private key of the same pair |
 | `VAPID_SUBJECT` | No | A `mailto:` or `https:` address the push services can reach |
+| `PHONE_PUSH_ENABLED` | No | `true` turns alerts in the phone app on, sent through Expo's push service. The Apple and Firebase keys live in the app's Expo project, not on this server |
+| `EXPO_ACCESS_TOKEN` | No | An Expo access token. Needed only when the Expo project has enhanced push security on |
 
 **Telegram alerts through the relay.** Sending alerts needs only the bot token, so the bot can stay with the Telegram relay worker (`TG_RELAY_URL`), which owns its webhook for the channel feed. Linking a chat (`/start <code>` and `/stop`) needs the bot's private messages: have the relay forward each `message` update unchanged to `BETTER_AUTH_URL` + `/api/alerts/telegram/webhook` with the header `X-Telegram-Bot-Api-Secret-Token` set to `TELEGRAM_WEBHOOK_SECRET`. The server sends its replies as calls of their own, so it does not matter what the relay answers Telegram. Set `TELEGRAM_SET_WEBHOOK=1` only for a bot used for alerts alone: moving the webhook cuts the relay's channel feed.
 

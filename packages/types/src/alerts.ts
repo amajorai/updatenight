@@ -87,6 +87,15 @@ export interface MyAlerts {
 	types: AlertType[];
 }
 
+/** What GET /api/alerts/phone/me answers; a 404 while phone alerts are off. */
+export interface MyPhoneAlerts {
+	/** How many phones of this account get alerts. */
+	devices: number;
+	/** The kinds the server sends now; the app shows only these. */
+	kinds: AlertType[];
+	types: AlertTypeChoice;
+}
+
 /** What POST /api/alerts/telegram/link answers. */
 export interface TelegramLinkStart {
 	expiresAt: string;

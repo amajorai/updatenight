@@ -55,6 +55,13 @@ function TalentRail() {
 				See what people have built before you reach out.
 			</RailNote>
 			<RailNote
+				href="/map"
+				linkLabel="Open the world map"
+				title={placeName("/map")}
+			>
+				See where builders are, from the places they chose to share.
+			</RailNote>
+			<RailNote
 				href="/portfolio"
 				linkLabel="Create your public profile"
 				title="Open to work?"

@@ -80,6 +80,8 @@ export function newProfileInput(handle: string, name: string): ProfileInput {
 		headline: "",
 		isPublic: true,
 		location: "",
+		mapPlace: "",
+		onMap: false,
 		openToWork: false,
 		skills: [],
 		websiteUrl: undefined,

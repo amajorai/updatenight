@@ -34,6 +34,10 @@ export interface PublicBuilderProfile {
 	headline: string;
 	isPublic: boolean;
 	location: string;
+	/** The place picked for the world map; only in the owner's own answer. */
+	mapPlace?: string;
+	/** Whether the world map shows them; only in the owner's own answer. */
+	onMap?: boolean;
 	openToWork: boolean;
 	projectCount?: number;
 	skills: string[];

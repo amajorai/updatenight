@@ -93,11 +93,12 @@ Create requests accept title, tagline, description, type, category, tags, coverS
 ## Profiles and talent
 
 - GET /api/community/talent?q=typescript&skill=typescript&openToWork=true lists public builder profiles.
+- GET /api/community/map returns the builders who turned on the world map, grouped by the country or city they picked. Only public profiles with the switch on are listed, at the place's own point.
 - GET /api/community/people/:handle returns one public profile, its projects, recent posts, and recent replies. Each reply comes with the post or item it answers. streak holds the current and longest run of days in a row with a post, counted in UTC.
 - GET /api/community/profile/self returns the signed-in user's profile and projects.
 - PUT /api/community/profile/self creates or updates that user's public profile.
 
-accountType is builder or employer. Handles are 3 to 24 letters, digits, underscores, or hyphens. Profile fields include displayName, handle, headline, bio, location, skills, websiteUrl, openToWork, and isPublic. Email addresses are never included in public profile responses.
+accountType is builder or employer. Handles are 3 to 24 letters, digits, underscores, or hyphens. Profile fields include displayName, handle, headline, bio, location, skills, websiteUrl, openToWork, onMap, mapPlace, and isPublic. onMap is off by default and needs a mapPlace from the map's list, such as jp or jp-osaka. onMap and mapPlace are only returned to the profile's owner. Email addresses are never included in public profile responses.
 
 ### Fill a profile
 

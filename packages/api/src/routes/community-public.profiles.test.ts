@@ -132,6 +132,37 @@ describe("own builder profile", () => {
 		}
 	});
 
+	it("takes a profile off the map when it is saved without the switch", async () => {
+		session.viewer = signedIn;
+		results["BuilderProfile.findOneAndUpdate"] = publicProfile;
+		await send("PUT", "/profile/self", { ...input, mapPlace: "sg" });
+
+		const [, update] = calls["BuilderProfile.findOneAndUpdate"]?.[0] as [
+			unknown,
+			{ $set: Record<string, unknown> },
+		];
+		expect(update.$set).toMatchObject({ mapPlace: "", onMap: false });
+	});
+
+	it("tells the owner, and only the owner, what they chose for the map", async () => {
+		results["BuilderProfile.findOne"] = {
+			...publicProfile,
+			mapPlace: "sg",
+			onMap: true,
+		};
+		results["ShowcaseProject.find"] = [];
+		results["CommunityPost.find"] = [];
+		const visitor = await (await send("GET", "/people/ada-builds")).json();
+		expect(visitor.profile).not.toHaveProperty("mapPlace");
+		expect(visitor.profile).not.toHaveProperty("onMap");
+
+		session.viewer = signedIn;
+		for (const path of ["/people/ada-builds", "/profile/self"]) {
+			const own = await (await send("GET", path)).json();
+			expect(own.profile).toMatchObject({ mapPlace: "sg", onMap: true });
+		}
+	});
+
 	it("returns the user's own profile and every project of theirs", async () => {
 		session.viewer = signedIn;
 		results["BuilderProfile.findOne"] = publicProfile;

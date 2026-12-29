@@ -23,6 +23,11 @@ const builderProfileSchema = new Schema(
 		bio: { type: String, default: "", maxlength: 600 },
 		isPublic: { type: Boolean, default: true },
 		location: { type: String, default: "", maxlength: 80 },
+		// The world map: off until the owner turns it on and picks a country or
+		// city from the list in @updatenight/types/map-places. The free-text
+		// location above never puts anyone on the map.
+		onMap: { type: Boolean, default: false },
+		mapPlace: { type: String, default: "", maxlength: 80 },
 		skills: { type: [String], default: [] },
 		openToWork: { type: Boolean, default: false },
 		websiteUrl: { type: String },

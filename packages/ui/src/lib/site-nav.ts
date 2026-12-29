@@ -58,7 +58,7 @@ export const NEWSLETTER_NAV: NavItem = {
 export const COMMUNITY_NAV: readonly NavItem[] = [
 	{ label: "Projects", href: "/projects" },
 	{ label: "Launches", href: "/launches" },
-	{ label: "People", href: "/talent", match: ["/people"] },
+	{ label: "People", href: "/talent", match: ["/map", "/people"] },
 	{ label: "Stacks", href: "/stacks" },
 	{ label: "Challenges", href: "/events" },
 	{ label: "Jobs", href: "/jobs" },

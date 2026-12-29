@@ -154,8 +154,30 @@ export function jobMailsOn(source: EnvSource = process.env): boolean {
 /** True when Telegram or push is on; the mails are asked about apart. */
 export function alertsOn(source: EnvSource = process.env): boolean {
 	return (
-		telegramAlertsConfig(source) !== null || webPushConfig(source) !== null
+		telegramAlertsConfig(source) !== null ||
+		webPushConfig(source) !== null ||
+		phonePushConfig(source) !== null
 	);
+}
+
+export const PHONE_PUSH_ENV = "PHONE_PUSH_ENABLED";
+
+export interface PhonePushConfig {
+	/** Only for an Expo project that asks for one; null without. */
+	accessToken: string | null;
+}
+
+/**
+ * Alerts in the phone app. The switch is enough on this side: the Apple and
+ * Firebase keys live in the Expo project of the app.
+ */
+export function phonePushConfig(
+	source: EnvSource = process.env
+): PhonePushConfig | null {
+	if (value(source, PHONE_PUSH_ENV) !== "true") {
+		return null;
+	}
+	return { accessToken: value(source, "EXPO_ACCESS_TOKEN") || null };
 }
 
 /**

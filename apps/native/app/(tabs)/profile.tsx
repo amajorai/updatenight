@@ -4,13 +4,15 @@ import Constants from "expo-constants";
 import { type Href, router } from "expo-router";
 import * as WebBrowser from "expo-web-browser";
 import { Button, Spinner, useThemeColor } from "heroui-native";
-import { type ComponentProps, type ReactNode, useState } from "react";
+import { type ComponentProps, useState } from "react";
 import { Image, Pressable, ScrollView, Text, View } from "react-native";
 
-import { Avatar, Segmented } from "@/components/ui";
+import { PhoneAlerts } from "@/components/phone-alerts";
+import { Avatar, Section, Segmented } from "@/components/ui";
 import { useAppTheme } from "@/contexts/app-theme-context";
 import { authClient } from "@/lib/auth-client";
 import { getOwnProfile } from "@/lib/community-api";
+import { leavePhoneAlerts } from "@/lib/phone-push";
 import { SITE_URL } from "@/lib/site";
 import {
 	THEME_PREFERENCE_LABELS,
@@ -51,17 +53,6 @@ function LinkRow({
 	);
 }
 
-function Section({ title, children }: { title: string; children: ReactNode }) {
-	return (
-		<View className="mt-6">
-			<Text className="px-4 pb-2 font-semibold text-muted text-xs uppercase tracking-wider">
-				{title}
-			</Text>
-			<View className="border-border border-y bg-background">{children}</View>
-		</View>
-	);
-}
-
 export default function ProfileScreen() {
 	const queryClient = useQueryClient();
 	const { preference, setPreference } = useAppTheme();
@@ -79,6 +70,8 @@ export default function ProfileScreen() {
 	const signOut = async () => {
 		setSigningOut(true);
 		try {
+			// While the session still works: the next person gets none of these.
+			await leavePhoneAlerts();
 			await authClient.signOut();
 		} finally {
 			// Likes, saves and the profile were this person's.
@@ -183,6 +176,8 @@ export default function ProfileScreen() {
 					/>
 				</Section>
 			) : null}
+
+			{user ? <PhoneAlerts userId={user.id} /> : null}
 
 			<Section title="Update Night">
 				<LinkRow

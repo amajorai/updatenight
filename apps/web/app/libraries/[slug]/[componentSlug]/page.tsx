@@ -17,6 +17,7 @@ import {
 	fetchComponentPage,
 } from "@/src/lib/component-library-data";
 import { breadcrumbJsonLd, entryJsonLd } from "@/src/lib/json-ld";
+import { kindListingPath } from "@/src/lib/kind-path";
 import { outboundRel } from "@/src/lib/seo/links";
 import { NOT_FOUND_METADATA } from "@/src/lib/site";
 
@@ -190,7 +191,10 @@ export default async function ComponentPage({
 					}),
 					breadcrumbJsonLd([
 						{ name: "Home", path: "/" },
-						{ name: "Components", path: "/libraries" },
+						{
+							name: "Components",
+							path: kindListingPath("component-library"),
+						},
 						{ name: library.name, path: libraryPath },
 						{ name: component.name, path },
 					]),

@@ -15,6 +15,7 @@ import { PRIMARY_ACTION } from "@/src/components/gallery/gallery-classes";
 import { apiPut } from "@/src/lib/api";
 import { commaList, formText } from "@/src/lib/form-values";
 import type { ProfileInput } from "@/src/lib/person-page";
+import { MapPlaceField } from "./map/map-place-field";
 import { FieldLabel } from "./portfolio-project-fields";
 
 /**
@@ -38,6 +39,8 @@ export function readProfileForm(formData: FormData): ProfileInput {
 		headline: formText(formData, "headline"),
 		isPublic: formData.get("isPublic") === "on",
 		location: formText(formData, "location"),
+		mapPlace: formText(formData, "mapPlace"),
+		onMap: formData.get("onMap") === "on",
 		openToWork: formData.get("openToWork") === "on",
 		skills: commaList(formText(formData, "skills")),
 		websiteUrl: formText(formData, "websiteUrl") || undefined,
@@ -226,6 +229,10 @@ export function ProfileForm({
 					</span>
 				</label>
 			</div>
+			<MapPlaceField
+				defaultOn={profile?.onMap ?? false}
+				defaultPlace={profile?.mapPlace ?? ""}
+			/>
 			<div className="flex justify-end">
 				<button className={PRIMARY_ACTION} disabled={saving} type="submit">
 					{profile ? (

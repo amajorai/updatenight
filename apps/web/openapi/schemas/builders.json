@@ -28,6 +28,14 @@
       "location": {
         "type": "string"
       },
+      "mapPlace": {
+        "type": "string",
+        "description": "The place picked for the world map, or an empty string. Only sent to the profile's owner."
+      },
+      "onMap": {
+        "type": "boolean",
+        "description": "Whether the world map shows this profile. Only sent to the profile's owner."
+      },
       "openToWork": {
         "type": "boolean"
       },
@@ -91,6 +99,57 @@
       }
     },
     "required": ["items", "limit", "page", "total"]
+  },
+  "WorldMap": {
+    "type": "object",
+    "properties": {
+      "places": {
+        "type": "array",
+        "items": {
+          "$ref": "#/components/schemas/WorldMapPlace"
+        }
+      },
+      "total": {
+        "type": "integer",
+        "description": "Builders at all places together."
+      }
+    },
+    "required": ["places", "total"]
+  },
+  "WorldMapPlace": {
+    "type": "object",
+    "properties": {
+      "id": {
+        "type": "string"
+      },
+      "name": {
+        "type": "string",
+        "description": "The city, or the country when no city was picked."
+      },
+      "country": {
+        "type": "string"
+      },
+      "lat": {
+        "type": "number",
+        "description": "Latitude of the place, to a tenth of a degree."
+      },
+      "lng": {
+        "type": "number",
+        "description": "Longitude of the place, to a tenth of a degree."
+      },
+      "count": {
+        "type": "integer",
+        "description": "Builders at this place."
+      },
+      "people": {
+        "type": "array",
+        "maxItems": 30,
+        "items": {
+          "$ref": "#/components/schemas/CommunityAuthor"
+        }
+      }
+    },
+    "required": ["id", "name", "country", "lat", "lng", "count", "people"]
   },
   "PersonPage": {
     "type": "object",
@@ -210,6 +269,17 @@
         "type": "string",
         "description": "An http or https URL without embedded credentials.",
         "maxLength": 2048
+      },
+      "onMap": {
+        "type": "boolean",
+        "description": "Shows the profile on the public world map at `mapPlace`. Needs a public profile.",
+        "default": false
+      },
+      "mapPlace": {
+        "type": "string",
+        "description": "A country as its lower-case ISO 3166-1 alpha-2 code, such as `jp`, or a city of the map's list, such as `jp-osaka`. Required with `onMap`, cleared without it.",
+        "maxLength": 80,
+        "default": ""
       },
       "openToWork": {
         "type": "boolean",
