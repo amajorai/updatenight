@@ -49,6 +49,22 @@ describe("entryMedia", () => {
 		).toEqual([`${STORE}/entries/e1-1.png`]);
 	});
 
+	it("knows a cover copy by its name when the address has a version", () => {
+		const photo = `${STORE}/covers/tool/acme.jpg?v=my4aszsh`;
+		expect(
+			urls({
+				media: [image("e1-1.png")],
+				name: "Acme",
+				ogImage: photo,
+				screenshots: [
+					photo,
+					`${STORE}/covers/tool/acme-og.png?v=my4aszsh`,
+					`${STORE}/covers/tool/acme-readme.gif?v=my4aszsh`,
+				],
+			})
+		).toEqual([photo, `${STORE}/entries/e1-1.png`]);
+	});
+
 	it("keeps the catalog pictures of an entry whose source has only a video", () => {
 		expect(
 			urls({

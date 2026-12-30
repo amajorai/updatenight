@@ -213,7 +213,8 @@ function ProjectDomainPanel({ projectId }: { projectId: string }) {
 /**
  * The owner's button to prove the domain of their project's website, and the
  * sheet it opens. The sheet lives in the address (`?sheet=domain`), so Back
- * closes it and a reload keeps it.
+ * closes it and a reload keeps it. The drawer on phones therefore adds no
+ * Back step of its own.
  */
 export function ProjectDomain({
 	projectId,
@@ -235,6 +236,7 @@ export function ProjectDomain({
 				{verified ? "Manage domain" : "Verify domain"}
 			</button>
 			<Credenza
+				backStep={false}
 				onOpenChange={(next) => {
 					if (!next) {
 						closeSheet();

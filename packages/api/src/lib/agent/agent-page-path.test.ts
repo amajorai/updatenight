@@ -50,6 +50,11 @@ describe("what an address shows", () => {
 			kind: "entry",
 			slug: "pdf",
 		});
+		expect(pageTarget("/agents/cline")).toEqual({
+			entryKind: "tool",
+			kind: "entry",
+			slug: "cline",
+		});
 		expect(pageTarget("/tools/bun/alternatives")).toMatchObject({
 			kind: "entry",
 			slug: "bun",
@@ -101,6 +106,11 @@ describe("what an address shows", () => {
 			entryKind: "tool",
 			kind: "directory",
 		});
+	});
+
+	it("does not take the agents list for the whole catalog", () => {
+		expect(pageTarget("/directory?type=agents")).toEqual({ kind: "other" });
+		expect(pageTarget("/agents")).toEqual({ kind: "other" });
 	});
 
 	it("knows an admin page by any spelling, and gives up on the rest", () => {

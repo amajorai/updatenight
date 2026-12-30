@@ -36,6 +36,8 @@ function Sheet({
 }) {
 	return (
 		<Credenza
+			// The sheet is in the address, which already gives Back its step.
+			backStep={false}
 			onOpenChange={(next) => {
 				if (!next) {
 					onClose();

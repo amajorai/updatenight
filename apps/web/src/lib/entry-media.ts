@@ -13,8 +13,11 @@ interface MediaEntry {
 	screenshots?: string[];
 }
 
-/** Our cover copies of the og picture and the README pictures of the source. */
-const SOURCE_COPY_RE = /\/covers\/.+-(?:og|readme|card)\.\w+$/i;
+/**
+ * Our cover copies of the og picture and the README pictures of the source.
+ * The covers stage adds a version to the address (`acme-og.png?v=...`).
+ */
+const SOURCE_COPY_RE = /\/covers\/[^?#]+-(?:og|readme|card)\.\w+(?:[?#]|$)/i;
 
 function originOf(url: string): string | undefined {
 	try {

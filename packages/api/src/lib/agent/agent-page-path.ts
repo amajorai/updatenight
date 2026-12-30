@@ -30,7 +30,9 @@ export const pageContextDataSchema = z
 	);
 export type PageContextData = z.infer<typeof pageContextDataSchema>;
 
+/** An agent is a tool with a page of its own as well, under the same slug. */
 const ENTRY_SECTIONS = {
+	agents: "tool",
 	mcp: "mcp",
 	skills: "skill",
 	tools: "tool",
@@ -139,6 +141,10 @@ function listTarget(section: string, query: URLSearchParams): PageTarget {
 			return { kind: "feed" };
 		case "directory": {
 			const sort = query.get("sort");
+			// Which tools are agents is a list of the web app, not in the catalog.
+			if (query.get("type") === "agents") {
+				return { kind: "other" };
+			}
 			if (query.get("type") === "components" && query.get("view") === "all") {
 				return {
 					kind: "components",
