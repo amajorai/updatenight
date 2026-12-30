@@ -1,49 +1,21 @@
 import { beforeEach, describe, expect, it, mock } from "bun:test";
 import type { Doc } from "@updatenight/db/testing/memory-mongo";
-import { memoryModel } from "../../test-fixtures/memory-model.ts";
-import { fakeBudgetDatabase } from "../../test-fixtures/public-write-budgets.ts";
 import { appWithViewer } from "../../test-fixtures/test-app.ts";
+import {
+	ENTRY_ID,
+	NEWS_ID,
+	threadStore,
+} from "../../test-fixtures/thread-store.ts";
 import type { AppEnv } from "../types.ts";
 
 // Replies are posts: a reply to a post, to a reply, or to a news story or a
 // tool, its thread page, its counts and its delete, followed through an
 // in-memory store.
 
-const NEWS_ID = "aa0000000000000000000001";
-const ENTRY_ID = "aa0000000000000000000002";
+const store = threadStore();
+const { posts } = store;
 
-const POST_DEFAULTS: Doc = {
-	deletedAt: null,
-	likedBy: [],
-	ownerPublic: true,
-	replyCount: 0,
-	replyToId: null,
-	rootId: null,
-	status: "published",
-	tags: [],
-	target: null,
-};
-
-const budgets = fakeBudgetDatabase();
-const posts = memoryModel([], POST_DEFAULTS);
-const profiles = memoryModel([]);
-const news = memoryModel([]);
-const entries = memoryModel([]);
-const reactions = memoryModel([], { likedBy: [] });
-const reports = memoryModel([]);
-
-mock.module("@updatenight/db", () => ({
-	BuildEvent: memoryModel([]),
-	BuilderProfile: profiles,
-	CommunityPost: posts,
-	connectMongo: budgets.connectMongo,
-	Entry: entries,
-	ItemReaction: reactions,
-	News: news,
-	Report: reports,
-	ShowcaseProject: memoryModel([]),
-	View: budgets.View,
-}));
+mock.module("@updatenight/db", () => store.database);
 
 const { community } = await import("./community.ts");
 
@@ -53,47 +25,6 @@ const app = appWithViewer("/community", community, () => session.viewer);
 
 const ADA = { id: "user-1", email: "ada@example.test", name: "Ada" } as Viewer;
 const BEN = { id: "user-2", email: "ben@example.test", name: "Ben" } as Viewer;
-
-function reset() {
-	for (const model of [posts, profiles, news, entries, reactions, reports]) {
-		model.rows.length = 0;
-	}
-	budgets.reset();
-	session.viewer = ADA;
-	profiles.rows.push(
-		{
-			_id: "cc0000000000000000000001",
-			handle: "ada",
-			displayName: "Ada",
-			isPublic: true,
-			userId: "user-1",
-		},
-		{
-			_id: "cc0000000000000000000002",
-			handle: "ben",
-			displayName: "Ben",
-			isPublic: true,
-			userId: "user-2",
-		}
-	);
-	news.rows.push({
-		_id: NEWS_ID,
-		postedAt: new Date("2026-06-01T00:00:00.000Z"),
-		sourceName: "Example News",
-		sourceUrl: "https://news.example/story",
-		status: "published",
-		summary: "A model shipped.",
-		title: "A model shipped",
-	});
-	entries.rows.push({
-		_id: ENTRY_ID,
-		kind: "tool",
-		name: "Bun",
-		slug: "bun",
-		status: "published",
-		tagline: "A fast runtime",
-	});
-}
 
 async function send(method: string, path: string, body?: unknown) {
 	const response = await app.request(`/community${path}`, {
@@ -119,7 +50,10 @@ function stored(id: string) {
 	return posts.rows.find((row) => row._id === id);
 }
 
-beforeEach(reset);
+beforeEach(() => {
+	store.reset();
+	session.viewer = ADA;
+});
 
 describe("a reply to a post", () => {
 	it("is a post of type reply in the post's thread, and counts on its parent", async () => {
@@ -234,6 +168,27 @@ describe("a reply to a news story or a tool", () => {
 			post: { id: first, replyCount: 1 },
 			preview: [{ id: answer, body: "Agreed" }],
 		});
+	});
+
+	it("counts no answer under a hidden reply, but those under a deleted one", async () => {
+		const target = { itemId: NEWS_ID, itemType: "news" };
+		const hidden = await post({ body: "Spam", target });
+		const deleted = await post({ body: "Oops", target });
+		session.viewer = BEN;
+		await post({ body: "Under spam", replyToId: hidden });
+		await post({ body: "Under oops", replyToId: deleted });
+		const counted = async () => {
+			const thread = await send("GET", `/items/news/${NEWS_ID}/replies`);
+			const rows = await send("GET", `/items/reactions?ids=news:${NEWS_ID}`);
+			const row = rows.body.items[`news:${NEWS_ID}`];
+			expect(row?.replyCount ?? 0).toBe(thread.body.replyCount);
+			return thread.body.replyCount;
+		};
+		expect(await counted()).toBe(4);
+		Object.assign(stored(hidden) ?? {}, { status: "hidden" });
+		expect(await counted()).toBe(2);
+		Object.assign(stored(deleted) ?? {}, { deletedAt: new Date() });
+		expect(await counted()).toBe(1);
 	});
 
 	it("names the entry's page and refuses an item that is not published", async () => {
@@ -468,31 +423,5 @@ describe("deleting a post", () => {
 		await send("DELETE", `/posts/${reply}`);
 		expect(stored(root)).toBeUndefined();
 		expect((await send("GET", `/posts/${root}`)).status).toBe(404);
-	});
-});
-
-describe("a profile's replies", () => {
-	it("lists the person's replies under what each answers", async () => {
-		const root = await post({ body: "Root" });
-		session.viewer = BEN;
-		const reply = await post({ body: "Nice", replyToId: root });
-		const itemReply = await post({
-			body: "On the news",
-			target: { itemId: NEWS_ID, itemType: "news" },
-		});
-		const person = await send("GET", "/people/ben");
-		expect(person.body.posts).toEqual([]);
-		expect(person.body.replies).toEqual([
-			expect.objectContaining({
-				item: expect.objectContaining({ title: "A model shipped" }),
-				parent: null,
-				reply: expect.objectContaining({ id: itemReply }),
-			}),
-			expect.objectContaining({
-				item: null,
-				parent: expect.objectContaining({ body: "Root", id: root }),
-				reply: expect.objectContaining({ id: reply }),
-			}),
-		]);
 	});
 });

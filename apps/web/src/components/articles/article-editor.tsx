@@ -21,6 +21,7 @@ import {
 import {
 	ARTICLE_DRAFTS_PATH,
 	type ArticleProblem,
+	articleEditPath,
 	articlePath,
 	notReadyToPublish,
 	tooLong,
@@ -65,6 +66,57 @@ function Problem({ problem }: { problem: ArticleProblem }) {
 				</Link>
 			)}
 		</p>
+	);
+}
+
+/**
+ * Another tab or device saved this article since it was opened here. Nothing
+ * is thrown away until the writer says which text stays.
+ */
+function NewerText({
+	id,
+	onChoose,
+}: {
+	id: string;
+	onChoose: (which: "newer" | "these") => void;
+}) {
+	return (
+		<div
+			className="mb-5 rounded-2xl bg-frame px-4 py-4 text-[14px]"
+			role="alert"
+		>
+			<p className="font-medium text-foreground">
+				There is a newer version of this article
+			</p>
+			<p className="mt-1 text-foreground/70">
+				It was saved in another tab or on another device. Nothing is saved here
+				until you choose which one to keep. The other one is gone after that.{" "}
+				<Link
+					className="font-medium text-foreground underline underline-offset-2"
+					href={articleEditPath(id)}
+					rel="noopener"
+					target="_blank"
+				>
+					See the newer version
+				</Link>
+			</p>
+			<div className="mt-3 flex flex-wrap gap-2">
+				<button
+					className={pillClass(false, "bg-background")}
+					onClick={() => onChoose("newer")}
+					type="button"
+				>
+					Use the newer version
+				</button>
+				<button
+					className={pillClass(false, "bg-background")}
+					onClick={() => onChoose("these")}
+					type="button"
+				>
+					Keep the words here
+				</button>
+			</div>
+		</div>
 	);
 }
 
@@ -153,10 +205,10 @@ interface LinkAsk {
 
 /** Writes one article: its cover, title and text, saved as a draft. */
 export function ArticleEditor({ article }: { article: ArticleForEditing }) {
-	const { id, published } = article;
+	const { id } = article;
 	const router = useRouter();
 	const draft = useArticleDraft(article);
-	const { change, content, latest } = draft;
+	const { change, content, latest, published } = draft;
 	const { confirm, dialog } = useConfirm();
 	const [preview, setPreview] = useState(false);
 	const [notice, setNotice] = useState<string | null>(null);
@@ -253,7 +305,7 @@ export function ArticleEditor({ article }: { article: ArticleForEditing }) {
 	return (
 		<>
 			<ArticleEditorBar
-				busy={draft.busy}
+				busy={draft.busy || draft.newer !== null}
 				hasDraft={draft.hasDraft}
 				id={id}
 				onDiscard={discard}
@@ -264,6 +316,7 @@ export function ArticleEditor({ article }: { article: ArticleForEditing }) {
 				published={published}
 				state={draft.state}
 			/>
+			{draft.newer && <NewerText id={id} onChoose={draft.choose} />}
 			{problem && <Problem problem={problem} />}
 			{preview && <Preview {...content} />}
 			{/* Stays on the page under the preview, so undo keeps working. */}

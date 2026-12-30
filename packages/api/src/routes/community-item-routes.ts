@@ -85,12 +85,12 @@ export function parseItemKeys(
 	return out.slice(0, MAX_SUMMARY_ITEMS);
 }
 
-/** Every reply under a row, at any depth. */
-function itemThreadFilter(itemType: ItemType, itemId: string) {
-	return { "target.itemType": itemType, "target.itemId": itemId };
-}
-
-/** All the replies under each row, at any depth, counted in one query. */
+/**
+ * All the replies under each row, at any depth, counted in one query. A
+ * direct reply counts itself and every reply under it that shows, so what
+ * hangs from a hidden one is not counted. A deleted reply counts only what
+ * is under it.
+ */
 export async function replyCounts(
 	keys: { id: string; type: ItemType }[]
 ): Promise<Map<string, number>> {
@@ -101,16 +101,26 @@ export async function replyCounts(
 	}>([
 		{
 			$match: {
-				$or: keys.map(({ id, type }) => itemThreadFilter(type, id)),
+				$or: keys.map(({ id, type }) => ({
+					"target.itemType": type,
+					"target.itemId": id,
+				})),
 				type: "reply",
 				...OPEN_POST,
-				deletedAt: null,
+				replyToId: null,
 			},
 		},
 		{
 			$group: {
 				_id: { itemId: "$target.itemId", itemType: "$target.itemType" },
-				count: { $sum: 1 },
+				count: {
+					$sum: {
+						$add: [
+							{ $cond: ["$deletedAt", 0, 1] },
+							{ $ifNull: ["$replyCount", 0] },
+						],
+					},
+				},
 			},
 		},
 	]);
@@ -152,7 +162,9 @@ items.get(
 			};
 		}
 		for (const [key, replyCount] of replies) {
-			out[key] ??= { likeCount: 0, liked: false, replyCount };
+			if (replyCount > 0) {
+				out[key] ??= { likeCount: 0, liked: false, replyCount };
+			}
 		}
 		return c.json({ items: out });
 	}
@@ -211,20 +223,15 @@ items.get(
 			return c.json({ error: "Not found." }, 404);
 		}
 		const viewerId = c.get("user")?.id;
-		const { CommunityPost } = await import("@updatenight/db");
-		const [replies, replyCount] = await Promise.all([
+		const [replies, counts] = await Promise.all([
 			repliesPage(
 				itemRepliesFilter(item.type, item.id),
 				c.req.valid("query"),
 				viewerId
 			),
-			CommunityPost.countDocuments({
-				...itemThreadFilter(item.type, item.id),
-				type: "reply",
-				...OPEN_POST,
-				deletedAt: null,
-			}),
+			replyCounts([item]),
 		]);
+		const replyCount = counts.get(`${item.type}:${item.id}`) ?? 0;
 		return c.json({ item: head, replies, replyCount });
 	}
 );

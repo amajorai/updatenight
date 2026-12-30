@@ -32,6 +32,18 @@ export const articleIdSchema = z.object({
 		.toLowerCase(),
 });
 
+/**
+ * Which editor sends an article, and the version it started from (none for a
+ * new one). Pages from before this leave both out, and are not checked.
+ */
+export const articleOriginSchema = z.object({
+	base: z.string().max(40).optional(),
+	editor: z
+		.string()
+		.regex(/^[a-f\d]{24}$/i)
+		.optional(),
+});
+
 const titleSchema = z.string().trim().max(ARTICLE_TITLE_MAX_LENGTH);
 const markdownSchema = z.string().max(ARTICLE_MAX_LENGTH);
 
@@ -60,3 +72,4 @@ export const articleInputSchema = z.object({
 });
 
 export type ArticleInput = z.infer<typeof articleInputSchema>;
+export type ArticleOrigin = z.infer<typeof articleOriginSchema>;

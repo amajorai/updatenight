@@ -87,9 +87,9 @@ describe("likes and replies on news and tools in the feed", () => {
 						"target.itemType": "entry",
 					},
 				],
-				deletedAt: null,
+				// A direct reply brings the answers under it along in its count.
+				replyToId: null,
 				status: "published",
-				// Every reply on the row counts, answers to replies too.
 				type: "reply",
 			},
 		});

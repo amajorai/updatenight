@@ -22,6 +22,7 @@ import {
 } from "../lib/earlier-handles.ts";
 import { heldPostsOf } from "../lib/held-posts.ts";
 import { postingStreak } from "../lib/posting-streak.ts";
+import { notReported, reportedPostIds } from "../lib/reported-posts.ts";
 import { requireUserMiddleware } from "../middleware/guards.ts";
 import type { AppEnv } from "../types.ts";
 import { publicProjects } from "./community-project-verified.ts";
@@ -190,7 +191,7 @@ function merged<T>(
  * The author's own posts that wait for review, by tab. They come on top of
  * how many a tab shows, so an older one is never left out.
  */
-async function heldWork(userId: string) {
+async function heldWork(userId: string, hiddenIds: string[]) {
 	const held = await heldPostsOf(userId);
 	const isReply = (post: { type: string }) => post.type === "reply";
 	const posts = held
@@ -199,7 +200,7 @@ async function heldWork(userId: string) {
 	return {
 		articles: posts.filter((post) => post.article),
 		posts,
-		replies: await underWhatTheyAnswer(held.filter(isReply), userId),
+		replies: await underWhatTheyAnswer(held.filter(isReply), userId, hiddenIds),
 	};
 }
 
@@ -240,10 +241,14 @@ community.get("/people/:handle", async (c) => {
 	const shown = own ? { status: "published" } : LISTED;
 	const projectFilter = { ownerId: profile.userId, ...shown };
 	const postFilter = { authorId: profile.userId, ...shown, ...THREAD_STARTS };
+	// What the viewer reported stays away here too, as in the feed.
+	const hiddenIds = await reportedPostIds(viewerId);
+	const listedPosts = { ...postFilter, ...notReported(hiddenIds) };
 	const replyFilter = {
 		authorId: profile.userId,
 		type: "reply",
 		...OPEN_POST,
+		...notReported(hiddenIds),
 		deletedAt: null,
 	};
 	const [projects, posts, replies, articles, counts, image, streak, held] =
@@ -252,20 +257,20 @@ community.get("/people/:handle", async (c) => {
 				.sort({ createdAt: -1 })
 				.limit(PROFILE_PROJECTS)
 				.lean<ShowcaseProjectRecord[]>(),
-			CommunityPost.find(postFilter)
+			CommunityPost.find(listedPosts)
 				.sort({ createdAt: -1 })
 				.limit(PROFILE_POSTS)
 				.lean<CommunityPostRecord[]>(),
-			profileReplies(profile.userId, PROFILE_REPLIES, viewerId),
-			articlesAmong(postFilter, PROFILE_ARTICLES, viewerId),
+			profileReplies(profile.userId, PROFILE_REPLIES, viewerId, hiddenIds),
+			articlesAmong(listedPosts, PROFILE_ARTICLES, viewerId),
 			Promise.all([
 				ShowcaseProject.countDocuments(projectFilter),
-				CommunityPost.countDocuments(postFilter),
+				CommunityPost.countDocuments(listedPosts),
 				CommunityPost.countDocuments(replyFilter),
 			]),
 			profileImage(profile.userId),
 			postingStreak(postFilter),
-			own ? heldWork(profile.userId) : NOTHING_HELD,
+			own ? heldWork(profile.userId, hiddenIds) : NOTHING_HELD,
 		]);
 	if (own) {
 		c.header("Cache-Control", "private, no-store");

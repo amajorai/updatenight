@@ -54,6 +54,8 @@ export interface RepliesPage {
 	items: ThreadReply[];
 	limit: number;
 	page: number;
+	/** When these were read, so the page knows which replies they include. */
+	readAt: Date;
 	sort: ReplySort;
 	total: number;
 }
@@ -137,6 +139,7 @@ export async function repliesPage(
 	viewerId?: string
 ): Promise<RepliesPage> {
 	const { CommunityPost } = await import("@updatenight/db");
+	const readAt = new Date();
 	const sort = query.sort ?? "top";
 	// A reply the viewer reported does not come back to them.
 	const hiddenIds = await reportedPostIds(viewerId);
@@ -163,6 +166,7 @@ export async function repliesPage(
 		}),
 		limit: query.limit,
 		page: query.page,
+		readAt,
 		sort,
 		total,
 	};
@@ -279,29 +283,38 @@ export interface ProfileReply {
 	reply: PublicPost;
 }
 
-/** The latest replies of a person, each with the post or item it answers. */
+/**
+ * The latest replies of a person, each with the post or item it answers.
+ * `hiddenIds` are the posts and replies the viewer reported.
+ */
 export async function profileReplies(
 	authorId: string,
 	limit: number,
-	viewerId?: string
+	viewerId?: string,
+	hiddenIds: string[] = []
 ): Promise<ProfileReply[]> {
 	const { CommunityPost } = await import("@updatenight/db");
 	const replies = await CommunityPost.find({
 		authorId,
 		type: "reply",
 		...OPEN_POST,
+		...notReported(hiddenIds),
 		deletedAt: null,
 	})
 		.sort({ createdAt: -1, _id: -1 })
 		.limit(limit)
 		.lean<StoredPost[]>();
-	return underWhatTheyAnswer(replies, viewerId);
+	return underWhatTheyAnswer(replies, viewerId, hiddenIds);
 }
 
-/** Replies as a person's page lists them, each with what it answers. */
+/**
+ * Replies as a person's page lists them, each with what it answers. A post
+ * the viewer reported (`hiddenIds`) keeps its place, without its words.
+ */
 export async function underWhatTheyAnswer(
 	replies: StoredPost[],
-	viewerId?: string
+	viewerId?: string,
+	hiddenIds: string[] = []
 ): Promise<ProfileReply[]> {
 	const { CommunityPost } = await import("@updatenight/db");
 	const parentIds = [
@@ -335,12 +348,13 @@ export async function underWhatTheyAnswer(
 		parents.map((parent) => [parent._id.toString(), parent])
 	);
 	const itemByKey = new Map(items);
+	const hidden = new Set(hiddenIds);
 	return replies.map((reply) => {
 		const parent = reply.replyToId ? parentById.get(reply.replyToId) : null;
 		let parentShape: PublicPost | null = null;
 		if (reply.replyToId) {
 			parentShape =
-				parent && canOpen(parent, viewerId)
+				parent && canOpen(parent, viewerId) && !hidden.has(reply.replyToId)
 					? publicPost(parent, viewerId)
 					: unavailablePost(reply.replyToId);
 		}

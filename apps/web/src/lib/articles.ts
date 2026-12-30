@@ -8,6 +8,7 @@ import {
 	ARTICLE_DRAFT_MAX_COUNT,
 	ARTICLE_MAX_LENGTH,
 	type ArticleContent,
+	type ArticleForEditing,
 	type CommunityPost,
 } from "@updatenight/types";
 import { postPath } from "@/src/components/community/thread/thread-model";
@@ -70,6 +71,20 @@ export function articleDraftApi(id: string): string {
 
 export function articlePublishApi(id: string): string {
 	return `/api/community/articles/${id}/publish`;
+}
+
+/** Which editor sends the words, and the version of the text it started from. */
+export function withOrigin(
+	path: string,
+	{ base, editor }: { base: string | null; editor: string }
+): string {
+	const query = new URLSearchParams({ base: base ?? "", editor });
+	return `${path}?${query}`;
+}
+
+/** The version an editor starts from, or null for an article without one. */
+export function versionOf(article: ArticleForEditing): string | null {
+	return article.version ?? article.savedAt;
 }
 
 const IMAGE_LINK_MAX = 2048;
@@ -206,6 +221,18 @@ export function articleProblem(
 /** True for a failure that can pass by itself, so the save is tried again. */
 export function canPass(error: unknown): boolean {
 	return !(error instanceof ApiError) || error.status >= 500;
+}
+
+/**
+ * The text the account has, when another page saved or published it after
+ * this one was opened. Null for any other failure.
+ */
+export function newerArticle(error: unknown): ArticleForEditing | null {
+	if (!(error instanceof ApiError && error.status === HTTP_CONFLICT)) {
+		return null;
+	}
+	const body = error.body as { newer?: ArticleForEditing } | null | undefined;
+	return body?.newer ?? null;
 }
 
 export function isUnauthorized(error: unknown): boolean {

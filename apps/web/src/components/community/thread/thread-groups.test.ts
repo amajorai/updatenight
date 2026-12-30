@@ -4,6 +4,7 @@ import {
 	answersOffset,
 	type GonePosts,
 	groupTotal,
+	groupWithoutSent,
 	keptAnswers,
 	postsAbove,
 	replyingToOf,
@@ -89,6 +90,33 @@ describe("a group of answers", () => {
 		});
 		expect(ids(group.answers)).toEqual(["a", "b", "n1", "n2"]);
 		expect(ids(sentInto("r", [post("n1", "b")], sent))).toEqual(["n2"]);
+	});
+});
+
+describe("answers the viewer sent before the page was read", () => {
+	const none: GonePosts = new Map();
+	const sent = [post("n1", "a"), post("n2", "n1"), post("x", "elsewhere")];
+
+	test("count once: the group shows them itself", () => {
+		const read = groupWithoutSent(reply(["a", "b"], 3), sent, none);
+		expect(read.moreReplies).toBe(1);
+		const group = shownGroup({
+			extra: [],
+			open: false,
+			reply: read,
+			sent,
+			total: read.preview.length + read.moreReplies,
+		});
+		expect(ids(group.answers)).toEqual(["a", "b", "n1", "n2"]);
+		expect(group.left).toBe(1);
+	});
+
+	test("one among the first answers, or deleted, takes nothing off", () => {
+		const shown = reply(["n1", "b"], 2);
+		expect(groupWithoutSent(shown, [post("n1")], none)).toBe(shown);
+		const deleted = new Map([["n1", "deleted" as const]]);
+		const group = reply(["a", "b"], 2);
+		expect(groupWithoutSent(group, [post("n1", "a")], deleted)).toBe(group);
 	});
 });
 

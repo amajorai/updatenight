@@ -6,7 +6,6 @@ import type {
 import { isDuplicateKeyError } from "@updatenight/db/duplicate-key";
 import {
 	ARTICLE_DRAFT_MAX_COUNT,
-	type ArticleDraft,
 	type ArticleDraftSummary,
 	type ArticleForEditing,
 } from "@updatenight/types";
@@ -16,7 +15,7 @@ import {
 } from "../routes/community-public-shapes.ts";
 import { ARTICLE_POSTS } from "../routes/community-visibility.ts";
 import { overWriteBudget } from "../routes/community-write-budget.ts";
-import type { ArticleInput } from "./article-schemas.ts";
+import type { ArticleInput, ArticleOrigin } from "./article-schemas.ts";
 import { articleExcerpt, readingMinutes } from "./article-text.ts";
 import { createCommunityPost, PostWriteError } from "./community-posts.ts";
 import { loadPostThread, type PostThread } from "./community-threads.ts";
@@ -34,10 +33,10 @@ import type { PageQuery } from "./paged-find.ts";
 async function ownArticlePost(userId: string, articleId: string) {
 	const { CommunityPost } = await import("@updatenight/db");
 	return CommunityPost.findOne({ _id: articleId, authorId: userId })
-		.select("_id article deletedAt status")
+		.select("_id article createdAt deletedAt status")
 		.lean<Pick<
 			CommunityPostRecord,
-			"_id" | "article" | "deletedAt" | "status"
+			"_id" | "article" | "createdAt" | "deletedAt" | "status"
 		> | null>();
 }
 
@@ -58,7 +57,10 @@ async function takenByAnother(userId: string, articleId: string) {
 	);
 }
 
-function draftOf(draft: ArticleDraftRecord, published: boolean): ArticleDraft {
+function draftOf(
+	draft: ArticleDraftRecord,
+	published: boolean
+): ArticleForEditing {
 	return {
 		cover: draft.cover ?? null,
 		id: draft.articleId,
@@ -66,6 +68,7 @@ function draftOf(draft: ArticleDraftRecord, published: boolean): ArticleDraft {
 		published,
 		savedAt: draft.savedAt.toISOString(),
 		title: draft.title,
+		version: draft.savedAt.toISOString(),
 	};
 }
 
@@ -99,14 +102,20 @@ export async function listArticleDrafts(
 	}));
 }
 
+/** The text the account has now, and the draft it comes from. */
+interface CurrentText {
+	article: ArticleForEditing;
+	draft: ArticleDraftRecord | null;
+}
+
 /**
- * What the editor opens with: the draft when there is one, else the
- * published text. Null when the member has neither.
+ * The draft when there is one, else the published text. Null when the member
+ * has neither.
  */
-export async function articleForEditing(
+async function currentText(
 	userId: string,
 	articleId: string
-): Promise<ArticleForEditing | null> {
+): Promise<CurrentText | null> {
 	const { Article, ArticleDraft: Draft } = await import("@updatenight/db");
 	const [draft, post] = await Promise.all([
 		Draft.findOne({ articleId, userId }).lean<ArticleDraftRecord | null>(),
@@ -116,7 +125,7 @@ export async function articleForEditing(
 		return null;
 	}
 	if (draft) {
-		return draftOf(draft, post !== null);
+		return { article: draftOf(draft, post !== null), draft };
 	}
 	const text = post
 		? await Article.findOne({
@@ -128,49 +137,118 @@ export async function articleForEditing(
 		return null;
 	}
 	return {
-		cover: post.article.cover ?? null,
-		id: articleId,
-		markdown: text.markdown,
-		published: true,
-		savedAt: null,
-		title: post.article.title,
+		article: {
+			cover: post.article.cover ?? null,
+			id: articleId,
+			markdown: text.markdown,
+			published: true,
+			savedAt: null,
+			title: post.article.title,
+			version: (post.article.editedAt ?? post.createdAt).toISOString(),
+		},
+		draft: null,
 	};
+}
+
+/** What the editor opens with. Null when the member has no such article. */
+export async function articleForEditing(
+	userId: string,
+	articleId: string
+): Promise<ArticleForEditing | null> {
+	return (await currentText(userId, articleId))?.article ?? null;
+}
+
+function sameText(one: ArticleInput, other: ArticleInput): boolean {
+	return (
+		one.markdown === other.markdown &&
+		one.title === other.title &&
+		one.cover === other.cover
+	);
+}
+
+/**
+ * Whether the account has a text the editor never saw: another page saved or
+ * published after this one was opened. The editor's own last save is never
+ * newer, also when its answer got lost, and the same words are no loss.
+ */
+function neverSeen(
+	{ article, draft }: CurrentText,
+	input: ArticleInput,
+	{ base, editor }: ArticleOrigin
+): boolean {
+	return !(
+		draft?.editor === editor ||
+		article.version === base ||
+		sameText(article, input)
+	);
+}
+
+/** Why the member cannot start a draft under this id, or null when they can. */
+async function noNewDraft(
+	userId: string,
+	articleId: string
+): Promise<"full" | "not_found" | null> {
+	const { ArticleDraft: Draft } = await import("@updatenight/db");
+	if (await Draft.exists({ articleId, userId })) {
+		return null;
+	}
+	if (await takenByAnother(userId, articleId)) {
+		return "not_found";
+	}
+	return (await Draft.countDocuments({ userId })) >= ARTICLE_DRAFT_MAX_COUNT
+		? "full"
+		: null;
 }
 
 /**
  * Saves the draft of an article: the first save adds it, a later one changes
  * it. "full" when the member has no room for another draft, "not_found" when
- * the id is not theirs to write to.
+ * the id is not theirs to write to. An editor that says what it started from
+ * gets a newer text back instead of writing over it.
  */
 export async function saveArticleDraft(
 	userId: string,
 	articleId: string,
-	input: ArticleInput
-): Promise<{ savedAt: string } | "full" | "not_found"> {
+	input: ArticleInput,
+	origin: ArticleOrigin = {}
+): Promise<
+	{ newer: ArticleForEditing } | { savedAt: string } | "full" | "not_found"
+> {
+	const { editor = null } = origin;
+	const current = editor ? await currentText(userId, articleId) : null;
+	if (current && neverSeen(current, input, origin)) {
+		return { newer: current.article };
+	}
 	const { ArticleDraft: Draft } = await import("@updatenight/db");
 	const own = { articleId, userId };
-	if (!(await Draft.exists(own))) {
-		if (await takenByAnother(userId, articleId)) {
-			return "not_found";
-		}
-		if ((await Draft.countDocuments({ userId })) >= ARTICLE_DRAFT_MAX_COUNT) {
-			return "full";
-		}
-	}
 	const savedAt = new Date();
-	const write = () =>
-		Draft.updateOne(own, { $set: { ...input, savedAt } }, { upsert: true });
+	const saved = { savedAt: savedAt.toISOString() };
+	const update = { $set: { ...input, editor, savedAt } };
+	if (current?.draft) {
+		const { matchedCount } = await Draft.updateOne(
+			{ ...own, savedAt: current.draft.savedAt },
+			update
+		);
+		// Another page wrote or deleted it just now, so look again.
+		return matchedCount > 0
+			? saved
+			: await saveArticleDraft(userId, articleId, input, origin);
+	}
+	const refused = await noNewDraft(userId, articleId);
+	if (refused) {
+		return refused;
+	}
 	try {
-		await write();
+		await Draft.updateOne(own, update, { upsert: true });
 	} catch (error) {
 		// Two first saves at once: the other one added the draft, so this one
 		// changes it.
 		if (!isDuplicateKeyError(error)) {
 			throw error;
 		}
-		await write();
+		return await saveArticleDraft(userId, articleId, input, origin);
 	}
-	return { savedAt: savedAt.toISOString() };
+	return saved;
 }
 
 /** Deletes the member's draft. A draft that is already gone is fine. */
@@ -198,6 +276,7 @@ function cardOf({ cover, markdown, title }: ArticleInput) {
 
 export type ArticleWriteResult =
 	| { id: string; outcome: "published" | "unchanged" | "updated" }
+	| { newer: ArticleForEditing; outcome: "newer" }
 	| { outcome: "hidden" | "not_found" };
 
 /** Writes the text of the member's article under its id. */
@@ -258,14 +337,20 @@ async function updatePublished(
 /**
  * Publishes the article, or puts out the changes to one that is out. Safe to
  * send twice: the id is made once, so the second time finds the post. The
- * draft goes last. Throws PostWriteError for the rules of a post: a public
- * profile and the hourly limit.
+ * draft goes last. An editor that says what it started from gets a newer text
+ * back, as in `saveArticleDraft`. Throws PostWriteError for the rules of a
+ * post: a public profile and the hourly limit.
  */
 export async function publishArticle(
 	userId: string,
 	articleId: string,
-	input: ArticleInput
+	input: ArticleInput,
+	origin: ArticleOrigin = {}
 ): Promise<ArticleWriteResult> {
+	const current = origin.editor ? await currentText(userId, articleId) : null;
+	if (current && neverSeen(current, input, origin)) {
+		return { newer: current.article, outcome: "newer" };
+	}
 	const existing = await ownArticlePost(userId, articleId);
 	if (existing) {
 		return await updatePublished(userId, articleId, input, existing);

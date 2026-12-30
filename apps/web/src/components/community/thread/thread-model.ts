@@ -5,6 +5,7 @@ import type {
 	ThreadRepliesPage,
 	ThreadReply,
 } from "@updatenight/types";
+import { type GonePosts, groupWithoutSent } from "./thread-groups";
 
 /**
  * The rules of a thread as the pages show it: where a post lives, what its
@@ -108,6 +109,48 @@ export function withSentReplies(
 		...page,
 		items: [...fresh, ...page.items],
 		total: page.total + fresh.length,
+	};
+}
+
+/** The posts the server already had when it read a page at `readAt`. */
+function sentBefore(sent: CommunityPost[], readAt?: string): CommunityPost[] {
+	const read = readAt ? Date.parse(readAt) : 0;
+	return sent.filter((post) => Date.parse(post.createdAt) <= read);
+}
+
+/** A page that arrived, each group without what the viewer sent into it. */
+export function groupsWithoutSent(
+	page: ThreadRepliesPage,
+	sent: CommunityPost[],
+	gone: GonePosts
+): ThreadRepliesPage {
+	const counted = sentBefore(sent, page.readAt);
+	return {
+		...page,
+		items: page.items.map((reply) => groupWithoutSent(reply, counted, gone)),
+	};
+}
+
+/**
+ * The first page of a list, without the viewer's own replies the server
+ * counts but does not show there: `withSentReplies` puts those on top, so
+ * they are not left to load. `direct` are the ones in the list itself.
+ */
+export function firstPageWithoutSent(
+	page: ThreadRepliesPage,
+	{
+		direct,
+		gone,
+		sent,
+	}: { direct: CommunityPost[]; gone: GonePosts; sent: CommunityPost[] }
+): ThreadRepliesPage {
+	const shown = new Set(page.items.map((item) => item.post.id));
+	const apart = sentBefore(direct, page.readAt).filter(
+		(post) => !(shown.has(post.id) || gone.has(post.id))
+	);
+	return {
+		...groupsWithoutSent(page, sent, gone),
+		total: Math.max(page.items.length, page.total - apart.length),
 	};
 }
 

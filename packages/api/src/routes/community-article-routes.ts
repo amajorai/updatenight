@@ -1,10 +1,15 @@
 import { zValidator } from "@hono/zod-validator";
-import { ARTICLE_DRAFT_MAX_COUNT } from "@updatenight/types";
+import {
+	ARTICLE_DRAFT_MAX_COUNT,
+	type ArticleForEditing,
+	type ArticleNewerAnswer,
+} from "@updatenight/types";
 import { Hono } from "hono";
 import {
 	articleDraftInputSchema,
 	articleIdSchema,
 	articleInputSchema,
+	articleOriginSchema,
 } from "../lib/article-schemas.ts";
 import {
 	articleForEditing,
@@ -26,6 +31,11 @@ import { overWriteBudget, TOO_MANY_WRITES } from "./community-write-budget.ts";
 const articles = new Hono<AppEnv>();
 
 const NOT_FOUND = { error: "Article not found." } as const;
+
+/** The page has an older text: the writer chooses which one to keep. */
+function newerAnswer(newer: ArticleForEditing): ArticleNewerAnswer {
+	return { error: "A newer version of this article is saved.", newer };
+}
 
 articles.get("/articles/drafts", requireUserMiddleware(), async (c) => {
 	const user = c.get("user");
@@ -69,11 +79,13 @@ articles.get(
 	}
 );
 
-// Saves the draft while it is written. Safe to send twice.
+// Saves the draft while it is written. Safe to send twice. 409 with `newer`
+// when another page saved or published a text this one never saw.
 articles.put(
 	"/articles/:articleId/draft",
 	requireUserMiddleware(),
 	zValidator("param", articleIdSchema),
+	zValidator("query", articleOriginSchema),
 	zValidator("json", articleDraftInputSchema),
 	async (c) => {
 		const user = c.get("user");
@@ -86,7 +98,8 @@ articles.put(
 		const saved = await saveArticleDraft(
 			user.id,
 			c.req.valid("param").articleId,
-			c.req.valid("json")
+			c.req.valid("json"),
+			c.req.valid("query")
 		);
 		if (saved === "not_found") {
 			return c.json(NOT_FOUND, 404);
@@ -99,7 +112,10 @@ articles.put(
 				409
 			);
 		}
-		return c.json(saved);
+		c.header("Cache-Control", "private, no-store");
+		return "newer" in saved
+			? c.json(newerAnswer(saved.newer), 409)
+			: c.json(saved);
 	}
 );
 
@@ -119,11 +135,13 @@ articles.delete(
 );
 
 // Publishes the article, or the changes to one that is out. Safe to send
-// twice. A new article spends the post budget, a change the draft budget.
+// twice. A new article spends the post budget, a change the draft budget. 409
+// with `newer` as for the draft.
 articles.post(
 	"/articles/:articleId/publish",
 	requireUserMiddleware(),
 	zValidator("param", articleIdSchema),
+	zValidator("query", articleOriginSchema),
 	zValidator("json", articleInputSchema),
 	async (c) => {
 		const user = c.get("user");
@@ -134,8 +152,13 @@ articles.post(
 			const result = await publishArticle(
 				user.id,
 				c.req.valid("param").articleId,
-				c.req.valid("json")
+				c.req.valid("json"),
+				c.req.valid("query")
 			);
+			if (result.outcome === "newer") {
+				c.header("Cache-Control", "private, no-store");
+				return c.json(newerAnswer(result.newer), 409);
+			}
 			if (result.outcome === "not_found") {
 				return c.json(NOT_FOUND, 404);
 			}

@@ -1,6 +1,7 @@
 import { describe, expect, test } from "bun:test";
 import type { CommunityPost, ThreadRepliesPage } from "@updatenight/types";
 import {
+	firstPageWithoutSent,
 	isDoubleTap,
 	loadNextPage,
 	loginHref,
@@ -76,6 +77,22 @@ describe("a page of replies", () => {
 		const both = withNextPage(first, { ...page(["b", "c"], 3), page: 2 });
 		expect(both.items.map((item) => item.post.id)).toEqual(["a", "b", "c"]);
 		expect(repliesLeft(both)).toBe(0);
+	});
+
+	test("one sent before the page was read counts once", () => {
+		const direct = [post("n1"), post("n2")];
+		const first = (readAt?: string) =>
+			firstPageWithoutSent(
+				{ ...page(["a", "b"], 5), readAt },
+				{ direct, gone: new Map([["n2", "deleted"]]), sent: direct }
+			);
+		// The five are a, b, n1 and two more.
+		const after = withSentReplies(first("2026-12-11T00:00:01.000Z"), direct);
+		expect(after.total).toBe(6);
+		expect(repliesLeft(first("2026-12-11T00:00:01.000Z"))).toBe(2);
+		// Read before they were sent, or by an older server: all five are others.
+		expect(repliesLeft(first("2026-12-10T00:00:00.000Z"))).toBe(3);
+		expect(repliesLeft(first())).toBe(3);
 	});
 
 	test("a page full of what is shown already leads to the one after it", async () => {

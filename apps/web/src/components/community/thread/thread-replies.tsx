@@ -26,6 +26,8 @@ import { RepliesHeading } from "./replies-heading";
 import { MORE, ReplyRow } from "./reply-row";
 import { postsAbove, replyShown } from "./thread-groups";
 import {
+	firstPageWithoutSent,
+	groupsWithoutSent,
 	loadNextPage,
 	moreRepliesLabel,
 	repliesLeft,
@@ -77,6 +79,31 @@ function answersSource(source: RepliesSource, post: CommunityPost): boolean {
 }
 
 /**
+ * What the viewer sent in this tab, oldest first, and which of it answers the
+ * source itself. A reply counts wherever it was sent from: on the thread, on
+ * the page of the post it answers, or in the feed.
+ */
+function sentFor(
+	source: RepliesSource,
+	all: ReadonlyMap<string, CommunityPost[]>
+) {
+	const sent = [...all.values()]
+		.flat()
+		.sort((a, b) => a.createdAt.localeCompare(b.createdAt));
+	const near =
+		source.kind === "post" ? sent : (all.get(sourceKey(source)) ?? []);
+	return { direct: near.filter((post) => answersSource(source, post)), sent };
+}
+
+/** The first page of a list as it arrives, without what the viewer sent. */
+function arrived(source: RepliesSource, page: ThreadRepliesPage) {
+	return firstPageWithoutSent(page, {
+		...sentFor(source, sentReplies.snapshot()),
+		gone: gonePosts.snapshot(),
+	});
+}
+
+/**
  * The replies of a post or an item, as Threads lists them: Top or Newest,
  * each with its group of answers one step in, under a heading with the
  * count and the sort, and the floating composer at the foot of the screen.
@@ -120,10 +147,10 @@ export function ThreadReplies({
 	const [sort, choose] = useReplySort(firstSort);
 	const [pages, setPages] = useState<
 		Partial<Record<ReplySort, ThreadRepliesPage>>
-	>({ [firstSort]: initial });
+	>(() => ({ [firstSort]: arrived(source, initial) }));
 	const [loading, setLoading] = useState(false);
 	const [failed, setFailed] = useState<ReplySort | null>(null);
-	const sent = useLiveState(sentReplies, sourceKey(source)) ?? [];
+	const { direct, sent } = sentFor(source, useAllLiveState(sentReplies));
 	const sentIds = new Set(sent.map((post) => post.id));
 	const liveCount = useLiveState(postReplyCounts, countKey(source));
 	const sourceRef = useRef(source);
@@ -132,8 +159,7 @@ export function ThreadReplies({
 	const known = useRef(new Map<string, CommunityPost>()).current;
 	const stored = pages[sort];
 	const base = stored ?? pages[firstSort] ?? initial;
-	const sentHere = sent.filter((post) => answersSource(source, post));
-	const page = withSentReplies(base, sentHere);
+	const page = withSentReplies(base, direct);
 	const rows = page.items.filter((reply) => replyShown(reply, sent, gone));
 	const standing = page.total - page.items.length + rows.length;
 	const left = repliesLeft(base);
@@ -149,7 +175,8 @@ export function ThreadReplies({
 		loadPage(sourceRef.current, 1, Math.max(1, initial.limit), sort)
 			.then((next) => {
 				if (live) {
-					setPages((all) => ({ ...all, [sort]: next }));
+					const first = arrived(sourceRef.current, next);
+					setPages((all) => ({ ...all, [sort]: first }));
 				}
 			})
 			.catch(() => {
@@ -199,8 +226,13 @@ export function ThreadReplies({
 			const merged = await loadNextPage({
 				base,
 				dropped: hidden.length,
-				load: (at) => loadPage(source, at, limit, sort),
-				sent: sentHere.filter((post) => !gone.has(post.id)),
+				load: async (at) =>
+					groupsWithoutSent(
+						await loadPage(source, at, limit, sort),
+						sentFor(source, sentReplies.snapshot()).sent,
+						gonePosts.snapshot()
+					),
+				sent: direct.filter((post) => !gone.has(post.id)),
 			});
 			setPages((all) => ({ ...all, [sort]: merged }));
 		} catch {

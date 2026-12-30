@@ -45,4 +45,15 @@ export type ArticleDraftSummary = Pick<
 /** What the editor opens with. `savedAt` is null when no draft is kept. */
 export type ArticleForEditing = Omit<ArticleDraft, "savedAt"> & {
 	savedAt: string | null;
+	/**
+	 * Which text this is: a save or a publish names the one it started from, so
+	 * an old page never writes over a newer text. Older servers leave it out.
+	 */
+	version?: string;
 };
+
+/** The answer to a save or a publish that started from an older text. */
+export interface ArticleNewerAnswer {
+	error: string;
+	newer: ArticleForEditing;
+}

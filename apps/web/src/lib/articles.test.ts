@@ -11,10 +11,13 @@ import {
 	isEmptyArticle,
 	isImageLink,
 	newArticleId,
+	newerArticle,
 	notReadyToPublish,
 	postPagePath,
 	sameArticle,
 	saveDelay,
+	versionOf,
+	withOrigin,
 } from "./articles";
 
 const ID = "6750aa11bb22cc33dd44ee66";
@@ -84,6 +87,38 @@ describe("saveDelay", () => {
 		expect(saveDelay(null, 1_000_000)).toBe(3000);
 		expect(saveDelay(990_000, 1_000_000)).toBe(21_000);
 		expect(saveDelay(1000, 1_000_000)).toBe(3000);
+	});
+});
+
+describe("the same article open in two places", () => {
+	const article = {
+		cover: null,
+		id: ID,
+		markdown: "Text",
+		published: true,
+		savedAt: null,
+		title: "One",
+	};
+
+	test("a save names its editor and what it started from", () => {
+		const version = "2026-12-30T10:00:00.000Z";
+		expect(withOrigin("/x", { base: version, editor: ID })).toBe(
+			`/x?base=2026-12-30T10%3A00%3A00.000Z&editor=${ID}`
+		);
+		expect(withOrigin("/x", { base: null, editor: ID })).toBe(
+			`/x?base=&editor=${ID}`
+		);
+		expect(versionOf({ ...article, version })).toBe(version);
+		expect(versionOf({ ...article, savedAt: version })).toBe(version);
+		expect(versionOf(article)).toBeNull();
+	});
+
+	test("only a conflict that brings the newer text is one", () => {
+		const newer = new ApiError(409, "/x", { error: "Newer", newer: article });
+		expect(newerArticle(newer)).toEqual(article);
+		expect(newerArticle(new ApiError(409, "/x", { error: "Full" }))).toBeNull();
+		expect(newerArticle(new ApiError(409, "/x"))).toBeNull();
+		expect(newerArticle(new TypeError("network"))).toBeNull();
 	});
 });
 

@@ -191,6 +191,8 @@ export interface ThreadRepliesPage {
 	items: ThreadReply[];
 	limit: number;
 	page: number;
+	/** When the server read these; older servers leave it out. */
+	readAt?: string;
 	/** Top (the default) or newest first; older servers leave it out. */
 	sort?: ReplySort;
 	total: number;

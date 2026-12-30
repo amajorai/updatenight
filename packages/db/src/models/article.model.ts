@@ -38,6 +38,8 @@ const articleDraftSchema = new Schema(
 		cover: { type: String, default: null },
 		markdown: { type: String, default: "", maxlength: ARTICLE_MAX_LENGTH },
 		savedAt: { type: Date, required: true },
+		// The editor (one open page) that saved it last. Null for older pages.
+		editor: { type: String, default: null },
 	},
 	{ collection: "article_drafts", versionKey: false }
 );

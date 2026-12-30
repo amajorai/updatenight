@@ -54,6 +54,26 @@ export function sentInto(
 }
 
 /**
+ * A direct reply as the server sent it, without the viewer's own answers it
+ * counts but does not show: the group adds those itself. `sent` are the ones
+ * the server had when it read the reply.
+ */
+export function groupWithoutSent(
+	reply: ThreadReply,
+	sent: CommunityPost[],
+	gone: GonePosts
+): ThreadReply {
+	const mine = keptAnswers(sentInto(reply.post.id, reply.preview, sent), gone);
+	if (mine.length === 0) {
+		return reply;
+	}
+	return {
+		...reply,
+		moreReplies: Math.max(0, reply.moreReplies - mine.length),
+	};
+}
+
+/**
  * The answers of a group without the ones the viewer deleted or reported
  * here, by the API's own rules (community-reply-groups.ts): a reported
  * answer goes with everything under it, and a deleted one keeps its place

@@ -48,7 +48,7 @@ function groupKeyOf(row: Doc, spec: unknown): unknown {
 	return spec;
 }
 
-/** A $group stage whose other fields all count rows ({ $sum: 1 }). */
+/** A $group stage whose other fields all add up ({ $sum: ... }). */
 function groupRows(rows: Doc[], stage: Doc): Doc[] {
 	const { _id: spec, ...counts } = stage;
 	const groups = new Map<string, Doc>();
@@ -57,14 +57,16 @@ function groupRows(rows: Doc[], stage: Doc): Doc[] {
 		const name = JSON.stringify(key);
 		const group = groups.get(name) ?? { _id: key };
 		for (const field of Object.keys(counts)) {
-			group[field] = Number(group[field] ?? 0) + 1;
+			const { $sum: added } = counts[field] as Doc;
+			group[field] =
+				Number(group[field] ?? 0) + Number(expressionValue(row, added));
 		}
 		groups.set(name, group);
 	}
 	return [...groups.values()];
 }
 
-/** The few expressions $addFields takes here: a path, $size and $ifNull. */
+/** The few expressions taken here: a path, $size, $ifNull, $cond and $add. */
 function expressionValue(row: Doc, expression: unknown): unknown {
 	if (typeof expression === "string" && expression.startsWith("$")) {
 		return valueAtPath(row, expression.slice(1));
@@ -79,13 +81,23 @@ function expressionValue(row: Doc, expression: unknown): unknown {
 			const [value, fallback] = spec.$ifNull as unknown[];
 			return expressionValue(row, value) ?? expressionValue(row, fallback);
 		}
+		if ("$cond" in spec) {
+			const [test, yes, no] = spec.$cond as unknown[];
+			return expressionValue(row, expressionValue(row, test) ? yes : no);
+		}
+		if ("$add" in spec) {
+			return (spec.$add as unknown[]).reduce<number>(
+				(sum, part) => sum + Number(expressionValue(row, part)),
+				0
+			);
+		}
 	}
 	return expression;
 }
 
 /**
- * $match, $group (with { $sum: 1 } counts), $addFields (paths, $size and
- * $ifNull), $sort, $skip and $limit.
+ * $match, $group (with $sum), $addFields, $sort, $skip and $limit, with the
+ * expressions of `expressionValue`.
  */
 function runPipeline(rows: Doc[], pipeline: Stage[]): Doc[] {
 	let out = rows.map(copy);

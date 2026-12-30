@@ -241,6 +241,56 @@ export const scenes = [
 		expected: ["ERR_INTERNET_DISCONNECTED", "offline"],
 	},
 	{
+		as: "ada",
+		name: "two-tabs",
+		play: async ({ context, open, page, shot, stamp }) => {
+			await open("/articles/new");
+			await page.getByLabel(TITLE, { exact: true }).fill(`Twice, ${stamp}`);
+			await page.getByLabel(TEXT).fill("The first words.");
+			await page.getByLabel(TEXT).press("Control+s");
+			await saved(page);
+			await page.waitForURL(/\/articles\/[a-f\d]{24}\/edit/);
+			const other = await context.newPage();
+			await other.goto(page.url());
+			await other.getByLabel(TEXT).fill("Written in the other tab.");
+			await other.getByLabel(TEXT).press("Control+s");
+			await saved(other);
+			await page.getByLabel(TEXT).fill("Written in the old tab.");
+			await page.getByLabel(TEXT).press("Control+s");
+			const ask = page.getByText("There is a newer version of this article");
+			await ask.waitFor();
+			await shot("1-which-one");
+			await page.getByRole("button", { name: "Use the newer version" }).click();
+			await ask.waitFor({ state: "detached" });
+			const taken = await page.getByLabel(TEXT).inputValue();
+			if (taken !== "Written in the other tab.") {
+				throw new Error(`the old tab says: ${taken}`);
+			}
+			await other.getByLabel(TEXT).fill("Changed there again.");
+			await other.getByLabel(TEXT).press("Control+s");
+			await other.getByText("Draft saved").waitFor();
+			await other.close();
+			await page.getByLabel(TEXT).fill("These words stay.");
+			await page.getByLabel(TEXT).press("Control+s");
+			await page.getByRole("button", { name: "Keep the words here" }).click();
+			await saved(page);
+			await page.reload();
+			await page.getByLabel(TEXT).waitFor();
+			const words = await page.getByLabel(TEXT).inputValue();
+			if (words !== "These words stay.") {
+				throw new Error(`the draft says: ${words}`);
+			}
+			await page.getByRole("button", { name: "More for this article" }).click();
+			await page.getByText("Delete draft").click();
+			await page
+				.getByRole("button", { exact: true, name: "Delete draft" })
+				.last()
+				.click();
+			await page.getByText("Draft deleted").waitFor();
+		},
+		expected: ["answered 409", "status of 409"],
+	},
+	{
 		as: "bo",
 		name: "read",
 		play: async ({ open, page, shot, site, stamp, view }) => {

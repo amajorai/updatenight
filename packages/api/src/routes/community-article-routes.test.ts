@@ -108,6 +108,7 @@ describe("a draft of an article", () => {
 			id: FIRST,
 			published: false,
 			savedAt: expect.any(String),
+			version: answer.body.article.savedAt,
 		});
 		const list = await send("GET", "/articles/drafts");
 		expect(list.cache).toBe("private, no-store");
@@ -278,6 +279,7 @@ describe("changing an article that is out", () => {
 			id: FIRST,
 			published: true,
 			savedAt: null,
+			version: expect.any(String),
 		});
 	});
 
@@ -321,6 +323,89 @@ describe("changing an article that is out", () => {
 		expect((await read(FIRST)).status).toBe(200);
 		session.viewer = null;
 		expect((await read(FIRST)).status).toBe(404);
+	});
+});
+
+describe("the same article open in two places", () => {
+	const HERE = "ee0000000000000000000001";
+	const THERE = "ee0000000000000000000002";
+	const from = (editor: string, base = "") =>
+		`?editor=${editor}&base=${encodeURIComponent(base)}`;
+	const saveFrom = (editor: string, base: string, title: string) =>
+		send("PUT", `/articles/${FIRST}/draft${from(editor, base)}`, {
+			...TEXT,
+			title,
+		});
+	const publishFrom = (editor: string, base: string, title: string) =>
+		send("POST", `/articles/${FIRST}/publish${from(editor, base)}`, {
+			...TEXT,
+			title,
+		});
+	/** Two saves in one millisecond would be one version. */
+	const later = () => new Promise((done) => setTimeout(done, 2));
+
+	it("never writes over a newer draft the page did not see", async () => {
+		const first = await saveFrom(HERE, "", "From here");
+		expect(first.status).toBe(200);
+		await later();
+		const second = await saveFrom(THERE, first.body.savedAt, "From there");
+		expect(second.status).toBe(200);
+
+		const answers = [
+			await saveFrom(HERE, first.body.savedAt, "Old words"),
+			await publishFrom(HERE, first.body.savedAt, "Old words"),
+		];
+		for (const answer of answers) {
+			expect(answer.status).toBe(409);
+			expect(answer.body.newer).toMatchObject({
+				savedAt: second.body.savedAt,
+				title: "From there",
+				version: second.body.savedAt,
+			});
+		}
+		expect((await edit(FIRST)).body.article.title).toBe("From there");
+		expect(posts.rows).toEqual([]);
+
+		// The writer saw it and keeps their own.
+		const kept = await saveFrom(HERE, second.body.savedAt, "Old words");
+		expect(kept.status).toBe(200);
+		expect((await edit(FIRST)).body.article.title).toBe("Old words");
+	});
+
+	it("takes the next save of the same page when an answer got lost", async () => {
+		await saveFrom(HERE, "", "One");
+		await later();
+		expect((await saveFrom(HERE, "", "One, two")).status).toBe(200);
+		expect((await publishFrom(HERE, "", "One, two")).status).toBe(201);
+		expect((await publishFrom(HERE, "", "One, two")).body.outcome).toBe(
+			"unchanged"
+		);
+	});
+
+	it("never puts an old text over a newer published one", async () => {
+		await publish(FIRST);
+		const base = (await edit(FIRST)).body.article.version;
+		await later();
+		expect((await publishFrom(THERE, base, "Second")).body.outcome).toBe(
+			"updated"
+		);
+		const old = await publishFrom(HERE, base, "Third");
+		expect(old.status).toBe(409);
+		expect(old.body.newer).toMatchObject({
+			published: true,
+			savedAt: null,
+			title: "Second",
+		});
+		expect((await saveFrom(HERE, base, "Third")).status).toBe(409);
+		expect((await read(FIRST)).body.thread.post.article.title).toBe("Second");
+		const { version } = old.body.newer;
+		expect((await publishFrom(HERE, version, "Third")).status).toBe(200);
+	});
+
+	it("does not ask when both have the same words", async () => {
+		await saveFrom(HERE, "", "Same");
+		await later();
+		expect((await saveFrom(THERE, "", "Same")).status).toBe(200);
 	});
 });
 
