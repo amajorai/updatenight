@@ -3,6 +3,7 @@ import { deal, dealForm } from "./deals-admin.fixtures.ts";
 import {
 	ADMIN_DEALS_MAX_PAGES,
 	adminDealsPath,
+	changedDealPatch,
 	dealFiltersToQuery,
 	dealsForBulkAction,
 	dealToForm,
@@ -214,6 +215,23 @@ describe("deal edit form", () => {
 				"headline",
 			]);
 		}
+	});
+
+	it("sends only the fields the admin changed", () => {
+		const stored = deal({ code: "SAVE30", discountPercent: 30 });
+		const patchOf = (edit: Partial<typeof dealForm>) => {
+			const values = { ...dealToForm(stored, "UTC"), ...edit };
+			const result = validateDealForm(values, "UTC");
+			return result.ok
+				? changedDealPatch(stored, values, result.value, "UTC")
+				: result.errors;
+		};
+		expect(patchOf({})).toEqual({});
+		expect(patchOf({ code: "", headline: " Half price " })).toEqual({
+			code: "",
+			headline: "Half price",
+		});
+		expect(patchOf({ discountPercent: "" })).toEqual({ discountPercent: null });
 	});
 
 	it("round-trips a stored deal through the form", () => {

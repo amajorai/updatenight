@@ -5,6 +5,7 @@ import type {
 	ComponentPreview,
 	EntryBody,
 } from "@updatenight/types";
+import { problemText } from "@/src/lib/api-error";
 import {
 	type ActionResult,
 	fetchListOrEmpty,
@@ -159,29 +160,37 @@ function toEntryApiInput(input: Partial<EntryInput>): EntryApiInput {
 	return result;
 }
 
-export async function fetchAdminEntries(): Promise<EntryRow[]> {
-	return await fetchListOrEmpty<EntryRow>("/api/admin/entries");
+export async function fetchAdminEntries(search?: string): Promise<EntryRow[]> {
+	return await fetchListOrEmpty<EntryRow>(
+		`/api/admin/entries${search ? `?q=${encodeURIComponent(search)}` : ""}`
+	);
 }
 
 export async function createEntryAction(
 	data: EntryInput
 ): Promise<ActionResult & { id?: string }> {
-	return await runActionWith("Unknown error creating entry", async () => {
-		const result = await sendJson<{ _id: string }>(
-			"/api/admin/entries",
-			"POST",
-			toEntryApiInput(data)
-		);
-		return { id: result._id };
-	});
+	return await runActionWith(
+		"Unknown error creating entry",
+		async () => {
+			const result = await sendJson<{ _id: string }>(
+				"/api/admin/entries",
+				"POST",
+				toEntryApiInput(data)
+			);
+			return { id: result._id };
+		},
+		problemText
+	);
 }
 
 export async function updateEntryAction(
 	id: string,
 	data: Partial<EntryInput>
 ): Promise<ActionResult> {
-	return await runAction("Unknown error updating entry", () =>
-		sendJson(`/api/admin/entries/${id}`, "PATCH", toEntryApiInput(data))
+	return await runAction(
+		"Unknown error updating entry",
+		() => sendJson(`/api/admin/entries/${id}`, "PATCH", toEntryApiInput(data)),
+		problemText
 	);
 }
 
@@ -192,19 +201,21 @@ export async function archiveEntryAction(id: string): Promise<ActionResult> {
 }
 
 export async function publishEntryAction(id: string): Promise<ActionResult> {
-	return await runAction("Unknown error publishing entry", () =>
-		sendJson(`/api/admin/entries/${id}`, "PATCH", {
-			status: "published",
-			publishedAt: new Date().toISOString(),
-		})
+	return await runAction(
+		"Unknown error publishing entry",
+		() =>
+			sendJson(`/api/admin/entries/${id}`, "PATCH", { status: "published" }),
+		problemText
 	);
 }
 
 export async function bulkPublishEntriesAction(
 	ids: string[]
 ): Promise<ActionResult> {
-	return await runAction("Bulk publish failed", () =>
-		sendJson("/api/admin/entries/bulk-publish", "POST", { ids })
+	return await runAction(
+		"Bulk publish failed",
+		() => sendJson("/api/admin/entries/bulk-publish", "POST", { ids }),
+		problemText
 	);
 }
 
@@ -217,16 +228,20 @@ export async function bulkArchiveEntriesAction(
 }
 
 export async function hardDeleteEntryAction(id: string): Promise<ActionResult> {
-	return await runAction("Unknown error deleting entry", () =>
-		serverFetch(`/api/admin/entries/${id}/hard`, { method: "DELETE" })
+	return await runAction(
+		"Unknown error deleting entry",
+		() => serverFetch(`/api/admin/entries/${id}/hard`, { method: "DELETE" }),
+		problemText
 	);
 }
 
 export async function bulkHardDeleteEntriesAction(
 	ids: string[]
 ): Promise<ActionResult> {
-	return await runAction("Bulk delete failed", () =>
-		sendJson("/api/admin/entries/bulk-hard-delete", "POST", { ids })
+	return await runAction(
+		"Bulk delete failed",
+		() => sendJson("/api/admin/entries/bulk-hard-delete", "POST", { ids }),
+		problemText
 	);
 }
 

@@ -16,12 +16,20 @@ import type { NewsInput, NewsRow } from "@updatenight/ui/lib/admin/news";
 // ---------------------------------------------------------------------------
 
 export const fetchAdminNews = createServerFn({ method: "GET" }).middleware([adminMiddleware])
-	.inputValidator((data: { status?: string }) => data)
+	.inputValidator((data: { search?: string; status?: string }) => data)
 	.handler(async ({ data }) => {
 		try {
 			const { connectMongo, News } = await import("@updatenight/db");
 			await connectMongo();
-			const filter = data.status ? { status: data.status } : {};
+			// The search is plain text: its special characters are escaped.
+			const literal = (data.search ?? "").replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
+			const text = { $options: "i", $regex: literal };
+			const filter = {
+				...(data.status ? { status: data.status } : {}),
+				...(data.search
+					? { $or: [{ title: text }, { sourceName: text }, { sourceUrl: text }] }
+					: {}),
+			};
 			// biome-ignore lint/suspicious/noExplicitAny: mongoose lean type
 			const rawNews = await (News.find(filter).sort({ postedAt: -1 }).limit(500).lean() as Promise<any[]>);
 			// biome-ignore lint/suspicious/noExplicitAny: mongoose lean type
@@ -216,7 +224,7 @@ const newsApi: NewsApi = {
 	bulkProcess: (ids) => bulkProcessNewsFn({ data: { ids } }),
 	bulkPublish: (ids) => bulkPublishNews({ data: { ids } }),
 	create: (input) => createNews({ data: input }),
-	fetchAll: () => fetchAdminNews({ data: {} }),
+	fetchAll: (search) => fetchAdminNews({ data: { search } }),
 	process: (id) => processNewsFn({ data: { id } }),
 	publish: (id) => publishNews({ data: { id } }),
 	remove: (id) => deleteNews({ data: { id } }),

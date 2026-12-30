@@ -64,16 +64,23 @@ const CLAIMS_COLUMNS: ColumnDef<BrandClaimRow>[] = [
 		accessorKey: "brandName",
 		header: "Publisher",
 		size: 180,
-		cell: ({ getValue, row }) => (
-			<a
-				className="px-2 text-sm hover:underline"
-				href={`/publishers/${row.original.brandSlug}`}
-				rel="noopener noreferrer"
-				target="_blank"
-			>
-				{getValue() as string}
-			</a>
-		),
+		cell: ({ row }) => {
+			const { brandName, brandSlug } = row.original;
+			return brandSlug ? (
+				<a
+					className="px-2 text-sm hover:underline"
+					href={`/publishers/${brandSlug}`}
+					rel="noopener noreferrer"
+					target="_blank"
+				>
+					{brandName ?? brandSlug}
+				</a>
+			) : (
+				<span className="px-2 text-muted-foreground text-sm">
+					Publisher deleted
+				</span>
+			);
+		},
 	},
 	{
 		accessorKey: "orgId",

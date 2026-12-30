@@ -10,6 +10,7 @@ import {
 	AdminPage,
 	AdminPageHeader,
 } from "@updatenight/ui/components/admin/admin-page";
+import { AdminSearch } from "@updatenight/ui/components/admin/admin-search";
 import { entryColumns } from "@updatenight/ui/components/admin/entries/entries-columns";
 import {
 	type EntryRowActions,
@@ -32,15 +33,19 @@ import {
 	useAiProcessing,
 } from "@updatenight/ui/hooks/admin/use-ai-processing";
 import { useBulkRunner } from "@updatenight/ui/hooks/admin/use-bulk-runner";
+import { useSearchedRows } from "@updatenight/ui/hooks/admin/use-searched-rows";
 import {
 	type AdminActionResult,
 	countLabel,
+	settleAll,
 } from "@updatenight/ui/lib/admin/action-result";
+import { sendChanges } from "@updatenight/ui/lib/admin/changed-fields";
 import {
 	type EntryInput,
 	type EntryRow,
 	type EntryStatusChange,
 	entryGridPatch,
+	entryToFormValues,
 } from "@updatenight/ui/lib/admin/entries";
 import { rowAt, selectedRowIds } from "@updatenight/ui/lib/admin/grid-rows";
 import { useMemo, useState } from "react";
@@ -54,7 +59,8 @@ export interface EntriesApi {
 	bulkProcess: (ids: string[]) => Promise<AdminActionResult>;
 	bulkPublish: (ids: string[]) => Promise<AdminActionResult>;
 	create: (input: EntryInput) => Promise<AdminActionResult>;
-	fetchAll: () => Promise<EntryRow[]>;
+	/** The newest entries, or those a search on name, slug or website finds. */
+	fetchAll: (search?: string) => Promise<EntryRow[]>;
 	/** The kinds the app can store, offered in the form and the Kind column. */
 	kinds: readonly CatalogEntryKind[];
 	process: (id: string) => Promise<AdminActionResult>;
@@ -100,9 +106,15 @@ export function EntriesView({
 		grid: { DataGrid },
 		notify,
 	} = useAdminKit();
-	const entries = useAdminRows<EntryRow>({
+	const entries = useSearchedRows<EntryRow>({
 		initialData: initialItems,
 		queryFn: api.fetchAll,
+		queryKey: ENTRIES_QUERY_KEY,
+	});
+	// The form offers the libraries of the whole list during a search too.
+	const { rows: newestRows } = useAdminRows<EntryRow>({
+		initialData: initialItems,
+		queryFn: () => api.fetchAll(),
 		queryKey: ENTRIES_QUERY_KEY,
 	});
 	const form = useAdminFormSubmit(entries.invalidate);
@@ -111,8 +123,14 @@ export function EntriesView({
 	const [editEntry, setEditEntry] = useState<EntryRow | null>(null);
 	const [requestsEntry, setRequestsEntry] = useState<EntryRow | null>(null);
 	const columns = useMemo(() => entryColumns(api.kinds), [api.kinds]);
-	const libraries = entries.rows.filter(
-		(entry) => entry.kind === "component-library"
+	const libraries = useMemo(
+		() =>
+			[
+				...new Map(
+					[...newestRows, ...entries.rows].map((entry) => [entry._id, entry])
+				).values(),
+			].filter((entry) => entry.kind === "component-library"),
+		[entries.rows, newestRows]
 	);
 
 	const removeRows = (ids: string[]) =>
@@ -133,19 +151,24 @@ export function EntriesView({
 		getRowId: (row) => row._id,
 		onDataChange: async (newData) => {
 			const previous = entries.current();
-			const tasks: Promise<unknown>[] = [];
+			const tasks: (() => Promise<unknown>)[] = [];
 			for (const row of newData) {
 				const before = previous.find((r) => r._id === row._id);
 				const patch = before ? entryGridPatch(before, row) : {};
 				if (Object.keys(patch).length > 0) {
-					tasks.push(api.update(row._id, patch));
+					tasks.push(() => api.update(row._id, patch));
 				}
 			}
 			entries.replace(newData);
 			if (tasks.length > 0) {
-				await Promise.all(tasks);
+				const failure = "The change was not saved";
+				const result = await settleAll(tasks, failure);
+				if (result.ok) {
+					notify.success("Saved");
+				} else {
+					notify.error(result.error ?? failure);
+				}
 				entries.invalidate();
-				notify.success("Saved");
 			}
 		},
 		onRowsDelete: async (rows) => {
@@ -277,7 +300,17 @@ export function EntriesView({
 				busy={bulk.busy}
 				selectedCount={selectedIds.length}
 				table={grid.table}
-			/>
+			>
+				<AdminSearch
+					label="Search entries"
+					loading={entries.loading}
+					onSearch={(search) => {
+						grid.table.resetRowSelection();
+						entries.onSearch(search);
+					}}
+					placeholder="Search name, slug or website…"
+				/>
+			</AdminGridToolbar>
 
 			<DataGrid {...grid} contextMenuExtraItems={contextMenuExtraItems} fill />
 
@@ -303,10 +336,16 @@ export function EntriesView({
 				onClose={closeEdit}
 				onSubmit={async (values) => {
 					if (editEntry) {
-						await form.submit(() => api.update(editEntry._id, values), {
-							close: () => setEditEntry(null),
-							failure: "Failed to update entry",
-						});
+						await form.submit(
+							() =>
+								sendChanges(entryToFormValues(editEntry), values, (patch) =>
+									api.update(editEntry._id, patch)
+								),
+							{
+								close: () => setEditEntry(null),
+								failure: "Failed to update entry",
+							}
+						);
 					}
 				}}
 				saving={form.saving}

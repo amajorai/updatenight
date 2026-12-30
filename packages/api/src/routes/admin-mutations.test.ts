@@ -4,13 +4,14 @@ import { fileURLToPath } from "node:url";
 import { promisify } from "node:util";
 
 const runIsolatedFixture = promisify(execFile);
-// The route checks are split over six files that share one set of module
+// The route checks are split over seven files that share one set of module
 // mocks, so they run together in a single isolated process.
 const fixturePaths = [
 	"admin-mutations-route-check.ts",
 	"admin-mutations-route-check.account-removal.ts",
 	"admin-mutations-route-check.imports.ts",
 	"admin-mutations-route-check.moderation.ts",
+	"admin-mutations-route-check.older-tab.ts",
 	"admin-mutations-route-check.operations.ts",
 	"admin-mutations-route-check.outlets.ts",
 ].map((name) =>
@@ -24,6 +25,6 @@ describe("admin API mutation workflows", () => {
 			["test", ...fixturePaths],
 			{ encoding: "utf8" }
 		);
-		expect(`${String(stdout)}${String(stderr)}`).toContain("38 pass");
+		expect(`${String(stdout)}${String(stderr)}`).toContain("49 pass");
 	}, 15_000);
 });

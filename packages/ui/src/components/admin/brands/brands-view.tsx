@@ -31,6 +31,7 @@ import {
 	brandToInput,
 	EMPTY_BRAND_FORM,
 } from "@updatenight/ui/lib/admin/brands";
+import { sendChanges } from "@updatenight/ui/lib/admin/changed-fields";
 import { rowAt, selectedRowIds } from "@updatenight/ui/lib/admin/grid-rows";
 import { CheckIcon, PencilIcon, TrashIcon, UploadIcon } from "lucide-react";
 import { useState } from "react";
@@ -229,9 +230,13 @@ export function BrandsView({
 				onClose={() => setEditing(null)}
 				onSubmit={(values) =>
 					editing
-						? form.submit(() => api.update(editing._id, values), {
-								close: () => setEditing(null),
-							})
+						? form.submit(
+								() =>
+									sendChanges(brandToInput(editing), values, (patch) =>
+										api.update(editing._id, patch)
+									),
+								{ close: () => setEditing(null) }
+							)
 						: Promise.resolve()
 				}
 				saving={form.saving}

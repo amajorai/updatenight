@@ -1,9 +1,7 @@
 "use server";
 
-import { apiErrorText } from "@/src/lib/api-error";
 import {
 	type ActionResult,
-	errorMessage,
 	runAction,
 	sendJson,
 } from "@/src/lib/server-action";
@@ -102,27 +100,18 @@ export async function resetTwoStepAction(
 	userId: string,
 	reason: string
 ): Promise<ActionResult> {
-	return await runAction(
-		"Failed to reset two-step sign-in",
-		() =>
-			sendJson(
-				`/api/admin/two-step/${encodeURIComponent(userId)}/reset`,
-				"POST",
-				{ reason }
-			),
-		(error, fallback) => apiErrorText(error) ?? errorMessage(error, fallback)
+	return await runAction("Failed to reset two-step sign-in", () =>
+		sendJson(
+			`/api/admin/two-step/${encodeURIComponent(userId)}/reset`,
+			"POST",
+			{ reason }
+		)
 	);
 }
 
-/** Why the API kept an account, in its own words. */
-const keptReason = (error: unknown, fallback: string) =>
-	apiErrorText(error) ?? errorMessage(error, fallback);
-
 export async function removeUserAction(userId: string): Promise<ActionResult> {
-	return await runAction(
-		"Failed to delete user",
-		() => serverFetch(`/api/admin/users/${userId}`, { method: "DELETE" }),
-		keptReason
+	return await runAction("Failed to delete user", () =>
+		serverFetch(`/api/admin/users/${userId}`, { method: "DELETE" })
 	);
 }
 
@@ -151,10 +140,8 @@ export async function revokeSessionAction(
 export async function bulkDeleteUsersAction(
 	ids: string[]
 ): Promise<ActionResult> {
-	return await runAction(
-		"Bulk delete failed",
-		() => sendJson("/api/admin/users/bulk-delete", "POST", { ids }),
-		keptReason
+	return await runAction("Bulk delete failed", () =>
+		sendJson("/api/admin/users/bulk-delete", "POST", { ids })
 	);
 }
 

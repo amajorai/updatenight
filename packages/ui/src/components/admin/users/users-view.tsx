@@ -38,6 +38,7 @@ import {
 	type AdminActionResult,
 	countLabel,
 	settle,
+	settleAll,
 } from "@updatenight/ui/lib/admin/action-result";
 import { rowAt, selectedRowIds } from "@updatenight/ui/lib/admin/grid-rows";
 import {
@@ -127,16 +128,14 @@ export function UsersView({
 			users.replace(newData);
 			if (roleChanges.length > 0) {
 				const failure = "Failed to set role";
-				const results = await Promise.all(
-					roleChanges.map((row) =>
-						settle(() => api.setRole(row.id, row.role), failure)
-					)
+				const result = await settleAll(
+					roleChanges.map((row) => () => api.setRole(row.id, row.role)),
+					failure
 				);
-				const failed = results.find((result) => !result.ok);
-				if (failed) {
-					notify.error(failed.error ?? failure);
-				} else {
+				if (result.ok) {
 					notify.success("Saved");
+				} else {
+					notify.error(result.error ?? failure);
 				}
 				users.invalidate();
 			}

@@ -13,6 +13,7 @@ import {
 	storyBeforeEdit,
 } from "../lib/story-outlet-link.ts";
 import type { AppEnv } from "../types.ts";
+import { literal } from "./admin-deals-shared.ts";
 
 /**
  * Admin routes of the news stories: the list, create, edit and delete of
@@ -23,8 +24,15 @@ const adminNews = new Hono<AppEnv>();
 
 adminNews.get("/news", async (c) => {
 	const { News } = await import("@updatenight/db");
+	const q = c.req.query("q")?.trim();
+	const text = { $options: "i", $regex: literal(q ?? "") };
 	// Repeats merged into another story are kept for their links only.
-	const news = await News.find({ status: { $ne: "archived" } })
+	const news = await News.find({
+		status: { $ne: "archived" },
+		...(q
+			? { $or: [{ title: text }, { sourceName: text }, { sourceUrl: text }] }
+			: {}),
+	})
 		.sort({ createdAt: -1 })
 		.limit(100)
 		.lean();
@@ -139,8 +147,12 @@ adminNews.post(
 	async (c) => {
 		const { News } = await import("@updatenight/db");
 		const { ids } = c.req.valid("json");
-		await News.updateMany({ _id: { $in: ids } }, { status: "published" });
-		notifyNewsPublished(ids).catch(() => {
+		// The list the admin picked from may be older than the last cleanup:
+		// a repeat merged into another story since then stays archived.
+		const drafts = { _id: { $in: ids }, status: "draft" };
+		const waiting = await News.find(drafts).select("_id").lean();
+		await News.updateMany(drafts, { status: "published" });
+		notifyNewsPublished(waiting.map((story) => String(story._id))).catch(() => {
 			/* fire-and-forget, off unless INDEXNOW_ENABLED */
 		});
 		return c.json({ ok: true });

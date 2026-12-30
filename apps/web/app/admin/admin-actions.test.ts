@@ -334,7 +334,7 @@ describe("admin server actions", () => {
 		api.reset(() => new ApiError(500, "/api/tool-requests/admin/x/reopen"));
 		expect(await requests.reopenToolRequestAction("x")).toEqual({
 			ok: false,
-			error: "API error 500: /api/tool-requests/admin/x/reopen",
+			error: "Reopening failed.",
 		});
 	});
 
@@ -439,11 +439,38 @@ describe("admin server actions", () => {
 		expect(api.body(11)).toEqual({ text: "https://example.test/tool" });
 	});
 
+	it("asks the API for older entries and news with the search text", async () => {
+		api.reset(() => []);
+		await entries.fetchAdminEntries("a&b tool");
+		await news.fetchAdminNews("a&b story");
+		expect(api.paths()).toEqual([
+			"/api/admin/entries?q=a%26b%20tool",
+			"/api/admin/news?q=a%26b%20story",
+		]);
+	});
+
+	it("says in the words of the API why a row was not changed", async () => {
+		const { ApiError } = await import("../../src/lib/api-error");
+		const error = "Somebody changed this already.";
+		api.reset(() => new ApiError(409, "/api/admin/x", { error }));
+		for (const result of [
+			await entries.updateEntryAction("entry-1", { name: "New" }),
+			await entries.publishEntryAction("entry-1"),
+			await entries.bulkPublishEntriesAction(["entry-1"]),
+			await entries.hardDeleteEntryAction("entry-1"),
+			await entries.bulkHardDeleteEntriesAction(["entry-1"]),
+			await claims.approveClaimAction("claim-1"),
+			await claims.rejectClaimAction("claim-1"),
+		]) {
+			expect(result).toEqual({ error, ok: false });
+		}
+	});
+
 	it("turns action failures into the user-facing failure results", async () => {
 		api.reset();
 		api.respond = () => new Error("API error 500");
 		expect(await entries.createEntryAction(validEntry)).toEqual({
-			error: "API error 500",
+			error: "Unknown error creating entry",
 			ok: false,
 		});
 		expect(await entries.fetchAdminEntries()).toEqual([]);

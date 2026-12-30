@@ -21,6 +21,7 @@ import { toast } from "sonner";
 import {
 	type AdminCampaignRow,
 	type AdminDealRow,
+	changedDealPatch,
 	DEAL_KIND_OPTIONS,
 	DEAL_SOURCE_OPTIONS,
 	DEAL_STATUS_OPTIONS,
@@ -152,7 +153,12 @@ export function DealEditClient({
 		setError(null);
 		setSaving(true);
 		try {
-			const response = await guarded.updateDealAction(deal._id, result.value);
+			const changes = changedDealPatch(deal, values, result.value, zone);
+			if (Object.keys(changes).length === 0) {
+				toast.success("Deal saved");
+				return;
+			}
+			const response = await guarded.updateDealAction(deal._id, changes);
 			if (!response.ok) {
 				setError(response.error ?? "Could not save the deal.");
 				return;

@@ -22,7 +22,7 @@ import { serverFetch } from "@/src/lib/server-api";
 import { refusalOfError, refusalText } from "@/src/lib/two-step/refusal";
 
 type DealPatchBody =
-	| DealEditPatch
+	| Partial<DealEditPatch>
 	| ReturnType<typeof publishDealPatch>
 	| ReturnType<typeof rejectDealPatch>;
 
@@ -88,7 +88,7 @@ async function patchDeal(
 
 export async function updateDealAction(
 	id: string,
-	data: DealEditPatch
+	data: Partial<DealEditPatch>
 ): Promise<ActionResult & { deal?: AdminDealRow }> {
 	return await runActionWith(
 		"Could not save the deal.",

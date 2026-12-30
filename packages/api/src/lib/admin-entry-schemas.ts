@@ -33,6 +33,12 @@ export const componentPreviewSchema = z.discriminatedUnion("type", [
 	}),
 ]);
 const externalLinkSchema = z.string().url();
+/** A link the form may leave empty. */
+const optionalLinkSchema = z.union([externalLinkSchema, z.literal("")]);
+/** On a new entry an empty link is no link. */
+const newLinkSchema = optionalLinkSchema
+	.optional()
+	.transform((link) => link || undefined);
 const entryBodySchema = z.object({
 	gettingStarted: z.string().optional(),
 	keyFeatures: z.array(z.string()).optional(),
@@ -48,8 +54,8 @@ const entryFieldsSchema = {
 	tagline: z.string().min(1),
 	description: z.string().default(""),
 	homepageUrl: externalLinkSchema,
-	repoUrl: externalLinkSchema.optional(),
-	docsUrl: externalLinkSchema.optional(),
+	repoUrl: newLinkSchema,
+	docsUrl: newLinkSchema,
 	installSnippet: z.string().optional(),
 	categories: z.array(z.string()).default([]),
 	tags: tagsSchema.default([]),
@@ -131,8 +137,8 @@ export const entryPatchSchema = z
 		tagline: z.string().optional(),
 		description: z.string().optional(),
 		homepageUrl: externalLinkSchema.optional(),
-		repoUrl: externalLinkSchema.optional(),
-		docsUrl: externalLinkSchema.optional(),
+		repoUrl: optionalLinkSchema.optional(),
+		docsUrl: optionalLinkSchema.optional(),
 		installSnippet: z.string().optional(),
 		categories: z.array(z.string()).optional(),
 		tags: tagsSchema.optional(),

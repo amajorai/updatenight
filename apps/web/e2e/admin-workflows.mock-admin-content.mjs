@@ -149,7 +149,9 @@ export async function handleEntryItem(request, response, pathname) {
 		sendJson(request, response, { error: "Invalid entry update" }, 400);
 		return true;
 	}
-	Object.assign(entry, payload);
+	// Like the API: an edit of one text of the write-up keeps the others.
+	const body = payload.body ? { ...entry.body, ...payload.body } : entry.body;
+	Object.assign(entry, payload, { body });
 	sendJson(request, response, entry);
 	return true;
 }

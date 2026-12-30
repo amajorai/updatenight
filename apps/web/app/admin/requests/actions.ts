@@ -5,10 +5,10 @@ import type {
 	ToolRequestMatch,
 } from "@updatenight/types/tool-request";
 import type { ToolRequestRow } from "@updatenight/ui/components/admin/requests/requests-columns";
-import { ApiError, apiErrorText } from "@/src/lib/api-error";
+import { ApiError } from "@/src/lib/api-error";
 import {
 	type ActionResult,
-	errorMessage,
+	actionProblem,
 	runAction,
 	runActionWith,
 	sendJson,
@@ -16,11 +16,6 @@ import {
 import { serverFetch } from "@/src/lib/server-api";
 
 const QUEUE = "/api/tool-requests/admin";
-
-/** The API's own words for a refused write, else the usual message. */
-function queueError(error: unknown, fallback: string): string {
-	return apiErrorText(error) ?? errorMessage(error, fallback);
-}
 
 export async function fetchToolRequestsAction(): Promise<ToolRequestRow[]> {
 	return await serverFetch<ToolRequestRow[]>(QUEUE);
@@ -73,7 +68,7 @@ export async function approveToolRequestAction(
 				: undefined;
 		return {
 			ok: false,
-			error: queueError(error, "Approving failed."),
+			error: actionProblem(error, "Approving failed."),
 			...(listed ? { duplicate: listed } : {}),
 		};
 	}
@@ -83,20 +78,16 @@ export async function rejectToolRequestAction(
 	id: string,
 	reason: string
 ): Promise<ActionResult> {
-	return await runAction(
-		"Rejecting failed.",
-		() => sendJson(`${QUEUE}/${id}/reject`, "POST", { reason }),
-		queueError
+	return await runAction("Rejecting failed.", () =>
+		sendJson(`${QUEUE}/${id}/reject`, "POST", { reason })
 	);
 }
 
 export async function reopenToolRequestAction(
 	id: string
 ): Promise<ActionResult> {
-	return await runAction(
-		"Reopening failed.",
-		() => serverFetch(`${QUEUE}/${id}/reopen`, { method: "POST" }),
-		queueError
+	return await runAction("Reopening failed.", () =>
+		serverFetch(`${QUEUE}/${id}/reopen`, { method: "POST" })
 	);
 }
 
@@ -104,10 +95,8 @@ export async function saveToolRequestDraftAction(
 	id: string,
 	draft: ToolRequestDraft
 ): Promise<ActionResult> {
-	return await runAction(
-		"Saving failed.",
-		() => sendJson(`${QUEUE}/${id}/draft`, "POST", draft),
-		queueError
+	return await runAction("Saving failed.", () =>
+		sendJson(`${QUEUE}/${id}/draft`, "POST", draft)
 	);
 }
 
@@ -115,14 +104,11 @@ export async function saveToolRequestDraftAction(
 export async function rerunToolRequestAiAction(
 	id: string
 ): Promise<ActionResult & { request?: Partial<ToolRequestRow> }> {
-	const result = await runActionWith(
-		"The AI check could not start.",
-		() =>
-			serverFetch<{ request: Partial<ToolRequestRow> }>(
-				`${QUEUE}/${id}/ai-review`,
-				{ method: "POST" }
-			),
-		queueError
+	const result = await runActionWith("The AI check could not start.", () =>
+		serverFetch<{ request: Partial<ToolRequestRow> }>(
+			`${QUEUE}/${id}/ai-review`,
+			{ method: "POST" }
+		)
 	);
 	return result.ok
 		? { ok: true, request: result.request }

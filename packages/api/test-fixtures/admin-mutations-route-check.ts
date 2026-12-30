@@ -109,6 +109,22 @@ describe("admin API mutation workflows", () => {
 			targetId: entryId,
 		});
 
+		// Its sponsorship is still running, so the entry has to stay.
+		const refused = await callAdmin(
+			"admin",
+			`/entries/${ID_HARD_DELETE_ENTRY}/hard`,
+			"DELETE"
+		);
+		expect(refused.status).toBe(409);
+		expect(
+			state.entries.some((item) => item._id === ID_HARD_DELETE_ENTRY)
+		).toBe(true);
+		const sponsorship = state.sponsorships.find(
+			(item) => item._id === "sponsor-entry-one"
+		);
+		expect(sponsorship?.status).toBe("active");
+		Object.assign(sponsorship ?? {}, { status: "canceled" });
+
 		const hardDeleted = await callAdmin(
 			"admin",
 			`/entries/${ID_HARD_DELETE_ENTRY}/hard`,

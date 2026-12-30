@@ -6,6 +6,7 @@ import { auth } from "@updatenight/auth";
 import { Hono } from "hono";
 import { z } from "zod";
 import type { AppEnv } from "../types.ts";
+import { literal } from "./admin-deals-shared.ts";
 
 // The roles this code knows. The auth server stores whatever it is given, and
 // an account with any other role is shut out of everything a role opens.
@@ -18,7 +19,7 @@ admin.get("/users", async (c) => {
 	// This is a read-only endpoint
 	const { User } = await import("@updatenight/db");
 	const q = c.req.query("q");
-	const filter = q ? { email: { $regex: q, $options: "i" } } : {};
+	const filter = q ? { email: { $regex: literal(q), $options: "i" } } : {};
 	const users = await User.find(filter)
 		.select("-password")
 		.sort({ createdAt: -1 })

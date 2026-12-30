@@ -12,8 +12,10 @@ import {
 	entryCreateSchema,
 	entryPatchSchema,
 } from "../lib/admin-entry-schemas.ts";
+import { hardDeleteEntries } from "../lib/entry-hard-delete.ts";
 import { notifyEntriesPublished } from "../lib/indexnow-publish.ts";
 import type { AppEnv } from "../types.ts";
+import { literal } from "./admin-deals-shared.ts";
 
 function canChangeEntryKind(currentKind: string, nextKind: string): boolean {
 	const isComponentKind = (kind: string) =>
@@ -24,12 +26,101 @@ function canChangeEntryKind(currentKind: string, nextKind: string): boolean {
 	);
 }
 
+/**
+ * What an edit writes. The texts of the write-up are set one by one, so an
+ * edit of one text keeps the others. An emptied repo or docs link is removed.
+ */
+function entryUpdate(values: Record<string, unknown>, hasBody: boolean) {
+	const { body, ...set } = values;
+	const unset: Record<string, 1> = {};
+	for (const field of ["docsUrl", "repoUrl"]) {
+		if (set[field] === "") {
+			delete set[field];
+			unset[field] = 1;
+		}
+	}
+	if (body && hasBody) {
+		for (const [field, text] of Object.entries(body)) {
+			set[`body.${field}`] = text;
+		}
+	} else if (body) {
+		set.body = body;
+	}
+	return Object.keys(unset).length > 0
+		? { $set: set, $unset: unset }
+		: { $set: set };
+}
+
+interface ComponentFields {
+	componentPreview?: unknown;
+	componentSlug?: string | null;
+	parentLibraryId?: { toString(): string } | null;
+	status?: string;
+}
+
+/** What an edit of a component page also writes, or why it cannot be saved. */
+async function componentValues(
+	body: ComponentFields,
+	existing: ComponentFields
+): Promise<{ error: string } | { values: Record<string, unknown> }> {
+	const { Entry } = await import("@updatenight/db");
+	const parentLibraryId = (
+		body.parentLibraryId ?? existing.parentLibraryId
+	)?.toString();
+	const componentSlug = body.componentSlug ?? existing.componentSlug;
+	const componentPreview = body.componentPreview ?? existing.componentPreview;
+	if (
+		!(
+			parentLibraryId &&
+			componentSlug &&
+			isComponentSlug(componentSlug) &&
+			componentPreview
+		)
+	) {
+		return {
+			error: "Component pages need a library, URL-safe slug, and preview",
+		};
+	}
+	const [parentLibrary] = await Entry.find({
+		_id: parentLibraryId,
+		kind: "component-library",
+	})
+		.select("_id slug status")
+		.limit(1)
+		.lean();
+	if (!parentLibrary) {
+		return { error: "The selected component library was not found" };
+	}
+	if (
+		(body.status ?? existing.status) === "published" &&
+		parentLibrary.status !== "published"
+	) {
+		return { error: "Publish the component library before its components" };
+	}
+	const parentId = String(parentLibrary._id);
+	return {
+		values: {
+			componentLibrarySlug: parentLibrary.slug,
+			componentSlug,
+			parentLibraryId: parentId,
+			slug: buildComponentEntrySlug(parentId, componentSlug),
+		},
+	};
+}
+
 const admin = new Hono<AppEnv>();
 
 admin.get("/entries", async (c) => {
 	const { Entry } = await import("@updatenight/db");
 	const status = c.req.query("status");
-	const filter = status ? { status } : {};
+	const q = c.req.query("q")?.trim();
+	const text = { $options: "i", $regex: literal(q ?? "") };
+	const filter = {
+		...(status ? { status } : {}),
+		...(q
+			? { $or: [{ name: text }, { slug: text }, { homepageUrl: text }] }
+			: {}),
+	};
 	const entries = await Entry.find(filter)
 		.sort({ createdAt: -1 })
 		.limit(100)
@@ -45,6 +136,7 @@ admin.post("/entries", zValidator("json", entryCreateSchema), async (c) => {
 	let entryValues: Record<string, unknown> = {
 		...body,
 		source: { kind: "manual" },
+		...(body.status === "published" ? { publishedAt: new Date() } : {}),
 	};
 	if (body.kind === "component") {
 		const [parentLibrary] = await Entry.find({
@@ -133,6 +225,14 @@ admin.patch("/entries/:id", zValidator("json", entryPatchSchema), async (c) => {
 	if (!existing) {
 		return c.json({ error: "Not found" }, 404);
 	}
+	const published =
+		body.status === "published" && existing.status !== "published";
+	if (published && existing.duplicateOf) {
+		return c.json(
+			{ error: "This entry was merged into another one. Reload the list." },
+			409
+		);
+	}
 	const nextKind = body.kind ?? existing.kind;
 	if (!canChangeEntryKind(existing.kind, nextKind)) {
 		return c.json(
@@ -144,57 +244,22 @@ admin.patch("/entries/:id", zValidator("json", entryPatchSchema), async (c) => {
 		);
 	}
 
-	const patch: Record<string, unknown> = { ...body };
-	if (existing.kind === "component") {
-		const parentLibraryId =
-			body.parentLibraryId ?? existing.parentLibraryId?.toString();
-		const componentSlug = body.componentSlug ?? existing.componentSlug;
-		const componentPreview = body.componentPreview ?? existing.componentPreview;
-		if (
-			!(
-				parentLibraryId &&
-				componentSlug &&
-				isComponentSlug(componentSlug) &&
-				componentPreview
-			)
-		) {
-			return c.json(
-				{ error: "Component pages need a library, URL-safe slug, and preview" },
-				400
-			);
-		}
-		const [parentLibrary] = await Entry.find({
-			_id: parentLibraryId,
-			kind: "component-library",
-		})
-			.select("_id slug status")
-			.limit(1)
-			.lean();
-		if (!parentLibrary) {
-			return c.json(
-				{ error: "The selected component library was not found" },
-				400
-			);
-		}
-		if (
-			(body.status ?? existing.status) === "published" &&
-			parentLibrary.status !== "published"
-		) {
-			return c.json(
-				{ error: "Publish the component library before its components" },
-				400
-			);
-		}
-		const parentId = String(parentLibrary._id);
-		patch.slug = buildComponentEntrySlug(parentId, componentSlug);
-		patch.parentLibraryId = parentId;
-		patch.componentLibrarySlug = parentLibrary.slug;
-		patch.componentSlug = componentSlug;
+	const component =
+		existing.kind === "component"
+			? await componentValues(body, existing)
+			: { values: {} };
+	if ("error" in component) {
+		return c.json({ error: component.error }, 400);
 	}
+	const patch: Record<string, unknown> = {
+		...body,
+		...(published ? { publishedAt: new Date() } : {}),
+		...component.values,
+	};
 
 	const entry = await Entry.findByIdAndUpdate(
 		c.req.param("id"),
-		{ $set: patch },
+		entryUpdate(patch, Boolean(existing.body)),
 		{ new: true }
 	);
 	if (!entry) {
@@ -260,32 +325,16 @@ admin.delete("/entries/:id", async (c) => {
 });
 
 admin.delete("/entries/:id/hard", async (c) => {
-	const { Entry, Save, Sponsorship, News, AuditLog } = await import(
-		"@updatenight/db"
-	);
+	const { Entry, AuditLog } = await import("@updatenight/db");
 	const user = c.get("user") as { id: string };
 	const id = c.req.param("id");
-	const entry = await Entry.findById(id);
-	if (!entry) {
+	if (!(await Entry.findById(id))) {
 		return c.json({ error: "Not found" }, 404);
 	}
-	const childIds =
-		entry.kind === "component-library"
-			? await Entry.find({
-					kind: "component",
-					parentLibraryId: entry._id,
-				}).distinct("_id")
-			: [];
-	const deletedIds = [entry._id, ...childIds];
-	await Promise.all([
-		Entry.deleteMany({ _id: { $in: deletedIds } }),
-		Save.deleteMany({ entryId: { $in: deletedIds } }),
-		Sponsorship.deleteMany({ entryId: { $in: deletedIds } }),
-		News.updateMany(
-			{ entries: { $in: deletedIds } },
-			{ $pull: { entries: { $in: deletedIds } } }
-		),
-	]);
+	const refusal = await hardDeleteEntries([id]);
+	if (refusal) {
+		return c.json({ error: refusal }, 409);
+	}
 	await AuditLog.create({
 		actorId: user.id,
 		action: "entry.delete",

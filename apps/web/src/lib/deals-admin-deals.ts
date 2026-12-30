@@ -4,6 +4,10 @@
  */
 import type { DealKind, DealSource, DealStatus } from "@updatenight/types";
 import {
+	changedKeys,
+	pickFields,
+} from "@updatenight/ui/lib/admin/changed-fields";
+import {
 	isoToZonedInput,
 	zonedInputToIso,
 } from "@updatenight/ui/lib/time-zone";
@@ -362,6 +366,20 @@ export function validateDealForm(
 			status: values.status,
 		},
 	};
+}
+
+/**
+ * The part of the PATCH body the admin changed since the form was opened, so
+ * a save does not put back what somebody else changed in the meantime.
+ * `value` is what validateDealForm made of `values`.
+ */
+export function changedDealPatch(
+	deal: AdminDealRow,
+	values: DealFormValues,
+	value: DealEditPatch,
+	zone: string
+): Partial<DealEditPatch> {
+	return pickFields(value, changedKeys(dealToForm(deal, zone), values));
 }
 
 /**

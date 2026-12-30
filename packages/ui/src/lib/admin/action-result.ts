@@ -44,6 +44,20 @@ export async function settle(
 }
 
 /**
+ * Runs writes at once and reports the first failure (see settle), so a page
+ * says "Saved" only when every write was accepted.
+ */
+export async function settleAll(
+	requests: (() => Promise<unknown>)[],
+	fallback: string
+): Promise<AdminActionResult> {
+	const results = await Promise.all(
+		requests.map((request) => settle(request, fallback))
+	);
+	return results.find((result) => !result.ok) ?? { ok: true };
+}
+
+/**
  * Runs a one-row write for every id, for apps that have no bulk endpoint, and
  * reports the first failure (see settle) as an AdminActionResult.
  */
@@ -52,8 +66,8 @@ export async function runForEachId(
 	write: (id: string) => Promise<unknown>,
 	fallback: string
 ): Promise<AdminActionResult> {
-	const results = await Promise.all(
-		ids.map((id) => settle(() => write(id), fallback))
+	return await settleAll(
+		ids.map((id) => () => write(id)),
+		fallback
 	);
-	return results.find((result) => !result.ok) ?? { ok: true };
 }

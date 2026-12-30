@@ -21,11 +21,16 @@ admin.get("/brand-claims", async (c) => {
 		brands.map((b: any) => [b._id.toString(), b])
 	);
 	// biome-ignore lint/suspicious/noExplicitAny: mongoose lean type
-	const result = claims.map((cl: any) => ({
-		...cl,
-		// biome-ignore lint/suspicious/noExplicitAny: mongoose lean type
-		brand: brandMap[(cl.brandId as any)?.toString()] ?? null,
-	}));
+	const result = claims.map((cl: any) => {
+		const brand = brandMap[String(cl.brandId)] ?? null;
+		return {
+			...cl,
+			brand,
+			// Null when the publisher was deleted since.
+			brandName: brand?.name ?? null,
+			brandSlug: brand?.slug ?? null,
+		};
+	});
 	return c.json(result);
 });
 
@@ -61,13 +66,16 @@ admin.post("/brand-claims/:id/approve", async (c) => {
 admin.post("/brand-claims/:id/reject", async (c) => {
 	const { BrandClaim } = await import("@updatenight/db");
 	const id = c.req.param("id");
-	const claim = await BrandClaim.findByIdAndUpdate(
-		id,
+	// Only a claim nobody decided yet: an approved one gave the publisher away.
+	const claim = await BrandClaim.findOneAndUpdate(
+		{ _id: id, status: "pending" },
 		{ status: "rejected" },
 		{ new: true }
 	);
 	if (!claim) {
-		return c.json({ error: "Not found" }, 404);
+		return (await BrandClaim.findById(id))
+			? c.json({ error: "Claim is not pending" }, 409)
+			: c.json({ error: "Not found" }, 404);
 	}
 	return c.json(claim);
 });

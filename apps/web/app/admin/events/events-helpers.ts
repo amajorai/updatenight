@@ -1,9 +1,18 @@
 import { COMMUNITY_MAX_TAGS } from "@updatenight/types/community-limits";
 import {
+	changedKeys,
+	pickFields,
+} from "@updatenight/ui/lib/admin/changed-fields";
+import {
 	isoToZonedInput,
 	zonedInputToIso,
 } from "@updatenight/ui/lib/time-zone";
-import type { AdminEventInput, AdminEventRow, AdminEventType } from "./actions";
+import type {
+	AdminEventInput,
+	AdminEventPatch,
+	AdminEventRow,
+	AdminEventType,
+} from "./actions";
 
 export interface EventFormValues {
 	description: string;
@@ -80,4 +89,21 @@ export function eventInput(
 		title: values.title,
 		type: values.type,
 	};
+}
+
+/**
+ * What an edit saves: only the fields the admin changed since the form was
+ * opened, so it does not put back what somebody else saved in the meantime.
+ * `input` is the form's own input; an emptied link is sent as "".
+ */
+export function eventChanges(
+	event: AdminEventRow,
+	values: EventFormValues,
+	input: AdminEventInput,
+	zone: string
+): AdminEventPatch {
+	return pickFields(
+		{ ...input, registrationUrl: input.registrationUrl ?? "" },
+		changedKeys(eventToForm(event, zone), values)
+	);
 }

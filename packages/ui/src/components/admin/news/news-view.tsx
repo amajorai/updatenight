@@ -9,6 +9,7 @@ import {
 	AdminPage,
 	AdminPageHeader,
 } from "@updatenight/ui/components/admin/admin-page";
+import { AdminSearch } from "@updatenight/ui/components/admin/admin-search";
 import { NEWS_COLUMNS } from "@updatenight/ui/components/admin/news/news-columns";
 import {
 	CreateNewsDialog,
@@ -21,22 +22,25 @@ import {
 import { Button } from "@updatenight/ui/components/button";
 import { useAdminFormSubmit } from "@updatenight/ui/hooks/admin/use-admin-form-submit";
 import { useAdminGrid } from "@updatenight/ui/hooks/admin/use-admin-grid";
-import { useAdminRows } from "@updatenight/ui/hooks/admin/use-admin-rows";
 import {
 	type AiProcessingMode,
 	useAiProcessing,
 } from "@updatenight/ui/hooks/admin/use-ai-processing";
 import { useBulkRunner } from "@updatenight/ui/hooks/admin/use-bulk-runner";
+import { useSearchedRows } from "@updatenight/ui/hooks/admin/use-searched-rows";
 import {
 	type AdminActionResult,
 	countLabel,
+	settleAll,
 } from "@updatenight/ui/lib/admin/action-result";
+import { sendChanges } from "@updatenight/ui/lib/admin/changed-fields";
 import { rowAt, selectedRowIds } from "@updatenight/ui/lib/admin/grid-rows";
 import {
 	type NewsInput,
 	type NewsRow,
 	type NewsStatus,
 	newsGridPatch,
+	newsToFormValues,
 } from "@updatenight/ui/lib/admin/news";
 import { useState } from "react";
 
@@ -47,7 +51,8 @@ export interface NewsApi {
 	bulkProcess: (ids: string[]) => Promise<AdminActionResult>;
 	bulkPublish: (ids: string[]) => Promise<AdminActionResult>;
 	create: (input: NewsInput) => Promise<AdminActionResult>;
-	fetchAll: () => Promise<NewsRow[]>;
+	/** The newest stories, or those a search on title or source finds. */
+	fetchAll: (search?: string) => Promise<NewsRow[]>;
 	process: (id: string) => Promise<AdminActionResult>;
 	publish: (id: string) => Promise<AdminActionResult>;
 	remove: (id: string) => Promise<AdminActionResult>;
@@ -68,7 +73,7 @@ export function NewsView({
 		grid: { DataGrid },
 		notify,
 	} = useAdminKit();
-	const news = useAdminRows<NewsRow>({
+	const news = useSearchedRows<NewsRow>({
 		initialData: initialItems,
 		queryFn: api.fetchAll,
 		queryKey: NEWS_QUERY_KEY,
@@ -93,18 +98,23 @@ export function NewsView({
 		getRowId: (row) => row._id,
 		onDataChange: async (newData) => {
 			const previous = news.current();
-			const tasks: Promise<unknown>[] = [];
+			const tasks: (() => Promise<unknown>)[] = [];
 			for (const row of newData) {
 				const before = previous.find((r) => r._id === row._id);
 				const patch = before ? newsGridPatch(before, row) : {};
 				if (Object.keys(patch).length > 0) {
-					tasks.push(api.update(row._id, patch));
+					tasks.push(() => api.update(row._id, patch));
 				}
 			}
 			news.replace(newData);
 			if (tasks.length > 0) {
-				await Promise.all(tasks);
-				notify.success("Saved");
+				const failure = "The change was not saved";
+				const result = await settleAll(tasks, failure);
+				if (result.ok) {
+					notify.success("Saved");
+				} else {
+					notify.error(result.error ?? failure);
+				}
 				news.invalidate();
 			}
 		},
@@ -247,7 +257,17 @@ export function NewsView({
 				busy={bulk.busy}
 				selectedCount={selectedIds.length}
 				table={grid.table}
-			/>
+			>
+				<AdminSearch
+					label="Search news"
+					loading={news.loading}
+					onSearch={(search) => {
+						grid.table.resetRowSelection();
+						news.onSearch(search);
+					}}
+					placeholder="Search title or source…"
+				/>
+			</AdminGridToolbar>
 
 			<DataGrid {...grid} contextMenuExtraItems={contextMenuExtraItems} fill />
 
@@ -269,10 +289,16 @@ export function NewsView({
 				onClose={closeEdit}
 				onSubmit={async (values) => {
 					if (editItem) {
-						await form.submit(() => api.update(editItem._id, values), {
-							close: () => setEditItem(null),
-							success: "Updated",
-						});
+						await form.submit(
+							() =>
+								sendChanges(newsToFormValues(editItem), values, (patch) =>
+									api.update(editItem._id, patch)
+								),
+							{
+								close: () => setEditItem(null),
+								success: "Updated",
+							}
+						);
 					}
 				}}
 				saving={form.saving}

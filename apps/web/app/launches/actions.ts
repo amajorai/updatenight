@@ -1,9 +1,8 @@
 "use server";
 
-import { apiErrorText } from "@/src/lib/api-error";
 import {
 	type ActionResult,
-	errorMessage,
+	actionProblem,
 	forgetKeptPages,
 	runAction,
 	runActionWith,
@@ -19,7 +18,7 @@ const LAUNCHES = "/api/launches";
  */
 function launchError(error: unknown, fallback: string): string {
 	forgetKeptPages();
-	return apiErrorText(error) ?? errorMessage(error, fallback);
+	return actionProblem(error, fallback);
 }
 
 export async function scheduleLaunchAction(

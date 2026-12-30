@@ -93,8 +93,18 @@ await new Promise((resolve) => setTimeout(resolve, 0));
 assert.deepEqual(runComponentLibraryImport.mock.calls[0], [jobId, rawSourceId]);
 
 selectedComponents = [
-	{ parentLibraryId: "published-library", componentPreview: undefined },
-	{ parentLibraryId: "published-library", componentPreview: {} },
+	{
+		_id: "component-one",
+		componentPreview: undefined,
+		kind: "component",
+		parentLibraryId: "published-library",
+	},
+	{
+		_id: "component-two",
+		componentPreview: {},
+		kind: "component",
+		parentLibraryId: "published-library",
+	},
 ];
 const publishResponse = await admin.request("/entries/bulk-publish", {
 	method: "POST",
@@ -110,8 +120,10 @@ assert.equal(updateEntries.mock.calls.length, 0);
 
 selectedComponents = [
 	{
-		parentLibraryId: "published-library",
+		_id: "component-with-preview",
 		componentPreview: { type: "demo", demoId: "button" },
+		kind: "component",
+		parentLibraryId: "published-library",
 	},
 ];
 const allowedPublishResponse = await admin.request("/entries/bulk-publish", {

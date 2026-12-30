@@ -22,12 +22,20 @@ import { slugify } from "@updatenight/ui/lib/admin/slugify";
 // ---------------------------------------------------------------------------
 
 export const fetchAdminEntries = createServerFn({ method: "GET" }).middleware([adminMiddleware])
-	.inputValidator((data: { status?: string }) => data)
+	.inputValidator((data: { search?: string; status?: string }) => data)
 	.handler(async ({ data }) => {
 		try {
 			const { connectMongo, Entry, UpdateRequest } = await import("@updatenight/db");
 			await connectMongo();
-			const filter = data.status ? { status: data.status } : {};
+			// The search is plain text: its special characters are escaped.
+			const literal = (data.search ?? "").replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
+			const text = { $options: "i", $regex: literal };
+			const filter = {
+				...(data.status ? { status: data.status } : {}),
+				...(data.search
+					? { $or: [{ name: text }, { slug: text }, { homepageUrl: text }] }
+					: {}),
+			};
 			const rawEntries = await Entry.find(filter)
 				.sort({ createdAt: -1 })
 				.limit(500)
@@ -126,8 +134,11 @@ export const updateEntry = createServerFn({ method: "POST" }).middleware([adminM
 			const patch: Record<string, unknown> = {};
 			if (rest.kind !== undefined) patch.kind = rest.kind;
 			if (rest.name !== undefined) patch.name = rest.name.trim();
-			if (rest.slug !== undefined)
-				patch.slug = rest.slug.trim() || slugify(rest.name ?? "");
+			if (rest.slug !== undefined) {
+				const slug = rest.slug.trim() || slugify(rest.name ?? "");
+				if (!slug) return { ok: false, error: "Enter a slug." };
+				patch.slug = slug;
+			}
 			if (rest.tagline !== undefined) patch.tagline = rest.tagline.trim();
 			if (rest.description !== undefined)
 				patch.description = rest.description.trim();
@@ -153,13 +164,20 @@ export const updateEntry = createServerFn({ method: "POST" }).middleware([adminM
 			if (rest.featured !== undefined) patch.featured = rest.featured;
 			if (rest.status !== undefined) patch.status = rest.status;
 			if (rest.bodyOverview !== undefined || rest.bodyUseCases !== undefined || rest.bodyKeyFeatures !== undefined || rest.bodyLimitations !== undefined || rest.bodyGettingStarted !== undefined) {
-				patch.body = {
-					overview: rest.bodyOverview?.trim() || undefined,
-					useCases: rest.bodyUseCases?.trim() || undefined,
-					keyFeatures: rest.bodyKeyFeatures ? rest.bodyKeyFeatures.split("\n").map((s) => s.trim()).filter(Boolean) : [],
-					limitations: rest.bodyLimitations?.trim() || undefined,
-					gettingStarted: rest.bodyGettingStarted?.trim() || undefined,
-				};
+				// The form sends the changed texts only: the others stay as stored.
+				const stored = await Entry.findById(id).select("body").lean();
+				const body: Record<string, unknown> = { ...stored?.body };
+				if (rest.bodyOverview !== undefined)
+					body.overview = rest.bodyOverview.trim() || undefined;
+				if (rest.bodyUseCases !== undefined)
+					body.useCases = rest.bodyUseCases.trim() || undefined;
+				if (rest.bodyKeyFeatures !== undefined)
+					body.keyFeatures = rest.bodyKeyFeatures.split("\n").map((s) => s.trim()).filter(Boolean);
+				if (rest.bodyLimitations !== undefined)
+					body.limitations = rest.bodyLimitations.trim() || undefined;
+				if (rest.bodyGettingStarted !== undefined)
+					body.gettingStarted = rest.bodyGettingStarted.trim() || undefined;
+				patch.body = body;
 			}
 			await Entry.findByIdAndUpdate(id, { $set: patch });
 			return { ok: true };
@@ -363,7 +381,7 @@ const entriesApi: EntriesApi = {
 	bulkProcess: (ids) => bulkProcessEntriesFn({ data: { ids } }),
 	bulkPublish: (ids) => bulkPublishEntries({ data: { ids } }),
 	create: (input) => createEntry({ data: input }),
-	fetchAll: () => fetchAdminEntries({ data: {} }),
+	fetchAll: (search) => fetchAdminEntries({ data: { search } }),
 	// These server functions store the fields of tools, skills and MCP servers only.
 	kinds: BASIC_ENTRY_KINDS,
 	process: (id) => processEntryFn({ data: { id } }),

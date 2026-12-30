@@ -16,6 +16,7 @@ import { toast } from "sonner";
 import { listProblem } from "@/src/lib/form-values";
 import { guardActions } from "@/src/lib/two-step/confirm";
 import {
+	type AdminEventPatch,
 	type AdminEventRow,
 	createAdminEventAction,
 	fetchAdminEventsAction,
@@ -25,6 +26,7 @@ import { EventEditor } from "./event-editor";
 import {
 	EMPTY_FORM,
 	type EventFormValues,
+	eventChanges,
 	eventInput,
 	eventToForm,
 	TOPICS,
@@ -36,6 +38,13 @@ const guarded = guardActions({
 	fetchAdminEventsAction,
 	updateAdminEventAction,
 });
+
+/** Saves an edit; a form nobody changed is saved without a request. */
+async function sendEdit(id: string, changes: AdminEventPatch) {
+	return Object.keys(changes).length > 0
+		? await guarded.updateAdminEventAction(id, changes)
+		: ({ ok: true } as const);
+}
 
 export function AdminEventsClient({
 	initialEvents,
@@ -75,10 +84,10 @@ export function AdminEventsClient({
 		setSaving(true);
 		try {
 			const result = editingEvent
-				? await guarded.updateAdminEventAction(editingEvent.id, {
-						...data,
-						registrationUrl: values.registrationUrl.trim() || "",
-					})
+				? await sendEdit(
+						editingEvent.id,
+						eventChanges(editingEvent, values, data, formZone)
+					)
 				: await guarded.createAdminEventAction(data);
 			if (!result.ok) {
 				setError(result.error ?? "Could not save the event.");

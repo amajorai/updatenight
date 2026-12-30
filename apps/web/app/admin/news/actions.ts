@@ -36,8 +36,10 @@ export interface NewsInput {
 	topics: string;
 }
 
-export async function fetchAdminNews(): Promise<NewsRow[]> {
-	return await fetchListOrEmpty<NewsRow>("/api/admin/news");
+export async function fetchAdminNews(search?: string): Promise<NewsRow[]> {
+	return await fetchListOrEmpty<NewsRow>(
+		`/api/admin/news${search ? `?q=${encodeURIComponent(search)}` : ""}`
+	);
 }
 
 export async function createNewsAction(data: NewsInput): Promise<ActionResult> {

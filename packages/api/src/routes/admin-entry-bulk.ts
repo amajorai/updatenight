@@ -5,6 +5,7 @@ import { zValidator } from "@hono/zod-validator";
 import { Hono } from "hono";
 import { z } from "zod";
 import { componentPreviewSchema } from "../lib/admin-entry-schemas.ts";
+import { hardDeleteEntries } from "../lib/entry-hard-delete.ts";
 import { notifyEntriesPublished } from "../lib/indexnow-publish.ts";
 import type { AppEnv } from "../types.ts";
 
@@ -17,12 +18,24 @@ admin.post(
 		const { Entry } = await import("@updatenight/db");
 		const { processEntryById } = await import("@updatenight/ai");
 		const { ids } = c.req.valid("json");
-		const components = await Entry.find({
+		// Rows that are public already keep their publish date, and the list the
+		// admin picked from may be older than a merge of duplicates.
+		const waiting = await Entry.find({
 			_id: { $in: ids },
-			kind: "component",
+			status: { $ne: "published" },
 		})
-			.select("parentLibraryId componentPreview")
+			.select("kind parentLibraryId componentPreview duplicateOf")
 			.lean();
+		const merged = waiting.filter((entry) => entry.duplicateOf).length;
+		if (merged > 0) {
+			return c.json(
+				{
+					error: `${merged} selected ${merged === 1 ? "entry was" : "entries were"} merged into another one. Reload the list.`,
+				},
+				409
+			);
+		}
+		const components = waiting.filter((entry) => entry.kind === "component");
 		const parentIds = [
 			...new Map(
 				components.map((item) => [
@@ -56,14 +69,15 @@ admin.post(
 				400
 			);
 		}
+		const waitingIds = waiting.map((entry) => String(entry._id));
 		await Entry.updateMany(
-			{ _id: { $in: ids } },
+			{ _id: { $in: waitingIds }, status: { $ne: "published" } },
 			{ status: "published", publishedAt: new Date() }
 		);
-		notifyEntriesPublished(ids).catch(() => {
+		notifyEntriesPublished(waitingIds).catch(() => {
 			/* fire-and-forget, off unless INDEXNOW_ENABLED */
 		});
-		for (const id of ids) {
+		for (const id of waitingIds) {
 			processEntryById(id).catch(() => {
 				/* fire-and-forget */
 			});
@@ -102,17 +116,10 @@ admin.post(
 	"/entries/bulk-hard-delete",
 	zValidator("json", z.object({ ids: z.array(z.string()) })),
 	async (c) => {
-		const { Entry, Save, Sponsorship, News } = await import("@updatenight/db");
-		const { ids } = c.req.valid("json");
-		await Promise.all([
-			Entry.deleteMany({ _id: { $in: ids } }),
-			Save.deleteMany({ entryId: { $in: ids } }),
-			Sponsorship.deleteMany({ entryId: { $in: ids } }),
-			News.updateMany(
-				{ entries: { $in: ids } },
-				{ $pull: { entries: { $in: ids } } }
-			),
-		]);
+		const refusal = await hardDeleteEntries(c.req.valid("json").ids);
+		if (refusal) {
+			return c.json({ error: refusal }, 409);
+		}
 		return c.json({ ok: true });
 	}
 );

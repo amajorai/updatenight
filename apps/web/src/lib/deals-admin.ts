@@ -25,6 +25,7 @@ export {
 	ADMIN_DEALS_MAX_PAGES,
 	ADMIN_DEALS_PAGE_SIZE,
 	adminDealsPath,
+	changedDealPatch,
 	type DealEditPatch,
 	type DealField,
 	type DealFilters,

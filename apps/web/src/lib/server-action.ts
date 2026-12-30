@@ -1,4 +1,5 @@
 import { revalidatePath } from "next/cache";
+import { ApiError, problemText } from "@/src/lib/api-error";
 import { serverFetch } from "@/src/lib/server-api";
 
 /**
@@ -26,18 +27,27 @@ export function errorMessage(error: unknown, fallback: string): string {
 	return error instanceof Error ? error.message : fallback;
 }
 
+/**
+ * What the page says when an action failed: the API's own reason when it gave
+ * one, else `fallback` for an API error, whose message is only an address.
+ */
+export function actionProblem(error: unknown, fallback: string): string {
+	return error instanceof ApiError
+		? problemText(error, fallback)
+		: errorMessage(error, fallback);
+}
+
 type FormatError = (error: unknown, fallback: string) => string;
 
 /**
  * Runs a server call and reports it as `{ ok: true, ...extra }` with the
  * fields the call returns, or as `{ ok: false, error }` when it throws.
- * `formatError` turns the throw into the message (default: the Error
- * message, else `fallback`).
+ * `formatError` turns the throw into the message (default: actionProblem).
  */
 export async function runActionWith<Extra extends object>(
 	fallback: string,
 	call: () => Promise<Extra>,
-	formatError: FormatError = errorMessage
+	formatError: FormatError = actionProblem
 ): Promise<ActionResult & Partial<Extra>> {
 	try {
 		const extra = await call();
@@ -53,7 +63,7 @@ export async function runActionWith<Extra extends object>(
 export function runAction(
 	fallback: string,
 	call: () => Promise<unknown>,
-	formatError: FormatError = errorMessage
+	formatError: FormatError = actionProblem
 ): Promise<ActionResult> {
 	return runActionWith(
 		fallback,
