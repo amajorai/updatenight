@@ -11,6 +11,7 @@ import {
 	useContext,
 	useEffect,
 	useMemo,
+	useRef,
 	useState,
 } from "react";
 import { useShellPathname } from "@/src/lib/page-under-dialog";
@@ -66,13 +67,19 @@ export function usePageContext() {
 	const path = agentPagePath(pathname, params);
 	const [offPath, setOffPath] = useState<string | null>(null);
 	const [quote, setQuote] = useState<string | null>(null);
+	const lastPathname = useRef(pathname);
 	const title = path ? agentPageTitle(documentTitle, path) : "";
 	const shared = path !== null && offPath !== pathname;
 
 	// biome-ignore lint/correctness/useExhaustiveDependencies: another page ends the choice made on the last one
 	useEffect(() => {
 		setOffPath(null);
-		clearPageSelection();
+		// The chat loads when it is first opened: what was selected before that
+		// is on this page.
+		if (lastPathname.current !== pathname) {
+			lastPathname.current = pathname;
+			clearPageSelection();
+		}
 	}, [pathname]);
 
 	const state = useMemo<PageContextState>(

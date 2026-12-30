@@ -55,9 +55,14 @@
 }
 
 /* On phones the launcher steps aside while a sheet or a dialog is up, the
-   agent's own sheet included. */
+   agent's own sheet included. A closed share menu is a dialog too, but in a
+   closed <details>, so it does not count. */
 @media (max-width: 639.98px) {
-	body:has([role="dialog"], [role="alertdialog"]) .un-agent-launcher {
+	body:has(
+			[role="dialog"]:not(details:not([open]) *),
+			[role="alertdialog"]
+		)
+		.un-agent-launcher {
 		opacity: 0;
 		pointer-events: none;
 	}
@@ -240,8 +245,11 @@
 /* Toasts ------------------------------------------------------------------- */
 
 /* While the launcher shows, bottom toasts stand above it (52px button and a
-   12px gap) instead of sitting on top of it, at every width. */
+   12px gap) instead of sitting on top of it, at every width and also where a
+   floating reply box has lifted it. */
 body[data-agent-launcher]
 	[data-sonner-toaster][data-sonner-theme][data-y-position="bottom"] {
-	bottom: calc(var(--un-agent-launcher-bottom) + 64px);
+	bottom: calc(
+		var(--un-agent-launcher-bottom) + var(--un-reply-lift, 0px) + 64px
+	);
 }

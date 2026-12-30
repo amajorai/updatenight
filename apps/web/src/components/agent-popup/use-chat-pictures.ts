@@ -142,10 +142,10 @@ export function useChatPictures(chatId: string, open: boolean) {
 				} else if (data) {
 					update({ data, key, name, preview, status: "ready" });
 				} else {
-					fail(pictureProblem(null));
+					fail(pictureProblem(null, name));
 				}
 			} catch (error) {
-				fail(pictureProblem(error));
+				fail(pictureProblem(error, name));
 			}
 		},
 		[chatId, update]

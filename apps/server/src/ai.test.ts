@@ -266,6 +266,17 @@ describe("AI chat stream route", () => {
 		expect(agent.service.describeActions).not.toHaveBeenCalled();
 	});
 
+	it("answers without catalog results while the search is down", async () => {
+		semanticSearch.mockRejectedValueOnce(new Error("no connection"));
+		const response = await postChat({
+			messages: [userMessage("u1", "Find a vector database")],
+		});
+		expect(response.status).toBe(200);
+		expect(streamedText(await streamParts(response))).toBe(
+			"E2B runs cloud sandboxes."
+		);
+	});
+
 	it("streams the approve card of a write tool and never claims the change", async () => {
 		steps = [
 			toolStep("postUpdate", { body: "Shipping notes" }),

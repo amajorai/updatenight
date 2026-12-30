@@ -312,36 +312,27 @@ export default function AgentPopup({
 	useBackStep(phone, open, onOpenChange);
 
 	const empty = shown.length === 0 && !shownError;
-	const conversation = empty ? (
-		<>
-			<div className="flex min-h-0 flex-1 flex-col justify-end gap-3 px-4 pb-2">
-				<p className="font-medium text-[15px]">What can I do for you?</p>
-				<p className="text-[13px] text-muted-foreground">
-					I can search the directory, news and posts, compare tools, read a
-					link, post for you and edit your profile.
-				</p>
-				<div className="flex flex-wrap gap-2">
-					{STARTERS.map((starter) => (
-						<button
-							className="inline-flex h-9 items-center rounded-full bg-muted px-3.5 text-[14px] text-foreground outline-none transition-colors hover:bg-muted/70 focus-visible:ring-2 focus-visible:ring-ring disabled:opacity-60"
-							disabled={busy || pictures.state.busy}
-							key={starter.label}
-							onClick={() => send({ role: "user", content: starter.prompt })}
-							type="button"
-						>
-							{starter.label}
-						</button>
-					))}
-				</div>
+	const talk = empty ? (
+		<div className="flex min-h-0 flex-1 flex-col gap-3 overflow-y-auto px-4 pb-2 *:shrink-0">
+			<p className="mt-auto font-medium text-[15px]">What can I do for you?</p>
+			<p className="text-[13px] text-muted-foreground">
+				I can search the directory, news and posts, compare tools, read a link,
+				post for you and edit your profile.
+			</p>
+			<div className="flex flex-wrap gap-2">
+				{STARTERS.map((starter) => (
+					<button
+						className="inline-flex h-9 items-center rounded-full bg-muted px-3.5 text-[14px] text-foreground outline-none transition-colors hover:bg-muted/70 focus-visible:ring-2 focus-visible:ring-ring disabled:opacity-60"
+						disabled={busy || pictures.state.busy}
+						key={starter.label}
+						onClick={() => send({ role: "user", content: starter.prompt })}
+						type="button"
+					>
+						{starter.label}
+					</button>
+				))}
 			</div>
-			<Composer
-				onChange={setDraft}
-				onSend={send}
-				onStop={stop}
-				status={status}
-				value={draft}
-			/>
-		</>
+		</div>
 	) : (
 		<AgentActionsContext.Provider value={actions}>
 			<AgentChat
@@ -356,6 +347,20 @@ export default function AgentPopup({
 				status={status}
 			/>
 		</AgentActionsContext.Provider>
+	);
+	// One field for the empty and the running chat, so the first question does
+	// not take the cursor away, and a look at another tab keeps the words.
+	const conversation = (
+		<>
+			{talk}
+			<Composer
+				onChange={setDraft}
+				onSend={send}
+				onStop={stop}
+				status={status}
+				value={draft}
+			/>
+		</>
 	);
 	let view =
 		openChat.loading === "idle" ? (

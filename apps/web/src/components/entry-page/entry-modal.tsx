@@ -1,3 +1,4 @@
+import type { Metadata } from "next";
 import { notFound } from "next/navigation";
 import { ItemReplies } from "@/src/components/community/thread/item-replies";
 import { ENTRY_SAVE } from "@/src/components/entry-page/entry-header";
@@ -6,6 +7,17 @@ import { InterceptedModal } from "@/src/components/intercepted-modal";
 import { SavePopover } from "@/src/components/save-popover";
 import { ViewTracker } from "@/src/components/view-tracker";
 import { fetchEntryDetail } from "@/src/lib/fetch-entry-detail";
+import { entryMetadata } from "@/src/lib/seo/entry-metadata";
+import { NOT_FOUND_METADATA } from "@/src/lib/site";
+
+/** The sheet is a page of its own: the browser's tab and the chat name it. */
+export async function entryModalMetadata(
+	kind: "mcp" | "skill" | "tool",
+	params: Promise<{ slug: string }>
+): Promise<Metadata> {
+	const entry = await fetchEntryDetail(kind, (await params).slug);
+	return entry ? entryMetadata(kind, entry) : NOT_FOUND_METADATA;
+}
 
 /**
  * A tool, skill or MCP server opened from a list: the same page as its own

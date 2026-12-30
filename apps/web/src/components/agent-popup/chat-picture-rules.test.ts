@@ -47,6 +47,13 @@ describe("picking pictures for the chat", () => {
 		expect(pictureProblem(new ApiError(413, "/x"))).toContain("8 MB");
 		expect(pictureProblem(new Error("boom"))).not.toContain("boom");
 	});
+
+	it("names the picture, as more than one can fail", () => {
+		expect(pictureProblem(new ApiError(400, "/x"), "map.png")).toStartWith(
+			"map.png could not be used."
+		);
+		expect(pictureProblem(null, "map.png")).toStartWith("map.png did not");
+	});
 });
 
 describe("pictures in a message", () => {

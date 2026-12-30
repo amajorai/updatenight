@@ -17,11 +17,12 @@ import { AssistantParts } from "./message-list-assistant-parts";
 import { MessageToolbar } from "./message-list-toolbar";
 import {
 	formatTimestamp,
-	getLastAssistantHasContent,
 	getLastUserMessageId,
 	getTextFromParts,
 	groupMessagesIntoTurns,
+	isAnswerPending,
 	normalizeMessages,
+	questionScrollTop,
 	type ToolRendererProps,
 } from "./message-list-utils";
 import { SpiralLoader } from "./spiral-loader";
@@ -54,8 +55,6 @@ export interface MessageListProps {
 	toolRenderers?: Record<string, React.ComponentType<CustomToolRendererProps>>;
 }
 
-const SCROLL_THRESHOLD = 80;
-
 export const MessageList = memo(function MessageList({
 	messages,
 	status,
@@ -69,10 +68,7 @@ export const MessageList = memo(function MessageList({
 	toolRenderers,
 }: MessageListProps) {
 	const chatContainerRef = useRef<HTMLDivElement>(null);
-	const contentWrapperRef = useRef<HTMLDivElement>(null);
 	const chatContainerObserverRef = useRef<ResizeObserver | null>(null);
-	const shouldAutoScrollRef = useRef(true);
-	const prevScrollTopRef = useRef(0);
 	const lastMessageIdRef = useRef<string | null>(messages.at(-1)?.id ?? null);
 	const assistantSpaceActiveRef = useRef(false);
 	const [activeCopyId, setActiveCopyId] = useState<string | null>(null);
@@ -128,95 +124,47 @@ export const MessageList = memo(function MessageList({
 		[]
 	);
 
-	const scrollToBottomInstant = useCallback(() => {
+	const scrollToQuestion = useCallback(() => {
 		const container = chatContainerRef.current;
-		if (!container) {
+		const question = [
+			...(container?.querySelectorAll("[data-chat-question]") ?? []),
+		].at(-1);
+		if (!(container && question)) {
 			return;
 		}
-		container.scrollTop = container.scrollHeight;
+		const box = question.getBoundingClientRect();
+		container.scrollTop = questionScrollTop({
+			height: box.height,
+			room: container.clientHeight,
+			top:
+				box.top - container.getBoundingClientRect().top + container.scrollTop,
+		});
 	}, []);
 
-	const scrollToBottomSettled = useCallback(() => {
+	const scrollToQuestionSettled = useCallback(() => {
 		let rafOne = 0;
 		let rafTwo = 0;
-		scrollToBottomInstant();
+		scrollToQuestion();
 		rafOne = requestAnimationFrame(() => {
-			scrollToBottomInstant();
+			scrollToQuestion();
 			rafTwo = requestAnimationFrame(() => {
-				scrollToBottomInstant();
+				scrollToQuestion();
 			});
 		});
 		return () => {
 			cancelAnimationFrame(rafOne);
 			cancelAnimationFrame(rafTwo);
 		};
-	}, [scrollToBottomInstant]);
+	}, [scrollToQuestion]);
 
-	const isAtBottom = useCallback(() => {
-		const container = chatContainerRef.current;
-		if (!container) {
-			return true;
-		}
-		return (
-			container.scrollHeight - container.scrollTop - container.clientHeight <
-			SCROLL_THRESHOLD
-		);
-	}, []);
-
-	const handleScroll = useCallback(() => {
-		const container = chatContainerRef.current;
-		if (!container) {
-			return;
-		}
-
-		const currentScrollTop = container.scrollTop;
-		const prevScrollTop = prevScrollTopRef.current;
-		prevScrollTopRef.current = currentScrollTop;
-
-		if (currentScrollTop < prevScrollTop) {
-			shouldAutoScrollRef.current = false;
-			return;
-		}
-		shouldAutoScrollRef.current = isAtBottom();
-	}, [isAtBottom]);
-
+	// Only a new question scrolls. While an answer comes in the text stays where
+	// it is, so it can be read from its start, or anywhere above.
 	useLayoutEffect(() => {
 		const container = chatContainerRef.current;
-		const contentWrapper = contentWrapperRef.current;
-		if (!(container && contentWrapper)) {
-			return;
+		if (container) {
+			container.scrollTop =
+				initialScrollBehavior === "top" ? 0 : container.scrollHeight;
 		}
-
-		if (initialScrollBehavior === "top") {
-			container.scrollTop = 0;
-			shouldAutoScrollRef.current = false;
-		} else {
-			container.scrollTop = container.scrollHeight;
-			shouldAutoScrollRef.current = true;
-		}
-
-		let lastContentHeight = contentWrapper.getBoundingClientRect().height;
-		let prevScrollHeight = container.scrollHeight;
-
-		const resizeObserver = new ResizeObserver(() => {
-			const newContentHeight = contentWrapper.getBoundingClientRect().height;
-			if (newContentHeight === lastContentHeight) {
-				return;
-			}
-			lastContentHeight = newContentHeight;
-
-			if (!shouldAutoScrollRef.current) {
-				const newScrollHeight = container.scrollHeight;
-				if (newScrollHeight !== prevScrollHeight && prevScrollHeight > 0) {
-					const delta = newScrollHeight - prevScrollHeight;
-					container.scrollTop += delta;
-				}
-			}
-			prevScrollHeight = container.scrollHeight;
-		});
-
-		resizeObserver.observe(contentWrapper);
-		return () => resizeObserver.disconnect();
 	}, [initialScrollBehavior]);
 
 	const normalizedMessages = useMemo(
@@ -238,31 +186,22 @@ export const MessageList = memo(function MessageList({
 			lastUserMessageId &&
 			lastUserMessageId !== lastUserMessageIdRef.current
 		) {
-			shouldAutoScrollRef.current = true;
 			pendingPlanningScrollUserIdRef.current = lastUserMessageId;
-			const cancel = scrollToBottomSettled();
+			const cancel = scrollToQuestionSettled();
 			lastUserMessageIdRef.current = lastUserMessageId;
 			return cancel;
 		}
-	}, [lastUserMessageId, scrollToBottomSettled]);
+	}, [lastUserMessageId, scrollToQuestionSettled]);
 
 	const planningLabel = "Processing...";
 	const turns = useMemo(
 		() => groupMessagesIntoTurns(normalizedMessages),
 		[normalizedMessages]
 	);
-	const showPlanning = useMemo(() => {
-		const lastMsg = normalizedMessages.at(-1);
-		if (!lastMsg) {
-			return false;
-		}
-		const lastTurn = turns.at(-1);
-		const hasAssistant = Boolean(lastTurn && lastTurn.assistantMsgs.length > 0);
-		if (lastMsg.role === "user" && !hasAssistant) {
-			return true;
-		}
-		return isStreaming && !getLastAssistantHasContent(normalizedMessages);
-	}, [isStreaming, normalizedMessages, turns]);
+	const showPlanning = useMemo(
+		() => isAnswerPending(normalizedMessages, isStreaming),
+		[isStreaming, normalizedMessages]
+	);
 	const isNewAssistantMessage =
 		lastMessageRole === "assistant" &&
 		Boolean(lastMessageId) &&
@@ -291,10 +230,10 @@ export const MessageList = memo(function MessageList({
 		if (pendingPlanningScrollUserIdRef.current !== lastUserMessageId) {
 			return;
 		}
-		const cancel = scrollToBottomSettled();
+		const cancel = scrollToQuestionSettled();
 		pendingPlanningScrollUserIdRef.current = null;
 		return cancel;
-	}, [lastUserMessageId, showPlanning, scrollToBottomSettled]);
+	}, [lastUserMessageId, scrollToQuestionSettled, showPlanning]);
 
 	const now = new Date();
 	const { zone } = useTimeZone();
@@ -305,10 +244,9 @@ export const MessageList = memo(function MessageList({
 				"an-message-list min-h-0 flex-1 overflow-y-auto",
 				className
 			)}
-			onScroll={handleScroll}
 			ref={containerRefCallback}
 		>
-			<div className="mx-auto max-w-an px-4 py-6" ref={contentWrapperRef}>
+			<div className="mx-auto max-w-an px-4 py-6">
 				<div className="space-y-2">
 					{turns.map((turn, turnIndex) => {
 						const isLastTurn = turnIndex === turns.length - 1;
@@ -339,7 +277,7 @@ export const MessageList = memo(function MessageList({
 											(showCopyToolbar && Boolean(text)) ||
 											Boolean(userTimestamp);
 										return (
-											<div className="group/user-message">
+											<div className="group/user-message" data-chat-question="">
 												<CustomUserMessage
 													className={classNames?.userMessage}
 													enableImagePreview={enableImagePreview}
@@ -425,7 +363,7 @@ export const MessageList = memo(function MessageList({
 				{showAssistantBreathingSpace && (
 					<div
 						aria-hidden="true"
-						className="mx-auto min-h-[max(140px,24vh)] w-full max-w-an"
+						className="mx-auto min-h-[calc(var(--chat-container-height,40vh)*0.6)] w-full max-w-an"
 					/>
 				)}
 			</div>

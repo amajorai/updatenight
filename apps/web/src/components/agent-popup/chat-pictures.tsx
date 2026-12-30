@@ -2,8 +2,8 @@
 
 import { cn } from "@updatenight/ui/lib/utils";
 import type { UIMessage } from "ai";
-import { ImagePlus, X } from "lucide-react";
-import { useContext, useMemo, useRef } from "react";
+import { ImageOff, ImagePlus, X } from "lucide-react";
+import { useContext, useMemo, useRef, useState } from "react";
 import { apiBase } from "@/src/lib/api-base";
 import {
 	MediaLightbox,
@@ -60,23 +60,41 @@ function PendingThumb({
 	picture: PendingPicture;
 	position: number;
 }) {
+	// A damaged file has no thumbnail.
+	const [unreadable, setUnreadable] = useState(false);
+	const failed = picture.status === "failed" && "ring-2 ring-destructive";
 	const veil = picture.status === "uploading" ? 1 - picture.progress : 0;
 	return (
 		<li
 			aria-busy={picture.status === "uploading"}
 			className="relative size-14 shrink-0"
 		>
-			{/* biome-ignore lint/performance/noImgElement: a local preview of the picked file */}
-			<img
-				alt={`${position}: ${picture.name}`}
-				className={cn(
-					"size-full rounded-xl bg-muted object-cover",
-					picture.status === "failed" && "opacity-50 ring-2 ring-destructive"
-				)}
-				height={56}
-				src={picture.preview}
-				width={56}
-			/>
+			{unreadable ? (
+				<span
+					className={cn(
+						"flex size-full items-center justify-center rounded-xl bg-muted text-muted-foreground",
+						failed
+					)}
+				>
+					<ImageOff aria-hidden="true" className="size-5" />
+					<span className="sr-only">{`${position}: ${picture.name}`}</span>
+				</span>
+			) : (
+				// biome-ignore lint/performance/noImgElement: a local preview of the picked file
+				// biome-ignore lint/a11y/noNoninteractiveElementInteractions: hears that the file cannot be drawn
+				<img
+					alt={`${position}: ${picture.name}`}
+					className={cn(
+						"size-full rounded-xl bg-muted object-cover",
+						failed && "opacity-50",
+						failed
+					)}
+					height={56}
+					onError={() => setUnreadable(true)}
+					src={picture.preview}
+					width={56}
+				/>
+			)}
 			<span
 				aria-hidden="true"
 				className="absolute inset-x-0 top-0 rounded-xl bg-background/70 transition-[height] duration-150 ease-out motion-reduce:transition-none"

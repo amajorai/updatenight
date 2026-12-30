@@ -57,6 +57,32 @@ export function getLastAssistantHasContent(messages: UIMessage[]) {
 	return false;
 }
 
+/** The answer is on its way and has no words yet; a stopped one is not. */
+export function isAnswerPending(messages: UIMessage[], isStreaming: boolean) {
+	return (
+		isStreaming &&
+		messages.length > 0 &&
+		(messages.at(-1)?.role === "user" || !getLastAssistantHasContent(messages))
+	);
+}
+
+/**
+ * Where the list scrolls to after a question, so that question and the start
+ * of its answer are both in sight: the question at the top, or the end of a
+ * long one in the upper part.
+ */
+export function questionScrollTop({
+	height,
+	room,
+	top,
+}: {
+	height: number;
+	room: number;
+	top: number;
+}) {
+	return top + Math.max(height - room * 0.4, -12);
+}
+
 export function getLastUserMessageId(messages: UIMessage[]) {
 	for (let i = messages.length - 1; i >= 0; i -= 1) {
 		const msg = messages[i];

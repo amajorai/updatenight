@@ -390,6 +390,9 @@ aiChat.post(
 			// The answer is read to its end even when the page goes away, so
 			// what was said is saved.
 			return createUIMessageStreamResponse({
+				// The web app forwards this answer and would zip it, which holds
+				// the words back until there are many of them.
+				headers: { "cache-control": "no-cache, no-transform" },
 				stream,
 				consumeSseStream: ({ stream: copy }) => {
 					copy.pipeTo(new WritableStream()).catch(() => undefined);

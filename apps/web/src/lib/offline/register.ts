@@ -75,12 +75,18 @@ function watchForUpdates(
 	};
 
 	// An update is a new worker that waits while an older one controls the page.
-	if (registration.waiting && navigator.serviceWorker.controller) {
+	// Without an older one it is the first install: Safari can tell the page of
+	// its new controller before it tells that the worker is installed.
+	if (
+		registration.waiting &&
+		registration.active &&
+		navigator.serviceWorker.controller
+	) {
 		offer(registration.waiting);
 	}
 	registration.addEventListener("updatefound", () => {
 		const installing = registration.installing;
-		if (!installing) {
+		if (!(installing && registration.active)) {
 			return;
 		}
 		installing.addEventListener("statechange", () => {

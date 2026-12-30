@@ -165,6 +165,8 @@ test("AI provider is reached only after authentication, origin, input and quota 
 		Origin: "https://frontend.example",
 	});
 	expect(response.status).toBe(200);
+	// Zipped on its way, the answer would come in a few big lumps.
+	expect(response.headers.get("cache-control")).toContain("no-transform");
 	expect(await response.text()).toContain('"type":"finish"');
 	expect(providerCalls).toBe(1);
 });

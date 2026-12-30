@@ -26,6 +26,8 @@ const OTHER_SITE = /url=https?%3A%2F%2F(?!localhost)/;
  */
 const DROPPED =
 	/Fetch API cannot load http:\/\/localhost:300[01]\/\S* due to access control checks|Failed to fetch RSC payload for http:\/\/localhost:3001\/\S* Falling back to browser navigation\. TypeError: Load failed/;
+/** Not a fault: the browser measures again in the next frame. */
+const MEASURED_LATER = /^ResizeObserver loop/;
 /** An invitation that does not exist, which the test opens on purpose. */
 const NO_INVITATION = /\/organization\/get-invitation\?/;
 
@@ -110,8 +112,9 @@ export function listen(page) {
 	page.on("pageerror", (error) => {
 		// The words are cut at their first colon into a name and a message, so
 		// only the whole text can be compared.
-		const text = String(error.stack ?? error);
-		if (!DROPPED.test(text)) {
+		// WebKit leaves the stack empty for an error without a place in a script.
+		const text = error.stack || String(error);
+		if (!(DROPPED.test(text) || MEASURED_LATER.test(text))) {
 			problems.add(`script error: ${text.slice(0, 400)}`);
 		}
 	});

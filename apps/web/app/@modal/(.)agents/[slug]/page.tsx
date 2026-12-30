@@ -1,3 +1,4 @@
+import type { Metadata } from "next";
 import { notFound } from "next/navigation";
 import { AgentPage } from "@/src/components/agents/agent-page";
 import { ItemReplies } from "@/src/components/community/thread/item-replies";
@@ -6,6 +7,17 @@ import { InterceptedModal } from "@/src/components/intercepted-modal";
 import { SavePopover } from "@/src/components/save-popover";
 import { ViewTracker } from "@/src/components/view-tracker";
 import { fetchAgent } from "@/src/lib/agents/fetch-agent";
+import { entryMetadata } from "@/src/lib/seo/entry-metadata";
+import { NOT_FOUND_METADATA } from "@/src/lib/site";
+
+export async function generateMetadata({
+	params,
+}: {
+	params: Promise<{ slug: string }>;
+}): Promise<Metadata> {
+	const entry = await fetchAgent((await params).slug);
+	return entry ? entryMetadata("tool", entry) : NOT_FOUND_METADATA;
+}
 
 /** An agent opened from the directory: its page, inside the sheet. */
 export default async function InterceptedAgentPage({

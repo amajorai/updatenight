@@ -132,25 +132,3 @@ export function Composer({
 		</form>
 	);
 }
-
-/** The same field in AgentChat's input slot, which hands over loose props. */
-export function ComposerSlot(props: {
-	onSend: (message: { role: "user"; content: string }) => void;
-	onStop: () => void;
-	status: ChatStatus;
-	[key: string]: unknown;
-}) {
-	return (
-		<Composer
-			onChange={
-				typeof props.onChange === "function"
-					? (props.onChange as (value: string) => void)
-					: () => undefined
-			}
-			onSend={props.onSend}
-			onStop={props.onStop}
-			status={props.status}
-			value={typeof props.value === "string" ? props.value : ""}
-		/>
-	);
-}

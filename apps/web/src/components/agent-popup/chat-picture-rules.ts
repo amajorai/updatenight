@@ -80,15 +80,15 @@ export function smallerSize(
 	};
 }
 
-/** Plain words for a failed upload. */
-export function pictureProblem(error: unknown): string {
+/** Plain words for a failed upload; there can be more than one, so it is named. */
+export function pictureProblem(error: unknown, name = "This picture"): string {
 	if (isOfflineError(error) && error instanceof Error) {
 		return error.message;
 	}
 	switch (error instanceof ApiError ? error.status : 0) {
 		case 400:
 		case 413:
-			return `This picture could not be used. Pick a ${TYPE_NAMES} picture up to ${MAX_PICTURE_BYTES / (1024 * 1024)} MB.`;
+			return `${name} could not be used. Pick a ${TYPE_NAMES} picture up to ${MAX_PICTURE_BYTES / (1024 * 1024)} MB.`;
 		case 401:
 			return "Sign in again to add pictures.";
 		case 429:
@@ -96,7 +96,7 @@ export function pictureProblem(error: unknown): string {
 		case 503:
 			return "Pictures can't be added right now.";
 		default:
-			return "The picture did not upload. Remove it and try again.";
+			return `${name} did not upload. Remove it and try again.`;
 	}
 }
 

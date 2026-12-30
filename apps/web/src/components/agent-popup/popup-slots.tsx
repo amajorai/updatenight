@@ -7,7 +7,6 @@ import { PENDING_ACTION_TOOL, parsePendingAction } from "./agent-actions";
 import { AgentStep } from "./agent-steps";
 import { isStepPart, TASK_TOOL } from "./agent-steps-data";
 import { ApproveCard } from "./approve-card";
-import { ComposerSlot } from "./composer";
 import { PopupUserMessage } from "./page-context-bar";
 import { TaskCard } from "./task-card";
 
@@ -53,8 +52,11 @@ function PopupToolRenderer(props: SlotToolProps) {
 	return <ToolRenderer {...(props as ComponentProps<typeof ToolRenderer>)} />;
 }
 
+/** The popup draws its field itself, under every view of the chat. */
+const NoField = () => null;
+
 export const SLOTS: Partial<Slots> = {
-	InputBar: ComposerSlot,
+	InputBar: NoField,
 	ToolRenderer: PopupToolRenderer,
 	UserMessage: PopupUserMessage,
 };
