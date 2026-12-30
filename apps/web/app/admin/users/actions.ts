@@ -114,13 +114,16 @@ export async function resetTwoStepAction(
 	);
 }
 
-export async function removeUserAction(
-	userId: string
-): Promise<{ ok: boolean }> {
-	await serverFetch(`/api/admin/users/${userId}`, {
-		method: "DELETE",
-	});
-	return { ok: true };
+/** Why the API kept an account, in its own words. */
+const keptReason = (error: unknown, fallback: string) =>
+	apiErrorText(error) ?? errorMessage(error, fallback);
+
+export async function removeUserAction(userId: string): Promise<ActionResult> {
+	return await runAction(
+		"Failed to delete user",
+		() => serverFetch(`/api/admin/users/${userId}`, { method: "DELETE" }),
+		keptReason
+	);
 }
 
 export async function listSessionsAction(
@@ -147,20 +150,12 @@ export async function revokeSessionAction(
 
 export async function bulkDeleteUsersAction(
 	ids: string[]
-): Promise<{ ok: boolean; error?: string }> {
-	try {
-		await serverFetch("/api/admin/users/bulk-delete", {
-			method: "POST",
-			headers: { "Content-Type": "application/json" },
-			body: JSON.stringify({ ids }),
-		});
-		return { ok: true };
-	} catch (err) {
-		return {
-			ok: false,
-			error: err instanceof Error ? err.message : "Bulk delete failed",
-		};
-	}
+): Promise<ActionResult> {
+	return await runAction(
+		"Bulk delete failed",
+		() => sendJson("/api/admin/users/bulk-delete", "POST", { ids }),
+		keptReason
+	);
 }
 
 export async function bulkUnbanUsersAction(

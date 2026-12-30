@@ -135,15 +135,23 @@ export async function putR2File(
 	}
 }
 
+/** Deletes one object. Fine when it is gone already; throws on a failure. */
+export async function deleteR2Object(
+	bucket: R2Bucket,
+	key: string
+): Promise<void> {
+	await bucket.client.send(
+		new DeleteObjectCommand({ Bucket: bucket.bucket, Key: key })
+	);
+}
+
 /** Deletes one object; a failure is not fatal and is ignored. */
 export async function deleteR2ObjectQuietly(
 	bucket: R2Bucket,
 	key: string
 ): Promise<void> {
 	try {
-		await bucket.client.send(
-			new DeleteObjectCommand({ Bucket: bucket.bucket, Key: key })
-		);
+		await deleteR2Object(bucket, key);
 	} catch {
 		// non-fatal
 	}

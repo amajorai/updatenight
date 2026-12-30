@@ -36,6 +36,7 @@ import {
 	requestConfirmation,
 } from "./confirmation-requests.ts";
 import { forYouEnabled } from "./for-you-switch.ts";
+import { freeOfGoneAccount } from "./gone-accounts.ts";
 import { reopenMailbox } from "./mailbox-limits.ts";
 import {
 	accountIncludesDaily,
@@ -101,7 +102,8 @@ interface MemberRow {
 /**
  * The row of a member: the one linked to the account, else the unlinked
  * one with the account's address. A row linked to another account is
- * never the member's.
+ * never the member's, unless that account is gone: the verified owner of
+ * the address then finds it unlinked.
  */
 async function memberRow(account: Account): Promise<MemberRow | null> {
 	const linked = await NewsletterSubscriber.findOne({ userId: account.id })
@@ -113,10 +115,14 @@ async function memberRow(account: Account): Promise<MemberRow | null> {
 	const byAddress = await NewsletterSubscriber.findOne({ email: account.email })
 		.select(READER_FIELDS)
 		.lean<ReaderRow | null>();
-	if (!byAddress || byAddress.userId) {
+	if (!byAddress) {
 		return null;
 	}
-	return { linked: false, row: byAddress };
+	if (!byAddress.userId) {
+		return { linked: false, row: byAddress };
+	}
+	const freed = account.verified && (await freeOfGoneAccount(byAddress));
+	return freed ? { linked: false, row: freed } : null;
 }
 
 /** The answer for a write that lost to another reader of the account. */
@@ -190,7 +196,8 @@ export async function memberNewsletter(
  * when all of this holds, else nothing changes:
  * - the link is valid and its reader is active (confirmReader ran first),
  * - the address of the account, as stored now, is the reader's address,
- * - the reader is linked to no account, and the account to no reader.
+ * - the reader is linked to no account that still exists, and the account
+ *   to no reader.
  *
  * A link opened in the session of another account links nothing, and a
  * reader that has an account keeps it. Nothing comes back: the answer of
@@ -202,7 +209,7 @@ export async function linkConfirmedReader(
 	deps: ReaderDeps = {}
 ): Promise<void> {
 	const row = await confirmedReader(token, deps);
-	if (!row || row.userId) {
+	if (!row) {
 		return;
 	}
 	const account = await accountOf(userId);
@@ -210,6 +217,9 @@ export async function linkConfirmedReader(
 		return;
 	}
 	if (await NewsletterSubscriber.exists({ userId: account.id })) {
+		return;
+	}
+	if (row.userId && !(await freeOfGoneAccount(row))) {
 		return;
 	}
 	await linkRow(

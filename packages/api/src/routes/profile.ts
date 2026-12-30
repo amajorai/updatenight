@@ -1,6 +1,7 @@
 import { zValidator } from "@hono/zod-validator";
 import { Hono } from "hono";
 import { z } from "zod";
+import { ownImageKey } from "../lib/own-image-key.ts";
 import { displayNameSchema } from "../lib/profile-name.ts";
 import {
 	admitWelcomeClose,
@@ -25,24 +26,6 @@ const AVATAR_RULES = {
 	tooLarge: "File too large. Max 5MB",
 	wrongType: "Invalid file type. Use JPEG, PNG, WebP, or GIF",
 };
-
-/**
- * The storage key of a stored avatar of this user, or null. The image field
- * can be set to any URL through the account API, so only a key inside the
- * folder of the user may ever be deleted.
- */
-function ownAvatarKey(
-	image: string | null | undefined,
-	publicUrl: string,
-	userId: string
-): string | null {
-	const prefix = `${publicUrl}/`;
-	if (!image?.startsWith(prefix)) {
-		return null;
-	}
-	const key = image.slice(prefix.length);
-	return key.startsWith(`avatars/${userId}/`) ? key : null;
-}
 
 profile.patch(
 	"/",
@@ -98,10 +81,10 @@ profile.post("/avatar", async (c) => {
 	}
 
 	// Delete the old avatar if it is one of this user's stored files
-	const oldKey = ownAvatarKey(
+	const oldKey = ownImageKey(
 		(existingUser as { image?: string } | null)?.image,
 		storage.publicUrl,
-		user.id
+		`avatars/${user.id}`
 	);
 	if (oldKey) {
 		await deleteR2ObjectQuietly(storage, oldKey);
@@ -129,7 +112,7 @@ profile.delete("/avatar", async (c) => {
 
 	// Only delete from R2 if the image is one of this user's stored files
 	const key = env.R2_PUBLIC_URL
-		? ownAvatarKey(currentImage, env.R2_PUBLIC_URL, user.id)
+		? ownImageKey(currentImage, env.R2_PUBLIC_URL, `avatars/${user.id}`)
 		: null;
 	const storage = key ? openR2Bucket(env) : null;
 	if (key && storage) {

@@ -3,6 +3,7 @@ import { Hono } from "hono";
 import { claimImportJob, isJobAlive } from "../../scraper/src/job-life.ts";
 import type { AppEnv } from "../src/types.ts";
 import {
+	AdminMailAddress,
 	authApi,
 	authOperations,
 	Brand,
@@ -12,11 +13,14 @@ import {
 	createAuditLog,
 	Entry,
 	findDuplicateEntry,
+	mailOwners,
 	News,
+	plans,
 	RawSource,
 	Save,
 	ScrapeJob,
 	Sponsorship,
+	Subscription,
 	UpdateRequest,
 	User,
 } from "./admin-mutations-route-check.models.ts";
@@ -120,6 +124,7 @@ const findOrgMember = asyncMock(
 
 mock.module("@updatenight/auth", () => ({ auth: { api: authApi } }));
 mock.module("@updatenight/db", () => ({
+	AdminMailAddress,
 	AuditLog: { create: createAuditLog },
 	Brand,
 	BrandClaim,
@@ -133,6 +138,7 @@ mock.module("@updatenight/db", () => ({
 	Save,
 	ScrapeJob,
 	Sponsorship,
+	Subscription,
 	UpdateRequest,
 	User,
 }));
@@ -209,6 +215,8 @@ export function resetMocks(): void {
 	state.users.splice(0);
 	state.discoveredGithub.splice(0);
 	authOperations.splice(0);
+	mailOwners.clear();
+	plans.clear();
 	scraperCalls.splice(0);
 	resetIdSequence();
 	addSeedRows();

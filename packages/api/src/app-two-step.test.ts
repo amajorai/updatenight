@@ -242,6 +242,11 @@ describe("the routes of the auth server", () => {
 		expect(
 			(await call("POST", "/auth/two-factor/get-totp-uri", {})).status
 		).toBe(404);
+		// An account is deleted through the admin routes of the API only: they
+		// check it first and say why it is still there.
+		expect(
+			(await call("POST", "/auth/admin/remove-user", { userId: "u1" })).status
+		).toBe(404);
 		expect(
 			(await call("POST", "/auth/two-factor/verify-totp", {})).status
 		).toBe(403);

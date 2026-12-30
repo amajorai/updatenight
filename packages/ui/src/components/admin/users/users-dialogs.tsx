@@ -117,8 +117,9 @@ export function DeleteUserDialog({
 				<CredenzaHeader>
 					<CredenzaTitle>Delete user</CredenzaTitle>
 					<CredenzaDescription>
-						Permanently delete <strong>{deleteTarget?.email}</strong>? This
-						cannot be undone.
+						The account of <strong>{deleteTarget?.email}</strong> and everything
+						only this member made are deleted for good. A plan that renews ends
+						at once. This cannot be undone.
 					</CredenzaDescription>
 				</CredenzaHeader>
 				<CredenzaFooter>

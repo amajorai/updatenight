@@ -149,7 +149,7 @@ export function UsersView({
 				const result = await settle(() => api.remove(row.id), failure);
 				if (!result.ok) {
 					users.invalidate();
-					notify.error(failure);
+					notify.error(result.error ?? failure);
 					return;
 				}
 			}
@@ -308,7 +308,7 @@ export function UsersView({
 								{
 									title: `Delete ${countLabel(selectedIds.length, "user")}?`,
 									description:
-										"The selected accounts and their sessions are deleted permanently. This cannot be undone.",
+										"The accounts and everything their members made are deleted for good. Plans that renew end at once. This cannot be undone.",
 									actionLabel: "Delete",
 									destructive: true,
 								}

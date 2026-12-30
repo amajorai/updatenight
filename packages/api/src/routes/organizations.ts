@@ -8,6 +8,7 @@ import { fetchPreview, previewMetadata } from "@updatenight/api/preview";
 import { Hono } from "hono";
 import { z } from "zod";
 import { assertOrgMember } from "../lib/org-member.ts";
+import { ownImageKey } from "../lib/own-image-key.ts";
 import {
 	PublicWriteLimitError,
 	submitPublicTool,
@@ -19,24 +20,6 @@ export { assertOrgMember } from "../lib/org-member.ts";
 
 const ALLOWED_TYPES = ["image/jpeg", "image/png", "image/webp", "image/gif"];
 const MAX_SIZE = 5 * 1024 * 1024; // 5MB
-
-/**
- * The storage key of a stored logo of this organization, or null. The logo
- * field can be set to any URL through the organization API, so only a key
- * inside the folder of the organization may ever be deleted.
- */
-function ownLogoKey(
-	logo: string | null | undefined,
-	publicUrl: string,
-	orgId: string
-): string | null {
-	const prefix = `${publicUrl}/`;
-	if (!logo?.startsWith(prefix)) {
-		return null;
-	}
-	const key = logo.slice(prefix.length);
-	return key.startsWith(`org-logos/${orgId}/`) ? key : null;
-}
 
 const organizations = new Hono<AppEnv>();
 
@@ -269,10 +252,10 @@ organizations.post("/:orgId/logo", async (c) => {
 	}
 
 	// Delete the old logo if it is one of this organization's stored files
-	const oldKey = ownLogoKey(
+	const oldKey = ownImageKey(
 		(existingOrg as { logo?: string } | null)?.logo,
 		env.R2_PUBLIC_URL,
-		orgId
+		`org-logos/${orgId}`
 	);
 	if (oldKey) {
 		try {
@@ -317,7 +300,7 @@ organizations.delete("/:orgId/logo", async (c) => {
 
 	// Only delete from R2 if the logo is one of this organization's files
 	const key = env.R2_PUBLIC_URL
-		? ownLogoKey(currentLogo, env.R2_PUBLIC_URL, orgId)
+		? ownImageKey(currentLogo, env.R2_PUBLIC_URL, `org-logos/${orgId}`)
 		: null;
 	if (
 		key &&

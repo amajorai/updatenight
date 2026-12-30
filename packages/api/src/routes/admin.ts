@@ -22,6 +22,7 @@ import { queuePastedLinks } from "../lib/pasted-links.ts";
 import { givePublisher } from "../lib/publisher-teams.ts";
 import { requireRoleMiddleware } from "../middleware/guards.ts";
 import type { AppEnv } from "../types.ts";
+import { adminAccountRemoval } from "./admin-account-removal.ts";
 import { adminAutoScrape } from "./admin-auto-scrape.ts";
 import { adminBrands } from "./admin-brands.ts";
 import { adminDeals } from "./admin-deals.ts";
@@ -1046,28 +1047,6 @@ admin.patch(
 // ---------------------------------------------------------------------------
 
 admin.post(
-	"/users/bulk-delete",
-	zValidator("json", z.object({ ids: z.array(z.string()) })),
-	async (c) => {
-		const { AuditLog } = await import("@updatenight/db");
-		const actor = c.get("user") as { id: string };
-		const { ids } = c.req.valid("json");
-		const headers = c.req.raw.headers;
-		await Promise.all(
-			ids.map(async (userId) => {
-				await auth.api.removeUser({ body: { userId }, headers });
-				await AuditLog.create({
-					actorId: actor.id,
-					action: "user.delete",
-					targetId: userId,
-				});
-			})
-		);
-		return c.json({ ok: true });
-	}
-);
-
-admin.post(
 	"/users/bulk-unban",
 	zValidator("json", z.object({ ids: z.array(z.string()) })),
 	async (c) => {
@@ -1195,20 +1174,6 @@ admin.post("/users/:id/revoke-sessions", async (c) => {
 	await AuditLog.create({
 		actorId: actor.id,
 		action: "user.revokeSessions",
-		targetId: userId,
-	});
-	return c.json({ ok: true });
-});
-
-admin.delete("/users/:id", async (c) => {
-	const { AuditLog } = await import("@updatenight/db");
-	const actor = c.get("user") as { id: string };
-	const userId = c.req.param("id");
-	const headers = c.req.raw.headers;
-	await auth.api.removeUser({ body: { userId }, headers });
-	await AuditLog.create({
-		actorId: actor.id,
-		action: "user.delete",
 		targetId: userId,
 	});
 	return c.json({ ok: true });
@@ -1629,6 +1594,7 @@ admin.post(
 
 // Deals campaigns and deals: /campaigns, /deals (behind the guard above).
 admin.route("/", adminDeals);
+admin.route("/", adminAccountRemoval);
 admin.route("/", adminAutoScrape);
 admin.route("/", adminNewsletter);
 admin.route("/", adminBrands);

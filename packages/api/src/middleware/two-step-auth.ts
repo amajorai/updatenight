@@ -14,13 +14,16 @@ import type { AppEnv } from "../types.ts";
 // the rule for admins, and a session alone may change the methods.
 
 // Not for browsers: the authenticator secret after set-up, codes by mail (not
-// offered), and new recovery codes (POST /two-step/recovery-codes makes them
-// for every method).
+// offered), new recovery codes (POST /two-step/recovery-codes makes them
+// for every method), and the deletion of an account.
 const CLOSED: ReadonlySet<string> = new Set([
 	"/two-factor/get-totp-uri",
 	"/two-factor/send-otp",
 	"/two-factor/verify-otp",
 	"/two-factor/generate-backup-codes",
+	// DELETE /admin/users/:id is the way: it ends the plan of the account and
+	// says why when it can not go (lib/account-removal).
+	"/admin/remove-user",
 ]);
 
 const APP_CODE = "/two-factor/verify-totp";

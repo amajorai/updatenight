@@ -14,7 +14,10 @@ type Database = ReturnType<typeof client.db>;
  * claim them, and closes the claims it still had open. The badge goes too:
  * it stood for the team that ran the page.
  */
-async function freePublishersOf(db: Database, orgId: string): Promise<void> {
+export async function freePublishersOf(
+	db: Database,
+	orgId: string
+): Promise<void> {
 	const updatedAt = new Date();
 	await db.collection("brands").updateMany(
 		{ orgId },

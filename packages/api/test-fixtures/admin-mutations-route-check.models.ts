@@ -300,6 +300,23 @@ export const User = {
 	),
 };
 
+// What can keep an account from being deleted, by user id: a mail address of
+// the site and a plan.
+export const mailOwners = new Set<string>();
+export const plans = new Map<string, TestDocument>();
+
+export const AdminMailAddress = {
+	exists: asyncMock(({ userId }: { userId: string }) =>
+		mailOwners.has(userId) ? { _id: `mail-${userId}` } : null
+	),
+};
+
+export const Subscription = {
+	findOne: mock(({ userId }: { userId: string }) =>
+		fakeQuery(() => plans.get(userId) ?? null)
+	),
+};
+
 export const authOperations: Array<{
 	method: string;
 	body: TestDocument;

@@ -33,6 +33,7 @@ import {
 	requestConfirmation,
 } from "./confirmation-requests.ts";
 import { forYouEnabled } from "./for-you-switch.ts";
+import { freeOfGoneAccount } from "./gone-accounts.ts";
 import { mailboxOpen, reopenMailbox } from "./mailbox-limits.ts";
 import { type NewsletterProvider, newsletterProvider } from "./provider.ts";
 import {
@@ -205,7 +206,7 @@ async function pendingRowFor(
  * email: active, unsubscribed, bounced or complained.
  *
  * One more reader gets it when an account asks (never the form): an active
- * one that no account is linked to, inside the same limits. The account of
+ * one that no existing account is linked to, inside the same limits. The account of
  * that address has no other way to show the address is theirs, and opening
  * the link is what links the reader to it (linkConfirmedReader in
  * members.ts). The reader stays active whether or not the link is opened.
@@ -219,9 +220,12 @@ export async function openConfirmation(
 	origin: ConfirmationOrigin,
 	context: { deps: ReaderDeps; now: Date; services: ReaderServices }
 ): Promise<void> {
-	const row = await pendingRowFor(email, origin, context.now);
-	const again =
-		origin.source === "account" && row?.status === "active" && !row.userId;
+	let row = await pendingRowFor(email, origin, context.now);
+	const asked = origin.source === "account" && row?.status === "active";
+	if (row?.userId && asked) {
+		row = (await freeOfGoneAccount(row)) ?? row;
+	}
+	const again = asked && !row?.userId;
 	if (!(row && (row.status === "pending" || again))) {
 		return;
 	}

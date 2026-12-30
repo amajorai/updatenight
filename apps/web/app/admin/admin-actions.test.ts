@@ -338,6 +338,18 @@ describe("admin server actions", () => {
 		});
 	});
 
+	it("says in the words of the API why an account is not deleted", async () => {
+		const { ApiError } = await import("../../src/lib/api-error");
+		const reason = "A payment for the plan is overdue.";
+		api.reset(() => new ApiError(409, "/api/admin/users/x", { error: reason }));
+		const kept = { error: reason, ok: false };
+		expect(await users.removeUserAction("user-2")).toEqual(kept);
+		expect(await users.bulkDeleteUsersAction(["user-2"])).toEqual(kept);
+
+		api.reset(() => "not an error");
+		expect(await users.removeUserAction("user-2")).toEqual({ ok: true });
+	});
+
 	it("routes all user administration and session controls correctly", async () => {
 		api.reset();
 		const user = {
