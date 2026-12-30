@@ -42,6 +42,7 @@ const LIMITS = {
 };
 
 const NETWORK_TIMEOUT_MS = 4000;
+const CACHE_READ_TIMEOUT_MS = 1000;
 const TRIM_INTERVAL_MS = 60_000;
 const OFFLINE_REFRESH_MS = DAY_MS;
 const OFFLINE_RETRY_MS = 60_000;
@@ -1139,53 +1140,52 @@ async function handleData(event, url) {
 	return response;
 }
 
-/** Cache first, for content hashed build files. */
-async function handleStatic(event, url) {
-	const key = pageKey(url);
-	const cached = await readCached(
-		CACHE_NAMES.static,
-		key,
-		LIMITS.static.maxAgeMs
-	);
-	if (cached) {
-		if (Date.now() - cachedAtOf(cached) > STATIC_TOUCH_AFTER_MS) {
-			// Still in use: a new time stamp keeps it away from the trim.
-			event.waitUntil(
-				storeCopy(CACHE_NAMES.static, key, cached.clone()).catch(noop)
-			);
-		}
-		return cached;
+/** Null when the storage fails or is slow: a page never hangs on it. */
+async function soon(read) {
+	return (await settleWithin(read, CACHE_READ_TIMEOUT_MS)).value || null;
+}
+
+/** The network answer; without a network, a copy that came late will do. */
+async function fetchAndStore(event, cacheName, key, read) {
+	const result = await settle(fetch(event.request));
+	const response = result.value || (await soon(read));
+	if (!response) {
+		throw result.error;
 	}
-	const response = await fetch(event.request);
-	if (isStorableResponse(response)) {
+	if (result.value && isStorableResponse(response)) {
 		event.waitUntil(
-			storeCopy(CACHE_NAMES.static, key, response.clone())
-				.then(() => trimSoon(CACHE_NAMES.static))
+			storeCopy(cacheName, key, response.clone())
+				.then(() => trimSoon(cacheName))
 				.catch(noop)
 		);
 	}
 	return response;
 }
 
+/** Cache first, for content hashed build files. */
+async function handleStatic(event, url) {
+	const key = pageKey(url);
+	const read = readCached(CACHE_NAMES.static, key, LIMITS.static.maxAgeMs);
+	const cached = await soon(read);
+	if (!cached) {
+		return fetchAndStore(event, CACHE_NAMES.static, key, read);
+	}
+	if (Date.now() - cachedAtOf(cached) > STATIC_TOUCH_AFTER_MS) {
+		event.waitUntil(
+			storeCopy(CACHE_NAMES.static, key, cached.clone()).catch(noop)
+		);
+	}
+	return cached;
+}
+
 /** Stale while revalidate, for icons, the manifest and images. */
 async function handleRevalidate(event, url, cacheName, limits) {
 	const key = pageKey(url);
-	const cached = await readCached(cacheName, key, limits.maxAgeMs);
-	const refresh = fetch(event.request).then((response) => {
-		if (isStorableResponse(response)) {
-			event.waitUntil(
-				storeCopy(cacheName, key, response.clone())
-					.then(() => trimSoon(cacheName))
-					.catch(noop)
-			);
-		}
-		return response;
-	});
-	if (cached) {
-		event.waitUntil(refresh.catch(noop));
-		return cached;
-	}
-	return refresh;
+	const read = readCached(cacheName, key, limits.maxAgeMs);
+	const cached = await soon(read);
+	const refresh = fetchAndStore(event, cacheName, key, read);
+	event.waitUntil(refresh.catch(noop));
+	return cached || refresh;
 }
 
 function respond(kind, event, url) {
