@@ -34,6 +34,7 @@ import {
 	SECTION_TITLE,
 	TAG,
 } from "@/src/components/gallery/gallery-classes";
+import { ProfileVisitTracker } from "@/src/components/insights/profile-visit-tracker";
 import { JobMatchesTag } from "@/src/components/jobs/job-matches-tag";
 import { MessageButton } from "@/src/components/messages/message-button";
 import { NetworkLayout } from "@/src/components/network-layout";
@@ -480,6 +481,12 @@ export default async function PersonPage({
 					profile={profile}
 				/>
 			)}
+			<ProfileVisitTracker
+				handle={profile.handle}
+				hidden={hidden}
+				own={own}
+				websiteUrl={profile.websiteUrl}
+			/>
 		</NetworkLayout>
 	);
 }

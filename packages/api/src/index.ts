@@ -4,6 +4,7 @@ import { bodyLimit } from "hono/body-limit";
 import { sessionMiddleware } from "./middleware/auth.ts";
 import { planCheckoutGuard } from "./middleware/plan-checkout.ts";
 import { twoStepAuthGuard } from "./middleware/two-step-auth.ts";
+import { accountInsights } from "./routes/account-insights.ts";
 import { admin } from "./routes/admin.ts";
 import { adminDomainRating } from "./routes/admin-domain-rating.ts";
 import { adminMail } from "./routes/admin-mail.ts";
@@ -172,6 +173,8 @@ app.route("/pro-discord", proDiscord);
 app.route("/", share);
 // Follows of people and publishers, and their owners' stats.
 app.route("/", follows);
+// The Insights page: a member's own numbers, and the visits it counts.
+app.route("/", accountInsights);
 app.route("/", seo);
 
 export { startAlertsInServer } from "./lib/alerts/server.ts";
@@ -179,6 +182,7 @@ export { startAutoScrapeInServer } from "./lib/auto-scrape.ts";
 export { startDomainRatingInServer } from "./lib/domain-rating/scheduler.ts";
 export { startDomainRecheckInServer } from "./lib/domain-recheck.ts";
 export { startEventWebhooksInServer } from "./lib/event-webhooks/scheduler.ts";
+export { startInsightRollupInServer } from "./lib/insight-scheduler.ts";
 export { startNewsletterInServer } from "./lib/newsletter-scheduler.ts";
 export { startOutreachInServer } from "./lib/outreach/scheduler.ts";
 export { startPostCheckInServer } from "./lib/post-check/scheduler.ts";

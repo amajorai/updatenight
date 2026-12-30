@@ -2,10 +2,10 @@ import mongoose from "mongoose";
 
 const { Schema } = mongoose;
 
-export const CONTENT_VIEW_KINDS = ["post", "news"] as const;
+export const CONTENT_VIEW_KINDS = ["post", "news", "profile"] as const;
 export type ContentViewKind = (typeof CONTENT_VIEW_KINDS)[number];
 
-// One open of a community post or news story page. Entry opens live in
+// One open of a community post, news story or profile page. Entry opens live in
 // View; both expire after 90 days, so stats reach back 90 days at most.
 const contentViewSchema = new Schema(
 	{

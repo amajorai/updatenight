@@ -66,11 +66,11 @@ describe("the account menu and direct messages", () => {
 	});
 });
 
-describe("the account menu and your stats", () => {
+describe("the account menu and your insights", () => {
 	test("every menu leads to your followers and views", () => {
 		for (const variant of VARIANTS) {
 			const rows = hrefs(false, variant, false);
-			expect(rows).toContain("/portfolio/stats");
+			expect(rows).toContain("/insights");
 		}
 	});
 });

@@ -33,6 +33,11 @@ const feedSignalSchema = new Schema(
 feedSignalSchema.index({ userId: 1, createdAt: -1 });
 // One card action per person and card: a second one replaces the first.
 feedSignalSchema.index({ userId: 1, targetType: 1, targetId: 1, action: 1 });
+// The shares of a person's posts, for their Insights page.
+feedSignalSchema.index(
+	{ targetId: 1, createdAt: 1 },
+	{ partialFilterExpression: { action: "share" } }
+);
 // Old taste fades: signals go after 180 days.
 feedSignalSchema.index({ createdAt: 1 }, { expireAfterSeconds: 15_552_000 });
 

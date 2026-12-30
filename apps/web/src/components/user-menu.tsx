@@ -101,12 +101,8 @@ export function menuSections(
 	// own for them.
 	own.push(
 		{ href: "/profile?tab=todos", icon: ListTodo, label: "Your todos" },
-		// Followers and the views of your posts over time.
-		{
-			href: "/portfolio/stats",
-			icon: BarChart3,
-			label: placeName("/portfolio/stats"),
-		},
+		// The views, likes and followers of your posts and your profile.
+		{ href: "/insights", icon: BarChart3, label: placeName("/insights") },
 		{
 			href: "/settings/organizations",
 			icon: Building2,

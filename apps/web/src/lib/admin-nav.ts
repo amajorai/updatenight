@@ -82,6 +82,7 @@ export const ADMIN_GROUPS: readonly AdminGroup[] = [
 			{ label: "Requests", href: "/admin/requests" },
 			{ label: "Users", href: "/admin/users" },
 			{ label: "Referrals", href: "/admin/referrals" },
+			{ label: "Insights", href: "/admin/insights" },
 		],
 	},
 	{

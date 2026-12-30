@@ -9,6 +9,7 @@ import {
 	startDomainRatingInServer,
 	startDomainRecheckInServer,
 	startEventWebhooksInServer,
+	startInsightRollupInServer,
 	startNewsletterInServer,
 	startOutreachInServer,
 	startPostCheckInServer,
@@ -100,6 +101,8 @@ startCrossPostsInServer();
 // Places in the private Discord group of Pro, only when DISCORD_PRO_ENABLED
 // is set with its settings: gives them, and takes them back after Pro ends.
 startProDiscordInServer().catch(console.error);
+// Daily totals per member for the Insights page, once an hour.
+startInsightRollupInServer().catch(console.error);
 // New public posts read by a model, which hides spam and abuse for a review;
 // only when POST_CHECK_ENABLED is "true" and OPENCODE_API_KEY is set.
 startPostCheckInServer().catch(console.error);

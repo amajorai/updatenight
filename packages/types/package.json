@@ -7,6 +7,9 @@
     ".": {
       "default": "./src/index.ts"
     },
+    "./account-insights": {
+      "default": "./src/account-insights.ts"
+    },
     "./alerts": {
       "default": "./src/alerts.ts"
     },

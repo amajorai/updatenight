@@ -2,6 +2,7 @@
 
 import { useEffect } from "react";
 import { ignoreFailedView } from "@/src/lib/ignore-failed-view";
+import { trackPostSource } from "@/src/lib/insight-visit";
 import { trackContentView, trackView } from "@/src/lib/track-view";
 
 // Records a view when an entry is shown in the intercepted modal. Renders
@@ -26,6 +27,9 @@ export function ContentViewTracker({
 }) {
 	useEffect(() => {
 		ignoreFailedView(trackContentView(kind, id));
+		if (kind === "post") {
+			ignoreFailedView(trackPostSource(id));
+		}
 	}, [kind, id]);
 
 	return null;

@@ -22,6 +22,7 @@ mock.module("@updatenight/api", () => ({
 	startDomainRatingInServer: () => Promise.resolve(),
 	startDomainRecheckInServer: () => Promise.resolve(),
 	startEventWebhooksInServer: () => Promise.resolve(),
+	startInsightRollupInServer: () => Promise.resolve(),
 	startNewsletterInServer: () => Promise.resolve(),
 	startOutreachInServer: () => Promise.resolve(),
 	startPostCheckInServer: () => Promise.resolve(),

@@ -23,6 +23,7 @@ import {
 	repliesPage,
 	THREAD_STARTS,
 } from "../lib/community-threads.ts";
+import { noteFreshLike } from "../lib/insight-visits.ts";
 import { NEW_POSTS_MAX_AGE, newPostsSince } from "../lib/new-posts.ts";
 import { pageSkip } from "../lib/paged-find.ts";
 import { notReported, reportedPostIds } from "../lib/reported-posts.ts";
@@ -185,6 +186,7 @@ community.post("/feed/:postId/like", requireUserMiddleware(), async (c) => {
 	})
 		.select("likedBy")
 		.lean<Pick<CommunityPostRecord, "likedBy"> | null>();
+	noteFreshLike(wasLiked, { postId, userId: user.id });
 	return c.json({
 		liked: !wasLiked,
 		likeCount: updated?.likedBy.length ?? 0,
