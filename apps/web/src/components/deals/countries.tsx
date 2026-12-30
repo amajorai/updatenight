@@ -1,22 +1,27 @@
+import {
+	type CatalogCategorySlug,
+	catalogCategoryName,
+} from "@updatenight/types/taxonomy";
 import { formatTime, zonedDaysBetween } from "@updatenight/ui/lib/time-zone";
 import { cn } from "@updatenight/ui/lib/utils";
 import { Globe } from "lucide-react";
 import type { ReactNode } from "react";
 import { lastMoment } from "@/src/lib/deal-proposal";
-import type { DealCategory, FlagCountry } from "./types";
+import type { FlagCountry } from "./types";
 
 // Country names come from countryName in lib/deals (Intl, every country);
 // the picker order (quick picks and "More") lives there too.
 
-export const CATEGORY_LABELS: Record<DealCategory, string> = {
-	ai: "AI",
-	"dev-tools": "Dev tools",
-	hosting: "Hosting and cloud",
-	design: "Design",
-	productivity: "Productivity",
-	security: "Security",
-	learning: "Courses and books",
-};
+/** The categories that always have a button, by their directory slug. */
+export const FIXED_CATEGORIES: readonly CatalogCategorySlug[] = [
+	"ai-agents",
+	"developer-tools",
+	"devops-and-cloud",
+	"design",
+	"productivity",
+	"security",
+	"learning",
+];
 
 // Simplified flags, drawn on a 30 by 20 box. Windows has no flag emoji, so
 // these keep the picker the same on every device.
@@ -239,14 +244,11 @@ export function endsLabel(endsAt: string, now: Date, zone: string) {
 	};
 }
 
-function isKnownCategory(slug: string): slug is DealCategory {
-	return Object.hasOwn(CATEGORY_LABELS, slug);
-}
-
-/** The label of a category: the fixed one, else the slug in words. */
+/** The label of a category: its directory name, else the slug in words. */
 export function categoryLabel(slug: string): string {
-	if (isKnownCategory(slug)) {
-		return CATEGORY_LABELS[slug];
+	const name = catalogCategoryName(slug);
+	if (name) {
+		return name;
 	}
 	const words = slug.replaceAll("-", " ");
 	return words.charAt(0).toUpperCase() + words.slice(1);

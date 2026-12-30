@@ -1,10 +1,13 @@
 import { describe, expect, test } from "bun:test";
 import {
 	CATALOG_CATEGORIES,
+	catalogCategoryName,
 	categorySlug,
+	dealCategorySlug,
 	isCatalogCategory,
 	normalizeCategories,
 	normalizeCategory,
+	storedDealCategories,
 } from "./taxonomy.ts";
 
 const SLUG_RE = /^[a-z0-9]+(-[a-z0-9]+)*$/;
@@ -64,5 +67,35 @@ describe("taxonomy", () => {
 			categories: ["LLMs and Models", "Frontend", "Security"],
 			unmatched: ["Novelty"],
 		});
+	});
+});
+
+describe("deal categories", () => {
+	test("gives the directory slug for the name and the slug of each category", () => {
+		for (const { name, slug } of CATALOG_CATEGORIES) {
+			expect(dealCategorySlug(name)).toBe(slug);
+			expect(dealCategorySlug(slug)).toBe(slug);
+			expect(catalogCategoryName(slug)).toBe(name);
+		}
+	});
+
+	test("maps the old slugs of the deals page and keeps any other category", () => {
+		expect(dealCategorySlug("ai")).toBe("ai-agents");
+		expect(dealCategorySlug("dev-tools")).toBe("developer-tools");
+		expect(dealCategorySlug("hosting")).toBe("devops-and-cloud");
+		expect(dealCategorySlug("Food & drink")).toBe("food-and-drink");
+		expect(dealCategorySlug("C++")).toBe("c");
+		expect(dealCategorySlug("constructor")).toBe("constructor");
+		expect(dealCategorySlug("书")).toBe("书");
+		expect(catalogCategoryName("fashion")).toBeUndefined();
+	});
+
+	test("lists every way a stored deal can write a category", () => {
+		expect(storedDealCategories("developer-tools").sort()).toEqual([
+			"Developer Tools",
+			"dev-tools",
+			"developer-tools",
+		]);
+		expect(storedDealCategories("fashion")).toEqual(["fashion"]);
 	});
 });

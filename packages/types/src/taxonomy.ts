@@ -48,6 +48,7 @@ export const MAX_ENTRY_CATEGORIES = 3;
 const NON_WORD_RE = /[^a-z0-9+#]+/g;
 const AMPERSAND_RE = /&/g;
 const PLURAL_RE = /s$/;
+const PLUS_OR_HASH_RE = /[+#]/g;
 
 function categoryKey(value: string): string {
 	return value
@@ -412,6 +413,41 @@ export function isCatalogCategory(value: string): value is CatalogCategory {
 export function categorySlug(name: CatalogCategory): CatalogCategorySlug {
 	const found = CATALOG_CATEGORIES.find((category) => category.name === name);
 	return (found?.slug ?? "developer-tools") as CatalogCategorySlug;
+}
+
+/** Category slugs the deals page once used for a directory category. */
+const OLD_DEAL_CATEGORY_SLUGS = new Map<string, CatalogCategorySlug>([
+	["ai", "ai-agents"],
+	["dev-tools", "developer-tools"],
+	["hosting", "devops-and-cloud"],
+]);
+
+/**
+ * The slug of a deal's category, from a slug or a name ("Developer Tools").
+ * A category the directory does not have ("Food and drink") gets a slug too.
+ */
+export function dealCategorySlug(category: string): string {
+	const words = categoryKey(category.replace(PLUS_OR_HASH_RE, " "));
+	const slug = words.replaceAll(" ", "-");
+	return OLD_DEAL_CATEGORY_SLUGS.get(slug) ?? (slug || category.trim());
+}
+
+/** The name of a directory category, or undefined for any other slug. */
+export function catalogCategoryName(slug: string): CatalogCategory | undefined {
+	return CATALOG_CATEGORIES.find((category) => category.slug === slug)?.name;
+}
+
+/**
+ * Every way a stored deal can write this category: its slug, its name (the
+ * scan once stored names) and the old slugs of the deals page.
+ */
+export function storedDealCategories(category: string): string[] {
+	const slug = dealCategorySlug(category);
+	const name = catalogCategoryName(slug);
+	const old = [...OLD_DEAL_CATEGORY_SLUGS.keys()].filter(
+		(key) => OLD_DEAL_CATEGORY_SLUGS.get(key) === slug
+	);
+	return [...new Set([slug, category, ...(name ? [name] : []), ...old])];
 }
 
 /**

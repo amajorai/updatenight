@@ -125,6 +125,30 @@ describe("GET /api/deals filters", () => {
 		expect(ids(body.deals)).toEqual(["soft-dev"]);
 	});
 
+	it("finds stored deals that hold the name of the category, and sends the slug", async () => {
+		stubs.dealRows = [
+			deal("slug", { category: "developer-tools" }),
+			deal("name", { category: "Developer Tools" }),
+			deal("old-slug", { category: "dev-tools" }),
+			deal("design", { category: "Design" }),
+			deal("food", { category: "food-and-drink" }),
+			deal("none", {}),
+		];
+		const { body } = await list("?category=developer-tools");
+		expect(ids(body.deals).sort()).toEqual(["name", "old-slug", "slug"]);
+		expect(body.deals.map((item) => item.category)).toEqual([
+			"developer-tools",
+			"developer-tools",
+			"developer-tools",
+		]);
+		expect(ids((await list("?category=design")).body.deals)).toEqual([
+			"design",
+		]);
+		expect(ids((await list("?category=food-and-drink")).body.deals)).toEqual([
+			"food",
+		]);
+	});
+
 	it("answers 404 for an unknown campaign and an empty list for a closed one", async () => {
 		expect((await list("?campaign=nope")).status).toBe(404);
 		stubs.dealRows = [deal("closed", { campaignId: CLOSED })];

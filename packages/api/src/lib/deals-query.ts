@@ -11,6 +11,10 @@ import {
 	type DealPublic,
 	WORLDWIDE,
 } from "@updatenight/types/deals";
+import {
+	dealCategorySlug,
+	storedDealCategories,
+} from "@updatenight/types/taxonomy";
 
 export const DEALS_PAGE_DEFAULT = 24;
 export const DEALS_PAGE_MAX = 100;
@@ -65,7 +69,10 @@ export function publicDealFilter(query: PublicDealQuery): Filter {
 		endsAt: { $gt: query.now },
 		...countryFilter(query.country),
 		...(query.kind ? { kind: query.kind } : {}),
-		...(query.category ? { category: query.category } : {}),
+		// Older deals hold the name of the category, not its slug.
+		...(query.category
+			? { category: { $in: storedDealCategories(query.category) } }
+			: {}),
 	};
 }
 
@@ -174,6 +181,9 @@ export function toDealPublic(row: StoredDeal): DealPublic {
 		if (value !== undefined && value !== null) {
 			deal[field] = value;
 		}
+	}
+	if (typeof deal.category === "string") {
+		deal.category = dealCategorySlug(deal.category);
 	}
 	deal.featured = (row.featured as DealFeaturedTier | undefined) ?? "none";
 	return deal as unknown as DealPublic;

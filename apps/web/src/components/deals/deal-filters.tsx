@@ -7,7 +7,7 @@ import {
 	dealsHref,
 	type DealFilters as Filters,
 } from "@/src/lib/deals";
-import { CATEGORY_LABELS, categoryLabel } from "./countries";
+import { categoryLabel, FIXED_CATEGORIES } from "./countries";
 
 function chip(active: boolean) {
 	return cn(
@@ -45,8 +45,8 @@ export function DealFilters({
 	const href = (change: Partial<Filters>) =>
 		dealsHref({ ...filters, ...change, cursor: undefined });
 
-	// The Designer's fixed categories first, then any other the deals use.
-	const known = Object.keys(CATEGORY_LABELS);
+	// The fixed categories first, then any other the deals use.
+	const known: readonly string[] = FIXED_CATEGORIES;
 	const slugs = [
 		...new Set([
 			...known,

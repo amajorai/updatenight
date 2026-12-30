@@ -182,6 +182,17 @@ describe("buildDealDocument", () => {
 		expect(fields.clicks).toBe(0);
 	});
 
+	it("stores the slug of a category, also when it gets the name", () => {
+		const category = (value: string) =>
+			buildDealDocument(input({ category: value }), {
+				source: "scraped",
+				now: NOW,
+			}).category;
+		expect(category("Developer Tools")).toBe("developer-tools");
+		expect(category("developer-tools")).toBe("developer-tools");
+		expect(category(" Food & drink ")).toBe("food-and-drink");
+	});
+
 	it("names the wrong field", () => {
 		const cases: [Partial<Input>, string][] = [
 			[{ campaignId: "not-an-id" }, "campaignId"],

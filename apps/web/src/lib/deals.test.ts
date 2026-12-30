@@ -70,7 +70,7 @@ describe("parseDealFilters", () => {
 			})
 		).toEqual({
 			campaign: "12-12-2026",
-			category: "dev-tools",
+			category: "developer-tools",
 			country: "MY",
 			cursor: "abc123",
 			kind: "shop",
@@ -102,6 +102,16 @@ describe("dealsHref and dealsApiPath", () => {
 		expect(dealsHref({ campaign: "12-12-2026", country: "MY" })).toBe(
 			"/deals/12-12-2026?country=MY"
 		);
+	});
+
+	test("reads a category by slug, by name and by its old slug", () => {
+		const category = (value: string) =>
+			parseDealFilters({ category: value }).category;
+		expect(category("developer-tools")).toBe("developer-tools");
+		expect(category("Developer Tools")).toBe("developer-tools");
+		expect(category("hosting")).toBe("devops-and-cloud");
+		expect(category("ai")).toBe("ai-agents");
+		expect(category("fashion")).toBe("fashion");
 	});
 
 	test("never puts the cursor in a shared URL and keeps a fixed key order", () => {

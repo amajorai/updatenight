@@ -17,6 +17,7 @@ import {
 	type DealStatus,
 	WORLDWIDE,
 } from "@updatenight/types/deals";
+import { dealCategorySlug } from "@updatenight/types/taxonomy";
 import { isDuplicateKeyError } from "./duplicate-key.ts";
 import { Campaign } from "./models/campaign.model.ts";
 import { Deal } from "./models/deal.model.ts";
@@ -187,6 +188,12 @@ function optionalText(
 	return value?.trim() ? requiredText(field, value, max) : undefined;
 }
 
+/** The slug to store, also when the input is a name ("Developer Tools"). */
+function dealCategory(value: string | undefined): string | undefined {
+	const text = optionalText("category", value, MAX_TEXT_LENGTH);
+	return text ? dealCategorySlug(text) : undefined;
+}
+
 function objectId(field: string, value: string): string {
 	if (!isObjectId(value)) {
 		throw new DealInputError(field, `${field} is not a valid id`);
@@ -269,7 +276,7 @@ export function buildDealDocument(
 		),
 		merchantUrl: webUrl("merchantUrl", input.merchantUrl),
 		kind: oneOf("kind", input.kind, DEAL_KINDS),
-		category: optionalText("category", input.category, MAX_TEXT_LENGTH),
+		category: dealCategory(input.category),
 		countries: normalizeDealCountries(input.countries),
 		headline: requiredText("headline", input.headline, MAX_TEXT_LENGTH),
 		discountPercent: discount(input.discountPercent),

@@ -38,7 +38,7 @@ const ACME_ENTRY: MerchantEntryRow = {
 	name: "Acme",
 	homepageUrl: "https://acme.dev/product?ref=x",
 	pricing: "paid",
-	categories: ["devtools"],
+	categories: ["Developer Tools"],
 	viewCount: 10,
 	repoUrl: "https://github.com/acme-inc/acme",
 };
@@ -235,7 +235,7 @@ describe("deals stage", () => {
 			merchantName: "Acme",
 			merchantUrl: "https://acme.dev/",
 			kind: "software",
-			category: "devtools",
+			category: "developer-tools",
 			code: "TWELVE40",
 			discountPercent: 40,
 			dealUrl: "https://acme.dev/pricing",

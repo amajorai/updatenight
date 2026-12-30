@@ -3,6 +3,7 @@ import type {
 	CreateDealOptions,
 	CreateDealResult,
 } from "@updatenight/db";
+import { categorySlug, normalizeCategory } from "@updatenight/types/taxonomy";
 import type { DealAnswer, DealsAiRequest } from "./deals-ai.ts";
 import type { PoliteFetcher } from "./deals-fetch.ts";
 import { registrableDomain } from "./deals-rules.ts";
@@ -164,6 +165,12 @@ export function merchantHome(value: string | undefined): string | undefined {
 	return `https://${host}/`;
 }
 
+/** The slug of the entry's first category; an unknown one stays as it is. */
+function merchantCategory(category: string | undefined): string | undefined {
+	const name = category ? normalizeCategory(category) : null;
+	return name ? categorySlug(name) : category;
+}
+
 function pricingRank(pricing: string | undefined): number {
 	const index = PRICING_ORDER.indexOf(pricing ?? "unknown");
 	return index === -1 ? PRICING_ORDER.length : index;
@@ -200,7 +207,7 @@ export function buildMerchants(
 		const homeUrl = brandHome ?? merchantHome(entry.homepageUrl);
 		if (homeUrl) {
 			add({
-				category: entry.categories?.[0],
+				category: merchantCategory(entry.categories?.[0]),
 				entryId: String(entry._id),
 				homeUrl,
 				name: brandHome && brand ? brand.name : entry.name,

@@ -8,6 +8,10 @@ import {
 	type DealFeaturedTier,
 	type DealKind,
 } from "@updatenight/types/deals";
+import {
+	catalogCategoryName,
+	dealCategorySlug,
+} from "@updatenight/types/taxonomy";
 
 /** A campaign as GET /api/campaigns sends it (dates are ISO strings). */
 export interface CampaignView {
@@ -104,6 +108,20 @@ export function toDealKind(value: string | undefined): DealKind | undefined {
 }
 
 /**
+ * The category slug for a slug or for the name of a directory category.
+ * Links with an old slug of this page ("dev-tools") still work.
+ */
+function toDealCategory(value: string | undefined): string | undefined {
+	if (!value) {
+		return;
+	}
+	const slug = dealCategorySlug(value);
+	return SLUG.test(value.toLowerCase()) || catalogCategoryName(slug)
+		? slug
+		: undefined;
+}
+
+/**
  * Read the filters from the page URL. Unknown or malformed values are
  * dropped, so a hand-edited URL still renders a page.
  */
@@ -121,8 +139,8 @@ export function parseDealFilters(params: RawParams): DealFilters {
 	if (isDealKind(kind)) {
 		filters.kind = kind;
 	}
-	const category = firstValue(params.category)?.toLowerCase();
-	if (category && SLUG.test(category)) {
+	const category = toDealCategory(firstValue(params.category));
+	if (category) {
 		filters.category = category;
 	}
 	const cursor = firstValue(params.cursor);
