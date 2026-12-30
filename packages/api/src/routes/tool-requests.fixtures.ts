@@ -28,8 +28,12 @@ export const stubs = {
 	fastTrackIsConfigured: true,
 	// Listed directory entries the duplicate check sees.
 	listedEntries: [] as Record<string, unknown>[],
-	// The waiting request with the same link, if any.
-	waitingRequest: null as Record<string, unknown> | null,
+	// The stored requests that wait, for the duplicate check.
+	waitingRequests: [] as {
+		url: string;
+		urlKey: string;
+		userId: string;
+	}[],
 	// The request the admin queue routes load by id.
 	storedRequest: null as Record<string, unknown> | null,
 	// What a conditional decision update matches (null: someone else won).
@@ -62,6 +66,12 @@ const deleteRequests = mock((filter: Record<string, unknown>) => ({
 type RecordedFind = QueryLog & { filter: Record<string, unknown> };
 export const finds: RecordedFind[] = [];
 export const findRequests = mock((filter: Record<string, unknown>) => {
+	const keys = (filter.urlKey as { $in: string[] } | undefined)?.$in;
+	if (keys) {
+		return fakeQuery(() =>
+			stubs.waitingRequests.filter((row) => keys.includes(row.urlKey))
+		);
+	}
 	const query: RecordedFind = { filter };
 	finds.push(query);
 	return fakeQuery(() => stubs.storedRequests(filter), query);
@@ -72,9 +82,6 @@ export const findEntries = mock((filter: Record<string, unknown>) => {
 	entryFinds.push(query);
 	return fakeQuery(() => stubs.listedEntries, query);
 });
-export const findWaitingRequest = mock((_filter: Record<string, unknown>) =>
-	fakeQuery(() => stubs.waitingRequest)
-);
 export const findRequestById = mock((_id: string) =>
 	fakeQuery(() => stubs.storedRequest)
 );
@@ -148,7 +155,6 @@ mock.module("@updatenight/db", () => ({
 		deleteMany: deleteRequests,
 		find: findRequests,
 		findById: findRequestById,
-		findOne: findWaitingRequest,
 		findOneAndUpdate: claimRequest,
 		updateMany: updateRequests,
 		updateOne: updateRequest,
@@ -182,7 +188,7 @@ export function resetToolRequestFixtures() {
 	stubs.storedRequests = () => [];
 	stubs.fastTrackIsConfigured = true;
 	stubs.listedEntries = [];
-	stubs.waitingRequest = null;
+	stubs.waitingRequests = [];
 	stubs.storedRequest = null;
 	stubs.claimResult = {};
 	stubs.users = [];
@@ -190,7 +196,6 @@ export function resetToolRequestFixtures() {
 	audits.length = 0;
 	for (const fn of [
 		findEntries,
-		findWaitingRequest,
 		findRequestById,
 		updateRequest,
 		claimRequest,

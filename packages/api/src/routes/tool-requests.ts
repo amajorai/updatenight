@@ -48,6 +48,13 @@ function duplicateAnswer(repeat: Exclude<DuplicateCheck, { kind: "new" }>) {
 			entry: repeat.entry,
 		};
 	}
+	if (repeat.kind === "held") {
+		// No entry: a draft has no page to link to.
+		return {
+			error: "This tool is already waiting for review.",
+			reason: "requested",
+		};
+	}
 	return {
 		error: repeat.own
 			? "You already asked for this link. It is waiting for review."

@@ -78,7 +78,11 @@ function hostMatches(host: string, domain: string): boolean {
 	return host === domain || host.endsWith(`.${domain}`);
 }
 
-function cleanQuery(url: URL, host: string): string {
+/**
+ * The query of a link without its tracking parts, sorted by name: "?a=1&b=2",
+ * or "" when nothing is left. `host` is in lower case without www.
+ */
+export function cleanQuery(url: URL, host: string): string {
 	const kept: [string, string][] = [];
 	for (const [key, value] of url.searchParams) {
 		const lower = key.toLowerCase();

@@ -26,15 +26,39 @@ const listed: DirectoryCandidate[] = [
 ];
 
 describe("urlKey", () => {
-	it("drops scheme, www, case, query, hash, index page and trailing slashes", () => {
-		expect(urlKey("https://WWW.Example.test/Docs/index.html?x=1#top")).toBe(
+	it("drops scheme, www, case, hash, index page and trailing slashes", () => {
+		expect(urlKey("https://WWW.Example.test/Docs/index.html#top")).toBe(
 			"example.test/docs"
 		);
 		expect(urlKey("http://example.test/")).toBe("example.test");
 		expect(urlKey("https://example.test")).toBe("example.test");
 	});
 
+	it("keeps the query that names the page, sorted and in its own case", () => {
+		expect(urlKey("https://play.google.com/store/apps/details?id=a.b")).toBe(
+			"play.google.com/store/apps/details?id=a.b"
+		);
+		expect(urlKey("https://www.youtube.com/watch?v=AbC")).not.toBe(
+			urlKey("https://www.youtube.com/watch?v=aBc")
+		);
+		expect(urlKey("https://example.test/?b=2&a=1")).toBe(
+			urlKey("https://example.test?a=1&b=2")
+		);
+	});
+
+	it("drops the tracking parts of the query", () => {
+		expect(
+			urlKey("https://example.test/?utm_source=x&UTM_Medium=y&ref=z&gclid=1")
+		).toBe("example.test");
+		expect(urlKey("https://example.test/app?utm_source=x&id=7&fbclid=1")).toBe(
+			"example.test/app?id=7"
+		);
+	});
+
 	it("keeps only owner/repo on a code host", () => {
+		expect(urlKey("https://github.com/acme/repo?tab=readme-ov-file")).toBe(
+			"github.com/acme/repo"
+		);
 		expect(urlKey("https://github.com/Acme/Repo.git")).toBe(
 			"github.com/acme/repo"
 		);
@@ -118,6 +142,15 @@ describe("linkPattern", () => {
 		expect(pattern.test("https://example.test/anything")).toBe(true);
 		expect(pattern.test("http://www.EXAMPLE.test")).toBe(true);
 		expect(pattern.test("https://example.testing.evil")).toBe(false);
+	});
+
+	it("leaves the query to the check afterwards", () => {
+		for (const key of ["example.test?id=1", "example.test/app?next=/a/b"]) {
+			const pattern = linkPattern(key);
+			expect(pattern.test("https://example.test/app?id=2")).toBe(true);
+			expect(pattern.test("https://example.test")).toBe(true);
+			expect(pattern.test("https://example.testing.evil")).toBe(false);
+		}
 	});
 
 	it("matches owner/repo on a code host", () => {

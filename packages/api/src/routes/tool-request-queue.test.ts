@@ -57,6 +57,7 @@ describe("asking for a link the directory already has", () => {
 				name: "Vector Search",
 				slug: "vector-search",
 				homepageUrl: "https://www.vectors.example.test/",
+				status: "published",
 			},
 		];
 		const response = await post("/", { url: "http://vectors.example.test" });
@@ -76,14 +77,18 @@ describe("asking for a link the directory already has", () => {
 	});
 
 	it("tells the requester when the link already waits for review", async () => {
-		stubs.waitingRequest = { userId: "request-user" };
+		const waiting = {
+			url: "https://vectors.example.test",
+			urlKey: "vectors.example.test",
+		};
+		stubs.waitingRequests = [{ ...waiting, userId: "request-user" }];
 		const own = await post("/", { url: "https://vectors.example.test/" });
 		expect(own.status).toBe(409);
 		expect(((await own.json()) as { error: string }).error).toBe(
 			"You already asked for this link. It is waiting for review."
 		);
 
-		stubs.waitingRequest = { userId: "someone-else" };
+		stubs.waitingRequests = [{ ...waiting, userId: "someone-else" }];
 		const other = await post("/", { url: "https://vectors.example.test/" });
 		expect(((await other.json()) as { error: string }).error).toBe(
 			"Someone already asked for this link. It is waiting for review."

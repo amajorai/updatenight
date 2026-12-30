@@ -1,9 +1,10 @@
+import { cleanQuery } from "@updatenight/types/canonical-url";
 import { entryNameKey, siteKey } from "@updatenight/types/entry-dedupe";
 import type { ToolRequestMatch } from "@updatenight/types/tool-request";
 import { connectedDb } from "./connected-db.ts";
 
-// One request per link: a requested address is reduced to a key (host and
-// path) and compared with the directory and with requests that still wait.
+// One request per link: a requested address is reduced to a key (host, path
+// and query) and compared with the directory and with requests that still wait.
 // Pure functions here; the lookups at the end read the database.
 
 /** Hosts where the first two path parts name the project (owner/repo). */
@@ -33,9 +34,10 @@ function safeDecode(path: string): string {
 }
 
 /**
- * The address reduced to lower-case host (no www) and path (no trailing
- * slash, query or hash). On a code host only owner/repo counts. Null for a
- * value that is not an http(s) URL.
+ * The address reduced to lower-case host (no www), path (no trailing slash)
+ * and query (sorted, no tracking parts), without the hash. The query keeps
+ * its case: two YouTube videos can differ only in that. On a code host only
+ * owner/repo counts. Null for a value that is not an http(s) URL.
  */
 export function urlKey(value: string): string | null {
 	if (!URL.canParse(value)) {
@@ -52,8 +54,14 @@ export function urlKey(value: string): string | null {
 		.replace(TRAILING_SLASHES, "");
 	if (REPO_HOSTS.has(host)) {
 		path = path.split("/").slice(0, 3).join("/").replace(GIT_SUFFIX, "");
+		return `${host}${path}`;
 	}
-	return `${host}${path}`;
+	return `${host}${path}${cleanQuery(url, host)}`;
+}
+
+/** The key without its query, which is how older requests stored it. */
+function withoutQuery(key: string): string {
+	return key.split("?", 1)[0] ?? key;
 }
 
 /** The directory slug a name would get. */
@@ -68,6 +76,8 @@ export interface DirectoryCandidate {
 	name: string;
 	repoUrl?: string | null;
 	slug: string;
+	/** Only a published entry has a page that a member can open. */
+	status?: string | null;
 }
 
 function asMatch(entry: DirectoryCandidate): ToolRequestMatch {
@@ -136,7 +146,7 @@ function escapeRegex(value: string): string {
  * owner/repo on a code host. Exact key equality is checked afterwards.
  */
 export function linkPattern(key: string): RegExp {
-	const [host = "", ...rest] = key.split("/");
+	const [host = "", ...rest] = withoutQuery(key).split("/");
 	const prefix = REPO_HOSTS.has(host) && rest.length > 0 ? key : host;
 	return new RegExp(
 		`^https?://(www\\.)?${escapeRegex(prefix)}(?=[/:?#.]|$)`,
@@ -144,7 +154,7 @@ export function linkPattern(key: string): RegExp {
 	);
 }
 
-/** Listed entries (not archived) on the same site or with the same slug. */
+/** Published and draft entries on the same site or with the same slug. */
 export async function directoryCandidates(request: {
 	name?: string | null;
 	url: string;
@@ -168,7 +178,7 @@ export async function directoryCandidates(request: {
 		kind: { $ne: "component" },
 		$or: or,
 	})
-		.select("kind slug name homepageUrl repoUrl")
+		.select("kind slug name homepageUrl repoUrl status")
 		.limit(CANDIDATE_LIMIT)
 		.lean()) as unknown as DirectoryCandidate[];
 }
@@ -176,33 +186,44 @@ export async function directoryCandidates(request: {
 export type DuplicateCheck =
 	| { kind: "listed"; entry: ToolRequestMatch }
 	| { kind: "requested"; own: boolean }
+	/** An entry that is still a draft: it waits for review, without a page. */
+	| { kind: "held" }
 	| { kind: "new" };
 
+/** The members whose request for this link still waits. */
+async function waitingFor(key: string): Promise<(string | undefined)[]> {
+	const { ToolRequest } = await connectedDb();
+	const rows = (await ToolRequest.find({
+		urlKey: { $in: [...new Set([key, withoutQuery(key)])] },
+		status: "pending",
+	})
+		.select("userId url")
+		.limit(CANDIDATE_LIMIT)
+		.lean()) as unknown as { url: string; userId?: string }[];
+	// An older key has no query, so many links share it: the link decides.
+	return rows.filter((row) => urlKey(row.url) === key).map((row) => row.userId);
+}
+
 /**
- * Whether a new request repeats a listed entry or a request that still
- * waits. A rejected request may be asked again.
+ * Whether a new request repeats a published entry, a request that still
+ * waits or an entry held back as a draft. A rejected request may be asked
+ * again.
  */
 export async function checkDuplicate(
 	request: { name?: string | null; url: string },
 	userId: string
 ): Promise<DuplicateCheck> {
-	const listed = findDuplicate(await directoryCandidates(request), request);
+	const candidates = await directoryCandidates(request);
+	const published = candidates.filter((entry) => entry.status === "published");
+	const listed = findDuplicate(published, request);
 	if (listed) {
 		return { kind: "listed", entry: listed };
 	}
 	const key = urlKey(request.url);
-	if (!key) {
-		return { kind: "new" };
+	const waiting = key ? await waitingFor(key) : [];
+	if (waiting.length > 0) {
+		return { kind: "requested", own: waiting.includes(userId) };
 	}
-	const { ToolRequest } = await connectedDb();
-	const waiting = (await ToolRequest.findOne({
-		urlKey: key,
-		status: "pending",
-	})
-		.select("userId")
-		.lean()) as { userId?: string } | null;
-	if (waiting) {
-		return { kind: "requested", own: waiting.userId === userId };
-	}
-	return { kind: "new" };
+	// Only drafts are left to match here.
+	return { kind: findDuplicate(candidates, request) ? "held" : "new" };
 }

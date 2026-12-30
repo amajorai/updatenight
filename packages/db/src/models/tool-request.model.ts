@@ -49,8 +49,9 @@ const aiReviewSchema = new Schema(
 const toolRequestSchema = new Schema(
 	{
 		url: { type: String, required: true },
-		// The address reduced to host and path (tool-request-dedupe.ts), so
-		// the same link asked twice is one request.
+		// The address reduced to host, path and query without tracking parts
+		// (tool-request-dedupe.ts), so the same link asked twice is one
+		// request. Older requests stored it without the query.
 		urlKey: { type: String },
 		name: { type: String },
 		kind: { type: String, enum: TOOL_REQUEST_KINDS },
