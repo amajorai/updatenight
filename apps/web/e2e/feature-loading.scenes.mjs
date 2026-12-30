@@ -104,6 +104,17 @@ const held = (request) => {
 	return Boolean(headers.rsc) && !headers["next-router-prefetch"];
 };
 
+/** Until the loading page shows; the page itself may be there at once. */
+async function firstBars(page, waiting) {
+	for (let tries = 0; tries < 40; tries++) {
+		const { bars } = await page.evaluate(readLoading, BARS);
+		if (bars.length > 0 || waiting.held() === 0) {
+			return;
+		}
+		await page.waitForTimeout(250);
+	}
+}
+
 async function look({ page, shot, view }, name, waiting) {
 	const loading = await page.evaluate(readLoading, BARS);
 	await shot(`${name}-1-loading`);
@@ -140,7 +151,7 @@ async function look({ page, shot, view }, name, waiting) {
 
 /** Opens each page the way a link does and looks at what comes first. */
 async function openEach(tools, pages) {
-	const { open, page } = tools;
+	const { open, page, quiet } = tools;
 	const wrong = [];
 	for (const [name, address, label] of pages) {
 		await open("/pricing");
@@ -150,9 +161,11 @@ async function openEach(tools, pages) {
 			address
 		);
 		await page.waitForTimeout(1200);
+		await quiet();
 		const waiting = await gate(page, held);
 		await page.evaluate((to) => window.next.router.push(to), address);
 		await page.waitForTimeout(700);
+		await firstBars(page, waiting);
 		const said = await page.evaluate(
 			() => document.body.innerHTML.match(/Loading (?:the )?[a-z ]+/g) ?? []
 		);

@@ -4,6 +4,13 @@
 // sessionStorage (src/lib/fresh/fresh-build.ts claimReload), so a file that stays
 // missing never makes the page loop.
 //
+// Safari drops what a page still loads once its reader leaves it, and calls
+// that a failure too. A reload would then win over the page they asked for,
+// so a page that is being left waits (LEAVING_MS), and only loads again when
+// it is still there after that or is opened again with Back. On the way to
+// another site Safari never says that the page is left (no beforeunload): the
+// Navigation API does, and without it (Safari before 26.2) every failure waits.
+//
 // It runs as an inline script at the top of every page (app/layout.tsx),
 // before any of the site's code: a chunk that the page's HTML names and
 // that fails to load would otherwise fail before React starts, with no
@@ -18,23 +25,45 @@ import {
 
 const BACKSLASH = String.fromCharCode(92);
 
+/** How long the next page may take before the old one counts as kept. */
+const LEAVING_MS = 30_000;
+
+/** How long a failure waits where nothing tells that the page is left. */
+const UNSURE_MS = 5000;
+
 /** A failed load or an error, as the window reports it. */
 export interface GuardEvent {
 	error?: unknown;
 	message?: unknown;
+	/** pageshow: the page was kept whole and is opened again with Back. */
+	persisted?: unknown;
 	reason?: unknown;
 	target?: { href?: unknown; src?: unknown; tagName?: unknown } | null;
+}
+
+/** A page about to be opened in place of this one, or a step within it. */
+export interface GuardNavigation {
+	destination: { sameDocument: boolean };
+	downloadRequest?: string | null;
 }
 
 /** What the guard uses of the page's window. */
 export interface GuardWindow {
 	addEventListener: (
-		type: "error" | "unhandledrejection",
+		type: "beforeunload" | "error" | "pageshow" | "unhandledrejection",
 		listener: (event: GuardEvent) => void,
 		capture?: boolean
 	) => void;
 	location: { origin: string; reload: () => void };
+	/** Newer browsers only. */
+	navigation?: {
+		addEventListener: (
+			type: "navigate",
+			listener: (event: GuardNavigation) => void
+		) => void;
+	};
 	readonly sessionStorage: ReloadMarks;
+	setTimeout: (run: () => void, ms: number) => unknown;
 }
 
 /**
@@ -47,9 +76,18 @@ export function staleCodeGuard(
 	build: string,
 	claim: typeof claimReload,
 	isStale: typeof isStaleCodeError,
-	isBuilt: typeof isBuiltCodeUrl
+	isBuilt: typeof isBuiltCodeUrl,
+	leavingMs: number,
+	unsureMs: number
 ): void {
+	let leaving = false;
+	let times = 0;
+	let failed = false;
 	const reload = () => {
+		if (leaving) {
+			failed = true;
+			return;
+		}
 		let marks: ReloadMarks;
 		try {
 			marks = win.sessionStorage;
@@ -60,6 +98,43 @@ export function staleCodeGuard(
 			win.location.reload();
 		}
 	};
+	const failure = () => {
+		if (win.navigation) {
+			reload();
+		} else {
+			win.setTimeout(reload, unsureMs);
+		}
+	};
+	const stayed = () => {
+		leaving = false;
+		if (failed) {
+			failed = false;
+			reload();
+		}
+	};
+	const leave = () => {
+		leaving = true;
+		times += 1;
+		const time = times;
+		win.setTimeout(() => {
+			if (time === times) {
+				stayed();
+			}
+		}, leavingMs);
+	};
+	win.addEventListener("beforeunload", leave);
+	win.navigation?.addEventListener("navigate", (event) => {
+		if (!(event.destination.sameDocument || event.downloadRequest)) {
+			leave();
+		}
+	});
+	// Safari also calls a page shown for the first time when it drops what the
+	// page still loads for the next one: its reader is on the way out then.
+	win.addEventListener("pageshow", (event) => {
+		if (event.persisted) {
+			stayed();
+		}
+	});
 	// Capture: a script or style that fails to load does not bubble.
 	win.addEventListener(
 		"error",
@@ -77,14 +152,14 @@ export function staleCodeGuard(
 				isStale(event.error) ||
 				isStale(event.message)
 			) {
-				reload();
+				failure();
 			}
 		},
 		true
 	);
 	win.addEventListener("unhandledrejection", (event) => {
 		if (isStale(event.reason)) {
-			reload();
+			failure();
 		}
 	});
 }
@@ -92,5 +167,5 @@ export function staleCodeGuard(
 /** The inline script that starts the guard for a build. */
 export function staleCodeGuardScript(build: string): string {
 	const id = JSON.stringify(build).replaceAll("<", `${BACKSLASH}u003c`);
-	return `(${staleCodeGuard.toString()})(window,${id},${claimReload.toString()},${isStaleCodeError.toString()},${isBuiltCodeUrl.toString()});`;
+	return `(${staleCodeGuard.toString()})(window,${id},${claimReload.toString()},${isStaleCodeError.toString()},${isBuiltCodeUrl.toString()},${LEAVING_MS},${UNSURE_MS});`;
 }

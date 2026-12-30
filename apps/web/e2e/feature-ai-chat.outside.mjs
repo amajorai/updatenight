@@ -238,8 +238,24 @@ function bucket(method, key, body, outgoing) {
 	return outgoing.writeHead(file ? 200 : 404).end(file);
 }
 
+/** Questions of other features, which have a made-up model in outside.mjs. */
+const OTHER_MODEL =
+	"https://opencode.ai/inference/go/openai/v1/chat/completions";
+async function passOn(body, outgoing) {
+	// Not at the top: outside.mjs loads this file itself.
+	const { ASKED, OUTSIDE } = await import("./outside.mjs");
+	const answer = await fetch(OUTSIDE, {
+		body,
+		headers: { [ASKED]: OTHER_MODEL, "content-type": "application/json" },
+		method: "POST",
+	});
+	outgoing.writeHead(answer.status, { "content-type": "application/json" });
+	outgoing.end(Buffer.from(await answer.arrayBuffer()));
+}
+
 export async function startModel() {
 	const server = createServer(async (incoming, outgoing) => {
+		outgoing.setHeader("connection", "close");
 		const chunks = [];
 		for await (const chunk of incoming) {
 			chunks.push(chunk);
@@ -252,7 +268,11 @@ export async function startModel() {
 			} else if (pathname === "/v1/embeddings") {
 				outgoing.end(JSON.stringify(vectors(JSON.parse(body))));
 			} else if (pathname === "/v1/chat/completions") {
-				await chat(JSON.parse(body), outgoing);
+				const question = JSON.parse(body);
+				// Only the chat wants its answer piece by piece.
+				await (question.stream
+					? chat(question, outgoing)
+					: passOn(body, outgoing));
 			} else {
 				outgoing.writeHead(404).end();
 			}

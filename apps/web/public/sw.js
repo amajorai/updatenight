@@ -20,7 +20,7 @@
  * in their addresses, so a change in a part changes this file too, and every
  * browser sees that there is a new worker. sw-parts.test.ts gives the new value.
  */
-const PARTS = "f84314bb281c";
+const PARTS = "678f0078795c";
 
 // A part that cannot be loaded stops the install: the worker before stays.
 self.importScripts(

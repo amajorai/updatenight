@@ -22,10 +22,11 @@ export const switches = {
 /** What only Wren wrote, and her name. */
 const HERS = /saved my morning|wren.finder/i;
 
+/** By a key that no other feature uses: they share the people of the site. */
 const PEOPLE = {
-	otis: ["Otis Quiet", "otis-quiet"],
+	finder: ["Wren Finder", "wren-finder"],
 	pia: ["Pia Plenty", "pia-plenty"],
-	wren: ["Wren Finder", "wren-finder"],
+	quiet: ["Otis Quiet", "otis-quiet"],
 };
 
 export async function prepare(site) {
@@ -109,7 +110,7 @@ function stored(sites) {
  * Nobody with a private profile can write a post.
  */
 async function postsNobodySees({ people }, sites) {
-	const { otis, pia, root, wren } = people;
+	const { finder: wren, pia, quiet: otis, root } = people;
 	const deleted = await post(
 		pia,
 		`Never mind ${sites.inDeletedPost.url} then.`
@@ -160,7 +161,7 @@ const nothingFor = (page, words) =>
 
 export const scenes = [
 	{
-		as: "wren",
+		as: "finder",
 		name: "a-post",
 		play: async ({ open, page, shot, site, view }) => {
 			const { project, tool } = sitesOf(view.name);
@@ -178,7 +179,7 @@ export const scenes = [
 			await said(page, "Posted");
 			await page.getByText(tool.host).first().waitFor();
 			await shot("03-posted");
-			await site.people.wren.call("POST", "/community/projects", {
+			await site.people.finder.call("POST", "/community/projects", {
 				category: "Developer tools",
 				demoUrl: project.url,
 				description: `${project.name} shows every run of the night.`,
@@ -230,13 +231,13 @@ export const scenes = [
 		},
 	},
 	{
-		as: "wren",
+		as: "finder",
 		name: "a-second-run",
 		play: async ({ open, page, shot, site, view }) => {
 			const { tool } = sitesOf(view.name);
 			const before = askedAbout(tool);
 			await post(
-				site.people.wren,
+				site.people.finder,
 				`Still using ${tool.url}/?utm_source=post every morning.`
 			);
 			await runImport(site);
@@ -253,10 +254,10 @@ export const scenes = [
 		},
 	},
 	{
-		as: "wren",
+		as: "finder",
 		name: "never-an-entry",
 		play: async ({ open, page, shot, site, view }) => {
-			const { pia, wren } = site.people;
+			const { finder: wren, pia } = site.people;
 			const sites = sitesOf(view.name);
 			const { article, broken, dead, shop } = sites;
 			const own = [

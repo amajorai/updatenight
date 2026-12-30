@@ -30,6 +30,8 @@ export const isMadeUp = (hostname) => Object.hasOwn(answers, hostname);
 let server;
 export async function startOutside() {
 	server = createServer(async (incoming, outgoing) => {
+		// A kept connection could close just as somebody asks through it again.
+		outgoing.setHeader("connection", "close");
 		const chunks = [];
 		for await (const chunk of incoming) {
 			chunks.push(chunk);

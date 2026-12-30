@@ -1,10 +1,13 @@
 /** Cloudflare's security check and the mail service of feature-account-forms. */
 
+/** Cloudflare's public key for tests; the build draws the check with it. */
+export const CHECK_KEY = "1x00000000000000000000AA";
 export const MAIL_HOST = "send.account.example";
 
 /**
  * A stand-in for Turnstile. `window.madeUpCheck` says how it goes: "fail"
- * (every try fails), "slow" (after three seconds), else it passes at once.
+ * (every try fails), "slow" (after three seconds), else it passes at once. The
+ * box says so when it passed: the form does not send before.
  */
 const CHECK = `
 	const boxes = new Map();
@@ -19,7 +22,10 @@ const CHECK = `
 		setTimeout(() => {
 			if (boxes.has(id)) {
 				if (how === "fail") options["error-callback"]("300030");
-				else options.callback("made-up-token-" + id);
+				else {
+					container.querySelector("div")?.append(" passed");
+					options.callback("made-up-token-" + id);
+				}
 			}
 		}, how === "slow" ? 3000 : 200);
 	};

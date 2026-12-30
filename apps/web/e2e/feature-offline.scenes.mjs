@@ -4,6 +4,8 @@
 
 import { WEB } from "./real-site.stack.mjs";
 
+/** The worker fetches a page and its files again, beside other browsers. */
+const COPIES_MS = 30_000;
 const PART = /\/sw-[a-z]+\.js\?v=\$\{PARTS\}/g;
 
 /** Every file of the worker must come fresh, or a browser keeps an old one. */
@@ -40,20 +42,26 @@ function keptPages(page) {
 
 /** Waits until the worker has put copies of these pages on the device. */
 async function waitForCopies(page, paths) {
-	for (let tries = 0; tries < 60; tries++) {
-		const kept = await keptPages(page);
-		if (paths.every((path) => kept.includes(`${WEB}${path}`))) {
+	let missing = paths;
+	const end = Date.now() + COPIES_MS;
+	while (Date.now() < end) {
+		// WebKit can answer "Internal error" while the worker writes.
+		const kept = await keptPages(page).catch(() => []);
+		missing = paths.filter((path) => !kept.includes(`${WEB}${path}`));
+		if (missing.length === 0) {
 			return;
 		}
 		await page.waitForTimeout(250);
 	}
-	throw new Error(`not saved on the device: ${paths.join(", ")}`);
+	throw new Error(`not saved on the device: ${missing.join(", ")}`);
 }
 
 /** The home page, with the worker in charge of it. */
 async function openWithWorker(open, page) {
 	await open("/");
 	await page.waitForFunction(() => navigator.serviceWorker.controller);
+	// The page asks for its own copy: a person who leaves before has none.
+	await waitForCopies(page, ["/"]);
 }
 
 /** Cuts the connection, and makes sure that the worker has none either. */
@@ -76,10 +84,13 @@ const canCut = (context) => context.browser().browserType().name() !== "webkit";
 
 // What the browser prints when a request has no connection.
 const expected = ["console:", "script error"];
+// The other features do without the worker (features.browser.mjs).
+const WORKER = { serviceWorkers: "allow" };
 
 // Each scene opens one page without a connection, in a browser of its own.
 export const scenes = [
 	{
+		context: WORKER,
 		expected,
 		name: "seen-before",
 		play: async ({ context, open, page, shot }) => {
@@ -98,6 +109,7 @@ export const scenes = [
 		},
 	},
 	{
+		context: WORKER,
 		expected,
 		name: "never-seen",
 		play: async ({ context, open, page, shot }) => {

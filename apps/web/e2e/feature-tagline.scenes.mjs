@@ -146,7 +146,13 @@ async function check(line, words, { place, view, mail = false }) {
 		node.scrollIntoView({ behavior: "instant", block: "center" })
 	);
 	await line.page().waitForTimeout(200);
-	const { broken, covered, cut, lines } = await line.evaluate(readLines);
+	let read = await line.evaluate(readLines);
+	// What lies on the words for a moment while the page loads is no fault.
+	for (let tries = 0; tries < 20 && read.covered.length > 0; tries++) {
+		await line.page().waitForTimeout(200);
+		read = await line.evaluate(readLines);
+	}
+	const { broken, covered, cut, lines } = read;
 	const said = mail ? lines[0] : lines.join(" ");
 	console.log(`tagline ${at}: ${lines.join(" / ")}`);
 	must(said === words, `${at} says "${said}", not "${words}"`);

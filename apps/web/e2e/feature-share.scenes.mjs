@@ -137,7 +137,45 @@ async function faultsOf(head) {
 	return found;
 }
 
+/** Chrome left the sheet above the screen, not every time (#448). */
+const TIMES = 4;
+
+/** On a phone: "…", then Share. The sheet has to be on the screen. */
+async function openShareSheet({ open, page, path }) {
+	await open(path);
+	await page
+		.getByRole("button", { exact: true, name: "More actions" })
+		.filter({ visible: true })
+		.first()
+		.click();
+	await page
+		.locator("[data-slot=drop-drawer-item]", { hasText: "Share" })
+		.first()
+		.click();
+	const sheet = page.locator("details[open] > .un-share-panel");
+	await sheet.waitFor();
+	await page.waitForTimeout(500);
+	const box = await sheet.boundingBox();
+	const { height, width } = page.viewportSize();
+	if (box.y < 0 || box.y + box.height > height || box.width < width / 2) {
+		throw new Error(`the share sheet is at ${JSON.stringify(box)}`);
+	}
+}
+
 export const scenes = [
+	{
+		name: "phone-sheet",
+		play: async ({ open, page, shot, site, view }) => {
+			if (view.width > 640) {
+				return;
+			}
+			const path = `/tools/${site.catalog.entries.tool.slug}`;
+			for (let time = 0; time < TIMES; time++) {
+				await openShareSheet({ open, page, path });
+			}
+			await shot("phone-sheet");
+		},
+	},
 	{
 		name: "cards",
 		play: async ({ open, page, shot, site, view }) => {

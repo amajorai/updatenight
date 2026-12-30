@@ -5,6 +5,7 @@ import { mongoJson } from "./real-site.stack.mjs";
 
 const STEP = 24;
 const SETTLE_MS = 400;
+const SCROLLS = 20;
 const isWide = (page) => page.viewportSize().width >= 1024;
 
 export function prepare() {
@@ -54,7 +55,12 @@ function wordsUnderAsk() {
 	);
 	while (walker.nextNode()) {
 		const node = walker.currentNode;
-		if (!(node.data.trim() && node.parentElement.checkVisibility())) {
+		const parent = node.parentElement;
+		// Words only for a screen reader lie nowhere that can be seen.
+		if (
+			!(node.data.trim() && parent.checkVisibility()) ||
+			parent.closest(".sr-only")
+		) {
 			continue;
 		}
 		const range = document.createRange();
@@ -73,6 +79,23 @@ function wordsUnderAsk() {
 		}
 	}
 	return words;
+}
+
+/** Goes to the end, again while something that loads late moves it down. */
+async function toEnd(page) {
+	let end = -1;
+	for (let tries = 0; tries < SCROLLS; tries++) {
+		const now = await page.evaluate(() => {
+			const main = document.querySelector("main");
+			main.scrollTop = main.scrollHeight;
+			return main.scrollHeight;
+		});
+		await page.waitForTimeout(SETTLE_MS);
+		if (now === end) {
+			return;
+		}
+		end = now;
+	}
 }
 
 /** In the page: how many pixels the reply bar takes of the Replies heading. */
@@ -147,11 +170,7 @@ export const scenes = [
 			for (const [kind, address] of Object.entries(pagesOf(site))) {
 				await open(address);
 				await page.waitForTimeout(SETTLE_MS);
-				await page.evaluate(() => {
-					const main = document.querySelector("main");
-					main.scrollTop = main.scrollHeight;
-				});
-				await page.waitForTimeout(SETTLE_MS);
+				await toEnd(page);
 				// Beside the page of a wide screen the button has room of its own.
 				const words = isWide(page) ? [] : await page.evaluate(wordsUnderAsk);
 				if (words.length > 0) {

@@ -20,6 +20,19 @@
 }
 
 /*
+ * A closed <details> holds its content in a box that fixed children are placed
+ * in (content-visibility: hidden). Chrome can keep them in it after it opens:
+ * the phone sheet then hangs above the screen and nothing shows. So the box
+ * is never held shut, and what is inside it is hidden here instead.
+ */
+.un-share::details-content {
+	content-visibility: visible;
+}
+.un-share:not([open]) > :not(summary) {
+	display: none;
+}
+
+/*
  * The panel eases in with @starting-style rather than a keyframe animation:
  * Chrome can hold a keyframe animation inside a just-opened <details> at its
  * first frame, which leaves the menu invisible. Where @starting-style is not

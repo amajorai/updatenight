@@ -148,8 +148,13 @@ export const scenes = [
 			await closePanel(page, view);
 			await shot("empty-5-closed");
 			await open("/");
-			await page.evaluate(() => window.dispatchEvent(new Event("offline")));
-			await page.locator("[data-sonner-toast]").first().waitFor();
+			// Again until it is said: the page may not listen yet.
+			const message = page.locator("[data-sonner-toast]").first();
+			for (let tries = 0; tries < 20 && !(await message.isVisible()); tries++) {
+				await page.evaluate(() => window.dispatchEvent(new Event("offline")));
+				await page.waitForTimeout(500);
+			}
+			await message.waitFor();
 			await page.waitForTimeout(600);
 			// A trial click fails when the message lies on the button.
 			await page.getByTestId("agent-launcher").click({ trial: true });

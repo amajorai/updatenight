@@ -67,7 +67,7 @@ async function breakNext(page, address, { change, isNext }) {
 				: route.continue());
 			return;
 		}
-		const response = await route.fetch();
+		const response = await route.fetch({ maxRetries: 3 });
 		await route.fulfill({ json: change(await response.json()), response });
 	});
 	return () => {

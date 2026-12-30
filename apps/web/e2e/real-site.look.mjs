@@ -26,6 +26,10 @@ const OTHER_SITE = /url=https?%3A%2F%2F(?!localhost)/;
  */
 const DROPPED =
 	/Fetch API cannot load http:\/\/localhost:300[01]\/\S* due to access control checks|Failed to fetch RSC payload for http:\/\/localhost:3001\/\S* Falling back to browser navigation\. TypeError: Load failed/;
+/** The same without an address, or code: these count when no page was left. */
+const DROPPED_SOMEWHERE =
+	/^TypeError: Load failed$|^(?:Unhandled Promise Rejection: )?ChunkLoadError: Failed to load chunk /;
+const LEAVING_MS = 2000;
 /** Not a fault: the browser measures again in the next frame. */
 const MEASURED_LATER = /^ResizeObserver loop/;
 /** An invitation that does not exist, which the test opens on purpose. */
@@ -113,13 +117,21 @@ async function settle(page, problems) {
 /** What the page did wrong, by itself, while it was open. */
 export function listen(page) {
 	const problems = new Set();
+	let left = 0;
+	page.on("request", (request) => {
+		if (request.isNavigationRequest()) {
+			left = Date.now();
+		}
+	});
+	const justLeft = (text) =>
+		DROPPED_SOMEWHERE.test(text) && Date.now() - left < LEAVING_MS;
 	page.on("pageerror", (error) => {
 		// The words are cut at their first colon into a name and a message, so
 		// only the whole text can be compared.
 		// WebKit leaves the stack empty for an error without a place in a script.
 		const words = error.stack?.trim() || String(error).trim();
 		const text = words || `no words, "${error.name}", on ${page.url()}`;
-		if (!(DROPPED.test(text) || MEASURED_LATER.test(text))) {
+		if (!(DROPPED.test(text) || MEASURED_LATER.test(text) || justLeft(text))) {
 			problems.add(`script error: ${text.slice(0, 400)}`);
 		}
 	});
@@ -128,7 +140,8 @@ export function listen(page) {
 		if (
 			message.type() === "error" &&
 			!text.includes("Failed to load resource") &&
-			!DROPPED.test(text)
+			!DROPPED.test(text) &&
+			!justLeft(text)
 		) {
 			problems.add(`console: ${text.slice(0, 400)}`);
 		}

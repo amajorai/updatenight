@@ -290,12 +290,13 @@ describe("reading a document", () => {
 			'<link rel="stylesheet" href="/_next/static/css/a1.css"><script src="/_next/static/chunks/main-2.js" async></script>' +
 			'self.__next_f.push([1,"\\"/_next/static/chunks/app/tools/page-3.js\\""])' +
 			'<link rel="preload" href="/_next/static/media/font.woff2" as="font">' +
-			'<img src="/_next/image?url=x"><a href="/tools">x</a><script src="https://cdn.test/x.js"></script>';
+			'<img src="/_next/image?url=x"><img src="/logo.svg"><a href="/tools">x</a><script src="https://cdn.test/x.js"></script>';
 		expect(api.extractAssetUrls(page, TEST_ORIGIN).sort()).toEqual([
 			`${TEST_ORIGIN}/_next/static/chunks/app/tools/page-3.js`,
 			`${TEST_ORIGIN}/_next/static/chunks/main-2.js`,
 			`${TEST_ORIGIN}/_next/static/css/a1.css`,
 			`${TEST_ORIGIN}/_next/static/media/font.woff2`,
+			`${TEST_ORIGIN}/logo.svg`,
 		]);
 	});
 

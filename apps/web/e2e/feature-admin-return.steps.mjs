@@ -83,6 +83,12 @@ export async function signIn(page, person) {
 	// Exact: the digest's "name@email.com" can be behind the sign-in window.
 	await page.getByPlaceholder("Email", { exact: true }).fill(person.email);
 	await page.getByPlaceholder("Password").fill(PASSWORD);
+	// Before this the form only asks to wait for the check.
+	await page
+		.getByText("Made-up security check passed")
+		.filter({ visible: true })
+		.first()
+		.waitFor();
 	await page.getByRole("button", { exact: true, name: "Sign in" }).click();
 }
 

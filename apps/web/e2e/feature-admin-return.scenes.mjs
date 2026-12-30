@@ -5,6 +5,7 @@
 // page of a bookmark.
 
 import assert from "node:assert/strict";
+import { CHECK_KEY } from "./feature-account-forms.outside.mjs";
 import {
 	addPeople,
 	ageSignIns,
@@ -18,6 +19,15 @@ import {
 import { WEB } from "./real-site.stack.mjs";
 
 export const prepare = addPeople;
+
+/** The build has the security check or not for a whole part: here it does. */
+export const switches = { NEXT_PUBLIC_TURNSTILE_SITE_KEY: CHECK_KEY };
+
+/**
+ * The site's service worker stays out: behind it, WebKit asks the real network
+ * for the script of the check, past the made-up answers.
+ */
+const NO_WORKER = { serviceWorkers: "block" };
 
 const RATING = "/admin/domain-rating";
 const DRAFTS = "/admin/deals?status=draft&country=SG";
@@ -68,6 +78,7 @@ const saved = (page) =>
 
 export const scenes = [
 	{
+		context: NO_WORKER,
 		expected: STILL_ASKED,
 		name: "second-step",
 		play: async ({ context, open, page, shot, site, view }) => {
@@ -99,6 +110,7 @@ export const scenes = [
 		},
 	},
 	{
+		context: NO_WORKER,
 		// The refusal of the set-up with the old sign-in.
 		expected: ["/two-factor/enable answered 403"],
 		name: "old-sign-in",
@@ -137,6 +149,7 @@ export const scenes = [
 		},
 	},
 	{
+		context: NO_WORKER,
 		name: "member",
 		play: async ({ open, page, shot, site }) => {
 			await open(RATING);
@@ -157,6 +170,7 @@ export const scenes = [
 	},
 	{
 		as: "root",
+		context: NO_WORKER,
 		expected: STILL_ASKED,
 		name: "ended",
 		play: async ({ context, open, page, shot, site, view }) => {
@@ -177,6 +191,7 @@ export const scenes = [
 		},
 	},
 	{
+		context: NO_WORKER,
 		name: "account",
 		play: async ({ open, page, shot, site }) => {
 			await open(INVITE);
@@ -189,6 +204,7 @@ export const scenes = [
 		},
 	},
 	{
+		context: NO_WORKER,
 		// Nothing is saved for a visitor, and they have no folders.
 		expected: [
 			"/library/saves answered 401",
@@ -220,6 +236,9 @@ export const scenes = [
 		},
 	},
 	{
+		context: NO_WORKER,
+		// Some of these are pages of this site that do not exist.
+		expected: ["answered 404"],
 		name: "other-sites",
 		play: async ({ open, page, site }) => {
 			const stays = (value) =>

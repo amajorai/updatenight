@@ -9,7 +9,10 @@ export const switches = {
 	EVENT_WEBHOOKS_SECRET_KEY: "only-for-the-test-site-on-this-machine-w",
 };
 
-/** One webhook with a past, and one that was turned off. */
+/**
+ * One webhook with a past, and one that was turned off. The past is dated
+ * ahead: what other features add is sent too, and would push it out of the list.
+ */
 export function prepare() {
 	mongo(`
 		const userId = String(db.user.findOne({ email: "ada@example.com" })._id);
@@ -28,7 +31,7 @@ export function prepare() {
 			subscriptionId: insertedIds[0], event: nr % 2 ? "entry.published" : "news.published",
 			eventId: "made-up-" + nr, body: JSON.stringify({ id: "made-up-" + nr, title: "Made-up story" }),
 			status, responseCode, attempts, nextTryAt,
-			createdAt: new Date(now - nr * 3600000), updatedAt: new Date(now),
+			createdAt: new Date(now + 3600000 - nr * 60000), updatedAt: new Date(now),
 		})));
 	`);
 }
@@ -73,13 +76,7 @@ export const scenes = [
 			await page.keyboard.press("Escape");
 			await page.getByRole("dialog").waitFor({ state: "hidden" });
 			await page.getByRole("button", { name: "Deliveries" }).first().click();
-			// New tools of the seed are sent too, and can push the made-up past out.
-			const past = page.getByRole("dialog");
-			await past
-				.getByText("Answer 500")
-				.or(past.getByText("Not sent yet"))
-				.first()
-				.waitFor();
+			await page.getByRole("dialog").getByText("Answer 500").waitFor();
 			await shot("7-deliveries");
 			await page.keyboard.press("Escape");
 			await page.getByRole("dialog").waitFor({ state: "hidden" });

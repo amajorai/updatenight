@@ -14,6 +14,7 @@ import { mongo, mongoJson } from "./real-site.stack.mjs";
 
 const DONE = "Done. Pick what to keep below.";
 const SHEET = { name: "Fill your profile" };
+const FOCUS_MS = 300;
 const EMPTY = { bio: "", headline: "", skills: [] };
 
 /** Nothing imported yet: no profile, no projects, no used up hour. */
@@ -95,8 +96,14 @@ async function openSheet(open, page) {
 
 async function readGithub(sheet, name, says) {
 	const github = sheet.getByRole("region", { name: "GitHub" });
-	await github.getByLabel("GitHub username").fill(name);
-	await github.getByLabel("GitHub username").press("Enter");
+	const username = github.getByLabel("GitHub username");
+	// A sheet that just opened or changed may still move the focus once: text
+	// typed within that moment, faster than anyone does, lands nowhere.
+	await username.click();
+	await github.page().waitForTimeout(FOCUS_MS);
+	await username.fill(name);
+	assert.equal(await username.inputValue(), name, "the typed name is lost");
+	await username.press("Enter");
 	await github.getByText(says).waitFor();
 	await github.getByText(says).scrollIntoViewIfNeeded();
 }

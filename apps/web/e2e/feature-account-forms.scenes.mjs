@@ -3,7 +3,7 @@
 // is slow, or fails, and the page stays usable meanwhile. The mail goes to a
 // made-up service.
 
-import { MAIL_HOST } from "./feature-account-forms.outside.mjs";
+import { CHECK_KEY, MAIL_HOST } from "./feature-account-forms.outside.mjs";
 import { mongo } from "./real-site.stack.mjs";
 
 const PASSWORD = "Correct-Horse-1230";
@@ -11,8 +11,7 @@ const FAILED = "The security check did not work.";
 const BUSY_LIMIT_MS = 1500;
 
 export const switches = {
-	// Cloudflare's public key for tests; the build draws the check with it.
-	NEXT_PUBLIC_TURNSTILE_SITE_KEY: "1x00000000000000000000AA",
+	NEXT_PUBLIC_TURNSTILE_SITE_KEY: CHECK_KEY,
 	USESEND_API_KEY: "made-up",
 	USESEND_URL: `https://${MAIL_HOST}`,
 };
@@ -70,7 +69,7 @@ export const scenes = [
 	{
 		expected: ["/api/auth/sign-in/email answered 401"],
 		name: "sign-in",
-		play: async ({ context, open, page, shot }) => {
+		play: async ({ open, page, shot }) => {
 			await open("/login");
 			await shot("1-sign-in");
 			await page.getByPlaceholder("Email").fill("ada@example.com");
@@ -83,7 +82,6 @@ export const scenes = [
 			await send.click();
 			await page.waitForURL((url) => url.pathname !== "/login");
 			await shot("3-signed-in");
-			await context.clearCookies();
 		},
 	},
 	{

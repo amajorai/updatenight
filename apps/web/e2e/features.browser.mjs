@@ -44,6 +44,8 @@ const [PART, PARTS] = (process.env.FEATURES_PART?.match(/\d+/g) ?? [1, 1]).map(
 /** The longest take ten minutes when others play beside them. */
 const FEATURE_MS = 1_200_000;
 const SETTLE_MS = 700;
+const READY_MS = 15_000;
+const QUIET_MS = 5000;
 const VIEWS = [
 	{ colorScheme: "light", height: 900, name: "1440-light", width: 1440 },
 	{ colorScheme: "dark", height: 900, name: "1440-dark", width: 1440 },
@@ -91,9 +93,35 @@ let browser;
 let site;
 
 /**
+ * In the page: a click on a button works. Before React has taken over that
+ * part of the page, a click is lost and a filled field is emptied again.
+ */
+const buttonsWork = () => {
+	const works = (button) => {
+		const key = Object.keys(button).find((one) =>
+			one.startsWith("__reactFiber$")
+		);
+		// Not there yet: React still places it (2) or takes it over (4096).
+		for (let part = button[key]; part; part = part.return) {
+			if (part.alternate) {
+				return true;
+			}
+			if (part.flags % 4 >= 2 || Math.floor(part.flags / 4096) % 2 === 1) {
+				return false;
+			}
+		}
+		return key !== undefined;
+	};
+	return [...document.querySelectorAll("button")]
+		.filter((button) => button.checkVisibility())
+		.every(works);
+};
+
+/**
  * Plays one scene in one view. The scene gets:
  *   page, context, view, site   site is what the seed made (people, ids)
  *   open(address)               goes there and waits for it to settle
+ *   quiet()                     waits until the router asks for nothing more
  *   shot(name, options)         a picture, and a look for what is broken
  *   stamp                       words that differ in every view and scene
  */
@@ -102,6 +130,9 @@ async function play(feature, scene, view) {
 		colorScheme: view.colorScheme,
 		hasTouch: view.width < 500,
 		reducedMotion: "reduce",
+		// Behind the site's worker, WebKit asks the real sites past the routes.
+		// Only the offline scenes need it; real-site.browser.mjs has it on.
+		serviceWorkers: "block",
 		viewport: { height: view.height, width: view.width },
 		...scene.context,
 	});
@@ -135,22 +166,85 @@ async function play(feature, scene, view) {
 			type: "jpeg",
 			...options,
 		});
+	const ready = async () => {
+		// Another site has no React.
+		if (!page.url().startsWith(WEB)) {
+			return;
+		}
+		await page
+			.waitForFunction(buttonsWork, null, { timeout: READY_MS })
+			.catch(() =>
+				console.log(
+					`${feature.name} ${view.name} ${scene.name}: no working buttons at ${page.url()}`
+				)
+			);
+	};
+	// Said when a scene stops: a page that loaded again took what was typed.
+	const trail = [];
+	const note = (words) =>
+		trail.push(`${new Date().toISOString().slice(14, 23)} ${words}`);
+	page.on("request", (request) => {
+		if (request.isNavigationRequest() && request.frame() === page.mainFrame()) {
+			note(`loads ${request.url()}`);
+		} else if (
+			request.headers().rsc &&
+			!request.headers()["next-router-prefetch"]
+		) {
+			note(`router asks ${request.url()}`);
+		} else if (request.method() !== "GET") {
+			note(`${request.method()} ${request.url()}`);
+		}
+	});
+	page.on("requestfailed", (request) => {
+		if (request.resourceType() === "script" || request.headers().rsc) {
+			note(`lost ${request.url()} ${request.failure()?.errorText}`);
+		}
+	});
+	// What the router still asks for, such as the page again after a post.
+	const asking = new Set();
+	page.on("request", (request) => {
+		if (request.headers().rsc) {
+			asking.add(request);
+		}
+	});
+	for (const end of ["requestfinished", "requestfailed"]) {
+		page.on(end, (request) => asking.delete(request));
+	}
+	const quiet = async () => {
+		const until = Date.now() + QUIET_MS;
+		for (let still = 0; still < 3 && Date.now() < until; ) {
+			await page.waitForTimeout(100);
+			still = asking.size === 0 ? still + 1 : 0;
+		}
+	};
+	const settle = async () => {
+		await page.waitForTimeout(SETTLE_MS);
+		await ready();
+	};
+	const reload = page.reload.bind(page);
+	page.reload = async (options) => {
+		const answer = await reload(options);
+		await settle();
+		return answer;
+	};
+	// Such as the way back from another site, which loads the page anew.
+	const waitForURL = page.waitForURL.bind(page);
+	page.waitForURL = async (...asked) => {
+		await waitForURL(...asked);
+		await ready();
+	};
 	try {
 		await scene.play({
 			context,
 			open: async (address) => {
-				const go = () => page.goto(`${WEB}${address}`, { waitUntil: "load" });
-				// WebKit drops what the page before still loaded, and the router
-				// then loads that page again, once, in place of the new one.
-				await go().catch((error) => {
-					if (!String(error).includes("interrupted by another navigation")) {
-						throw error;
-					}
-					return go();
-				});
-				await page.waitForTimeout(SETTLE_MS);
+				// WebKit drops what a page asks for when it is left, and the router
+				// takes that for a fault: it loads the old address over the new one.
+				await quiet();
+				await page.goto(`${WEB}${address}`, { waitUntil: "load" });
+				await settle();
 			},
 			page,
+			quiet,
 			shot: async (name, options) => {
 				await page.waitForTimeout(SETTLE_MS);
 				await save(name, options);
@@ -163,6 +257,10 @@ async function play(feature, scene, view) {
 	} catch (error) {
 		await save(`${scene.name}-stopped`).catch(() => null);
 		problems.add(`stopped: ${String(error.stack ?? error).slice(0, 900)}`);
+		note(`stopped at ${page.url()}`);
+		console.log(
+			`${feature.name} ${view.name} ${scene.name}:\n${trail.slice(-20).join("\n")}`
+		);
 	} finally {
 		await context.close();
 	}
@@ -204,7 +302,12 @@ describe(`the newest features in ${ENGINE}`, { concurrency: 1 }, () => {
 			assert.deepEqual(seedProblems, []);
 			for (const feature of features) {
 				// More made-up data, only for this feature.
+				const people = { ...site.people };
 				site[feature.name] = await feature.prepare?.(site);
+				for (const [key, person] of Object.entries(people)) {
+					const same = site.people[key] === person;
+					assert.ok(same, `${feature.name} has another person "${key}"`);
+				}
 			}
 			browser = await (ENGINE === "webkit" ? webkit : chromium).launch();
 		},

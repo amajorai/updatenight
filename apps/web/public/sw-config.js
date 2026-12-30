@@ -142,8 +142,9 @@
 	const UNSAFE_PATH_PATTERN =
 		/(?:^|\/)\.{1,2}(?:\/|$)|\\|%[0-9a-f]{2}|\p{Cc}/iu;
 	const TITLE_PATTERN = /<title[^>]*>([^<]*)<\/title>/i;
+	/** The build files a page names, and the logo in its menu and footer. */
 	const ASSET_URL_PATTERN =
-		/\/_next\/static\/[A-Za-z0-9_\-./~%@[\]()!+,=]+\.(?:js|css|woff2?|ttf|otf)/g;
+		/\/logo\.svg|\/_next\/static\/[A-Za-z0-9_\-./~%@[\]()!+,=]+\.(?:js|css|woff2?|ttf|otf)/g;
 	const LOOPBACK_HOSTS = ["localhost", "127.0.0.1", "[::1]"];
 	const HTML_ENTITIES = {
 		"&amp;": "&",

@@ -276,6 +276,8 @@ export const scenes = [
 			const { busy } = site["post-insights"];
 			const numbers = async () =>
 				(await site.people.ada.call("GET", `/post-insights/${busy}`)).metrics;
+			// The view before ends with a click whose request may not be through.
+			await site.people.cy.call("DELETE", "/follows/person/ada");
 			const before = await numbers();
 			await open(`/posts/${busy}`);
 			await page
@@ -306,6 +308,7 @@ export const scenes = [
 				.filter({ visible: true })
 				.first()
 				.click();
+			await follow.waitFor();
 		},
 	},
 ];
