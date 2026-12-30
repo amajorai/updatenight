@@ -180,6 +180,28 @@ describe("granting the free month", () => {
 		expect(planWrites).toBe(0);
 	});
 
+	it("waits for an admin while the member's own payment is late", async () => {
+		// Polar tries the card again. Its next event would overwrite the month.
+		const late: PlanRow = {
+			_id: "plan-referrer",
+			userId: REFERRER,
+			tier: "pro",
+			status: "past_due",
+			polarId: "polar-subscription",
+			currentPeriodEnd: at(-1),
+			expiresAt: null,
+			updatedAt: new Date(0),
+		};
+		plans.set(REFERRER, { ...late });
+		const id = seedReferral("qualified", at(-20));
+		expect(await payments.grantReferralReward(id)).toEqual({
+			ok: false,
+			reason: "needs_manual",
+		});
+		expect(plans.get(REFERRER)).toEqual(late);
+		expect(referral()?.status).toBe("qualified");
+	});
+
 	it("does not touch a Lifetime plan", async () => {
 		plans.set(REFERRER, {
 			_id: "plan-referrer",

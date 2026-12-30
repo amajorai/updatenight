@@ -137,13 +137,18 @@ function endTimeOf(value: Date | string | null | undefined): number | null {
 }
 
 // The change that gives one free month, or null when the plan cannot take
-// one here: it is billed by Polar or it is Lifetime.
+// one here: it is billed by Polar or it is Lifetime. A plan whose last payment
+// failed is still billed: Polar tries again, and its next event would
+// overwrite a month that was written here.
 function freeMonthChange(
 	stored: StoredPlan | null,
 	referralId: string,
 	now: Date
 ): PlanChange | null {
 	const month = REFERRAL_REWARD_DAYS * DAY_MS;
+	if (stored?.status === "past_due") {
+		return null;
+	}
 	const tier = tierOfSubscription(stored, now.getTime());
 	if (tier === "free") {
 		const end = new Date(now.getTime() + month);
