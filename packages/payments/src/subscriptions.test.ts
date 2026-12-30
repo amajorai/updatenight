@@ -380,7 +380,7 @@ describe("the account that paid, named in the checkout metadata", () => {
 
 		expect(planWrites.map((write) => write.filter)).toEqual([
 			{ userId: "user-1" },
-			{ userId: "user-1" },
+			{ userId: "user-1", polarId: "subscription-1" },
 		]);
 		expect(planWrites[0]?.update).toMatchObject({
 			currentPeriodEnd: new Date("2026-12-10T00:00:00.000Z"),
@@ -392,7 +392,7 @@ describe("the account that paid, named in the checkout metadata", () => {
 		await payments.applyVerifiedPolarEvent(lifetimeOrder());
 
 		expect(planWrites).toHaveLength(1);
-		expect(planWrites[0]?.filter).toEqual({ userId: "user-1" });
+		expect(planWrites[0]?.filter).toMatchObject({ userId: "user-1" });
 		expect(planWrites[0]?.update).toMatchObject({
 			userId: "user-1",
 			tier: "lifetime",
@@ -423,7 +423,7 @@ describe("the account that paid, named in the checkout metadata", () => {
 			await payments.applyVerifiedPolarEvent(event);
 
 			expect(planWrites).toHaveLength(1);
-			expect(planWrites[0]?.filter).toEqual({ userId: "user-2" });
+			expect(planWrites[0]?.filter).toMatchObject({ userId: "user-2" });
 			expect(planWrites[0]?.update).toMatchObject({ userId: "user-2" });
 			expect(warn).toHaveBeenCalledTimes(1);
 		}
@@ -446,7 +446,10 @@ describe("the account that paid, named in the checkout metadata", () => {
 		);
 
 		expect(planWrites).toEqual([
-			{ filter: { userId: "user-2" }, update: { status: "canceled" } },
+			{
+				filter: { userId: "user-2", polarId: "subscription-1" },
+				update: { status: "canceled" },
+			},
 		]);
 		expect(planReads).not.toContainEqual({ userId: "user-1" });
 	});
@@ -581,16 +584,16 @@ describe("events of the subscription a plan came from", () => {
 		);
 
 		expect(planWrites).toEqual([
-			{ filter: { userId: "user-1" }, update: { status: "canceled" } },
+			{
+				filter: { userId: "user-1", polarId: "subscription-1" },
+				update: { status: "canceled" },
+			},
 		]);
 	});
 
-	// BUG (reported for Security, see findings/tests-auth.md): Polar sends
-	// `subscription.canceled` when a customer cancels for the end of the paid
-	// period; the subscription is still active and paid until then. The handler
-	// ends the plan at once. Sponsorships already handle this case. Remove
-	// `.failing` with the fix.
-	it.failing("keep the plan until the paid period ends when the customer cancels for that date", async () => {
+	// Polar sends `subscription.canceled` also when a customer cancels for the
+	// end of the paid period; the subscription is still active and paid then.
+	it("keep the plan until the paid period ends when the customer cancels for that date", async () => {
 		storedPlan = running;
 
 		await payments.applyVerifiedPolarEvent(
@@ -600,8 +603,8 @@ describe("events of the subscription a plan came from", () => {
 			})
 		);
 
-		for (const write of planWrites) {
-			expect(write.update.status).not.toBe("canceled");
-		}
+		expect(planWrites.map((write) => write.update)).toEqual([
+			{ currentPeriodEnd: new Date(PERIOD_END) },
+		]);
 	});
 });

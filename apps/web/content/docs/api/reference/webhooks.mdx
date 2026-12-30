@@ -20,11 +20,14 @@ _openapi:
           `POLAR_WEBHOOK_SECRET` before it handles an event. Subscription events
           update the plan status. A paid order grants Lifetime, starts a
           one-time sponsorship, or honours a Project Pack that was sold earlier.
-          Configure Polar to send `subscription.created`,
-          `subscription.updated`, `subscription.canceled` and `order.paid`. An
-          event of an older purchase never cancels or downgrades a newer plan,
-          and an event for a product the server does not know never starts a
-          plan.
+          A cancellation for the end of the paid period keeps the plan until
+          that date. A revoked subscription ends its plan at once, and so does a
+          full refund of a one-time plan order. Configure Polar to send
+          `subscription.created`, `subscription.updated`,
+          `subscription.canceled`, `subscription.revoked`, `order.paid` and
+          `order.refunded`. An event of an older purchase never cancels or
+          downgrades a newer plan, and an event for a product the server does
+          not know never starts a plan.
         heading: receive-a-polar-event
 ---
 

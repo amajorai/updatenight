@@ -220,7 +220,7 @@ A checkout whose product ID is missing answers `503` and sells nothing. Fast-tra
    ```
    {API_URL}/api/billing/webhook
    ```
-3. Subscribe to `subscription.created`, `subscription.updated`, `subscription.canceled` and `order.paid`. Lifetime, the fast-track review and the featured listing are one-time products and start on `order.paid`.
+3. Subscribe to `subscription.created`, `subscription.updated`, `subscription.canceled`, `subscription.revoked`, `order.paid` and `order.refunded`. Lifetime, the fast-track review and the featured listing are one-time products and start on `order.paid`. A full refund of Lifetime ends the plan on `order.refunded`.
 4. Copy the webhook secret.
 
 ```

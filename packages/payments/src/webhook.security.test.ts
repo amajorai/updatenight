@@ -302,6 +302,33 @@ describe("a signed Polar webhook request", () => {
 		expect(writes).toEqual([proWrite]);
 	});
 
+	it("ends the plan of a revoked subscription and keeps one that is canceled for its period end", async () => {
+		const send = (type: string, status: string) =>
+			handleWebhook(
+				delivery({
+					signed: JSON.stringify({
+						type,
+						timestamp: date,
+						data: { ...data, status, cancel_at_period_end: true },
+					}),
+				})
+			);
+
+		await send("subscription.revoked", "canceled");
+		expect(writes).toEqual([
+			[{ userId: "owner", polarId: "subscription" }, { status: "canceled" }],
+		]);
+
+		writes.length = 0;
+		await send("subscription.canceled", "active");
+		expect(writes).toEqual([
+			[
+				expect.objectContaining({ userId: "owner", polarId: "subscription" }),
+				{ currentPeriodEnd: new Date("2026-11-08T00:00:00.000Z") },
+			],
+		]);
+	});
+
 	it("writes the same row when Polar delivers the event again", async () => {
 		await handleWebhook(delivery());
 		await handleWebhook(delivery());

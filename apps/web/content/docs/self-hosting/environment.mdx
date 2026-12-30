@@ -119,7 +119,7 @@ Set up a Polar webhook at:
 {BETTER_AUTH_URL}/api/billing/webhook
 ```
 
-Subscribe to `subscription.created`, `subscription.updated`, `subscription.canceled`, and `order.paid`. Plans, Lifetime, the fast-track fee and sponsorships start on a confirmed payment only.
+Subscribe to `subscription.created`, `subscription.updated`, `subscription.canceled`, `subscription.revoked`, `order.paid` and `order.refunded`. Plans, Lifetime, the fast-track fee and sponsorships start on a confirmed payment only. Without `order.refunded` a refunded Lifetime order keeps its plan.
 
 Sponsorships end on their own date. Call `POST /api/cron/sponsorships-expire` once a day with the header `x-cron-secret` set to `CRON_SECRET`, so ended placements are closed and their entries are no longer marked.
 

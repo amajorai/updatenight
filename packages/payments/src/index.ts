@@ -10,7 +10,6 @@ import {
 	type PurchasableTier,
 	SPONSORSHIP_TIERS,
 	type SponsorshipSlot,
-	type SubscriptionAccess,
 	tierOfSubscription,
 } from "@updatenight/config";
 import { env } from "@updatenight/env/server";
@@ -31,6 +30,15 @@ import {
 	type StoredSponsorship,
 	syncSponsoredEntry,
 } from "./sponsored-entries.ts";
+import {
+	endRefundedPlan,
+	endSubscriptionPlan,
+	rowForPaidOrder,
+	runsFromAnotherPurchase,
+	type StoredPlan,
+	storedPlanOf,
+	wasRefunded,
+} from "./stored-plan.ts";
 
 export {
 	CheckoutNotAvailableError,
@@ -619,15 +627,20 @@ async function handleProjectPackPaid(
 	}
 
 	// A pack order that is delivered late or again must not take away a plan
-	// the user bought since: a Lifetime plan or a running subscription.
-	if (runsFromAnotherPurchase(await storedPlanOf(userId), data.id)) {
+	// the user bought since: a Lifetime plan or a running subscription. One
+	// that was refunded gives nothing.
+	const stored = await storedPlanOf(userId);
+	if (
+		runsFromAnotherPurchase(stored, data.id) ||
+		wasRefunded(stored, data.id)
+	) {
 		return;
 	}
 
 	const { Subscription } = await import("@updatenight/db");
 	const expiresAt = new Date(purchaseTime + 30 * 24 * 60 * 60 * 1000);
 	await Subscription.findOneAndUpdate(
-		{ userId },
+		rowForPaidOrder(userId, data.id),
 		{
 			userId,
 			tier: "pro",
@@ -702,25 +715,6 @@ function paidTierOfProduct(data: WebhookData): Exclude<Tier, "free"> | null {
 	return isPlanTier(named) && named !== "free" ? named : null;
 }
 
-type StoredPlan = SubscriptionAccess & { polarId?: string };
-
-// The subscription row of a user as it is stored now.
-async function storedPlanOf(userId: string): Promise<StoredPlan | null> {
-	const { Subscription } = await import("@updatenight/db");
-	return Subscription.findOne({ userId }).lean<StoredPlan | null>();
-}
-
-// True when the user holds a running plan that did not come from the Polar
-// object `polarId`. An event of another, older purchase of the same user
-// must not cancel or downgrade what a later purchase gave: a Lifetime plan, a
-// Project Pack or a newer subscription.
-function runsFromAnotherPurchase(
-	stored: StoredPlan | null,
-	polarId: string | undefined
-): boolean {
-	return tierOfSubscription(stored) !== "free" && stored?.polarId !== polarId;
-}
-
 // The plan of a subscription this site already knows, for an event whose
 // product is no longer configured (a renewal after the product ids were
 // replaced). The stored row must come from this same Polar subscription, so
@@ -777,16 +771,19 @@ async function handleSubscriptionUpdated(data: WebhookData): Promise<void> {
 	}
 }
 
-async function handleSubscriptionCanceled(data: WebhookData): Promise<void> {
+async function handleSubscriptionEnding(
+	type: "subscription.canceled" | "subscription.revoked",
+	data: WebhookData
+): Promise<void> {
 	const userId = getExternalUserId(data);
-	if (!userId) {
-		return;
+	if (userId) {
+		await endSubscriptionPlan(type, {
+			id: data.id,
+			userId,
+			status: data.status,
+			currentPeriodEnd: data.current_period_end,
+		});
 	}
-	if (runsFromAnotherPurchase(await storedPlanOf(userId), data.id)) {
-		return;
-	}
-	const { Subscription } = await import("@updatenight/db");
-	await Subscription.findOneAndUpdate({ userId }, { status: "canceled" });
 }
 
 // Lifetime is a one-time product, so Polar reports it as an order and never
@@ -802,15 +799,19 @@ function isPaidOrder(data: WebhookData): boolean {
 }
 
 // Grants the Lifetime plan for a paid order of the lifetime product. Applying
-// the same order again writes the same row and sends no second email.
+// the same order again writes the same row and sends no second email. An order
+// that was refunded since gives nothing, although its old event says paid.
 async function handleLifetimePaid(data: WebhookData): Promise<void> {
 	const userId = getExternalUserId(data);
 	if (!(userId && data.id && isPaidOrder(data))) {
 		return;
 	}
+	if (wasRefunded(await storedPlanOf(userId), data.id)) {
+		return;
+	}
 	const { Subscription } = await import("@updatenight/db");
 	const before = (await Subscription.findOneAndUpdate(
-		{ userId },
+		rowForPaidOrder(userId, data.id),
 		{
 			userId,
 			tier: "lifetime",
@@ -825,6 +826,15 @@ async function handleLifetimePaid(data: WebhookData): Promise<void> {
 	if (!(before?.tier === "lifetime" && before.polarId === data.id)) {
 		await maybeSendFoundingThankYou(userId);
 	}
+}
+
+// The plan an order gives as a one-time purchase. The orders of a subscription
+// are not among them: their plan follows the subscription's own events.
+function oneTimePlanOf(data: WebhookData): "lifetime" | "pro" | null {
+	if (isProjectPackOrder(data)) {
+		return "pro";
+	}
+	return isLifetimeOrder(data) ? "lifetime" : null;
 }
 
 interface VerifiedPolarEvent {
@@ -905,6 +915,15 @@ async function applyBillingEvent(event: VerifiedPolarEvent): Promise<void> {
 		}
 		return;
 	}
+	if (type === "order.refunded") {
+		await endRefundedPlan({
+			id: data.id,
+			userId: getExternalUserId(data),
+			status: data.status,
+			plan: oneTimePlanOf(data),
+		});
+		return;
+	}
 	if (type === "order.paid" && isProjectPackOrder(data)) {
 		await handleProjectPackPaid(data, event.timestamp);
 		return;
@@ -917,8 +936,8 @@ async function applyBillingEvent(event: VerifiedPolarEvent): Promise<void> {
 		await handleSubscriptionUpdated(data);
 		return;
 	}
-	if (type === "subscription.canceled") {
-		await handleSubscriptionCanceled(data);
+	if (type === "subscription.canceled" || type === "subscription.revoked") {
+		await handleSubscriptionEnding(type, data);
 	}
 }
 

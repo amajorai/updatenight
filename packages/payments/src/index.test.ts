@@ -316,13 +316,13 @@ describe("Project Pack payments", () => {
 		expect(subscriptionUpdate).toHaveBeenCalledTimes(2);
 		expect(subscriptionUpdate).toHaveBeenNthCalledWith(
 			1,
-			{ userId: "user-1" },
+			{ userId: "user-1", refundedOrderIds: { $ne: "order-1" } },
 			entitlement,
 			{ upsert: true }
 		);
 		expect(subscriptionUpdate).toHaveBeenNthCalledWith(
 			2,
-			{ userId: "user-1" },
+			{ userId: "user-1", refundedOrderIds: { $ne: "order-1" } },
 			entitlement,
 			{ upsert: true }
 		);
@@ -475,7 +475,7 @@ describe("Lifetime purchase", () => {
 
 		expect(subscriptionUpdate).toHaveBeenCalledTimes(1);
 		expect(subscriptionUpdate).toHaveBeenCalledWith(
-			{ userId: "user-5" },
+			{ userId: "user-5", refundedOrderIds: { $ne: "order-lifetime" } },
 			lifetime,
 			{ upsert: true }
 		);
@@ -561,7 +561,7 @@ describe("Lifetime purchase", () => {
 		});
 
 		expect(subscriptionUpdate).toHaveBeenCalledWith(
-			{ userId: "user-6" },
+			{ userId: "user-6", polarId: "subscription-9" },
 			{ status: "canceled" }
 		);
 	});
@@ -711,7 +711,7 @@ describe("what a buyer already holds", () => {
 		});
 
 		expect(subscriptionUpdate).toHaveBeenCalledWith(
-			{ userId: "user-7" },
+			{ userId: "user-7", polarId: "studio-subscription" },
 			{ status: "canceled" }
 		);
 	});
@@ -787,7 +787,7 @@ describe("what a buyer already holds", () => {
 			await payments.applyVerifiedPolarEvent(packOrder("order-pack-2"));
 
 			expect(subscriptionUpdate).toHaveBeenCalledWith(
-				{ userId: "user-7" },
+				{ userId: "user-7", refundedOrderIds: { $ne: "order-pack-2" } },
 				expect.objectContaining({
 					tier: "pro",
 					status: "active",

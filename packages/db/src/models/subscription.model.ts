@@ -18,6 +18,9 @@ const subscriptionSchema = new Schema(
 		polarId: { type: String },
 		currentPeriodEnd: { type: Date },
 		expiresAt: { type: Date },
+		// One-time orders of this account that were refunded in full. A payment
+		// event of one of them that arrives late or again gives no plan.
+		refundedOrderIds: { type: [String], default: undefined },
 	},
 	{ timestamps: true }
 );

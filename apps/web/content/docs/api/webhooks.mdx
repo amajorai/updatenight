@@ -21,11 +21,13 @@ Never expose `POLAR_WEBHOOK_SECRET`. See [Environment variables](/docs/self-host
 |-------|--------|
 | `subscription.created` | Stores the active plan and its Polar subscription ID. The plan comes from the product ID configured on the server. |
 | `subscription.updated` | Refreshes the plan, status, and billing period end. |
-| `subscription.canceled` | Marks the plan canceled; paid access ends immediately in the API. |
+| `subscription.canceled` | Canceled for the end of the paid period (the subscription is still `active`): the plan stays until that date and then ends. Any other status ends the plan at once. |
+| `subscription.revoked` | Ends the plan at once. |
 | `order.paid` for the Lifetime product | Grants Lifetime. Repeated delivery writes the same plan. |
 | `order.paid` with `metadata.type: "project-pack"` | Honours a Project Pack that was sold earlier: Pro access for 30 days from the paid timestamp. The pack can no longer be bought. |
+| `order.refunded` | A full refund ends the plan that came from that order and frees its Lifetime spot. A late or repeated `order.paid` of the same order does not bring the plan back. A partial refund, or a refund of an order the plan did not come from, leaves the plan as it is. A refunded subscription payment does not end the subscription; revoke it in Polar as well. |
 | Sponsorship events | A placement starts on a subscription reported as active or on a paid order of the product of that placement, and sets the sponsor dates of its entry. It ends when the subscription ends or its date has passed. A sponsor who cancels for the end of the paid period keeps the placement until then. |
 
 An event of an older purchase never cancels or downgrades a newer plan, and an event for a product the server does not know never starts a plan.
 
-For local setup, configure Polar to send `subscription.created`, `subscription.updated`, `subscription.canceled` and `order.paid` to `/api/billing/webhook`.
+For local setup, configure Polar to send `subscription.created`, `subscription.updated`, `subscription.canceled`, `subscription.revoked`, `order.paid` and `order.refunded` to `/api/billing/webhook`.

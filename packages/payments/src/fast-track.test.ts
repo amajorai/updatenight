@@ -544,7 +544,7 @@ describe("fast-track webhook through the signature check", () => {
 
 		expect(subscriptionWrites).toEqual([
 			[
-				{ userId: "owner" },
+				{ userId: "owner", refundedOrderIds: { $ne: "order-lifetime" } },
 				{
 					userId: "owner",
 					tier: "lifetime",
