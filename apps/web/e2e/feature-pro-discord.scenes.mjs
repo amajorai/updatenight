@@ -28,7 +28,7 @@ const card = (page) => page.locator("#pro-discord");
 /** From the card to the made-up Discord, and back with this answer. */
 async function answer(page, words) {
 	await card(page).getByRole("button").click();
-	await page.waitForURL((url) => url.href.includes("discord.com"));
+	await page.waitForURL((url) => url.hostname === "discord.com");
 	await page.getByRole("link", { name: words }).click();
 	await page.waitForURL((url) => url.pathname === "/account");
 	await card(page).waitFor();

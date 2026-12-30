@@ -40,7 +40,7 @@ const NO_WORKER = { serviceWorkers: "block" };
 function logScript(page, view) {
 	for (const event of ["request", "requestfinished", "requestfailed"]) {
 		page.on(event, (request) => {
-			if (request.url().includes("challenges.cloudflare.com")) {
+			if (new URL(request.url()).hostname === "challenges.cloudflare.com") {
 				const why = request.failure()?.errorText ?? "";
 				console.log(`check script ${view.name}: ${event} ${why}`);
 			}

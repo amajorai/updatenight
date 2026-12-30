@@ -18,7 +18,9 @@ function saleDays(startsAt: string, endsAt: string): string {
 		<TimeZoneProvider initial={`fixed:${SINGAPORE}`}>
 			<SaleDates format="shortDate" sale={{ endsAt, startsAt }} />
 		</TimeZoneProvider>
-	).replace(TAGS, "");
+	)
+		.split(TAGS)
+		.join("");
 }
 
 describe("endsLabel", () => {
