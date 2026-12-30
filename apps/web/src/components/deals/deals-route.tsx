@@ -1,3 +1,4 @@
+import { dealsCheckoutEnabled } from "@updatenight/config/deals";
 import { WORLDWIDE } from "@updatenight/types/deals";
 import { EmptyState } from "@updatenight/ui/components/empty";
 import { CalendarClock } from "lucide-react";
@@ -210,7 +211,9 @@ function Sellers({
 					season={season}
 				/>
 			</div>
-			<DealsPricing country={country} heroLeft={heroLeft} />
+			{dealsCheckoutEnabled(process.env) && (
+				<DealsPricing country={country} heroLeft={heroLeft} />
+			)}
 		</section>
 	);
 }
@@ -291,6 +294,8 @@ export async function DealsRoute(input: DealsRouteInput) {
 	const dealUrl = (deal: DealView) =>
 		absoluteUrl(dealPath(campaign.slug, deal._id));
 	const firstPage = !filters.cursor;
+	// Paid spots are offered only while they can be bought.
+	const sold = dealsCheckoutEnabled(process.env);
 	const { banners, grid } = page
 		? placeDeals(page.deals, firstPage)
 		: { banners: [], grid: [] };
@@ -330,11 +335,11 @@ export async function DealsRoute(input: DealsRouteInput) {
 				now={now}
 				tagline={campaign.description || DEFAULT_TAGLINE}
 			>
-				{firstPage && (
+				{firstPage && (sold || banners.length > 0) && (
 					<HeroSlots
 						country={country}
 						deals={banners}
-						price={formatPrice("hero", "USD")}
+						price={sold ? formatPrice("hero", "USD") : undefined}
 					/>
 				)}
 			</CampaignHero>

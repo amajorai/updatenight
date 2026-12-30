@@ -118,10 +118,11 @@ export function HeroSlots({
 	country: string;
 	/** Hero deals of the campaign that work in the country, in page order. */
 	deals: readonly DealView[];
-	price: string;
+	/** Absent while the spots cannot be bought: then no open spot is offered. */
+	price?: string;
 }) {
 	const shown = deals.slice(0, HERO_SLOTS_PER_COUNTRY);
-	const left = HERO_SLOTS_PER_COUNTRY - shown.length;
+	const left = price ? HERO_SLOTS_PER_COUNTRY - shown.length : 0;
 	return (
 		<div
 			className={cn(
@@ -132,7 +133,9 @@ export function HeroSlots({
 			{shown.map((deal) => (
 				<Banner deal={deal} key={deal._id} />
 			))}
-			{left > 0 && <OpenSlot country={country} left={left} price={price} />}
+			{price && left > 0 && (
+				<OpenSlot country={country} left={left} price={price} />
+			)}
 		</div>
 	);
 }

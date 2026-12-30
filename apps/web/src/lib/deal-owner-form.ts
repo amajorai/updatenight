@@ -216,7 +216,9 @@ export function dealFormProblems(
 	if (!(state.worldwide || state.countries.length > 0)) {
 		problems.countries = "Pick at least one country";
 	}
-	if (!state.dealUrl.trim().toLowerCase().startsWith("https://")) {
+	if (!state.dealUrl.trim()) {
+		problems.dealUrl = "Enter the link to the deal";
+	} else if (!state.dealUrl.trim().toLowerCase().startsWith("https://")) {
 		problems.dealUrl = "The link must start with https://";
 	}
 	if (context.campaign.kinds.length !== 1 && !state.kind) {

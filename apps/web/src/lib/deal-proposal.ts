@@ -157,7 +157,9 @@ export function merchantProblems(
 	if (!merchant.name.trim()) {
 		problems.merchantName = "Enter the name of the product or shop";
 	}
-	if (!merchant.url.trim().toLowerCase().startsWith("https://")) {
+	if (!merchant.url.trim()) {
+		problems.merchantUrl = "Enter the website";
+	} else if (!merchant.url.trim().toLowerCase().startsWith("https://")) {
 		problems.merchantUrl = "The website must start with https://";
 	}
 	return problems;

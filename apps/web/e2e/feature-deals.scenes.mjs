@@ -188,9 +188,13 @@ const played = [
 			await open("/deals");
 			await page.getByText("Half price on every yearly plan").first().waitFor();
 			await shot("1-deals", { fullPage: true });
-			await page.getByRole("button", { exact: true, name: "SGD" }).click();
+			// Every spot is sold in USD only.
 			await page.locator("#owners").scrollIntoViewIfNeeded();
-			await shot("2-prices-sgd");
+			await page.getByText("Get featured").waitFor();
+			if ((await page.getByRole("button", { name: "SGD" }).count()) > 0) {
+				throw new Error("Prices in SGD, which nobody can pay");
+			}
+			await shot("2-prices");
 			await open("/deals?country=MY");
 			await shot("3-malaysia", { fullPage: true });
 			await open("/deals?country=JP&kind=shop");

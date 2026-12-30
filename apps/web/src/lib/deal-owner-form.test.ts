@@ -189,6 +189,15 @@ describe("dealFormProblems", () => {
 		expect(dealFormProblems(filled(), context(), ZONE)).toEqual({});
 	});
 
+	test("asks for a link that is missing", () => {
+		const problems = dealFormProblems(
+			filled({ dealUrl: " " }),
+			context(),
+			ZONE
+		);
+		expect(problems).toEqual({ dealUrl: "Enter the link to the deal" });
+	});
+
 	test("names each field that is wrong", () => {
 		const problems = dealFormProblems(
 			filled({

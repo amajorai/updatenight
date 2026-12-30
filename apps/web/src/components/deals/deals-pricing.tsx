@@ -1,5 +1,6 @@
 "use client";
 
+import { DEAL_SLOT_SGD_ENABLED } from "@updatenight/config/deals";
 import { cn } from "@updatenight/ui/lib/utils";
 import { Check } from "lucide-react";
 import { type CSSProperties, useState } from "react";
@@ -280,30 +281,32 @@ export function DealsPricing({
 						? "Optional. You can upgrade later from the link in your email."
 						: "Listing is free. Pay only for a better spot."}
 				</p>
-				<fieldset className="m-0 flex min-w-0 shrink-0 rounded-full border-0 bg-foreground/[0.06] p-0.5">
-					<legend className="sr-only">Currency</legend>
-					{(["USD", "SGD"] as const).map((c) => (
-						<button
-							aria-pressed={currency === c}
-							className={cn(
-								"rounded-full px-3 py-1 font-medium text-[12.5px] transition-colors",
-								currency === c
-									? "bg-background text-foreground shadow-sm"
-									: "text-foreground/55 hover:text-foreground"
-							)}
-							key={c}
-							onClick={() => {
-								setCurrency(c);
-								if (value) {
-									onChange?.(value, c);
-								}
-							}}
-							type="button"
-						>
-							{c}
-						</button>
-					))}
-				</fieldset>
+				{DEAL_SLOT_SGD_ENABLED && (
+					<fieldset className="m-0 flex min-w-0 shrink-0 rounded-full border-0 bg-foreground/[0.06] p-0.5">
+						<legend className="sr-only">Currency</legend>
+						{(["USD", "SGD"] as const).map((c) => (
+							<button
+								aria-pressed={currency === c}
+								className={cn(
+									"rounded-full px-3 py-1 font-medium text-[12.5px] transition-colors",
+									currency === c
+										? "bg-background text-foreground shadow-sm"
+										: "text-foreground/55 hover:text-foreground"
+								)}
+								key={c}
+								onClick={() => {
+									setCurrency(c);
+									if (value) {
+										onChange?.(value, c);
+									}
+								}}
+								type="button"
+							>
+								{c}
+							</button>
+						))}
+					</fieldset>
+				)}
 			</div>
 
 			<div
