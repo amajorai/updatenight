@@ -16,6 +16,9 @@ export const switches = {
 	USESEND_URL: `https://${MAIL_HOST}`,
 };
 
+// It measures how fast the page answers: others would slow the machine down.
+export const alone = true;
+
 export async function prepare(site) {
 	const Person = site.people.blank.constructor;
 	const eve = new Person("Eve Unverified", "eve-waits");

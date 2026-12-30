@@ -9,7 +9,8 @@ import { mongo, mongoJson } from "./real-site.stack.mjs";
 
 /** Behind the site's service worker, requests cannot be stopped here. */
 const NO_WORKER = { serviceWorkers: "block" };
-const BOAT = "Paper Boat";
+/** No other feature may use this name: its projects would be in the list. */
+const RAFT = "Walnut Raft";
 const TOOL = "Driftwood Kit";
 const KEEPER = "Saltmarsh Keeper";
 const NOTE = "Low tide note";
@@ -32,7 +33,7 @@ function addLists(model, fern) {
 		for (let n = 1; n <= 30; n++) {
 			db.showcaseprojects.insertOne({
 				...project, ...owner, ...times(n), _id: new ObjectId(),
-				tagline: "Folds itself and floats for a while", title: "${BOAT} " + n,
+				tagline: "Folds itself and floats for a while", title: "${RAFT} " + n,
 			});
 			db.builderprofiles.insertOne({
 				...fern, ...times(n), _id: new ObjectId(), displayName: "${KEEPER} " + n,
@@ -162,7 +163,7 @@ export const scenes = [
 			assert.equal(await words.inputValue(), "", "the old words stayed");
 
 			for (const [address, name] of [
-				["/projects?q=Paper+Boat", /^Paper Boat \d+$/],
+				["/projects?q=Walnut+Raft", /^Walnut Raft \d+$/],
 				["/talent?q=Saltmarsh+Keeper", /^Saltmarsh Keeper \d+$/],
 			]) {
 				await open(address);
@@ -178,7 +179,7 @@ export const scenes = [
 				await page.goBack();
 				await pager.getByText("Page 1 of 2").waitFor();
 			}
-			await open("/projects?q=Paper+Boat&page=9");
+			await open("/projects?q=Walnut+Raft&page=9");
 			await boxed(page, "Nothing on this page").waitFor();
 			await shot("6-past-the-end");
 		},
@@ -188,7 +189,7 @@ export const scenes = [
 		name: "place",
 		play: async ({ open, page, shot }) => {
 			const lists = [
-				["/projects?q=Paper+Boat", '[href^="/projects/"]', 30],
+				["/projects?q=Walnut+Raft", '[href^="/projects/"]', 30],
 				["/talent?q=Saltmarsh+Keeper", 'h3 a[href^="/people/"]', 18],
 				["/search?q=driftwood", '[href^="/tools/driftwood"]', 9],
 			];

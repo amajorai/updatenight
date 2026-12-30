@@ -64,7 +64,11 @@ async function openWithWorker(open, page) {
 	await waitForCopies(page, ["/"]);
 }
 
-/** Cuts the connection, and makes sure that the worker has none either. */
+/**
+ * Cuts the connection, and makes sure that the worker has none either. The
+ * browser can give the worker its connection back while the page stays cut
+ * (seen in Chromium), so the worker's own requests fail here as well.
+ */
 async function cut(context) {
 	await context.setOffline(true);
 	const [worker] = context.serviceWorkers();
@@ -77,6 +81,19 @@ async function cut(context) {
 	if (reached) {
 		throw new Error("the worker still has a connection");
 	}
+	await worker.evaluate(() => {
+		self.connected = self.fetch;
+		self.fetch = () => Promise.reject(new TypeError("Failed to fetch"));
+	});
+}
+
+/** Gives the connection back, to the worker as well. */
+async function join(context) {
+	const [worker] = context.serviceWorkers();
+	await worker.evaluate(() => {
+		self.fetch = self.connected ?? self.fetch;
+	});
+	await context.setOffline(false);
 }
 
 /** Playwright's WebKit can not open a page without a connection. */
@@ -126,7 +143,7 @@ export const scenes = [
 			const offline = page.getByRole("heading", { name: "You're offline" });
 			await offline.waitFor();
 			await shot("2-never-seen");
-			await context.setOffline(false);
+			await join(context);
 			await open("/events");
 			await offline.waitFor({ state: "detached" });
 		},
