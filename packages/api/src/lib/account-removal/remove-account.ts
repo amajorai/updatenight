@@ -1,5 +1,6 @@
 import { auth } from "@updatenight/auth";
 import { setAccountRemovalSteps } from "@updatenight/auth/account-removal-steps";
+import { teamsLeftWithoutOwner } from "@updatenight/db/account-removal-teams";
 import { connectedDb } from "../connected-db.ts";
 import { removeFiles } from "./files.ts";
 import { AccountKeptError } from "./kept-error.ts";
@@ -55,6 +56,20 @@ async function findName(userId: string): Promise<string | null> {
 	}
 }
 
+/** Refuses while a team with other members would be left without an owner. */
+async function assertNoTeamLeft(userId: string): Promise<void> {
+	const { client } = await connectedDb();
+	const teams = await teamsLeftWithoutOwner(client.db(), userId);
+	if (teams.length === 0) {
+		return;
+	}
+	const names = teams.map((name) => `"${name}"`).join(", ");
+	const which = teams.length === 1 ? "a team" : "teams";
+	throw new AccountKeptError(
+		`This account is the only owner of ${which} with other members: ${names}. First make another member the owner, under Members in the team settings, or delete the team. Then delete the account.`
+	);
+}
+
 /**
  * What must be true before anything is touched. The auth server ends the
  * sessions of the account first, so a refusal has to come before it.
@@ -76,6 +91,7 @@ async function assertRemovable(
 			"This admin has a mail address of the site. Remove it under Mail addresses first, then delete the account."
 		);
 	}
+	await assertNoTeamLeft(userId);
 	await endPlan(userId);
 }
 

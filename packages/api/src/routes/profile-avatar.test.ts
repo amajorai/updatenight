@@ -22,11 +22,15 @@ mock.module("@updatenight/env/server", () => ({ env: storage.env }));
 let currentUser: AppEnv["Variables"]["user"] = null;
 let storedImage: string | null = null;
 let updates: Record<string, unknown>[] = [];
+let failUpdate = false;
 
 const User = {
 	findById: (_id: string) =>
 		fakeQuery(() => ({ _id: "avatar-user", image: storedImage })),
 	findByIdAndUpdate: (_id: string, update: Record<string, unknown>) => {
+		if (failUpdate) {
+			throw new Error("database away");
+		}
 		updates.push(update);
 		return fakeQuery({ _id: "avatar-user", ...update });
 	},
@@ -42,6 +46,7 @@ beforeEach(() => {
 	currentUser = { id: "avatar-user", email: "avatar@example.test" };
 	storedImage = null;
 	updates = [];
+	failUpdate = false;
 });
 
 function upload(file: File | string | null) {
@@ -153,6 +158,15 @@ describe("avatar upload", () => {
 		expect(updates).toHaveLength(1);
 	});
 
+	it("keeps the old avatar when the new one is not saved", async () => {
+		storedImage = `${PUBLIC_URL}/avatars/avatar-user/old.png`;
+		failUpdate = true;
+		const response = await upload(image("image/png"));
+
+		expect(response.status).toBe(500);
+		expect(storage.commands()).toEqual(["put"]);
+	});
+
 	it("answers 502 without the storage error text and changes nothing when the upload fails", async () => {
 		storage.failPut = new Error(
 			"AccessDenied for account 1234 on bucket avatars"
@@ -183,6 +197,15 @@ describe("avatar removal", () => {
 		expect(response.status).toBe(200);
 		storage.expectDeletedOnly("avatars/avatar-user/current.png");
 		expect(updates).toEqual([{ image: null }]);
+	});
+
+	it("keeps the stored avatar when the removal is not saved", async () => {
+		storedImage = `${PUBLIC_URL}/avatars/avatar-user/current.png`;
+		failUpdate = true;
+		const response = await profile.request("/avatar", { method: "DELETE" });
+
+		expect(response.status).toBe(500);
+		expect(storage.calls).toEqual([]);
 	});
 
 	it("clears a provider avatar without touching storage", async () => {

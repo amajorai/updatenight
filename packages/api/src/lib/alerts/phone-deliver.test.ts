@@ -88,6 +88,7 @@ describe("toPhones", () => {
 describe("deliverAlert with phones", () => {
 	const others = (phone: DeliverDeps["phone"]): DeliverDeps => ({
 		deletePushEndpoint: mock(async () => undefined),
+		isBanned: mock(async () => false),
 		phone,
 		push: () => null,
 		pushSubscriptionsOf: mock(async () => []),

@@ -4,6 +4,8 @@ import {
 	loadMyAlerts,
 	needsHomeScreen,
 	readMyAlerts,
+	shownPushStatus,
+	turnOnPush,
 } from "./alerts";
 
 const ALL_ON = {
@@ -129,6 +131,87 @@ describe("needsHomeScreen", () => {
 				userAgent: ANDROID,
 			})
 		).toBe(false);
+	});
+});
+
+describe("turnOnPush", () => {
+	const realFetch = globalThis.fetch;
+	const worker = Object.getOwnPropertyDescriptor(navigator, "serviceWorker");
+	const notification = Object.getOwnPropertyDescriptor(
+		globalThis,
+		"Notification"
+	);
+
+	function putBack(
+		target: object,
+		name: string,
+		before: PropertyDescriptor | undefined
+	) {
+		if (before) {
+			Object.defineProperty(target, name, before);
+		} else {
+			Reflect.deleteProperty(target, name);
+		}
+	}
+
+	afterEach(() => {
+		globalThis.fetch = realFetch;
+		putBack(navigator, "serviceWorker", worker);
+		putBack(globalThis, "Notification", notification);
+	});
+
+	/** A browser that allows alerts, and an API that gives this answer. */
+	function browser(response: Response) {
+		const state = { subscribed: false };
+		const subscription = {
+			toJSON: () => ({ endpoint: "https://push.example/1" }),
+			unsubscribe: () => {
+				state.subscribed = false;
+				return Promise.resolve(true);
+			},
+		};
+		const pushManager = {
+			getSubscription: () =>
+				Promise.resolve(state.subscribed ? subscription : null),
+			subscribe: () => {
+				state.subscribed = true;
+				return Promise.resolve(subscription);
+			},
+		};
+		Object.defineProperty(navigator, "serviceWorker", {
+			configurable: true,
+			value: {
+				getRegistration: () => Promise.resolve({ active: {}, pushManager }),
+			},
+		});
+		Object.defineProperty(globalThis, "Notification", {
+			configurable: true,
+			value: { requestPermission: () => Promise.resolve("granted") },
+		});
+		globalThis.fetch = (() =>
+			Promise.resolve(response)) as unknown as typeof fetch;
+		return state;
+	}
+
+	it("keeps the subscription the server stored", async () => {
+		const alerts = { email: null, push: PUSH, telegram: null, types: [] };
+		const state = browser(Response.json(alerts));
+		expect(await turnOnPush("AQID")).toEqual({ alerts, ok: true });
+		expect(state.subscribed).toBe(true);
+	});
+
+	it("leaves the browser unsubscribed when the server did not", async () => {
+		const state = browser(new Response("{}", { status: 500 }));
+		expect(await turnOnPush("AQID")).toEqual({ ok: false, reason: "failed" });
+		expect(state.subscribed).toBe(false);
+	});
+});
+
+describe("shownPushStatus", () => {
+	it("is on only while the server knows a browser", () => {
+		expect(shownPushStatus("on", 0)).toBe("off");
+		expect(shownPushStatus("on", 1)).toBe("on");
+		expect(shownPushStatus("blocked", 0)).toBe("blocked");
 	});
 });
 

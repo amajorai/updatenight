@@ -21,7 +21,7 @@ import { useLiveState } from "@/src/lib/live-state";
 import { messageError } from "@/src/lib/messages";
 import { placeName } from "@/src/lib/names";
 import { MESSAGE_SETTINGS_ID } from "./message-settings-id";
-import { messageSettings, SETTINGS_PATH } from "./message-state";
+import { dropBlocked, messageSettings, SETTINGS_PATH } from "./message-state";
 
 const AUDIENCES: Record<MessageAudience, { hint: string; label: string }> = {
 	everyone: {
@@ -92,20 +92,20 @@ function AudienceChoice({ settings }: { settings: Settings }) {
 	);
 }
 
-function BlockedRow({ person }: { person: BlockedPerson }) {
+function BlockedRow({
+	person,
+	settings,
+}: {
+	person: BlockedPerson;
+	settings: Settings;
+}) {
 	const [working, setWorking] = useState(false);
 
 	async function unblock() {
 		setWorking(true);
 		try {
 			await apiDelete(`/api/messages/blocks/${encodeURIComponent(person.id)}`);
-			const now = messageSettings.get("me");
-			if (now) {
-				messageSettings.set("me", {
-					...now,
-					blocked: now.blocked.filter(({ id }) => id !== person.id),
-				});
-			}
+			dropBlocked(settings, person.id);
 			toast.success(`${person.name} is unblocked`);
 		} catch (error) {
 			toast.error(messageError(error, "Could not unblock. Try again."));
@@ -206,7 +206,11 @@ export function MessageSettings({
 					{settings.blocked.length > 0 ? (
 						<ul className="mt-1">
 							{settings.blocked.map((person) => (
-								<BlockedRow key={person.id} person={person} />
+								<BlockedRow
+									key={person.id}
+									person={person}
+									settings={settings}
+								/>
 							))}
 						</ul>
 					) : (

@@ -36,6 +36,7 @@ function setup(
 ) {
 	const deps: DeliverDeps = {
 		deletePushEndpoint: mock(async () => undefined),
+		isBanned: mock(async () => false),
 		push: () => PUSH,
 		pushSubscriptionsOf: mock(async () => [SUBSCRIPTION]),
 		readSettings: mock(async () => ({
@@ -85,6 +86,22 @@ describe("deliverAlert", () => {
 			telegram: false,
 		});
 		expect(deps.readSettings).not.toHaveBeenCalled();
+	});
+
+	it("sends a banned member nothing on any channel", async () => {
+		const send = mock(async () => 1);
+		const deps = setup(
+			{},
+			{ isBanned: mock(async () => true), phone: { on: () => true, send } }
+		);
+		expect(await deliverAlert("u1", REPLY, deps)).toEqual({
+			push: 0,
+			telegram: false,
+		});
+		expect(deps.isBanned).toHaveBeenCalledWith("u1");
+		expect(deps.sendTelegram).not.toHaveBeenCalled();
+		expect(deps.sendPush).not.toHaveBeenCalled();
+		expect(send).not.toHaveBeenCalled();
 	});
 
 	it("keeps to the kinds each channel wants", async () => {

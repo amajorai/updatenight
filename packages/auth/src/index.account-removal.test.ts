@@ -95,7 +95,9 @@ describe("removing an account", () => {
 
 		await auth.databaseHooks.user.delete.before(ADA);
 
-		expect(deleted.organization).toEqual([{ _id: "team-1" }]);
+		expect(deleted.organization).toEqual([
+			{ $or: [{ _id: "team-1" }, { id: "team-1" }] },
+		]);
 		expect(updated.brands).toMatchObject([
 			{ filter: { orgId: "team-1" }, update: { $set: { verified: false } } },
 		]);

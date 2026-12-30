@@ -16,6 +16,7 @@ import {
 import {
 	type AlertSettingsView,
 	deletePushEndpoint,
+	isBanned,
 	pushSubscriptionsOf,
 	readSettings,
 	unlinkChat,
@@ -28,6 +29,7 @@ import {
 
 export interface DeliverDeps {
 	deletePushEndpoint: (endpoint: string) => Promise<void>;
+	isBanned: (userId: string) => Promise<boolean>;
 	/** The phone app; left out, no phone is asked. */
 	phone?: PhoneChannel;
 	push: () => WebPushConfig | null;
@@ -45,6 +47,7 @@ export interface DeliverDeps {
 
 export const defaultDeliverDeps: DeliverDeps = {
 	deletePushEndpoint,
+	isBanned,
 	phone: phoneChannel,
 	push: () => webPushConfig(),
 	pushSubscriptionsOf,
@@ -120,6 +123,9 @@ export async function deliverAlert(
 	try {
 		const phones = deps.phone?.on() ? deps.phone : null;
 		if (!(deps.telegram() || deps.push() || phones)) {
+			return { push: 0, telegram: false };
+		}
+		if (await deps.isBanned(userId)) {
 			return { push: 0, telegram: false };
 		}
 		const settings = await deps.readSettings(userId);

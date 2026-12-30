@@ -11,6 +11,7 @@ import {
 	currentPushSubscription,
 	pushSupported,
 	saveAlertTypes,
+	shownPushStatus,
 	thisBrowserNeedsHomeScreen,
 	turnOffPush,
 	turnOnPush,
@@ -48,7 +49,8 @@ export function BrowserAlerts({
 	onSaved: (next: MyAlerts) => void;
 	types: AlertType[];
 }) {
-	const [status, setStatus] = useState<Status>("loading");
+	const [found, setStatus] = useState<Status>("loading");
+	const status = shownPushStatus(found, data.devices);
 	const [busy, setBusy] = useState(false);
 	const [failed, setFailed] = useState(false);
 
@@ -90,12 +92,14 @@ export function BrowserAlerts({
 
 	async function turnOff() {
 		setBusy(true);
-		const next = await turnOffPush();
+		const { alerts, off } = await turnOffPush();
 		setBusy(false);
-		setFailed(next === null);
-		setStatus("off");
-		if (next) {
-			onSaved(next);
+		setFailed(!off);
+		if (off) {
+			setStatus("off");
+		}
+		if (alerts) {
+			onSaved(alerts);
 		}
 	}
 

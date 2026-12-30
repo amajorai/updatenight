@@ -122,7 +122,8 @@ export function readMyAlerts(value: unknown): MyAlerts | null {
 async function call(
 	path: string,
 	method: string,
-	body?: unknown
+	body?: unknown,
+	timeoutMs = REQUEST_TIMEOUT_MS
 ): Promise<unknown> {
 	try {
 		const response = await fetch(`${apiBase()}/api/alerts${path}`, {
@@ -132,7 +133,7 @@ async function call(
 			headers:
 				body === undefined ? undefined : { "Content-Type": "application/json" },
 			method,
-			signal: AbortSignal.timeout(REQUEST_TIMEOUT_MS),
+			signal: AbortSignal.timeout(timeoutMs),
 		});
 		if (!response.ok) {
 			return null;
@@ -283,6 +284,17 @@ export async function currentPushSubscription(): Promise<PushSubscription | null
 	}
 }
 
+/**
+ * "on" only while the server knows a browser of this member: a subscription
+ * it does not know gets no alerts, and has to be turned on again.
+ */
+export function shownPushStatus<Status extends string>(
+	status: Status,
+	devices: number
+): Status | "off" {
+	return status === "on" && devices === 0 ? "off" : status;
+}
+
 export type PushTurnOn =
 	| { alerts: MyAlerts; ok: true }
 	| { ok: false; reason: "denied" | "failed" };
@@ -307,45 +319,69 @@ export async function turnOnPush(publicKey: string): Promise<PushTurnOn> {
 		const alerts = readMyAlerts(
 			await call("/push/subscriptions", "POST", subscription.toJSON())
 		);
-		return alerts ? { alerts, ok: true } : { ok: false, reason: "failed" };
+		if (alerts) {
+			return { alerts, ok: true };
+		}
+		// The server does not know this browser, so it must not look turned on.
+		await subscription.unsubscribe().catch(() => false);
+		return { ok: false, reason: "failed" };
 	} catch {
 		return { ok: false, reason: "failed" };
 	}
 }
 
-/** Unsubscribes this browser and forgets it on the server. */
-export async function turnOffPush(): Promise<MyAlerts | null> {
-	const subscription = await currentPushSubscription();
-	if (!subscription) {
-		return await getMyAlerts();
-	}
-	const { endpoint } = subscription;
-	await subscription.unsubscribe().catch(() => false);
-	return readMyAlerts(
-		await call("/push/subscriptions", "DELETE", { endpoint })
-	);
+export interface PushTurnOff {
+	/** The settings now; null when the server did not answer. */
+	alerts: MyAlerts | null;
+	/** This browser gets no alerts any more. */
+	off: boolean;
 }
 
 /**
- * On sign-out: this browser stops getting the member's alerts. Quick and
- * quiet, so sign-out never waits on it for long.
+ * Unsubscribes this browser and forgets it on the server. One of both is
+ * enough to end the alerts: the server drops a dead subscription by itself.
  */
-export async function dropPushOnSignOut(): Promise<void> {
+export async function turnOffPush(): Promise<PushTurnOff> {
 	const subscription = await currentPushSubscription();
 	if (!subscription) {
-		return;
+		return { alerts: await getMyAlerts(), off: true };
 	}
 	const { endpoint } = subscription;
-	await subscription.unsubscribe().catch(() => false);
-	try {
-		await fetch(`${apiBase()}/api/alerts/push/subscriptions`, {
-			body: JSON.stringify({ endpoint }),
-			credentials: "include",
-			headers: { "Content-Type": "application/json" },
-			method: "DELETE",
-			signal: AbortSignal.timeout(SIGN_OUT_TIMEOUT_MS),
-		});
-	} catch {
-		// The push service drops the endpoint; the server forgets it on the next send.
+	const unsubscribed = await subscription.unsubscribe().then(
+		() => true,
+		() => false
+	);
+	const alerts = readMyAlerts(
+		await call("/push/subscriptions", "DELETE", { endpoint })
+	);
+	return { alerts, off: unsubscribed || alerts !== null };
+}
+
+/**
+ * Signs out, and this browser stops getting the member's alerts. `signOut`
+ * answers whether the member is signed out; when not, the alerts stay on. The
+ * server forgets the browser first, because only a signed-in member can ask
+ * for that. Its calls are short and quiet, so sign-out never waits for long.
+ */
+export async function signOutWithAlerts(
+	signOut: () => Promise<boolean>
+): Promise<boolean> {
+	const subscription = await currentPushSubscription();
+	if (!subscription) {
+		return await signOut();
 	}
+	const tellServer = (method: "DELETE" | "POST", body: unknown) =>
+		call("/push/subscriptions", method, body, SIGN_OUT_TIMEOUT_MS);
+	await tellServer("DELETE", { endpoint: subscription.endpoint });
+	let signedOut = false;
+	try {
+		signedOut = await signOut();
+	} finally {
+		if (signedOut) {
+			await subscription.unsubscribe().catch(() => false);
+		} else {
+			await tellServer("POST", subscription.toJSON());
+		}
+	}
+	return signedOut;
 }

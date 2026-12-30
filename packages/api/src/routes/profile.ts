@@ -80,16 +80,6 @@ profile.post("/avatar", async (c) => {
 		return c.json({ error: "Storage error" }, 502);
 	}
 
-	// Delete the old avatar if it is one of this user's stored files
-	const oldKey = ownImageKey(
-		(existingUser as { image?: string } | null)?.image,
-		storage.publicUrl,
-		`avatars/${user.id}`
-	);
-	if (oldKey) {
-		await deleteR2ObjectQuietly(storage, oldKey);
-	}
-
 	const imageUrl = `${storage.publicUrl}/${key}`;
 	const updated = await User.findByIdAndUpdate(
 		user.id,
@@ -98,6 +88,17 @@ profile.post("/avatar", async (c) => {
 	)
 		.select("-password")
 		.lean();
+
+	// Delete the old avatar if it is one of this user's stored files.
+	// It goes last: until the update is done the profile still shows it.
+	const oldKey = ownImageKey(
+		(existingUser as { image?: string } | null)?.image,
+		storage.publicUrl,
+		`avatars/${user.id}`
+	);
+	if (oldKey) {
+		await deleteR2ObjectQuietly(storage, oldKey);
+	}
 
 	return c.json({ image: imageUrl, user: updated });
 });
@@ -110,15 +111,6 @@ profile.delete("/avatar", async (c) => {
 	const existingUser = await User.findById(user.id).lean();
 	const currentImage = (existingUser as { image?: string } | null)?.image;
 
-	// Only delete from R2 if the image is one of this user's stored files
-	const key = env.R2_PUBLIC_URL
-		? ownImageKey(currentImage, env.R2_PUBLIC_URL, `avatars/${user.id}`)
-		: null;
-	const storage = key ? openR2Bucket(env) : null;
-	if (key && storage) {
-		await deleteR2ObjectQuietly(storage, key);
-	}
-
 	const updated = await User.findByIdAndUpdate(
 		user.id,
 		{ image: null },
@@ -126,6 +118,16 @@ profile.delete("/avatar", async (c) => {
 	)
 		.select("-password")
 		.lean();
+
+	// Only delete from R2 if the image is one of this user's stored files.
+	// It goes last: until the update is done the profile still shows it.
+	const key = env.R2_PUBLIC_URL
+		? ownImageKey(currentImage, env.R2_PUBLIC_URL, `avatars/${user.id}`)
+		: null;
+	const storage = key ? openR2Bucket(env) : null;
+	if (key && storage) {
+		await deleteR2ObjectQuietly(storage, key);
+	}
 
 	return c.json({ user: updated });
 });

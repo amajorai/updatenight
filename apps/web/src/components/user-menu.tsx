@@ -39,7 +39,7 @@ import { SignInLink } from "@/src/components/sign-in-link";
 import { accountIdentity, signOutLabel } from "@/src/lib/account-identity";
 import { ADS_ENABLED } from "@/src/lib/ads-flag";
 import { openAgentOnboarding } from "@/src/lib/agent-onboarding-events";
-import { dropPushOnSignOut } from "@/src/lib/alerts";
+import { signOutWithAlerts } from "@/src/lib/alerts";
 import { authClient } from "@/src/lib/auth-client";
 import { resetItemReactions } from "@/src/lib/item-reactions";
 import { forgetLiveState } from "@/src/lib/live-state";
@@ -228,31 +228,34 @@ export function AccountMenu({
 
 	const handleSignOut = async () => {
 		// Pages and data kept for offline use belong to this visitor: they are
-		// deleted before the sign-out request and again after it. This browser
-		// also stops getting the member's alerts.
-		await dropPushOnSignOut();
+		// deleted before the sign-out request and again after it.
 		await purgeUserData();
 		const outcome = { signedOut: false };
 		try {
-			await authClient.signOut({
-				fetchOptions: {
-					onSuccess: async () => {
-						outcome.signedOut = true;
-						// Likes, saves and joins of this visitor are not the next one's.
-						forgetLiveState();
-						resetItemReactions();
-						resetSavedLookup();
-						await purgeUserData();
-						// A full load: the router keeps the pages of this account and
-						// would show them again on Back.
-						window.location.assign("/");
+			// This browser also stops getting the member's alerts.
+			await signOutWithAlerts(async () => {
+				await authClient.signOut({
+					fetchOptions: {
+						onSuccess: async () => {
+							outcome.signedOut = true;
+							// Likes, saves and joins of this visitor are not the next one's.
+							forgetLiveState();
+							resetItemReactions();
+							resetSavedLookup();
+							await purgeUserData();
+						},
 					},
-				},
+				});
+				return outcome.signedOut;
 			});
 		} catch {
 			// The request did not reach the server: said below.
 		}
-		if (!outcome.signedOut) {
+		if (outcome.signedOut) {
+			// A full load: the router keeps the pages of this account and would
+			// show them again on Back.
+			window.location.assign("/");
+		} else {
 			// On a shared device the visitor must know the session is still there,
 			// so the message stays long enough to be read.
 			toast.error(signOutFailedMessage(), {

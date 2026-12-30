@@ -11,6 +11,7 @@ import {
 	plans,
 } from "./admin-mutations-route-check.models.ts";
 import {
+	orgMembers,
 	responseDocument,
 	state,
 } from "./admin-mutations-route-check.store.ts";
@@ -96,6 +97,33 @@ describe("deleting accounts as an admin", () => {
 			"overdue"
 		);
 		nothingAsked();
+	});
+
+	it("refuses the only owner of a team others are in", async () => {
+		// A plan that can not end now is refused after the teams, so the words
+		// about the team show that nothing of the plan was touched.
+		plans.set("user-2", OVERDUE);
+		const inTeam = (organizationId: string, userId: string, role: string) =>
+			orgMembers.push({ organizationId, role, userId });
+		inTeam("org-shared", "user-2", "admin,owner");
+		inTeam("org-shared", "user-1", "member");
+		const one = await removeOne("user-2");
+		expect(one.status).toBe(409);
+		const { error } = await responseDocument(one);
+		expect(String(error)).toContain('a team with other members: "Night Shift"');
+		expect(String(error)).toContain("make another member the owner");
+
+		inTeam("org-second", "user-2", "owner");
+		inTeam("org-second", "user-1", "admin");
+		const two = await responseDocument(await removeOne("user-2"));
+		expect(String(two.error)).toContain('"Night Shift", "Day Shift"');
+		expect(userIds()).toEqual(["user-1", "user-2"]);
+		nothingAsked();
+
+		plans.clear();
+		inTeam("org-shared", "user-1", "owner");
+		inTeam("org-second", "user-1", "owner");
+		expect((await removeOne("user-2")).status).toBe(200);
 	});
 
 	it("says to try again after a failure, and a second try finishes", async () => {

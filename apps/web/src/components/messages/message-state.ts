@@ -54,6 +54,18 @@ export async function refreshMessageSettings() {
 	}
 }
 
+/**
+ * Takes an unblocked person out of the settings. `shown` is what the page
+ * shows: this tab keeps none of its own before the first change here.
+ */
+export function dropBlocked(shown: MessageSettings, blockId: string) {
+	const now = messageSettings.get("me") ?? shown;
+	messageSettings.set("me", {
+		...now,
+		blocked: now.blocked.filter(({ id }) => id !== blockId),
+	});
+}
+
 function changeRows(
 	id: string,
 	change: (item: ConversationSummary) => ConversationSummary[]

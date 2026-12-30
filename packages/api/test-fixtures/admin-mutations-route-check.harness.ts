@@ -1,4 +1,5 @@
 import { mock } from "bun:test";
+import { memoryDatabase } from "@updatenight/db/testing/memory-database";
 import { Hono } from "hono";
 import { claimImportJob, isJobAlive } from "../../scraper/src/job-life.ts";
 import type { AppEnv } from "../src/types.ts";
@@ -122,6 +123,15 @@ const findOrgMember = asyncMock(
 		) ?? null
 );
 
+// The deletion of an account reads the teams and their members.
+const teams = memoryDatabase({
+	member: orgMembers,
+	organization: [
+		{ _id: "org-shared", name: "Night Shift" },
+		{ _id: "org-second", name: "Day Shift" },
+	],
+});
+
 mock.module("@updatenight/auth", () => ({ auth: { api: authApi } }));
 mock.module("@updatenight/db", () => ({
 	AdminMailAddress,
@@ -129,7 +139,15 @@ mock.module("@updatenight/db", () => ({
 	Brand,
 	BrandClaim,
 	Candidate,
-	client: { db: () => ({ collection: () => ({ findOne: findOrgMember }) }) },
+	client: {
+		db: () => ({
+			collection: (name: string) => ({
+				find: (filter: Record<string, unknown>) =>
+					teams.db.collection(name).find(filter),
+				findOne: findOrgMember,
+			}),
+		}),
+	},
 	connectMongo,
 	Entry,
 	findDuplicateEntry,

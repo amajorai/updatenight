@@ -183,6 +183,15 @@ export async function saveEmailChoice(
 	}
 }
 
+/** A banned member can not sign in to turn alerts off, so none are sent. */
+export async function isBanned(userId: string): Promise<boolean> {
+	const { User } = await db();
+	const user = await User.findById(userId)
+		.select("banned")
+		.lean<{ banned?: boolean | null } | null>();
+	return user?.banned === true;
+}
+
 /** The address alert mails of one member go to. */
 export interface AlertAccount {
 	banned: boolean;
