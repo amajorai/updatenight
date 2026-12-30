@@ -85,6 +85,6 @@ function onTurnstileLoad(){
 	window.turnstile.render("#widget",options);
 }
 </script>
-<script src="https://challenges.cloudflare.com/turnstile/v0/api.js?render=explicit&onload=onTurnstileLoad" async defer></script>
+<script src="https://challenges.cloudflare.com/turnstile/v0/api.js?render=explicit&onload=onTurnstileLoad" onerror="send({type:'error'})" async defer></script>
 </head><body><div id="widget"></div></body></html>`;
 }

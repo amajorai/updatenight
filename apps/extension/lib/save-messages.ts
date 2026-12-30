@@ -25,6 +25,8 @@ export interface SaveToastMessage {
   itemId?: string;
   /** Plain words under the heading (errors, already saved). */
   detail?: string;
+  /** False when trying again cannot help: the card then has no Retry. */
+  canRetry?: boolean;
   /** The saved selection, for selection saves. */
   quote?: string;
 }
@@ -36,7 +38,9 @@ export const READ_CONTEXT_TARGET = "READ_CONTEXT_TARGET";
 
 export interface ContextTarget {
   linkText: string | null;
+  linkUrl: string | null;
   imageAlt: string | null;
+  imageUrl: string | null;
 }
 
 /** Page to background. */

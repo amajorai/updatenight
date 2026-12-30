@@ -79,4 +79,12 @@ describe("extension device authorization API", () => {
 			})
 		);
 	});
+
+	it("ends the wait when the server no longer knows the code", async () => {
+		globalThis.fetch = Object.assign(mock(async () =>
+			new Response(JSON.stringify({ error: "invalid_grant" }), { status: 400 })
+		), { preconnect: () => undefined });
+
+		expect(await pollForToken("device-1", new AbortController().signal)).toEqual({ status: "expired" });
+	});
 });

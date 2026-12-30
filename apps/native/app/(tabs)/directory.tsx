@@ -1,7 +1,7 @@
 import { useInfiniteQuery } from "@tanstack/react-query";
 import { router, useLocalSearchParams } from "expo-router";
 import { SearchField } from "heroui-native";
-import { useEffect, useMemo, useState } from "react";
+import { useMemo } from "react";
 import { FlatList, RefreshControl, Text, View } from "react-native";
 
 import { EntryRow } from "@/components/cards";
@@ -15,6 +15,8 @@ import {
 } from "@/components/ui";
 import { type Entry, type EntryKind, getEntries } from "@/lib/api";
 import { compactNumber } from "@/lib/format";
+import { MAX_SEARCH_WORDS } from "@/lib/search-words";
+import { useSearchText } from "@/lib/use-search-text";
 
 const KINDS = [
 	{ value: "tool", label: "Tools" },
@@ -32,18 +34,7 @@ export default function DirectoryScreen() {
 	// Kind and filter live in the route, so Back returns to the same list.
 	const params = useLocalSearchParams<{ kind?: string; q?: string }>();
 	const kind = kindFrom(params.kind);
-	const q = (params.q ?? "").trim();
-	const [text, setText] = useState(params.q ?? "");
-
-	// Ask the API a moment after typing stops.
-	useEffect(() => {
-		const timer = setTimeout(() => {
-			if (text.trim() !== q) {
-				router.setParams({ q: text.trim() || undefined });
-			}
-		}, 350);
-		return () => clearTimeout(timer);
-	}, [text, q]);
+	const { q, setText, text } = useSearchText(params.q, 350);
 
 	const list = useInfiniteQuery({
 		queryKey: ["entries", kind, q],
@@ -91,13 +82,14 @@ export default function DirectoryScreen() {
 						<SearchField.Input
 							autoCapitalize="none"
 							autoCorrect={false}
+							maxLength={MAX_SEARCH_WORDS}
 							placeholder={`Filter ${kindName.toLowerCase()}`}
 							returnKeyType="search"
 						/>
 						<SearchField.ClearButton />
 					</SearchField.Group>
 				</SearchField>
-				{list.isSuccess ? (
+				{list.data ? (
 					<Text className="text-muted text-xs">
 						{compactNumber(total)} {kindName.toLowerCase()}
 						{q ? ` for "${q}"` : ""}
@@ -106,7 +98,7 @@ export default function DirectoryScreen() {
 			</View>
 			{list.isPending ? (
 				<LoadingState />
-			) : list.isError ? (
+			) : list.isLoadingError ? (
 				<ErrorState error={list.error} onRetry={() => list.refetch()} />
 			) : (
 				<FlatList
@@ -122,13 +114,25 @@ export default function DirectoryScreen() {
 							}
 						/>
 					}
-					ListFooterComponent={<ListFooter loading={list.isFetchingNextPage} />}
+					ListFooterComponent={
+						<ListFooter
+							failed={list.isFetchNextPageError}
+							loading={list.isFetchingNextPage}
+							onRetry={() => list.fetchNextPage()}
+						/>
+					}
 					data={entries}
+					// Another list starts at its top, not where the last one was.
+					key={`${kind}:${q}`}
 					keyExtractor={(entry) => entry._id}
 					keyboardDismissMode="on-drag"
 					keyboardShouldPersistTaps="handled"
 					onEndReached={() => {
-						if (list.hasNextPage && !list.isFetchingNextPage) {
+						// After a failed page the person asks again, not the list itself.
+						if (
+							list.hasNextPage &&
+							!(list.isFetchingNextPage || list.isFetchNextPageError)
+						) {
 							list.fetchNextPage();
 						}
 					}}

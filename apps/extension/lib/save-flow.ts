@@ -4,6 +4,8 @@
 
 import { lookupUrls } from "./api";
 import { normalizeCatalogUrl } from "./catalog";
+import { within } from "./newtab-feed";
+import { isPublicPage } from "./page-card";
 import {
   cleanTitle,
   detectSaveType,
@@ -20,7 +22,11 @@ export interface TabLike {
   url?: string;
   title?: string;
   favIconUrl?: string;
+  incognito?: boolean;
 }
+
+/** A page that hangs must not hold up the save: after this, the tab's own title and address do. */
+const READ_TIMEOUT_MS = 3000;
 
 /** A directory entry as POST /api/entries/lookup answers it (logo is optional, see contract). */
 export type DirectoryMatch = Pick<Entry, "_id" | "kind" | "slug" | "name" | "tagline" | "homepageUrl"> & {
@@ -35,16 +41,16 @@ export type DirectoryMatch = Pick<Entry, "_id" | "kind" | "slug" | "name" | "tag
 export async function readTabMeta(tab: TabLike): Promise<PageMeta> {
   if (typeof tab.id === "number") {
     try {
-      const res = (await browser.tabs.sendMessage(tab.id, { type: "READ_PAGE_META" })) as
+      const res = (await within(browser.tabs.sendMessage(tab.id, { type: "READ_PAGE_META" }), READ_TIMEOUT_MS)) as
         | { meta?: PageMeta }
         | undefined;
       if (res?.meta?.url) return res.meta;
     } catch {}
     try {
-      const [result] = await browser.scripting.executeScript({
-        target: { tabId: tab.id },
-        func: readPageMeta,
-      });
+      const [result] = await within(
+        browser.scripting.executeScript({ target: { tabId: tab.id }, func: readPageMeta }),
+        READ_TIMEOUT_MS
+      );
       const meta = result?.result as PageMeta | undefined;
       if (meta?.url) return meta;
     } catch {}
@@ -52,10 +58,12 @@ export async function readTabMeta(tab: TabLike): Promise<PageMeta> {
   return metaFromTab(tab);
 }
 
+/** The ways to write this address in the directory. None for local and intranet pages: those are never sent. */
 function lookupCandidates(meta: Pick<PageMeta, "url" | "canonicalUrl">): string[] {
+  if (!isPublicPage(meta.url)) return [];
   const out = new Set<string>();
   for (const raw of [meta.url, meta.canonicalUrl]) {
-    if (!raw) continue;
+    if (!raw || !isPublicPage(raw)) continue;
     try {
       const url = new URL(raw);
       url.hash = "";
@@ -109,6 +117,11 @@ export function draftFromMeta(meta: PageMeta, entry: DirectoryMatch | null): Sav
   };
 }
 
+// The longest texts the API takes. A longer one would refuse the whole save.
+const TITLE_MAX = 500;
+const DESCRIPTION_MAX = 2000;
+const SITE_NAME_MAX = 200;
+
 export function buildSaveInput(
   meta: PageMeta,
   draft: SaveDraft,
@@ -118,11 +131,11 @@ export function buildSaveInput(
   return {
     url: extra.url ?? meta.url,
     canonicalUrl: extra.url ? null : meta.canonicalUrl,
-    title: draft.title.trim() || meta.url,
-    description: draft.description.trim(),
+    title: (draft.title.trim() || meta.url).slice(0, TITLE_MAX),
+    description: draft.description.trim().slice(0, DESCRIPTION_MAX),
     cover: draft.cover,
     favicon: meta.favicon,
-    siteName: meta.siteName,
+    siteName: meta.siteName?.slice(0, SITE_NAME_MAX) ?? null,
     type: draft.type,
     tags: draft.tags,
     note: draft.note.trim(),

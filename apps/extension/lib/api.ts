@@ -24,6 +24,9 @@ export function endsSignIn(error: unknown): boolean {
   return error instanceof ApiError && (error.status === 401 || error.status === 403);
 }
 
+/** How long to wait for an answer before it counts as failed. */
+const TIMEOUT_MS = 15_000;
+
 interface RequestOptions extends RequestInit {
   /** Leave the sign-in out, so the call is not tied to the account. */
   anonymous?: boolean;
@@ -41,7 +44,8 @@ async function request<T>(
   if (token) {
     headers["Authorization"] = `Bearer ${token}`;
   }
-  const res = await fetch(`${API_BASE}${path}`, { ...options, headers });
+  const signal = options.signal ?? AbortSignal.timeout(TIMEOUT_MS);
+  const res = await fetch(`${API_BASE}${path}`, { ...options, headers, signal });
   if (!res.ok) {
     const err = await res.json().catch(() => ({ error: res.statusText }));
     throw new ApiError(res.status, (err as { error?: string }).error ?? res.statusText);
@@ -101,6 +105,15 @@ export async function saveEntry(entryId: string) {
   });
 }
 
+/** Which of these entries are saved already. */
+export async function getSavedEntryIds(entryIds: string[]): Promise<string[]> {
+  if (entryIds.length === 0) return [];
+  const { saves } = await request<{ saves?: { entryId: string }[] }>(
+    `/api/library/saves/check?entryIds=${encodeURIComponent(entryIds.join(","))}`
+  );
+  return (saves ?? []).map((save) => save.entryId);
+}
+
 export async function unsaveByEntryId(entryId: string) {
   return request<{ ok: boolean }>(
     `/api/library/saves/by-entry/${entryId}`,
@@ -124,6 +137,7 @@ export async function lookupUrls(urls: string[]): Promise<{ items: Entry[] }> {
     credentials: "omit",
     headers: { "Content-Type": "application/json" },
     body: JSON.stringify({ urls }),
+    signal: AbortSignal.timeout(TIMEOUT_MS),
   });
   if (!res.ok) throw new Error(`Lookup failed (${res.status})`);
   return res.json() as Promise<{ items: Entry[] }>;

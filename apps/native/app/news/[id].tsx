@@ -1,4 +1,4 @@
-import { useQuery } from "@tanstack/react-query";
+import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { Stack, useLocalSearchParams } from "expo-router";
 import * as WebBrowser from "expo-web-browser";
 import { Button } from "heroui-native";
@@ -19,6 +19,7 @@ import { hostOf, timeAgo } from "@/lib/format";
 
 export default function NewsStoryScreen() {
 	const { id } = useLocalSearchParams<{ id: string }>();
+	const queryClient = useQueryClient();
 	const story = useQuery({
 		queryKey: ["news", id],
 		queryFn: () => getNewsStory(id),
@@ -34,7 +35,7 @@ export default function NewsStoryScreen() {
 	if (story.isPending) {
 		return <LoadingState />;
 	}
-	if (story.isError) {
+	if (story.isLoadingError) {
 		return <ErrorState error={story.error} onRetry={() => story.refetch()} />;
 	}
 
@@ -52,6 +53,9 @@ export default function NewsStoryScreen() {
 						onRefresh={() => {
 							story.refetch();
 							reaction.refetch();
+							queryClient.invalidateQueries({
+								queryKey: ["replies", "news", id],
+							});
 						}}
 						refreshing={story.isRefetching}
 					/>

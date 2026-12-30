@@ -15,13 +15,16 @@ import { Pressable, Text, type TextInput, View } from "react-native";
 import z from "zod";
 
 import { Turnstile, type TurnstileHandle } from "@/components/turnstile";
+import { REQUEST_TIMEOUT_MS } from "@/lib/api";
 import { authClient } from "@/lib/auth-client";
 import {
 	CAPTCHA_WORDS,
 	captchaFetchOptions,
 	TURNSTILE_SITE_KEY,
 } from "@/lib/captcha";
+import { errorWords } from "@/lib/error-words";
 import { SITE_URL } from "@/lib/site";
+import { needsSecondStep, TWO_STEP_WORDS } from "@/lib/two-step";
 
 export type AuthMode = "sign-in" | "sign-up";
 
@@ -121,6 +124,12 @@ export function AuthForm({
 	const [serverError, setServerError] = useState<string | null>(null);
 	const signingUp = mode === "sign-up";
 
+	const fail = (words: string) => {
+		// A token works once: the next try needs a new check.
+		captchaRef.current?.reset();
+		setServerError(words);
+	};
+
 	const form = useForm({
 		defaultValues: { name: "", email: "", password: "" },
 		validators: { onSubmit: signingUp ? signUpSchema : signInSchema },
@@ -132,47 +141,58 @@ export function AuthForm({
 			}
 			const options = {
 				...captchaFetchOptions(captchaToken),
-				onError: (context: {
-					error: { message?: string; status?: number; code?: string };
-				}) => {
-					// A token works once: the next try needs a new check.
-					captchaRef.current?.reset();
-					setServerError(
-						authErrorWords(
-							context.error,
-							signingUp
-								? "Could not create your account."
-								: "Could not sign in.",
-						),
-					);
-				},
-				onSuccess: async () => {
-					// Likes, saves and the profile now belong to this person.
-					await queryClient.resetQueries();
-					toast.show({
-						variant: "success",
-						label: signingUp ? "Account created" : "Signed in",
-					});
-					onDone();
-				},
+				timeout: REQUEST_TIMEOUT_MS,
 			};
-			if (signingUp) {
-				await authClient.signUp.email(
-					{
-						name: value.name.trim(),
-						email: value.email.trim(),
-						password: value.password,
-					},
-					options,
-				);
-			} else {
-				await authClient.signIn.email(
-					{ email: value.email.trim(), password: value.password },
-					options,
-				);
+			const send = () =>
+				signingUp
+					? authClient.signUp.email(
+							{
+								name: value.name.trim(),
+								email: value.email.trim(),
+								password: value.password,
+							},
+							options,
+						)
+					: authClient.signIn.email(
+							{ email: value.email.trim(), password: value.password },
+							options,
+						);
+			let answer: Awaited<ReturnType<typeof send>>;
+			try {
+				answer = await send();
+			} catch (error) {
+				// Without a connection there is no answer at all.
+				fail(errorWords(error));
+				return;
 			}
+			if (answer.error) {
+				fail(
+					authErrorWords(
+						answer.error,
+						signingUp ? "Could not create your account." : "Could not sign in.",
+					),
+				);
+				return;
+			}
+			if (needsSecondStep(answer.data)) {
+				fail(TWO_STEP_WORDS);
+				return;
+			}
+			// Likes, saves and the profile now belong to this person. Only after
+			// the answer: before it the phone has not stored the session yet.
+			queryClient.resetQueries();
+			toast.show({
+				variant: "success",
+				label: signingUp ? "Account created" : "Signed in",
+			});
+			onDone();
 		},
 	});
+	const submit = () => {
+		// Else an old answer hides what is wrong with the fields now.
+		setServerError(null);
+		form.handleSubmit();
+	};
 
 	return (
 		<form.Subscribe
@@ -255,7 +275,7 @@ export function AuthForm({
 										autoComplete={signingUp ? "new-password" : "password"}
 										onBlur={field.handleBlur}
 										onChangeText={field.handleChange}
-										onSubmitEditing={form.handleSubmit}
+										onSubmitEditing={submit}
 										placeholder={
 											signingUp ? "At least 8 characters" : "Your password"
 										}
@@ -282,7 +302,7 @@ export function AuthForm({
 						<Button
 							className="rounded-lg"
 							isDisabled={isSubmitting}
-							onPress={form.handleSubmit}
+							onPress={submit}
 						>
 							{isSubmitting ? (
 								<Spinner color="default" size="sm" />

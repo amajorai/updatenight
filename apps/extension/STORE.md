@@ -47,7 +47,7 @@ The popup and saving need a free Update Night account. The card, the search from
 
 | Permission | Reason to give |
 | --- | --- |
-| `storage` | Keeps the sign-in, the settings and the last news and tools of the new tab page on the user's computer. |
+| `storage` | Keeps the sign-in, the settings and the last news and tools of the new tab page on the user's computer, and unfinished text in the popup until the browser closes. |
 | `contextMenus` | Adds the Save and Search items to the right-click menu. |
 | `activeTab` | Reads the page the user is on when they open the popup or press the shortcut, so it can be saved. |
 | `scripting` | Reads the title and preview of that page when the content script does not answer. |
@@ -60,7 +60,7 @@ The popup and saving need a free Update Night account. The card, the search from
 
 - Personally identifiable information: the name and email of the signed-in account.
 - Authentication information: the sign-in token.
-- Web history: the address of open pages, without the part after `?` or `#`, to check whether the site is listed. It is sent without the sign-in and is not stored.
+- Web history: the address of open pages, without the part after `?` or `#`, to check whether the site is listed. It is sent without the sign-in and is not stored. When the user opens the popup, the full address of that page is sent with the sign-in, to see whether it is in their saves.
 - Website content: the title, description and text the user chooses to save.
 
 All three statements (no sale of data, no unrelated use, no use for credit checks) are true.

@@ -1,6 +1,6 @@
 import type { User } from "./types";
 
-const TOKEN_KEY = "un_token";
+export const TOKEN_KEY = "un_token";
 const USER_KEY = "un_user";
 
 export async function getToken(): Promise<string | null> {

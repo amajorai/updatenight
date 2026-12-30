@@ -85,6 +85,19 @@ jobs:
       - run: bun x playwright install --with-deps chromium
       - run: node --test --test-force-exit apps/web/e2e/composer-drafts.browser.mjs
 
+  apps:
+    name: Browser extension and phone app
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: ./.github/actions/setup-bun
+      - run: bun run --filter extension check-types
+      - run: bun run --filter native check-types
+      - run: bun test --isolate ./apps/extension/lib ./apps/native/lib
+
   lint:
     name: Lint
     runs-on: ubuntu-latest

@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useState } from "react";
+import { activates } from "@/lib/activate-key";
 import { getNews } from "@/lib/api";
 import { timeAgo } from "@/lib/time-ago";
 import type { NewsItem } from "@/lib/types";
@@ -56,7 +57,7 @@ export function NewsView() {
           onClick={() => browser.tabs.create({ url: item.sourceUrl })}
           role="button"
           tabIndex={0}
-          onKeyDown={(e) => e.key === "Enter" && browser.tabs.create({ url: item.sourceUrl })}
+          onKeyDown={(e) => activates(e) && browser.tabs.create({ url: item.sourceUrl })}
         >
           <div className="news-title">{item.title}</div>
           <div className="news-meta">

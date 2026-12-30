@@ -15,6 +15,8 @@ import type { Browser } from "wxt/browser";
 const lookupCache = new Map<string, PageCardEntry | null>();
 /** Tabs whose page is listed, so the toolbar badge comes back after a save badge. */
 export const listedTabs = new Set<number>();
+/** What the toolbar button shows on a listed page. */
+export const LISTED_MARK = "On";
 
 function cacheLookup(key: string, entry: PageCardEntry | null) {
   lookupCache.set(key, entry);
@@ -38,7 +40,7 @@ export async function setListedBadge(tabId: number, listed: boolean) {
   else listedTabs.delete(tabId);
   try {
     await browser.action.setBadgeBackgroundColor({ tabId, color: "#171717" });
-    await browser.action.setBadgeText({ tabId, text: listed ? "On" : "" });
+    await browser.action.setBadgeText({ tabId, text: listed ? LISTED_MARK : "" });
     await browser.action.setTitle({ tabId, title: listed ? "Update Night. This site is on Update Night." : "Update Night" });
   } catch {}
 }

@@ -1,7 +1,7 @@
 import { useEffect, useState } from "react";
 import { searchEntries, searchNews } from "@/lib/api";
 import { WEB_BASE } from "@/lib/config";
-import { type FeedEntry, type FeedStory, toEntries, toStories } from "@/lib/newtab-feed";
+import { type FeedEntry, type FeedStory, foundSummary, toEntries, toFoundStories, within } from "@/lib/newtab-feed";
 import { saveTypeLabel, typeFromEntryKind } from "@/lib/page-meta";
 import { LinkRows } from "../popup/views/LinkRows";
 import { LoadError } from "../popup/views/LoadError";
@@ -23,7 +23,7 @@ function resultRow(entry: FeedEntry) {
 
 function summary(found: Found | null): string {
 	if (!found) return "Searching";
-	return `Found ${found.entries?.length ?? 0} in the directory and ${found.stories?.length ?? 0} in the news`;
+	return foundSummary(found.entries?.length ?? null, found.stories?.length ?? null);
 }
 
 /** What the directory and the news have for these words. */
@@ -35,11 +35,11 @@ export function Results({ q }: { q: string }) {
 	useEffect(() => {
 		let current = true;
 		setFound(null);
-		void Promise.allSettled([searchEntries(q), searchNews(q, STORY_COUNT)]).then(([entries, news]) => {
+		void Promise.allSettled([within(searchEntries(q)), within(searchNews(q, STORY_COUNT))]).then(([entries, news]) => {
 			if (!current) return;
 			setFound({
 				entries: entries.status === "fulfilled" ? toEntries(entries.value.items, ENTRY_COUNT) : null,
-				stories: news.status === "fulfilled" ? toStories(news.value.items, STORY_COUNT) : null,
+				stories: news.status === "fulfilled" ? toFoundStories(news.value.items, STORY_COUNT) : null,
 			});
 		});
 		return () => {
@@ -48,6 +48,14 @@ export function Results({ q }: { q: string }) {
 	}, [q, attempt]);
 
 	const retry = () => setAttempt((n) => n + 1);
+
+	const failed = found !== null && !(found.entries && found.stories);
+	useEffect(() => {
+		if (!failed) return;
+		const onOnline = () => setAttempt((n) => n + 1);
+		window.addEventListener("online", onOnline);
+		return () => window.removeEventListener("online", onOnline);
+	}, [failed]);
 
 	if (found && !found.entries && !found.stories) {
 		return <LoadError message={failure("Search results")} onRetry={retry} />;
@@ -65,7 +73,7 @@ export function Results({ q }: { q: string }) {
 				{summary(found)}
 			</p>
 			<div className="nt-results">
-				<Section id="nt-found-entries" title="Tools, skills and MCPs" busy={!found}>
+				<Section id="nt-found-entries" title="Directory" busy={!found}>
 					{!found ? (
 						<RowsSkeleton count={ENTRY_COUNT} label="Searching the directory" />
 					) : !found.entries ? (

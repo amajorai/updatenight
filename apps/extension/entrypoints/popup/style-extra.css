@@ -62,7 +62,8 @@
   max-width: 100%;
 }
 
-.sv-labelled {
+/* Both names: the plain .sv-field rule comes later and would win. */
+.sv-field.sv-labelled {
   display: flex;
   flex-direction: column;
   gap: 4px;
@@ -83,6 +84,8 @@
   resize: none;
   outline: none;
 }
+/* The save form lets its title stand out to the side; under a label it lines up. */
+.sv-labelled .sv-title-input { margin: 0; }
 .sv-labelled input:focus,
 .sv-labelled textarea:focus { background: var(--fill-strong); }
 
@@ -121,7 +124,7 @@
 .search-form {
   display: flex;
   gap: 6px;
-  padding: 2px 12px 10px;
+  padding: 4px 12px 10px;
 }
 .btn-icon {
   width: 34px;

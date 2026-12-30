@@ -22,7 +22,8 @@ mock.module("@updatenight/env/native", () => ({
 }));
 mock.module("expo-secure-store", () => ({ getItemAsync, deleteItemAsync }));
 
-const { getEntries, searchEntries } = await import("./api.ts");
+const { entryKindFrom, getEntries, onSessionLost, searchEntries } =
+	await import("./api.ts");
 
 beforeEach(() => {
 	platform.OS = "ios";
@@ -56,6 +57,7 @@ describe("native API client", () => {
 					Cookie: "updatenight.session_token=session-1",
 					Origin: "https://api.example.test",
 				},
+				signal: expect.any(AbortSignal),
 			},
 		);
 	});
@@ -78,6 +80,7 @@ describe("native API client", () => {
 			{
 				credentials: "include",
 				headers: { "Content-Type": "application/json" },
+				signal: expect.any(AbortSignal),
 			},
 		);
 		expect(getItemAsync).not.toHaveBeenCalled();
@@ -89,11 +92,22 @@ describe("native API client", () => {
 			async (_input: RequestInfo | URL, _init?: RequestInit) =>
 				new Response("Unauthorized", { status: 401 }),
 		);
+		const lost = mock(() => undefined);
+		onSessionLost(lost);
 
 		await expect(getEntries()).rejects.toThrow("Something went wrong (401).");
 
 		expect(deleteItemAsync).toHaveBeenCalledWith("updatenight_cookie");
 		expect(deleteItemAsync).toHaveBeenCalledWith("updatenight_session_data");
+		expect(lost).toHaveBeenCalledTimes(1);
+	});
+
+	it("reads every kind of entry the search answers", () => {
+		expect(entryKindFrom("component")).toBe("component");
+		expect(entryKindFrom("component-library")).toBe("component-library");
+		expect(entryKindFrom("mcp")).toBe("mcp");
+		expect(entryKindFrom("something else")).toBe("tool");
+		expect(entryKindFrom(undefined)).toBe("tool");
 	});
 
 	it("sends semantic search as JSON and returns the API contract", async () => {

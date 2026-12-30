@@ -1,29 +1,24 @@
-import { useEffect, useState } from "react";
+import { useState } from "react";
 import { Icon } from "../Icon";
 
 interface Props {
   onLogin: () => Promise<void>;
   onCancel: () => Promise<void>;
+  /** A sign-in waits for the approval on the website, also one from before this popup opened. */
+  waiting: boolean;
   error?: string | null;
 }
 
-export function AuthView({ onLogin, onCancel, error }: Props) {
+export function AuthView({ onLogin, onCancel, waiting, error }: Props) {
   const [loading, setLoading] = useState(false);
-  const [waiting, setWaiting] = useState(false);
-
-  useEffect(() => {
-    if (error) {
-      setWaiting(false);
-      setLoading(false);
-    }
-  }, [error]);
 
   async function handle() {
     setLoading(true);
     try {
       await onLogin();
-      setWaiting(true);
     } catch {
+      // The reason comes back in `error`.
+    } finally {
       setLoading(false);
     }
   }
@@ -47,7 +42,7 @@ export function AuthView({ onLogin, onCancel, error }: Props) {
             <div className="spinner" aria-hidden="true" />
             <div>
               <p className="auth-status-title">Waiting for you to approve</p>
-              <p className="auth-status-text">Approve the request in the tab that just opened.</p>
+              <p className="auth-status-text">Approve the request in the tab that opened.</p>
             </div>
           </div>
         ) : null}
@@ -65,11 +60,7 @@ export function AuthView({ onLogin, onCancel, error }: Props) {
           <button
             type="button"
             className="btn-secondary auth-btn"
-            onClick={async () => {
-              await onCancel();
-              setWaiting(false);
-              setLoading(false);
-            }}
+            onClick={() => void onCancel()}
           >
             Cancel
           </button>

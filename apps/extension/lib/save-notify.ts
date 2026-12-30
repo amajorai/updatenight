@@ -1,4 +1,4 @@
-import { listedTabs, setListedBadge } from "@/lib/page-lookup";
+import { LISTED_MARK, listedTabs, setListedBadge } from "@/lib/page-lookup";
 import type { SaveToastMessage } from "@/lib/save-messages";
 
 let badgeTimer: ReturnType<typeof setTimeout> | null = null;
@@ -28,6 +28,17 @@ const BADGE: Record<SaveToastMessage["phase"], { text: string; colour: string; t
   "signed-out": { text: "!", colour: "#525252", title: "Sign in to save" },
 };
 
+/**
+ * Is this tab's page marked as listed now? The mark itself tells: the browser
+ * takes it off when the tab goes to another page, and it is still there after
+ * the browser stopped this background, which forgets everything else.
+ */
+async function readListedMark(tabId: number) {
+  const mark = await browser.action.getBadgeText({ tabId }).catch(() => null);
+  if (mark === LISTED_MARK) listedTabs.add(tabId);
+  else if (mark === "") listedTabs.delete(tabId);
+}
+
 /** When a page will not take the toast (blocked pages, no content script), the action badge says it. */
 async function showBadge(tabId: number | null, toast: SaveToastMessage) {
   const badge = BADGE[toast.phase];
@@ -55,6 +66,7 @@ async function showBadge(tabId: number | null, toast: SaveToastMessage) {
 /** Draws the toast in the page, or falls back to the badge. Returns how it was shown. */
 export async function notify(tabId: number | null, toast: SaveToastMessage): Promise<"toast" | "badge"> {
   if (tabId !== null) {
+    await readListedMark(tabId);
     try {
       const res = (await browser.tabs.sendMessage(tabId, toast)) as { shown?: boolean } | undefined;
       if (res?.shown) {

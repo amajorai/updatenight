@@ -37,6 +37,12 @@ describe("Turnstile page", () => {
 		expect(html).toContain("ReactNativeWebView.postMessage");
 	});
 
+	it("tells the app when the check cannot load", () => {
+		expect(turnstileHtml("0xKEY", "light")).toContain(
+			"onerror=\"send({type:'error'})\"",
+		);
+	});
+
 	it("reads only its own messages", () => {
 		expect(parseTurnstileMessage('{"type":"token","token":"abc"}')).toEqual({
 			type: "token",

@@ -138,6 +138,7 @@ a.nt-story:hover { background: var(--fill); }
 .nt-story-text {
   flex: 1;
   min-width: 0;
+  overflow-wrap: anywhere;
   display: flex;
   flex-direction: column;
   gap: 4px;
@@ -221,6 +222,7 @@ a.nt-story:hover { background: var(--fill); }
   color: var(--text-soft);
   font-size: 13.5px;
   text-align: left;
+  overflow-wrap: anywhere;
 }
 .nt main > .nt-plain,
 .nt main > .empty-state { margin-top: 40px; }

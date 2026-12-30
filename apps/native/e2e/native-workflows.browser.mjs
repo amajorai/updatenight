@@ -193,6 +193,27 @@ describe("native app browser workflows", () => {
 		}
 	});
 
+	it("says a removed post is gone, with a way home", async () => {
+		const { context, page, pageErrors } = await openNativePage();
+		try {
+			await page.goto(`${webUrl}/post/none`, {
+				waitUntil: "domcontentloaded",
+			});
+			await page
+				.getByText("This is not here any more", { exact: true })
+				.waitFor();
+			await page.getByText("Go home", { exact: true }).click();
+			await page
+				.getByText(seedPost.body, { exact: true })
+				.filter({ visible: true })
+				.first()
+				.waitFor();
+			assert.deepEqual(pageErrors, []);
+		} finally {
+			await context.close();
+		}
+	});
+
 	it("sends a guest to sign in on like, and shows plain words for a wrong password", async () => {
 		const { context, page, fixture, pageErrors } = await openNativePage();
 		try {

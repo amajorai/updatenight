@@ -13,12 +13,13 @@ mock.module("./storage", () => ({ getToken }));
 const {
   deleteLibraryItem,
   describeLibraryError,
+  describeLoadError,
   LibraryApiError,
   listFolders,
   lookupLibraryItem,
   saveLibraryItem,
 } = await import("./self-library.ts");
-const { buildSaveInput, draftFromMeta } = await import("./save-flow.ts");
+const { buildSaveInput, draftFromMeta, findDirectoryEntry } = await import("./save-flow.ts");
 
 const API = "https://api.updatenight.com";
 
@@ -134,6 +135,15 @@ describe("saving a page", () => {
     expect(input.canonicalUrl).toBeNull();
   });
 
+  it("cuts texts that are longer than the API takes", () => {
+    const long = { ...meta, siteName: "s".repeat(300) };
+    const draft = { ...draftFromMeta(long, null), title: "t".repeat(900), description: "d".repeat(3000) };
+    const body = buildSaveInput(long, draft, "context-page");
+    expect(body.title).toHaveLength(500);
+    expect(body.description).toHaveLength(2000);
+    expect(body.siteName).toHaveLength(200);
+  });
+
   it("posts the save with the sign-in token and reads a new item", async () => {
     answer(201, { item, created: true });
     const input = buildSaveInput(meta, draftFromMeta(meta, null), "popup");
@@ -209,6 +219,29 @@ describe("finding, undoing and folders", () => {
     await deleteLibraryItem(item._id);
     expect(calls[0]?.url).toBe(`${API}/api/me/library/items/${item._id}`);
     expect(calls[0]?.init.method).toBe("DELETE");
+  });
+
+  it("counts an item that is gone already as undone", async () => {
+    answer(404, { error: "Not found" });
+    await deleteLibraryItem(item._id);
+    expect(calls).toHaveLength(1);
+  });
+
+  it("says why the saves did not load, without words about saving", () => {
+    expect(describeLoadError(new LibraryApiError("offline", 0, "x"))).toContain("offline");
+    expect(describeLoadError(new LibraryApiError("server", 500, "x"))).toBe("Your saves could not load. Try again.");
+    expect(describeLoadError(new TypeError("Failed to fetch"))).toBe("Your saves could not load. Try again.");
+  });
+
+  it("never asks the directory about a local page", async () => {
+    answer(200, { items: [] });
+    expect(await findDirectoryEntry({ url: "http://localhost:3000/", canonicalUrl: "https://example.com/" })).toBeNull();
+    expect(calls).toHaveLength(0);
+    await findDirectoryEntry({ url: "https://example.com/a?token=1", canonicalUrl: "http://192.168.1.4/a" });
+    const sent = String(calls[0]?.init.body);
+    expect(sent).toContain("https://example.com/a");
+    expect(sent).not.toContain("token");
+    expect(sent).not.toContain("192.168");
   });
 
   it("reads the folders from /api/me/folders", async () => {

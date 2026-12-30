@@ -4,6 +4,7 @@ import { type Href, router } from "expo-router";
 import { Button, useThemeColor, useToast } from "heroui-native";
 
 import { authClient } from "@/lib/auth-client";
+import { errorWords } from "@/lib/error-words";
 import { isEntrySaved, saveEntry, unsaveEntry } from "@/lib/library-api";
 
 /** Add an entry to Saved, or take it out. Signed out, it opens sign in. */
@@ -44,7 +45,7 @@ export function SaveButton({ entryId }: { entryId: string }) {
 			queryClient.setQueryData(savedKey, !next);
 			toast.show({
 				variant: "danger",
-				label: error instanceof Error ? error.message : "Could not save.",
+				label: errorWords(error),
 			});
 		},
 		onSettled: () => {

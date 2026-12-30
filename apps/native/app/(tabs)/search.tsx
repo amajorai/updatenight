@@ -1,7 +1,6 @@
 import { useQuery } from "@tanstack/react-query";
 import { type Href, router, useLocalSearchParams } from "expo-router";
 import { SearchField } from "heroui-native";
-import { useEffect, useState } from "react";
 import { Pressable, ScrollView, Text, View } from "react-native";
 
 import { EntryRow } from "@/components/cards";
@@ -15,6 +14,8 @@ import {
 import { searchEntries } from "@/lib/api";
 import { quickSearch } from "@/lib/community-api";
 import { timeAgo } from "@/lib/format";
+import { MAX_SEARCH_WORDS } from "@/lib/search-words";
+import { useSearchText } from "@/lib/use-search-text";
 
 const SUGGESTIONS = [
 	"browser automation",
@@ -35,17 +36,7 @@ function SectionTitle({ children }: { children: string }) {
 export default function SearchScreen() {
 	// The words live in the route, so the results are still there after Back.
 	const params = useLocalSearchParams<{ q?: string }>();
-	const q = (params.q ?? "").trim();
-	const [text, setText] = useState(params.q ?? "");
-
-	useEffect(() => {
-		const timer = setTimeout(() => {
-			if (text.trim() !== q) {
-				router.setParams({ q: text.trim() || undefined });
-			}
-		}, 400);
-		return () => clearTimeout(timer);
-	}, [text, q]);
+	const { q, setText, submit, text } = useSearchText(params.q, 400);
 
 	const tools = useQuery({
 		queryKey: ["search", q],
@@ -60,6 +51,18 @@ export default function SearchScreen() {
 
 	const postRows = posts.data?.posts ?? [];
 	const toolRows = tools.data?.items ?? [];
+	const nothing = toolRows.length === 0 && postRows.length === 0;
+	const waiting =
+		tools.isPending || (nothing && q.length > 1 && posts.isPending);
+	const failed = tools.isLoadingError || posts.isLoadingError;
+	const retry = () => {
+		if (tools.isLoadingError) {
+			tools.refetch();
+		}
+		if (posts.isLoadingError) {
+			posts.refetch();
+		}
+	};
 
 	return (
 		<View className="flex-1 bg-background">
@@ -71,9 +74,8 @@ export default function SearchScreen() {
 							autoCapitalize="none"
 							autoCorrect={false}
 							autoFocus={!q}
-							onSubmitEditing={() =>
-								router.setParams({ q: text.trim() || undefined })
-							}
+							maxLength={MAX_SEARCH_WORDS}
+							onSubmitEditing={() => submit(text)}
 							placeholder="Search tools, skills, MCP and posts"
 							returnKeyType="search"
 						/>
@@ -93,7 +95,7 @@ export default function SearchScreen() {
 								key={words}
 								onPress={() => {
 									setText(words);
-									router.setParams({ q: words });
+									submit(words);
 								}}
 							>
 								<Text className="text-foreground text-sm">{words}</Text>
@@ -101,11 +103,11 @@ export default function SearchScreen() {
 						))}
 					</View>
 				</ScrollView>
-			) : tools.isPending ? (
+			) : waiting ? (
 				<LoadingState />
-			) : tools.isError ? (
-				<ErrorState error={tools.error} onRetry={() => tools.refetch()} />
-			) : toolRows.length === 0 && postRows.length === 0 ? (
+			) : nothing && failed ? (
+				<ErrorState error={tools.error ?? posts.error} onRetry={retry} />
+			) : nothing ? (
 				<EmptyState
 					body="Try other words, or browse the directory."
 					icon="search-outline"
@@ -116,6 +118,19 @@ export default function SearchScreen() {
 					keyboardDismissMode="on-drag"
 					keyboardShouldPersistTaps="handled"
 				>
+					{failed ? (
+						<Pressable
+							accessibilityRole="button"
+							className="px-4 pt-4"
+							onPress={retry}
+						>
+							<Text className="text-muted text-sm">
+								{tools.isLoadingError
+									? "Could not search the directory. Tap to try again."
+									: "Could not search posts. Tap to try again."}
+							</Text>
+						</Pressable>
+					) : null}
 					{toolRows.length > 0 ? (
 						<>
 							<SectionTitle>Directory</SectionTitle>

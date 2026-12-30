@@ -1,8 +1,10 @@
 import { Ionicons } from "@expo/vector-icons";
+import { type Href, router } from "expo-router";
 import { Button, cn, Spinner, useThemeColor } from "heroui-native";
 import { type ComponentProps, type ReactNode, useState } from "react";
 import { Image, Pressable, Text, View } from "react-native";
 
+import { errorWords, isGone } from "@/lib/error-words";
 import { initialOf } from "@/lib/format";
 
 type IconName = ComponentProps<typeof Ionicons>["name"];
@@ -19,17 +21,17 @@ export function Avatar({
 	size?: number;
 	square?: boolean;
 }) {
-	const [failed, setFailed] = useState(false);
+	const [failedUri, setFailedUri] = useState<string | null>(null);
 	const radius = square ? Math.round(size / 4) : size / 2;
 	// React Native cannot draw SVG files: those fall back to the letter.
 	const canShow =
-		Boolean(uri) && !failed && !uri?.toLowerCase().endsWith(".svg");
+		Boolean(uri) && uri !== failedUri && !uri?.toLowerCase().endsWith(".svg");
 	if (canShow && uri) {
 		return (
 			<Image
 				accessibilityIgnoresInvertColors
 				className="bg-surface-secondary"
-				onError={() => setFailed(true)}
+				onError={() => setFailedUri(uri)}
 				source={{ uri }}
 				style={{ width: size, height: size, borderRadius: radius }}
 			/>
@@ -41,6 +43,7 @@ export function Avatar({
 			style={{ width: size, height: size, borderRadius: radius }}
 		>
 			<Text
+				allowFontScaling={false}
 				className="font-semibold text-foreground"
 				style={{ fontSize: Math.round(size * 0.42) }}
 			>
@@ -155,14 +158,21 @@ export function ErrorState({
 	error: unknown;
 	onRetry: () => void;
 }) {
-	const message =
-		error instanceof Error && error.message
-			? error.message
-			: "Something went wrong.";
+	if (isGone(error)) {
+		return (
+			<EmptyState
+				actionLabel="Go home"
+				body="It was taken down, or the link is not right."
+				icon="compass-outline"
+				onAction={() => router.replace("/" as Href)}
+				title="This is not here any more"
+			/>
+		);
+	}
 	return (
 		<EmptyState
 			actionLabel="Try again"
-			body={message}
+			body={errorWords(error)}
 			icon="cloud-offline-outline"
 			onAction={onRetry}
 			title="Could not load this"
@@ -170,8 +180,29 @@ export function ErrorState({
 	);
 }
 
-/** The spinner under a list while its next page loads. */
-export function ListFooter({ loading }: { loading: boolean }) {
+/** Under a list: a spinner while its next page loads, or a way to try again. */
+export function ListFooter({
+	failed = false,
+	loading,
+	onRetry,
+}: {
+	failed?: boolean;
+	loading: boolean;
+	onRetry?: () => void;
+}) {
+	if (failed && !loading) {
+		return (
+			<Pressable
+				accessibilityRole="button"
+				className="items-center px-4 py-6"
+				onPress={onRetry}
+			>
+				<Text className="text-muted text-sm">
+					Could not load more. Tap to try again.
+				</Text>
+			</Pressable>
+		);
+	}
 	if (!loading) {
 		return <View className="h-6" />;
 	}

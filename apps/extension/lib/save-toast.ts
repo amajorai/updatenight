@@ -356,7 +356,7 @@ export function showSaveToast(msg: SaveToastMessage) {
     );
   } else if (msg.phase === "already" || msg.phase === "undo-failed") {
     actions.append(button("Open in Saved", "primary", null, openLibrary));
-  } else if (msg.phase === "error" || msg.phase === "offline") {
+  } else if ((msg.phase === "error" && msg.canRetry !== false) || msg.phase === "offline") {
     actions.append(
       button("Retry", "primary", iconSvg("retry", 13), () => {
         void send({ type: "UN_TOAST_RETRY", requestId: msg.requestId });

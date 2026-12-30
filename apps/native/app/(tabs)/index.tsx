@@ -74,7 +74,7 @@ export default function HomeScreen() {
 			</View>
 		);
 	}
-	if (feed.isError) {
+	if (feed.isLoadingError) {
 		return (
 			<View className="flex-1 bg-background">
 				{header}
@@ -95,11 +95,21 @@ export default function HomeScreen() {
 						title="Nothing here yet"
 					/>
 				}
-				ListFooterComponent={<ListFooter loading={feed.isFetchingNextPage} />}
+				ListFooterComponent={
+					<ListFooter
+						failed={feed.isFetchNextPageError}
+						loading={feed.isFetchingNextPage}
+						onRetry={() => feed.fetchNextPage()}
+					/>
+				}
 				data={rows}
 				keyExtractor={feedRowKey}
 				onEndReached={() => {
-					if (feed.hasNextPage && !feed.isFetchingNextPage) {
+					// After a failed page the person asks again, not the list itself.
+					if (
+						feed.hasNextPage &&
+						!(feed.isFetchingNextPage || feed.isFetchNextPageError)
+					) {
 						feed.fetchNextPage();
 					}
 				}}

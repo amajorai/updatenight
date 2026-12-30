@@ -5,6 +5,7 @@ import { useEffect, useState } from "react";
 import { Pressable, Text, View } from "react-native";
 
 import { authClient } from "@/lib/auth-client";
+import { errorWords } from "@/lib/error-words";
 import { compactNumber } from "@/lib/format";
 
 /**
@@ -56,10 +57,7 @@ export function LikeButton({
 			setState(before);
 			toast.show({
 				variant: "danger",
-				label:
-					error instanceof Error && error.message
-						? error.message
-						: "Could not save your like.",
+				label: errorWords(error),
 			});
 		} finally {
 			setBusy(false);

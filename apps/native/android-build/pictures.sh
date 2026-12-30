@@ -16,6 +16,10 @@ app_id=com.updatenight.app
 api=${EXPO_PUBLIC_SERVER_URL:-https://api.updatenight.com}
 image="system-images;android-35;google_apis;x86_64"
 avd=updatenight
+# GitHub's machines send avdmanager to another folder than the emulator reads.
+export ANDROID_USER_HOME="$HOME/.android"
+export ANDROID_AVD_HOME="$ANDROID_USER_HOME/avd"
+mkdir -p "$ANDROID_AVD_HOME"
 export PATH="$ANDROID_HOME/cmdline-tools/latest/bin:$ANDROID_HOME/platform-tools:$ANDROID_HOME/emulator:$PATH"
 
 # A real story and a real tool, so their pages have something to show.

@@ -5,7 +5,7 @@ import { timeAgo } from "@/lib/time-ago";
 import { Icon } from "../popup/Icon";
 import { LinkRows } from "../popup/views/LinkRows";
 import { LoadError } from "../popup/views/LoadError";
-import { entryRow, failure, RowsSkeleton, Section, Stories, StoriesSkeleton } from "./parts";
+import { entryRow, failure, RowsSkeleton, Section, Stories, StoriesSkeleton, useBackOnline } from "./parts";
 import { Results } from "./Results";
 import { Saves } from "./Saves";
 import { type FeedState, useFeed } from "./use-feed";
@@ -30,10 +30,11 @@ function FeedNote({ feed, loading, failed, retry }: FeedState) {
 
 function FeedNews({ feed, loading, failed, retry }: FeedState) {
 	const stories = feed?.news ?? [];
+	const online = useBackOnline();
 	return (
 		<Section id="nt-news" title="News" link={{ href: `${WEB_BASE}/news`, label: "All news" }} busy={loading}>
 			{stories.length > 0 ? (
-				<Stories stories={stories} lead />
+				<Stories key={online} stories={stories} lead />
 			) : loading ? (
 				<StoriesSkeleton count={NEWS_COUNT} lead />
 			) : failed.news ? (
@@ -47,6 +48,7 @@ function FeedNews({ feed, loading, failed, retry }: FeedState) {
 
 function FeedTools({ feed, loading, failed, retry }: FeedState) {
 	const tools = feed?.tools ?? [];
+	const online = useBackOnline();
 	return (
 		<Section
 			id="nt-tools"
@@ -55,7 +57,7 @@ function FeedTools({ feed, loading, failed, retry }: FeedState) {
 			busy={loading}
 		>
 			{tools.length > 0 ? (
-				<LinkRows rows={tools.map(entryRow)} />
+				<LinkRows key={online} rows={tools.map(entryRow)} />
 			) : loading ? (
 				<RowsSkeleton count={TOOL_COUNT} label="Loading new tools" />
 			) : failed.tools ? (

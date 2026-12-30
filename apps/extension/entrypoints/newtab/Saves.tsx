@@ -1,30 +1,53 @@
 import { useCallback, useEffect, useState } from "react";
-import { LIBRARY_URL, type LibraryItem, listLibraryItems } from "@/lib/self-library";
+import { within } from "@/lib/newtab-feed";
+import { listSaves, type SavedRow } from "@/lib/saved-list";
+import { LIBRARY_URL, LibraryApiError } from "@/lib/self-library";
 import { useAuth } from "@/lib/use-auth";
-import { LinkRows, libraryRow } from "../popup/views/LinkRows";
+import { LinkRows } from "../popup/views/LinkRows";
 import { LoadError } from "../popup/views/LoadError";
 import { failure, RowsSkeleton, Section } from "./parts";
 
 const SAVES_COUNT = 5;
 const LOADING = <RowsSkeleton count={SAVES_COUNT} label="Loading your saves" />;
 
+const signInEnded = (error: unknown) => error instanceof LibraryApiError && error.reason === "unauthorized";
+
 /** The newest saves of the signed-in person. Never kept on the computer. */
-function Library() {
-	const [items, setItems] = useState<LibraryItem[] | null>(null);
+function Library({ onSignedOut }: { onSignedOut: () => void }) {
+	const [items, setItems] = useState<SavedRow[] | null>(null);
 	const [error, setError] = useState<string | null>(null);
 
 	const load = useCallback(async () => {
 		setError(null);
 		try {
-			setItems(await listLibraryItems("", SAVES_COUNT));
-		} catch {
-			setError(failure("Your saves"));
+			setItems(await within(listSaves("", SAVES_COUNT)));
+		} catch (reason) {
+			if (signInEnded(reason)) onSignedOut();
+			else setError(failure("Your saves"));
 		}
-	}, []);
+	}, [onSignedOut]);
 
 	useEffect(() => {
 		void load();
 	}, [load]);
+
+	useEffect(() => {
+		// Back on this tab: show what was saved in another one, and hide the saves
+		// when the person signed out there.
+		const onShown = () => {
+			if (document.visibilityState !== "visible") return;
+			within(listSaves("", SAVES_COUNT))
+				.then((newest) => {
+					setItems(newest);
+					setError(null);
+				})
+				.catch((reason) => {
+					if (signInEnded(reason)) onSignedOut();
+				});
+		};
+		document.addEventListener("visibilitychange", onShown);
+		return () => document.removeEventListener("visibilitychange", onShown);
+	}, [onSignedOut]);
 
 	const failed = error !== null;
 	useEffect(() => {
@@ -41,7 +64,7 @@ function Library() {
 			<p className="nt-plain">No saves yet. Press the Update Night button in the toolbar on any page to save it.</p>
 		);
 	}
-	return <LinkRows rows={items.map(libraryRow)} />;
+	return <LinkRows rows={items} />;
 }
 
 function SignIn({ auth }: { auth: ReturnType<typeof useAuth> }) {
@@ -77,6 +100,9 @@ function SignIn({ auth }: { auth: ReturnType<typeof useAuth> }) {
 
 export function Saves() {
 	const auth = useAuth();
+	// Not a sign-out: words typed in the popup stay for when the person signs in again.
+	const { signInAgain } = auth;
+	const onSignedOut = useCallback(() => void signInAgain(), [signInAgain]);
 	return (
 		<Section
 			id="nt-saves"
@@ -84,7 +110,7 @@ export function Saves() {
 			link={auth.user ? { href: LIBRARY_URL, label: "Open Saved" } : undefined}
 			busy={auth.loading}
 		>
-			{auth.loading ? LOADING : auth.user ? <Library key={auth.user.id} /> : <SignIn auth={auth} />}
+			{auth.loading ? LOADING : auth.user ? <Library key={auth.user.id} onSignedOut={onSignedOut} /> : <SignIn auth={auth} />}
 		</Section>
 	);
 }

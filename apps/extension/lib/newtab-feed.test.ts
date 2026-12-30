@@ -1,5 +1,19 @@
 import { describe, expect, it } from "bun:test";
-import { type Feed, FRESH_MS, isFresh, mergeFeed, NEWS_COUNT, parseFeed, toEntries, toStories } from "./newtab-feed";
+import {
+	type Feed,
+	FRESH_MS,
+	foundSummary,
+	isFresh,
+	isLeftOpen,
+	LEFT_OPEN_MS,
+	mergeFeed,
+	NEWS_COUNT,
+	parseFeed,
+	toEntries,
+	toFoundStories,
+	toStories,
+	within,
+} from "./newtab-feed";
 import { timeAgo } from "./time-ago";
 
 const story = (n: number, extra: object = {}) => ({
@@ -42,6 +56,28 @@ describe("what the new tab shows from the API", () => {
 		expect(toStories({ items: [] })).toEqual([]);
 	});
 
+	it("keeps the order of a search, which has the best match first", () => {
+		const found = toFoundStories([story(2), story(9), story(5, { sourceUrl: "ftp://x" }), story(4)], 2);
+		expect(found.map((s) => s.id)).toEqual(["n-2", "n-9"]);
+	});
+
+	it("links component libraries and their components to their own pages", () => {
+		const entries = toEntries([
+			tool({ _id: "l-1", kind: "component-library", slug: "quiet-ui" }),
+			tool({
+				_id: "c-1",
+				kind: "component",
+				slug: "quiet-ui-date-field",
+				componentLibrarySlug: "quiet-ui",
+				componentSlug: "date-field",
+			}),
+		]);
+		expect(entries.map((e) => e.url)).toEqual([
+			"https://updatenight.com/libraries/quiet-ui",
+			"https://updatenight.com/libraries/quiet-ui/date-field",
+		]);
+	});
+
 	it("keeps only entries that have a page on Update Night", () => {
 		const entries = toEntries([tool({ kind: "component", _id: "c-1" }), tool({ slug: "" }), tool()]);
 		expect(entries).toEqual([
@@ -82,14 +118,41 @@ describe("the stored feed", () => {
 		expect(isFresh(old, 500)).toBe(false);
 		expect(isFresh(null, 1000)).toBe(false);
 	});
+
+	it("is asked for again in a tab that was left open", () => {
+		expect(isLeftOpen(old, 1000 + LEFT_OPEN_MS - 1)).toBe(false);
+		expect(isLeftOpen(old, 1000 + LEFT_OPEN_MS)).toBe(true);
+		expect(isLeftOpen(old, 500)).toBe(true);
+		expect(isLeftOpen(null, 1000)).toBe(true);
+	});
+});
+
+describe("a search", () => {
+	it("gives up on an answer that never comes, and passes the others on", async () => {
+		const never = new Promise<string>(() => undefined);
+		expect(await within(never, 5).catch((error: unknown) => error)).toBeInstanceOf(Error);
+		expect(await within(Promise.resolve("here"), 1000)).toBe("here");
+		const refused = new Error("Busy");
+		expect(await within(Promise.reject(refused), 1000).catch((error: unknown) => error)).toBe(refused);
+	});
+
+	it("does not call a half that failed an empty one", () => {
+		expect(foundSummary(3, 0)).toBe("Found 3 in the directory. Found 0 in the news.");
+		expect(foundSummary(null, 2)).toBe("The directory could not load. Found 2 in the news.");
+		expect(foundSummary(2, null)).toBe("Found 2 in the directory. The news could not load.");
+	});
 });
 
 describe("timeAgo", () => {
-	it("counts in hours, then days", () => {
+	it("counts in hours, days, months, then years", () => {
 		const now = Date.UTC(2026, 0, 10, 12);
 		expect(timeAgo("2026-01-10T11:30:00Z", now)).toBe("just now");
 		expect(timeAgo("2026-01-10T09:00:00Z", now)).toBe("3h ago");
 		expect(timeAgo("2026-01-08T11:00:00Z", now)).toBe("2d ago");
+		expect(timeAgo("2025-12-12T12:00:00Z", now)).toBe("29d ago");
+		expect(timeAgo("2025-12-11T12:00:00Z", now)).toBe("1mo ago");
+		expect(timeAgo("2025-01-11T12:00:00Z", now)).toBe("12mo ago");
+		expect(timeAgo("2023-12-01T12:00:00Z", now)).toBe("2y ago");
 		expect(timeAgo("not a date", now)).toBe("");
 	});
 });

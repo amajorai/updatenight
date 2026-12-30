@@ -1,6 +1,9 @@
 import { API_BASE } from "./config";
 import type { DevicePollResult } from "./device-poll";
 
+/** How long to wait for an answer before it counts as failed. */
+export const AUTH_TIMEOUT_MS = 15_000;
+
 export const CLIENT_ID = "updatenight-extension";
 export { API_BASE };
 
@@ -29,6 +32,7 @@ export async function startDeviceFlow(): Promise<DeviceFlowState> {
     method: "POST",
     headers: { "Content-Type": "application/json" },
     body: JSON.stringify({ client_id: CLIENT_ID }),
+    signal: AbortSignal.timeout(AUTH_TIMEOUT_MS),
   });
   if (!res.ok) throw new Error("Failed to start device authorization");
   const response = await res.json() as unknown;
@@ -83,6 +87,8 @@ export async function pollForToken(
     case "slow_down":
       return { status: "slow_down" };
     case "expired_token":
+    // A code the server no longer knows: it ran out, or it was used already.
+    case "invalid_grant":
       return { status: "expired" };
     case "access_denied":
       return { status: "denied" };

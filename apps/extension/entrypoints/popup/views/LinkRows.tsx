@@ -1,8 +1,6 @@
 // A list of links with a picture, a title and one line under it. The popup's
 // library and the new tab page (saves, tools, search results) all use it.
 
-import { domainOf, saveTypeLabel } from "@/lib/page-meta";
-import type { LibraryItem } from "@/lib/self-library";
 import { Thumb } from "./save-parts";
 
 export interface LinkRow {
@@ -12,18 +10,6 @@ export interface LinkRow {
 	meta: string;
 	cover: string | null;
 	logo: string | null;
-}
-
-export function libraryRow(item: LibraryItem): LinkRow {
-	const site = item.siteName || domainOf(item.url);
-	return {
-		id: item._id,
-		href: item.url,
-		title: item.title || item.url,
-		meta: `${saveTypeLabel(item.type)} · ${site}${item.folder ? ` · ${item.folder.name}` : ""}`,
-		cover: item.cover,
-		logo: item.favicon,
-	};
 }
 
 /** `newTab`: open links in a new tab, as the popup must, since a click closes it. */

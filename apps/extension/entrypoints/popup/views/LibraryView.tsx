@@ -1,29 +1,46 @@
-import { type FormEvent, useCallback, useEffect, useState } from "react";
-import { describeLibraryError, LIBRARY_URL, type LibraryItem, listLibraryItems } from "@/lib/self-library";
+import { type FormEvent, useCallback, useEffect, useRef, useState } from "react";
+import { listSaves, type SavedRow } from "@/lib/saved-list";
+import { describeLoadError, LIBRARY_URL, LibraryApiError } from "@/lib/self-library";
 import { Icon } from "../Icon";
 import { LoadError } from "./LoadError";
-import { LinkRows, libraryRow } from "./LinkRows";
+import { LinkRows } from "./LinkRows";
 import { openTab } from "./save-parts";
 
 /** The newest saves of the private library, with a search, and a way to the full library. */
-export function LibraryView() {
-  const [items, setItems] = useState<LibraryItem[]>([]);
+export function LibraryView({ onSignedOut }: { onSignedOut: () => void }) {
+  const [items, setItems] = useState<SavedRow[]>([]);
   const [query, setQuery] = useState("");
   const [shown, setShown] = useState("");
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
 
+  // The words of the last search, and its number: a slow older answer must not replace a newer one.
+  const askedRef = useRef("");
+  const loadRef = useRef(0);
+  const signedOutRef = useRef(onSignedOut);
+  signedOutRef.current = onSignedOut;
+
   const load = useCallback(async (q: string) => {
+    askedRef.current = q;
+    loadRef.current += 1;
+    const mine = loadRef.current;
     setLoading(true);
     setError(null);
     try {
-      setItems(await listLibraryItems(q));
+      const found = await listSaves(q);
+      if (mine !== loadRef.current) return;
+      setItems(found);
       setShown(q);
     } catch (err) {
+      if (mine !== loadRef.current) return;
+      if (err instanceof LibraryApiError && err.reason === "unauthorized") {
+        signedOutRef.current();
+        return;
+      }
       setItems([]);
-      setError(describeLibraryError(err).detail.replace("Nothing was saved.", "").trim() || "Your saves could not load.");
+      setError(describeLoadError(err));
     } finally {
-      setLoading(false);
+      if (mine === loadRef.current) setLoading(false);
     }
   }, []);
 
@@ -58,7 +75,7 @@ export function LibraryView() {
           <div className="spinner" role="status" aria-label="Loading your saves" />
         </div>
       ) : error ? (
-        <LoadError message={error} onRetry={() => void load(shown)} />
+        <LoadError message={error} onRetry={() => void load(askedRef.current)} />
       ) : items.length === 0 ? (
         <div className="empty-state">
           <Icon name="bookmark" size={22} />
@@ -68,7 +85,7 @@ export function LibraryView() {
           </div>
         </div>
       ) : (
-        <LinkRows rows={items.map(libraryRow)} newTab />
+        <LinkRows rows={items} newTab />
       )}
 
       <div className="lib-footer">

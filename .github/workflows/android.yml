@@ -6,6 +6,11 @@ name: Android app
 # for a test, and Google Play refuses it.
 on:
   workflow_dispatch:
+    inputs:
+      apk_run:
+        description: "Run number of an earlier build: only take pictures of its APK"
+        required: false
+        default: ""
 
 concurrency:
   group: android-${{ github.ref }}
@@ -15,8 +20,9 @@ permissions:
   contents: read
 
 jobs:
-  emulator:
-    name: Emulator build
+  build:
+    name: Build
+    if: inputs.apk_run == ''
     runs-on: ubuntu-24.04
     timeout-minutes: 120
     steps:
@@ -24,18 +30,11 @@ jobs:
         with:
           persist-credentials: false
 
-      # The build and the emulator need about 25 GB; these are not used here.
+      # The build needs about 20 GB; these are not used here.
       - name: Make room on the disk
         run: |
           sudo rm -rf /usr/share/dotnet /opt/ghc /usr/local/.ghcup /usr/share/swift /opt/hostedtoolcache/CodeQL
           df -h / | tail -1
-
-      # Without this the emulator has no hardware help and does not start.
-      - name: Let the emulator use KVM
-        run: |
-          echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm4all.rules
-          sudo udevadm control --reload-rules
-          sudo udevadm trigger --name-match=kvm
 
       - uses: ./.github/actions/setup-bun
         with:
@@ -46,11 +45,47 @@ jobs:
           export JAVA_HOME="$JAVA_HOME_17_X64"
           bash apps/native/android-build/build.sh
 
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: update-night-android-test-apk
+          path: apps/native/android/app/build/outputs/apk/release/app-release.apk
+          if-no-files-found: error
+          retention-days: 14
+
+  # Apart from the build, so a fault here does not need a new build.
+  pictures:
+    name: Emulator pictures
+    needs: build
+    if: ${{ !cancelled() && (needs.build.result == 'success' || inputs.apk_run != '') }}
+    permissions:
+      contents: read
+      # To read the APK of an earlier run of this workflow.
+      actions: read
+    runs-on: ubuntu-24.04
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      # Without this the emulator has no hardware help and does not start.
+      - name: Let the emulator use KVM
+        run: |
+          echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm4all.rules
+          sudo udevadm control --reload-rules
+          sudo udevadm trigger --name-match=kvm
+
+      - name: Get the APK
+        env:
+          GH_TOKEN: ${{ github.token }}
+          APK_RUN: ${{ inputs.apk_run || github.run_id }}
+        run: gh run download "$APK_RUN" --name update-night-android-test-apk --dir "$RUNNER_TEMP/apk"
+
       - name: Take the pictures
         run: |
           export JAVA_HOME="$JAVA_HOME_17_X64"
           bash apps/native/android-build/pictures.sh \
-            apps/native/android/app/build/outputs/apk/release/app-release.apk "$RUNNER_TEMP/pictures"
+            "$RUNNER_TEMP/apk/app-release.apk" "$RUNNER_TEMP/pictures"
 
       - name: Keep the pictures
         if: always()
@@ -59,11 +94,4 @@ jobs:
           name: update-night-android-pictures
           path: ${{ runner.temp }}/pictures
           if-no-files-found: ignore
-          retention-days: 14
-
-      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
-        with:
-          name: update-night-android-test-apk
-          path: apps/native/android/app/build/outputs/apk/release/app-release.apk
-          if-no-files-found: error
           retention-days: 14

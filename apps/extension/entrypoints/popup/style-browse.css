@@ -2,7 +2,7 @@
 .search-bar {
   display: flex;
   gap: 6px;
-  padding: 2px 12px 10px;
+  padding: 4px 12px 10px;
   position: sticky;
   top: 0;
   background: var(--background);

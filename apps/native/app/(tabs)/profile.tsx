@@ -73,6 +73,8 @@ export default function ProfileScreen() {
 			// While the session still works: the next person gets none of these.
 			await leavePhoneAlerts();
 			await authClient.signOut();
+		} catch {
+			// No connection: the phone itself has already let go of the session.
 		} finally {
 			// Likes, saves and the profile were this person's.
 			await queryClient.resetQueries();

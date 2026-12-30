@@ -1,5 +1,6 @@
-import { useQuery } from "@tanstack/react-query";
+import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { type Href, router, useLocalSearchParams } from "expo-router";
+import { openBrowserAsync } from "expo-web-browser";
 import {
 	Pressable,
 	RefreshControl,
@@ -12,9 +13,11 @@ import { PostCard } from "@/components/cards";
 import { Replies } from "@/components/replies";
 import { ErrorState, LoadingState, RowSeparator } from "@/components/ui";
 import { getPostReplies, getPostThread } from "@/lib/community-api";
+import { SITE_URL } from "@/lib/site";
 
 export default function PostScreen() {
 	const { id } = useLocalSearchParams<{ id: string }>();
+	const queryClient = useQueryClient();
 	const thread = useQuery({
 		queryKey: ["post", id],
 		queryFn: () => getPostThread(id),
@@ -24,11 +27,14 @@ export default function PostScreen() {
 	if (thread.isPending) {
 		return <LoadingState />;
 	}
-	if (thread.isError) {
+	if (thread.isLoadingError) {
 		return <ErrorState error={thread.error} onRetry={() => thread.refetch()} />;
 	}
 
 	const { ancestors, item, post } = thread.data;
+	// The app has no address for a component inside its library: the web has.
+	const itemWebUrl =
+		item?.kind === "component" ? `${SITE_URL}${item.path}` : null;
 	const itemHref: Href | null = item
 		? item.target.itemType === "news"
 			? (`/news/${item.target.itemId}` as Href)
@@ -42,7 +48,12 @@ export default function PostScreen() {
 			className="flex-1 bg-background"
 			refreshControl={
 				<RefreshControl
-					onRefresh={() => thread.refetch()}
+					onRefresh={() => {
+						thread.refetch();
+						queryClient.invalidateQueries({
+							queryKey: ["replies", "post", id],
+						});
+					}}
 					refreshing={thread.isRefetching}
 				/>
 			}
@@ -51,8 +62,14 @@ export default function PostScreen() {
 				<Pressable
 					accessibilityRole="link"
 					className="mx-4 mt-4 rounded-lg border border-border p-3"
-					disabled={!itemHref}
-					onPress={() => itemHref && router.push(itemHref)}
+					disabled={!(itemWebUrl || itemHref)}
+					onPress={() => {
+						if (itemWebUrl) {
+							openBrowserAsync(itemWebUrl);
+						} else if (itemHref) {
+							router.push(itemHref);
+						}
+					}}
 				>
 					<Text className="text-muted text-xs">
 						Replying to{" "}

@@ -1,10 +1,11 @@
 // Sign-in state for the popup and the options page. Sign-in is the device
 // flow: the website shows the code, the background waits for the approval.
 
-import { useCallback, useEffect, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import { endsSignIn, getSession } from "./api";
 import { startDeviceFlow } from "./auth";
-import { clearAuth, getToken, getUser, setToken, setUser } from "./storage";
+import { getPendingSignIn, RESUME_POLL } from "./pending-sign-in";
+import { clearAuth, getToken, getUser, setToken, setUser, TOKEN_KEY } from "./storage";
 import type { User } from "./types";
 
 export interface AuthState {
@@ -15,18 +16,47 @@ export interface AuthState {
   login: () => Promise<void>;
   cancel: () => Promise<void>;
   logout: () => Promise<void>;
+  /** The server refused the sign-in: ask for a new one, and keep what was typed. */
+  signInAgain: () => Promise<void>;
+}
+
+/** Plain words for a sign-in that did not start. */
+function startError(): string {
+  return navigator.onLine === false
+    ? "You are offline. Sign in when you are back online."
+    : "Sign-in could not start. Try again.";
+}
+
+/** The code of a sign-in that still waits for an approval, or null. */
+async function findWaiting(): Promise<string | null> {
+  try {
+    const pending = await getPendingSignIn();
+    if (!pending) return null;
+    // The background may have been stopped: this wakes it, and it goes on asking.
+    const answer = await browser.runtime.sendMessage({ type: RESUME_POLL });
+    return answer?.waiting ? pending.deviceCode : null;
+  } catch {
+    return null;
+  }
 }
 
 export function useAuth(): AuthState {
   const [loading, setLoading] = useState(true);
   const [user, setUserState] = useState<User | null>(null);
-  const [deviceCode, setDeviceCode] = useState<string | null>(null);
+  const [deviceCode, setCodeState] = useState<string | null>(null);
+  const codeRef = useRef<string | null>(null);
+  const setDeviceCode = useCallback((code: string | null) => {
+    codeRef.current = code;
+    setCodeState(code);
+  }, []);
   const [error, setError] = useState<string | null>(null);
 
   const checkAuth = useCallback(async () => {
     const token = await getToken();
     if (!token) {
       setUserState(null);
+      const waiting = await findWaiting();
+      if (waiting) setDeviceCode(waiting);
       setLoading(false);
       return;
     }
@@ -51,23 +81,34 @@ export function useAuth(): AuthState {
     } finally {
       setLoading(false);
     }
-  }, []);
+  }, [setDeviceCode]);
 
   useEffect(() => {
     void checkAuth();
-    const onMessage = (msg: { type: string; token?: string; message?: string }) => {
+    const onMessage = (msg: { type: string; deviceCode?: string; token?: string; message?: string }) => {
       if (msg.type === "AUTH_COMPLETE" && msg.token) {
         setDeviceCode(null);
         setError(null);
         void setToken(msg.token).then(() => checkAuth());
       } else if (msg.type === "AUTH_FAILED") {
+        // An older code that ran out says nothing about the one that waits now.
+        if (msg.deviceCode && codeRef.current && msg.deviceCode !== codeRef.current) return;
         setDeviceCode(null);
         setError(msg.message ?? "Sign-in could not finish. Try again.");
       }
     };
+    // Signed out in another place, such as the popup above an open new tab.
+    const onStored = (changes: Record<string, { newValue?: unknown }>, area: string) => {
+      const token = area === "local" ? changes[TOKEN_KEY] : undefined;
+      if (token && !token.newValue) setUserState(null);
+    };
     browser.runtime.onMessage.addListener(onMessage);
-    return () => browser.runtime.onMessage.removeListener(onMessage);
-  }, [checkAuth]);
+    browser.storage.onChanged.addListener(onStored);
+    return () => {
+      browser.runtime.onMessage.removeListener(onMessage);
+      browser.storage.onChanged.removeListener(onStored);
+    };
+  }, [checkAuth, setDeviceCode]);
 
   const login = useCallback(async () => {
     setError(null);
@@ -88,10 +129,10 @@ export function useAuth(): AuthState {
       await browser.tabs.create({ url: flow.verificationUriComplete });
     } catch (err) {
       setDeviceCode(null);
-      setError(err instanceof Error ? err.message : "Sign-in could not start.");
+      setError(startError());
       throw err;
     }
-  }, []);
+  }, [setDeviceCode]);
 
   const cancel = useCallback(async () => {
     if (deviceCode) {
@@ -99,13 +140,21 @@ export function useAuth(): AuthState {
     }
     setDeviceCode(null);
     setError(null);
-  }, [deviceCode]);
+  }, [deviceCode, setDeviceCode]);
 
-  const logout = useCallback(async () => {
+  const endSignIn = useCallback(async (reason: string | null) => {
     await clearAuth();
     setUserState(null);
-    setError(null);
+    setError(reason);
   }, []);
 
-  return { loading, user, waiting: deviceCode !== null, error, login, cancel, logout };
+  const signInAgain = useCallback(() => endSignIn("Your sign-in has ended. Sign in again."), [endSignIn]);
+
+  const logout = useCallback(async () => {
+    // What was typed belongs to the person who signs out.
+    await browser.storage.session.clear().catch(() => undefined);
+    await endSignIn(null);
+  }, [endSignIn]);
+
+  return { loading, user, waiting: deviceCode !== null, error, login, cancel, logout, signInAgain };
 }

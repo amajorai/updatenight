@@ -1,9 +1,13 @@
 import { getToken } from "@/lib/storage";
 import { WEB_BASE } from "@/lib/config";
-import { activePolls, pollToken } from "@/lib/sign-in-poll";
+import { RESUME_POLL } from "@/lib/pending-sign-in";
+import { cancelPoll, pollToken, resumePoll } from "@/lib/sign-in-poll";
+import { escapeCatalogText } from "@/lib/catalog";
+import { imageWords, linkWords } from "@/lib/context-target";
 import { batchLookup, handlePageLookup, listedTabs } from "@/lib/page-lookup";
 import { notify, relativeTime } from "@/lib/save-notify";
 import { isSavableUrl } from "@/lib/page-meta";
+import { dropPendingSave, getPendingSave, keepPendingSave, type PendingSave } from "@/lib/pending-saves";
 import {
   buildSaveInput,
   draftFromMeta,
@@ -56,25 +60,6 @@ interface SaveClickInfo {
   selectionText?: string;
 }
 
-interface PendingSave {
-  tabId: number | null;
-  kind: SaveKind;
-  input: SaveItemInput;
-  toast: Omit<SaveToastMessage, "phase">;
-}
-
-/** Saves that can still be retried or undone, by request id. Kept small. */
-const pendingSaves = new Map<string, PendingSave>();
-
-function rememberPending(requestId: string, pending: PendingSave) {
-  pendingSaves.set(requestId, pending);
-  while (pendingSaves.size > 20) {
-    const oldest = pendingSaves.keys().next().value;
-    if (oldest === undefined) break;
-    pendingSaves.delete(oldest);
-  }
-}
-
 function newRequestId(): string {
   return `${Date.now().toString(36)}-${Math.random().toString(36).slice(2, 8)}`;
 }
@@ -111,7 +96,7 @@ async function buildContextInput(
       ...meta,
       url: info.linkUrl.split("#")[0],
       canonicalUrl: null,
-      title: target?.linkText?.trim() || info.linkUrl,
+      title: linkWords(target, info.linkUrl) || info.linkUrl,
       description: "",
       cover: null,
       favicon: (() => {
@@ -144,7 +129,7 @@ async function buildContextInput(
   if (kind === "image" && info.srcUrl) {
     const target = typeof tab.id === "number" ? await readContextTarget(tab.id) : null;
     const imageUrl = info.srcUrl.startsWith("data:") ? null : info.srcUrl;
-    const alt = target?.imageAlt?.trim() ?? "";
+    const alt = imageWords(target, info.srcUrl);
     const input = buildSaveInput(
       meta,
       { ...draft, cover: imageUrl ?? draft.cover, description: alt || draft.description },
@@ -191,6 +176,7 @@ async function runSave(requestId: string, pending: PendingSave) {
   await notify(tabId, { ...base, phase: "saving" });
   try {
     const { item, created } = await saveLibraryItem(pending.input);
+    void dropPendingSave(requestId);
     await notify(tabId, {
       ...base,
       phase: created ? "saved" : "already",
@@ -199,7 +185,7 @@ async function runSave(requestId: string, pending: PendingSave) {
       detail: created ? undefined : relativeTime(item.createdAt),
     });
   } catch (error) {
-    if (error instanceof LibraryApiError && error.reason === "unauthorized" && error.status === 401 && !(await getToken())) {
+    if (error instanceof LibraryApiError && error.reason === "unauthorized") {
       await notify(tabId, { ...base, phase: "signed-out", detail: "Your saves are private, so saving needs you signed in." });
       return;
     }
@@ -223,7 +209,11 @@ async function startSave(kind: SaveKind, tab: TabLike | undefined, info: SaveCli
       kind,
       phase: "error",
       title: fallbackTitle,
-      detail: "Browser pages and extension stores can't be saved. Nothing was saved.",
+      canRetry: false,
+      detail:
+        kind === "link"
+          ? "Only links to web pages can be saved. Nothing was saved."
+          : "Browser pages and extension stores can't be saved. Nothing was saved.",
     });
     return;
   }
@@ -244,7 +234,7 @@ async function startSave(kind: SaveKind, tab: TabLike | undefined, info: SaveCli
 
   const built = await buildContextInput(kind, tab, info, source);
   const pending: PendingSave = { tabId, kind, input: built.input, toast: { ...built.toast, requestId } };
-  rememberPending(requestId, pending);
+  await keepPendingSave(requestId, pending);
   await runSave(requestId, pending);
 }
 
@@ -265,7 +255,7 @@ async function openSignIn() {
   await browser.tabs.create({ url: browser.runtime.getURL("/popup.html") });
 }
 
-async function handleToastAction(msg: ToastActionMessage): Promise<unknown> {
+async function handleToastAction(msg: ToastActionMessage, tab: TabLike | undefined): Promise<unknown> {
   switch (msg.type) {
     case "UN_TOAST_UNDO": {
       try {
@@ -283,8 +273,19 @@ async function handleToastAction(msg: ToastActionMessage): Promise<unknown> {
       }
     }
     case "UN_TOAST_RETRY": {
-      const pending = pendingSaves.get(msg.requestId);
-      if (!pending) return { ok: false };
+      const pending = await getPendingSave(msg.requestId);
+      if (!pending) {
+        await notify(tab?.id ?? null, {
+          type: "UN_SAVE_TOAST",
+          requestId: msg.requestId,
+          kind: "page",
+          phase: "error",
+          title: tab?.title ?? "This page",
+          canRetry: false,
+          detail: "This save can't be tried again. Start it again from the page.",
+        });
+        return { ok: false };
+      }
       void runSave(msg.requestId, pending);
       return { ok: true };
     }
@@ -316,6 +317,12 @@ function createMenus() {
 }
 
 export default defineBackground(() => {
+  // A sign-in that waited when the browser stopped this background goes on.
+  void resumePoll();
+  // Firefox stops a background without events. A waiting sign-in writes to the
+  // storage at each check, and this makes each write an event.
+  browser.storage.onChanged.addListener(() => undefined);
+
   // Context menus
   browser.runtime.onInstalled.addListener(createMenus);
   browser.tabs.onRemoved.addListener((tabId) => listedTabs.delete(tabId));
@@ -343,17 +350,20 @@ export default defineBackground(() => {
 
   // Omnibox
   browser.omnibox.onInputEntered.addListener((text) => {
-    const q = encodeURIComponent(text.trim());
+    const q = text.trim();
+    const url = q ? `${WEB_BASE}/search?q=${encodeURIComponent(q)}` : `${WEB_BASE}/search`;
     browser.tabs.query({ active: true, currentWindow: true }).then(([tab]) => {
       if (tab?.id) {
-        browser.tabs.update(tab.id, { url: `${WEB_BASE}/search?q=${q}` });
+        browser.tabs.update(tab.id, { url });
       }
     });
   });
 
   browser.omnibox.onInputChanged.addListener((text, suggest) => {
     if (text.length > 2) {
-      suggest([{ content: text, description: `Search Update Night for "${text}"` }]);
+      // Chrome reads the description as XML, and refuses a bare & or <. Firefox shows it as it is.
+      const words = import.meta.env.FIREFOX ? text : escapeCatalogText(text);
+      suggest([{ content: text, description: `Search Update Night for "${words}"` }]);
     }
   });
 
@@ -374,6 +384,7 @@ export default defineBackground(() => {
           browser.runtime
             .sendMessage({
               type: "AUTH_FAILED",
+              deviceCode: msg.deviceCode,
               message: "Sign-in could not finish. Check your connection and try again.",
             })
             .catch(() => undefined);
@@ -384,11 +395,14 @@ export default defineBackground(() => {
     }
 
     if (msg.type === "STOP_POLL") {
-      if (typeof msg.deviceCode === "string") {
-        activePolls.get(msg.deviceCode)?.abort();
-      }
+      if (typeof msg.deviceCode === "string") void cancelPoll(msg.deviceCode);
       sendResponse({ ok: true });
       return false;
+    }
+
+    if (msg.type === RESUME_POLL) {
+      resumePoll().then((waiting) => sendResponse({ waiting }));
+      return true; // async
     }
 
     if (msg.type === PAGE_CARD_LOOKUP) {
@@ -423,7 +437,7 @@ export default defineBackground(() => {
       msg.type === "UN_TOAST_OPEN_LIBRARY" ||
       msg.type === "UN_TOAST_SIGN_IN"
     ) {
-      handleToastAction(msg as ToastActionMessage)
+      handleToastAction(msg as ToastActionMessage, sender.tab)
         .then((res) => sendResponse(res))
         .catch(() => sendResponse({ ok: false }));
       return true; // async

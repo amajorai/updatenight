@@ -21,7 +21,7 @@ const TABS: { id: ViewTab; label: string }[] = [
 export default function App() {
   const auth = useAuth();
   const [tab, setTab] = useState<ViewTab>("save");
-  const [suggesting, setSuggesting] = useState<PageMeta | null>(null);
+  const [suggesting, setSuggesting] = useState<{ meta: PageMeta; keepWords: boolean } | null>(null);
 
   if (auth.loading) {
     return (
@@ -32,8 +32,11 @@ export default function App() {
   }
 
   if (!auth.user) {
-    return <AuthView error={auth.error} onCancel={auth.cancel} onLogin={auth.login} />;
+    return <AuthView error={auth.error} waiting={auth.waiting} onCancel={auth.cancel} onLogin={auth.login} />;
   }
+
+  // The server no longer takes the sign-in: show the way to sign in again.
+  const onSignedOut = () => void auth.signInAgain();
 
   return (
     <div className="popup">
@@ -71,13 +74,18 @@ export default function App() {
       <div className={`popup-body ${tab === "save" || tab === "library" ? "is-save" : ""}`}>
         {tab === "save" &&
           (suggesting ? (
-            <SuggestView meta={suggesting} onBack={() => setSuggesting(null)} />
+            <SuggestView
+              meta={suggesting.meta}
+              keepWords={suggesting.keepWords}
+              onBack={() => setSuggesting(null)}
+              onSignedOut={onSignedOut}
+            />
           ) : (
-            <SaveView onSuggest={setSuggesting} />
+            <SaveView onSuggest={(meta, keepWords) => setSuggesting({ meta, keepWords })} onSignedOut={onSignedOut} />
           ))}
-        {tab === "search" && <SearchView />}
+        {tab === "search" && <SearchView onSignedOut={onSignedOut} />}
         {tab === "news" && <NewsView />}
-        {tab === "library" && <LibraryView />}
+        {tab === "library" && <LibraryView onSignedOut={onSignedOut} />}
       </div>
     </div>
   );

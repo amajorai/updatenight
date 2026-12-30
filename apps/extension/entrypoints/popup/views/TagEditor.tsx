@@ -1,7 +1,6 @@
-import type { KeyboardEvent } from "react";
+import type { ClipboardEvent, KeyboardEvent } from "react";
+import { addTags, hasSeveralTags, TAG_LENGTH } from "@/lib/tags";
 import { Icon } from "../Icon";
-
-const MAX_TAGS = 12;
 
 interface TagEditorProps {
   tags: string[];
@@ -14,9 +13,17 @@ interface TagEditorProps {
 /** Tag chips with a typing field and suggested tags. Enter or comma adds, Backspace removes the last. */
 export function TagEditor({ tags, text, suggestions, onText, onTags }: TagEditorProps) {
   function addTag(raw: string) {
-    const tag = raw.trim().replace(/^#/, "").toLowerCase().slice(0, 32);
-    if (!tag || tags.includes(tag) || tags.length >= MAX_TAGS) return;
-    onTags([...tags, tag]);
+    const next = addTags(tags, raw);
+    if (next.length > tags.length) onTags(next);
+  }
+
+  // "ai, agents, coding" pasted at once is three tags, not one long word.
+  function onPaste(event: ClipboardEvent<HTMLInputElement>) {
+    const pasted = event.clipboardData.getData("text");
+    if (!hasSeveralTags(pasted)) return;
+    event.preventDefault();
+    addTag(`${text},${pasted}`);
+    onText("");
   }
 
   function onKey(event: KeyboardEvent<HTMLInputElement>) {
@@ -49,6 +56,7 @@ export function TagEditor({ tags, text, suggestions, onText, onTags }: TagEditor
           value={text}
           onChange={(e) => onText(e.target.value.replace(",", ""))}
           onKeyDown={onKey}
+          onPaste={onPaste}
           onBlur={() => {
             if (text.trim()) {
               addTag(text);
@@ -57,7 +65,7 @@ export function TagEditor({ tags, text, suggestions, onText, onTags }: TagEditor
           }}
           placeholder={tags.length ? "Add tag" : "Add tags"}
           aria-label="Add a tag, then press Enter"
-          maxLength={32}
+          maxLength={TAG_LENGTH}
         />
       </div>
       {suggestions.length > 0 && (

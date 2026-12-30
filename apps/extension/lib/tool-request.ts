@@ -4,6 +4,9 @@
 import { API_BASE } from "./config";
 import { getToken } from "./storage";
 
+/** How long to wait for an answer before it counts as failed. */
+const TIMEOUT_MS = 20_000;
+
 export type RequestKind = "tool" | "skill" | "mcp";
 
 export const REQUEST_KINDS: { value: RequestKind; label: string }[] = [
@@ -105,6 +108,7 @@ export async function sendToolRequest(input: ToolRequestInput): Promise<ToolRequ
 			method: "POST",
 			headers: { "Content-Type": "application/json", Authorization: `Bearer ${token}` },
 			body: JSON.stringify(toolRequestBody(input)),
+			signal: AbortSignal.timeout(TIMEOUT_MS),
 		});
 	} catch {
 		return { status: "offline" };

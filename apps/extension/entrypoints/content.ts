@@ -11,7 +11,7 @@ import {
 } from "@/lib/save-messages";
 import { showSaveToast } from "@/lib/save-toast";
 
-let lastContextTarget: ContextTarget = { linkText: null, imageAlt: null };
+let lastContextTarget: ContextTarget = { linkText: null, linkUrl: null, imageAlt: null, imageUrl: null };
 
 function listenForSaves() {
   // Remember what was under the pointer at the last right-click, so a saved
@@ -24,7 +24,9 @@ function listenForSaves() {
       const image = node?.closest("img");
       lastContextTarget = {
         linkText: link?.textContent?.replace(/\s+/g, " ").trim().slice(0, 300) || link?.getAttribute("aria-label") || null,
+        linkUrl: link instanceof HTMLAnchorElement ? link.href : null,
         imageAlt: image?.getAttribute("alt")?.trim().slice(0, 300) || null,
+        imageUrl: image?.currentSrc || image?.src || null,
       };
     },
     true
@@ -102,6 +104,8 @@ async function checkThisPage() {
   const answer = (await browser.runtime
     .sendMessage({ type: PAGE_CARD_LOOKUP, url, canonicalUrl: canonical })
     .catch(() => null)) as PageLookupAnswer | null;
+  // A single-page site can be on another page by now: that page has its own check.
+  if (url !== lastCheckedUrl) return;
   if (!answer?.entry || answer.dismissed) return;
   showPageCard(answer.entry, { favicon: meta?.favicon ?? null });
 }

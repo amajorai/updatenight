@@ -5,7 +5,7 @@ const originalFetch = globalThis.fetch;
 const getToken = mock(async () => "extension-token");
 mock.module("./storage", () => ({ getToken }));
 
-const { ApiError, endsSignIn, getNews, saveEntry, searchEntries, searchNews } = await import("./api.ts");
+const { ApiError, endsSignIn, getNews, getSavedEntryIds, saveEntry, searchEntries, searchNews } = await import("./api.ts");
 
 beforeEach(() => {
 	getToken.mockClear();
@@ -79,6 +79,21 @@ describe("extension API workflows", () => {
 		expect(endsSignIn(new ApiError(429, "Slow down"))).toBe(false);
 		expect(endsSignIn(new TypeError("Failed to fetch"))).toBe(false);
 		expect(endsSignIn(new ApiError(401, "Unauthorized"))).toBe(true);
+	});
+
+	it("asks which of the found entries are saved already", async () => {
+		const fetchMock = Object.assign(mock(
+			async (_input: RequestInfo | URL, _options?: RequestInit) =>
+				new Response(JSON.stringify({ saves: [{ entryId: "entry-2", saveId: "s-1", collectionIds: [] }] }), { status: 200 })
+		), { preconnect: () => undefined });
+		globalThis.fetch = fetchMock;
+
+		expect(await getSavedEntryIds([])).toEqual([]);
+		expect(fetchMock).not.toHaveBeenCalled();
+		expect(await getSavedEntryIds(["entry-1", "entry-2"])).toEqual(["entry-2"]);
+		expect(String(fetchMock.mock.calls[0]?.[0])).toBe(
+			"https://api.updatenight.com/api/library/saves/check?entryIds=entry-1%2Centry-2"
+		);
 	});
 
 	it("saves the selected catalog entry by its actual entry ID", async () => {

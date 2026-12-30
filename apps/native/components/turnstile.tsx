@@ -6,7 +6,7 @@ import {
 	useRef,
 	useState,
 } from "react";
-import { Text, View } from "react-native";
+import { Pressable, Text, View } from "react-native";
 import { WebView } from "react-native-webview";
 
 import { useAppTheme } from "@/contexts/app-theme-context";
@@ -38,13 +38,12 @@ export const Turnstile = forwardRef<
 		onTokenRef.current = onToken;
 	});
 
-	useImperativeHandle(ref, () => ({
-		reset: () => {
-			onTokenRef.current(null);
-			setFailed(false);
-			setRound((value) => value + 1);
-		},
-	}));
+	const reset = () => {
+		onTokenRef.current(null);
+		setFailed(false);
+		setRound((value) => value + 1);
+	};
+	useImperativeHandle(ref, () => ({ reset }));
 
 	const html = useMemo(
 		() => turnstileHtml(siteKey, isDark ? "dark" : "light"),
@@ -58,6 +57,10 @@ export const Turnstile = forwardRef<
 					androidLayerType="hardware"
 					javaScriptEnabled
 					key={`${round}-${isDark ? "dark" : "light"}`}
+					onError={() => {
+						onTokenRef.current(null);
+						setFailed(true);
+					}}
 					onMessage={(event) => {
 						const message = parseTurnstileMessage(event.nativeEvent.data);
 						if (!message) {
@@ -79,7 +82,17 @@ export const Turnstile = forwardRef<
 				/>
 			</View>
 			{failed ? (
-				<Text className="mt-1 text-danger text-xs">{CAPTCHA_WORDS.failed}</Text>
+				<Pressable
+					accessibilityRole="button"
+					className="mt-1"
+					hitSlop={8}
+					onPress={reset}
+				>
+					<Text className="text-danger text-xs">
+						{CAPTCHA_WORDS.failed}{" "}
+						<Text className="font-medium underline">Try again</Text>
+					</Text>
+				</Pressable>
 			) : null}
 		</View>
 	);

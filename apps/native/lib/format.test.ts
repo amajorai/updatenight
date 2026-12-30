@@ -7,7 +7,6 @@ import {
 	kindLabel,
 	pricingLabel,
 	timeAgo,
-	withNames,
 } from "./format";
 
 const NOW = Date.parse("2026-12-14T10:00:00.000Z");
@@ -52,6 +51,7 @@ describe("labels", () => {
 	it("names entry kinds", () => {
 		expect(kindLabel("mcp")).toBe("MCP server");
 		expect(kindLabel("skill")).toBe("Skill");
+		expect(kindLabel("component-library")).toBe("Component library");
 		expect(kindLabel(undefined)).toBe("Tool");
 	});
 
@@ -67,17 +67,6 @@ describe("labels", () => {
 		expect(countWords(1, "reply", "replies", "Replies")).toBe("1 reply");
 		expect(countWords(1200, "reply", "replies", "Replies")).toBe(
 			"1.2K replies",
-		);
-	});
-});
-
-describe("withNames", () => {
-	it("shows a saved mention as the name and leaves other links", () => {
-		expect(withNames("Thanks [@Ada \\] L](user://ada) and @bob")).toBe(
-			"Thanks @Ada ] L and @bob",
-		);
-		expect(withNames("[docs](https://example.com)")).toBe(
-			"[docs](https://example.com)",
 		);
 	});
 });

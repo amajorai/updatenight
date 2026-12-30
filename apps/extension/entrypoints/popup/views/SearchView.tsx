@@ -1,12 +1,14 @@
-import { useState, useCallback } from "react";
-import { searchEntries, saveEntry, unsaveByEntryId } from "@/lib/api";
+import { useCallback, useRef, useState } from "react";
+import { activates } from "@/lib/activate-key";
+import { endsSignIn, getSavedEntryIds, saveEntry, searchEntries, unsaveByEntryId } from "@/lib/api";
 import { getCatalogEntryUrl } from "@/lib/catalog";
+import { saveTypeLabel, typeFromEntryKind } from "@/lib/page-meta";
 import type { Entry } from "@/lib/types";
 import { Icon } from "../Icon";
 
 type Kind = "" | "tool" | "skill" | "mcp";
 
-export function SearchView() {
+export function SearchView({ onSignedOut }: { onSignedOut: () => void }) {
   const [q, setQ] = useState("");
   const [kind, setKind] = useState<Kind>("");
   const [results, setResults] = useState<Entry[]>([]);
@@ -16,21 +18,41 @@ export function SearchView() {
   const [error, setError] = useState(false);
   const [saveError, setSaveError] = useState<string | null>(null);
 
+  // The words of the last search, and its number: a slow older answer must not replace a newer one.
+  const askedRef = useRef("");
+  const searchRef = useRef(0);
+
   const doSearch = useCallback(async (query: string, k: Kind) => {
     if (!query.trim()) return;
+    askedRef.current = query;
+    searchRef.current += 1;
+    const mine = searchRef.current;
     setLoading(true);
     setSearched(true);
     setError(false);
     setResults([]);
     try {
       const res = await searchEntries(query, k || undefined);
-      setResults((res.items ?? []) as Entry[]);
+      if (mine !== searchRef.current) return;
+      const found = res.items ?? [];
+      setResults(found);
+      // Without this answer the bookmarks still work; they only start empty.
+      getSavedEntryIds(found.map((entry) => entry._id))
+        .then((ids) => {
+          if (mine === searchRef.current) setSaved((s) => new Set([...s, ...ids]));
+        })
+        .catch(() => undefined);
     } catch {
-      setError(true);
+      if (mine === searchRef.current) setError(true);
     } finally {
-      setLoading(false);
+      if (mine === searchRef.current) setLoading(false);
     }
   }, []);
+
+  function changeKind(next: Kind) {
+    setKind(next);
+    void doSearch(askedRef.current, next);
+  }
 
   function handleKey(e: React.KeyboardEvent<HTMLInputElement>) {
     // Enter that confirms an IME candidate must not search.
@@ -48,7 +70,11 @@ export function SearchView() {
         await saveEntry(id);
         setSaved((s) => new Set(s).add(id));
       }
-    } catch {
+    } catch (err) {
+      if (endsSignIn(err)) {
+        onSignedOut();
+        return;
+      }
       setSaveError(`${entry.name} could not be ${saved.has(id) ? "removed" : "saved"}. Try again.`);
     }
   }
@@ -77,7 +103,7 @@ export function SearchView() {
           className="kind-select"
           aria-label="Kind"
           value={kind}
-          onChange={(e) => setKind(e.target.value as Kind)}
+          onChange={(e) => changeKind(e.target.value as Kind)}
         >
           <option value="">All</option>
           <option value="tool">Tools</option>
@@ -100,7 +126,7 @@ export function SearchView() {
         {!loading && error && (
           <div className="empty-state" role="alert">
             <div>Search failed. Try again.</div>
-            <button className="btn-ghost" onClick={() => doSearch(q, kind)} type="button">
+            <button className="btn-ghost" onClick={() => void doSearch(askedRef.current, kind)} type="button">
               Try again
             </button>
           </div>
@@ -148,7 +174,7 @@ function EntryCard({
   onClick: () => void;
 }) {
   return (
-    <div className="entry-card" onClick={onClick} role="button" tabIndex={0} onKeyDown={(e) => e.key === "Enter" && onClick()}>
+    <div className="entry-card" onClick={onClick} role="button" tabIndex={0} onKeyDown={(e) => activates(e) && onClick()}>
       {entry.ogImage ? (
         <img className="entry-img" src={entry.ogImage} alt="" />
       ) : (
@@ -160,7 +186,7 @@ function EntryCard({
         <div className="entry-name">{entry.name}</div>
         <div className="entry-tagline">{entry.tagline}</div>
         <div className="entry-meta">
-          <span className="kind-badge">{entry.kind}</span>
+          <span className="kind-badge">{saveTypeLabel(typeFromEntryKind(entry.kind) ?? "tool")}</span>
         </div>
       </div>
       <button

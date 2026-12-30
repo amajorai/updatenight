@@ -7,6 +7,7 @@ import { PostCard } from "@/components/cards";
 import { RowSeparator } from "@/components/ui";
 import { REPLIES_PAGE, type ThreadRepliesPage } from "@/lib/community-api";
 import { countWords } from "@/lib/format";
+import { uniqueBy } from "@/lib/unique-by";
 
 /** The replies under a post, story or entry, oldest first, a page at a time. */
 export function Replies({
@@ -27,7 +28,10 @@ export function Replies({
 	});
 
 	const total = replies.data?.pages[0]?.total ?? 0;
-	const items = replies.data?.pages.flatMap((page) => page.items) ?? [];
+	const items = uniqueBy(
+		replies.data?.pages.flatMap((page) => page.items) ?? [],
+		(reply) => reply.post.id,
+	);
 
 	return (
 		<View className="border-border border-t">
@@ -38,7 +42,7 @@ export function Replies({
 				<View className="items-center py-6">
 					<Spinner size="sm" />
 				</View>
-			) : replies.isError ? (
+			) : replies.isLoadingError ? (
 				<Pressable className="px-4 py-4" onPress={() => replies.refetch()}>
 					<Text className="text-muted text-sm">
 						Could not load the replies. Tap to try again.
@@ -80,7 +84,12 @@ export function Replies({
 						</View>
 					))}
 					{replies.hasNextPage ? (
-						<View className="px-4 py-4">
+						<View className="gap-2 px-4 py-4">
+							{replies.isFetchNextPageError && !replies.isFetchingNextPage ? (
+								<Text className="text-muted text-sm">
+									Could not load more replies. Please try again.
+								</Text>
+							) : null}
 							<Button
 								className="rounded-lg"
 								isDisabled={replies.isFetchingNextPage}

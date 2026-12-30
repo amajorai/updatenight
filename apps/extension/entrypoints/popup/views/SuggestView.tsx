@@ -1,5 +1,6 @@
 import { type FormEvent, useEffect, useRef, useState } from "react";
 import { getCatalogEntryUrl } from "@/lib/catalog";
+import { dropDraft, getDraft, keepDraft } from "@/lib/draft-store";
 import { cleanTitle, domainOf, type PageMeta } from "@/lib/page-meta";
 import { guessKind, REQUEST_KINDS, type RequestKind, sendToolRequest, type ToolRequestResult } from "@/lib/tool-request";
 import { Icon } from "../Icon";
@@ -10,7 +11,15 @@ function firstName(meta: PageMeta): string {
   return base.split(/\s[|:\-–]\s/)[0].trim().slice(0, 80);
 }
 
-export function SuggestView({ meta, onBack }: { meta: PageMeta; onBack: () => void }) {
+interface SuggestViewProps {
+  meta: PageMeta;
+  /** False in a private window: nothing typed there is kept. */
+  keepWords: boolean;
+  onBack: () => void;
+  onSignedOut: () => void;
+}
+
+export function SuggestView({ meta, keepWords, onBack, onSignedOut }: SuggestViewProps) {
   const [name, setName] = useState(() => firstName(meta));
   const [kind, setKind] = useState<RequestKind>(() => guessKind(meta.url));
   const [note, setNote] = useState("");
@@ -18,6 +27,22 @@ export function SuggestView({ meta, onBack }: { meta: PageMeta; onBack: () => vo
   const [result, setResult] = useState<ToolRequestResult | null>(null);
   const nameRef = useRef<HTMLInputElement>(null);
   const doneRef = useRef<HTMLButtonElement>(null);
+  const editedRef = useRef(false);
+
+  // What was typed here before the popup closed.
+  useEffect(() => {
+    if (!keepWords) return;
+    void getDraft("suggest", meta.url, { name: "", kind: guessKind(meta.url), note: "" }).then((kept) => {
+      if (!kept || editedRef.current) return;
+      setName(kept.name);
+      setKind(kept.kind);
+      setNote(kept.note);
+    });
+  }, [meta.url, keepWords]);
+
+  useEffect(() => {
+    if (keepWords && editedRef.current) void keepDraft("suggest", meta.url, { name, kind, note });
+  }, [keepWords, meta.url, name, kind, note]);
 
   useEffect(() => {
     if (result?.status === "sent" || result?.status === "listed" || result?.status === "requested") doneRef.current?.focus();
@@ -38,6 +63,10 @@ export function SuggestView({ meta, onBack }: { meta: PageMeta; onBack: () => vo
       ogDescription: meta.description || null,
       ogImage: meta.cover,
     });
+    if (answer.status === "sent" || answer.status === "listed" || answer.status === "requested") {
+      editedRef.current = false;
+      void dropDraft("suggest");
+    }
     setResult(answer);
     setSending(false);
   }
@@ -89,7 +118,7 @@ export function SuggestView({ meta, onBack }: { meta: PageMeta; onBack: () => vo
     result === null
       ? null
       : result.status === "signed-out"
-        ? "Your sign-in has ended. Sign in again from the popup, then send it."
+        ? "Your sign-in has ended. Sign in, then send it."
         : result.status === "offline"
           ? "Update Night did not answer. Check your connection and send it again."
           : "message" in result
@@ -120,7 +149,10 @@ export function SuggestView({ meta, onBack }: { meta: PageMeta; onBack: () => vo
               ref={nameRef}
               className="sv-title-input"
               value={name}
-              onChange={(e) => setName(e.target.value)}
+              onChange={(e) => {
+                editedRef.current = true;
+                setName(e.target.value);
+              }}
               maxLength={80}
               required
             />
@@ -133,7 +165,10 @@ export function SuggestView({ meta, onBack }: { meta: PageMeta; onBack: () => vo
                   name="kind"
                   value={k.value}
                   checked={kind === k.value}
-                  onChange={() => setKind(k.value)}
+                  onChange={() => {
+                    editedRef.current = true;
+                    setKind(k.value);
+                  }}
                 />
                 {k.label}
               </label>
@@ -144,7 +179,10 @@ export function SuggestView({ meta, onBack }: { meta: PageMeta; onBack: () => vo
             <textarea
               className="sv-note-input"
               value={note}
-              onChange={(e) => setNote(e.target.value)}
+              onChange={(e) => {
+                editedRef.current = true;
+                setNote(e.target.value);
+              }}
               rows={3}
               maxLength={1000}
             />
@@ -158,6 +196,11 @@ export function SuggestView({ meta, onBack }: { meta: PageMeta; onBack: () => vo
             <p className="sv-alert-title">Not sent</p>
             <p>{problem}</p>
           </div>
+          {result?.status === "signed-out" && (
+            <button type="button" className="btn-secondary btn-small" onClick={onSignedOut}>
+              Sign in
+            </button>
+          )}
         </div>
       )}
       <div className="sv-footer">

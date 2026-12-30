@@ -5,6 +5,15 @@ import { Platform } from "react-native";
 
 export const BASE = env.EXPO_PUBLIC_SERVER_URL;
 const COOKIE_KEY = "updatenight_cookie";
+/** How long to wait for an answer: Android itself never gives up. */
+export const REQUEST_TIMEOUT_MS = 30_000;
+
+let sessionLost: () => void = () => undefined;
+
+/** Names who to tell when the API no longer takes the saved session. */
+export function onSessionLost(listener: () => void): void {
+	sessionLost = listener;
+}
 
 export async function getHeaders(): Promise<Record<string, string>> {
 	const headers: Record<string, string> = {
@@ -60,19 +69,44 @@ export async function apiFetch(
 	const headers = await getHeaders();
 	const credentials: RequestCredentials | undefined =
 		Platform.OS === "web" ? "include" : init?.credentials;
-	const res = await fetch(url, {
-		...init,
-		...(credentials ? { credentials } : {}),
-		headers: { ...headers, ...init?.headers },
-	});
+	const limit = new AbortController();
+	const timer = setTimeout(() => limit.abort(), REQUEST_TIMEOUT_MS);
+	let res: Response;
+	try {
+		res = await fetch(url, {
+			...init,
+			...(credentials ? { credentials } : {}),
+			headers: { ...headers, ...init?.headers },
+			signal: init?.signal ?? limit.signal,
+		});
+	} finally {
+		clearTimeout(timer);
+	}
 	if (res.status === 401 && Platform.OS !== "web") {
 		await SecureStore.deleteItemAsync(COOKIE_KEY);
 		await SecureStore.deleteItemAsync("updatenight_session_data");
+		if (headers.Cookie) {
+			sessionLost();
+		}
 	}
 	return res;
 }
 
-export type EntryKind = "tool" | "skill" | "mcp";
+const ENTRY_KINDS = [
+	"tool",
+	"skill",
+	"mcp",
+	"component",
+	"component-library",
+] as const;
+
+/** The kinds the search and Saved can answer, each with its own page. */
+export type EntryKind = (typeof ENTRY_KINDS)[number];
+
+/** The kind of an entry's page address; a tool when it names none. */
+export function entryKindFrom(value: string | undefined): EntryKind {
+	return ENTRY_KINDS.find((kind) => kind === value) ?? "tool";
+}
 
 /** The maker of an entry, as the entry lists answer it. */
 export interface EntryBrand {

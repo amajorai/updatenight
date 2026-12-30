@@ -39,7 +39,7 @@ const inkpad = {
 	ogImage: null,
 };
 // down: the feed, the search and the library answer 503. hold: the feed waits for this promise.
-const state = { approved: false, items: [], requests: [], toolRequests: [], down: false, hold: null };
+const state = { approved: false, items: [], bookmarks: [], requests: [], toolRequests: [], down: false, hold: null };
 const NEEDS_UP = ["/api/news", "/api/entries", "/api/search", "/api/me/library/items"];
 const servers = [];
 let context;
@@ -116,6 +116,11 @@ async function api(req, res) {
 		case "GET /api/entries":
 			await state.hold;
 			return send(res, 200, { items: newTools });
+		case "GET /api/library":
+			if (!authed) return send(res, 401, { error: "Unauthorized" });
+			return send(res, 200, state.bookmarks);
+		case "GET /api/library/saves/check":
+			return send(res, 200, { saves: [{ entryId: inkpad._id, saveId: "save-1", collectionIds: [] }] });
 		case "GET /api/me/folders":
 			return send(res, 200, { folders: [{ _id: "f-1", name: "Research", itemCount: 0 }] });
 		case "GET /api/me/library/lookup": {
@@ -333,6 +338,26 @@ describe("Update Night extension, loaded unpacked", () => {
 		await target.close();
 	});
 
+	it("keeps what was typed when the popup closes, and reads pasted tags one by one", async () => {
+		const target = await openPage(UNLISTED);
+		const targetId = await newestTabId();
+		const first = await popup(targetId);
+		await first.getByPlaceholder("Add a note, only you see it").fill("Read before Friday");
+		await first.getByLabel("Add a tag, then press Enter").evaluate((field) => {
+			const clipboardData = new DataTransfer();
+			clipboardData.setData("text/plain", "ai, books");
+			field.dispatchEvent(new ClipboardEvent("paste", { clipboardData, bubbles: true, cancelable: true }));
+		});
+		await first.getByRole("button", { name: "Remove tag books" }).waitFor();
+		await first.waitForTimeout(300);
+		await first.close();
+		const second = await popup(targetId);
+		await second.getByRole("button", { name: "Remove tag ai" }).waitFor();
+		assert.equal(await second.getByPlaceholder("Add a note, only you see it").inputValue(), "Read before Friday");
+		await second.close();
+		await target.close();
+	});
+
 	it("saves a page from the popup with a tag and a folder", async () => {
 		const target = await openPage(UNLISTED);
 		const tab = await popup(await newestTabId());
@@ -359,10 +384,15 @@ describe("Update Night extension, loaded unpacked", () => {
 		await tab.getByText("Inkpad").first().waitFor();
 		await tab.getByText(/Ledger MCP/).first().waitFor();
 		await shoot(tab, "popup-library");
+		state.bookmarks = [{ _id: "save-9", createdAt: new Date().toISOString(), entryId: newTools[0] }];
+		await tab.getByPlaceholder("Search your saves").press("Enter");
+		await tab.getByRole("link", { name: new RegExp(newTools[0].name) }).waitFor();
+		state.bookmarks = [];
 		await section(tab, "Search").click();
 		await tab.getByPlaceholder("Search tools, skills and MCPs").fill("writing");
 		await tab.getByPlaceholder("Search tools, skills and MCPs").press("Enter");
 		await tab.getByText("Inkpad").first().waitFor();
+		await tab.getByRole("button", { name: "Remove Inkpad from Saved", exact: true }).waitFor();
 		await shoot(tab, "popup-search");
 		await tab.close();
 	});

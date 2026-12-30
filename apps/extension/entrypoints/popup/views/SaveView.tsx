@@ -8,6 +8,8 @@ import {
   useState,
 } from "react";
 import { sampleColour } from "@/lib/colour";
+import { dropDraft, getDraft, keepDraft } from "@/lib/draft-store";
+import { isPublicPage } from "@/lib/page-card";
 import { type PageMeta, SAVE_TYPES, domainOf, isSavableUrl, saveTypeLabel, suggestTags } from "@/lib/page-meta";
 import {
   buildSaveInput,
@@ -30,6 +32,7 @@ import {
   saveLibraryItem,
   setLastFolder,
 } from "@/lib/self-library";
+import { addTags } from "@/lib/tags";
 import { getCatalogEntryUrl } from "@/lib/catalog";
 import { Icon } from "../Icon";
 import { Cover, EntryLogo, resolveTargetTab } from "./save-parts";
@@ -48,7 +51,13 @@ type Phase =
 
 type FolderState = { status: "loading" } | { status: "ready"; folders: LibraryFolder[] } | { status: "failed" };
 
-export function SaveView({ onSuggest }: { onSuggest: (meta: PageMeta) => void }) {
+interface SaveViewProps {
+  /** `keepWords` is false in a private window: nothing typed there is kept. */
+  onSuggest: (meta: PageMeta, keepWords: boolean) => void;
+  onSignedOut: () => void;
+}
+
+export function SaveView({ onSuggest, onSignedOut }: SaveViewProps) {
   const [phase, setPhase] = useState<Phase>({ name: "loading" });
   const [meta, setMeta] = useState<PageMeta | null>(null);
   const [draft, setDraft] = useState<SaveDraft | null>(null);
@@ -63,8 +72,19 @@ export function SaveView({ onSuggest }: { onSuggest: (meta: PageMeta) => void })
   const primaryRef = useRef<HTMLButtonElement>(null);
   const retryRef = useRef<HTMLButtonElement>(null);
   const saveRef = useRef<HTMLButtonElement>(null);
+  const editedRef = useRef(false);
+  const keepWordsRef = useRef(true);
 
-  const update = (patch: Partial<SaveDraft>) => setDraft((d) => (d ? { ...d, ...patch } : d));
+  const change = (patch: Partial<SaveDraft>) => setDraft((d) => (d ? { ...d, ...patch } : d));
+  const update = (patch: Partial<SaveDraft>) => {
+    editedRef.current = true;
+    change(patch);
+  };
+
+  // A click beside the popup closes it: what was typed must be there next time.
+  useEffect(() => {
+    if (meta && draft && editedRef.current && keepWordsRef.current) void keepDraft("save", meta.url, { draft, tagText });
+  }, [meta, draft, tagText]);
 
   const load = useCallback(async () => {
     setPhase({ name: "loading" });
@@ -77,6 +97,7 @@ export function SaveView({ onSuggest }: { onSuggest: (meta: PageMeta) => void })
       setPhase({ name: "unsupported" });
       return;
     }
+    keepWordsRef.current = !tab.incognito;
     const pageMeta = await readTabMeta(tab);
     if (!isSavableUrl(pageMeta.url)) {
       setPhase({ name: "unsupported" });
@@ -86,13 +107,21 @@ export function SaveView({ onSuggest }: { onSuggest: (meta: PageMeta) => void })
 
     const [match, saved, lastFolder] = await Promise.all([
       findDirectoryEntry(pageMeta),
-      lookupLibraryItem(pageMeta.url).catch(() => null),
+      // The address of a local page leaves the browser only when it is saved.
+      isPublicPage(pageMeta.url) ? lookupLibraryItem(pageMeta.url).catch(() => null) : null,
       getLastFolder().catch(() => null),
     ]);
     setEntry(match);
     const next = draftFromMeta(pageMeta, match);
     next.folderId = lastFolder;
-    setDraft(next);
+    const kept =
+      saved || tab.incognito ? null : await getDraft("save", pageMeta.url, { draft: next, tagText: "" });
+    const start = kept ? { ...kept.draft, cover: next.cover } : next;
+    if (kept) {
+      editedRef.current = true;
+      setTagText(kept.tagText);
+    }
+    setDraft(start);
 
     if (saved) {
       setPhase({ name: "already", item: saved });
@@ -106,9 +135,12 @@ export function SaveView({ onSuggest }: { onSuggest: (meta: PageMeta) => void })
       .then((list) => {
         setFolders({ status: "ready", folders: list });
         // A remembered folder that is gone falls back to no folder.
-        if (lastFolder && !list.some((f) => f._id === lastFolder)) update({ folderId: null });
+        if (start.folderId && !list.some((f) => f._id === start.folderId)) change({ folderId: null });
       })
-      .catch(() => setFolders({ status: "failed" }));
+      .catch(() => {
+        setFolders({ status: "failed" });
+        change({ folderId: null });
+      });
 
     sampleColour(pageMeta.cover ?? pageMeta.favicon).then((c) => {
       if (c) setColour(c);
@@ -163,16 +195,18 @@ export function SaveView({ onSuggest }: { onSuggest: (meta: PageMeta) => void })
     setNotice(null);
     setPhase({ name: "saving" });
     try {
-      const pendingTag = tagText.trim().toLowerCase();
-      const tags = pendingTag && !draft.tags.includes(pendingTag) ? [...draft.tags, pendingTag] : draft.tags;
-      if (pendingTag) {
+      const tags = addTags(draft.tags, tagText);
+      if (tagText) {
         setTagText("");
         update({ tags });
       }
       const { item, created } = await saveLibraryItem(
         buildSaveInput(meta, { ...draft, tags }, "popup", { entryId: entry?._id ?? null })
       );
-      void setLastFolder(draft.folderId);
+      editedRef.current = false;
+      void dropDraft("save");
+      // Folders that did not load say nothing about the one to use next time.
+      if (folders.status === "ready") void setLastFolder(draft.folderId);
       setPhase(created ? { name: "saved", item, undoing: false, undoError: null } : { name: "already", item });
     } catch (error) {
       setPhase(
@@ -191,16 +225,8 @@ export function SaveView({ onSuggest }: { onSuggest: (meta: PageMeta) => void })
       await deleteLibraryItem(item._id);
       setNotice("Removed from Saved. Nothing was kept.");
       setPhase({ name: "ready" });
-    } catch (error) {
-      setPhase({
-        name: "saved",
-        item,
-        undoing: false,
-        undoError:
-          error instanceof LibraryApiError && error.reason === "not-found"
-            ? "Undo did not go through (404). It is still in Saved."
-            : "Undo did not go through. It is still in Saved.",
-      });
+    } catch {
+      setPhase({ name: "saved", item, undoing: false, undoError: "Undo did not go through. It is still in Saved." });
     }
   }
 
@@ -333,7 +359,7 @@ export function SaveView({ onSuggest }: { onSuggest: (meta: PageMeta) => void })
           </div>
         )}
         {!entry && (
-          <button type="button" className="sv-suggest-tool" onClick={() => onSuggest(meta)}>
+          <button type="button" className="sv-suggest-tool" onClick={() => onSuggest(meta, keepWordsRef.current)}>
             <Icon name="plus" size={14} />
             <span>
               Is this an AI tool, skill or MCP? <strong>Suggest it for Update Night</strong>
@@ -388,7 +414,10 @@ export function SaveView({ onSuggest }: { onSuggest: (meta: PageMeta) => void })
             tags={draft.tags}
             text={tagText}
             suggestions={suggestions}
-            onText={setTagText}
+            onText={(text) => {
+              editedRef.current = true;
+              setTagText(text);
+            }}
             onTags={(tags) => update({ tags })}
           />
 
@@ -439,9 +468,9 @@ export function SaveView({ onSuggest }: { onSuggest: (meta: PageMeta) => void })
                 : "Nothing is saved until you are back online. Your edits stay here."}
             </p>
           </div>
-          <button ref={retryRef} type="button" className="btn-secondary btn-small" onClick={retry}>
-            <Icon name="retry" size={13} />
-            Retry
+          <button ref={retryRef} type="button" className="btn-secondary btn-small" onClick={signedOut ? onSignedOut : retry}>
+            {!signedOut && <Icon name="retry" size={13} />}
+            {signedOut ? "Sign in" : "Retry"}
           </button>
         </div>
       )}

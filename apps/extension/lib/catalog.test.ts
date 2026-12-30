@@ -23,6 +23,9 @@ describe("extension catalog links", () => {
 		expect(getCatalogEntryUrl("mcp", "github-server")).toBe(
 			`${WEB_BASE}/mcp/github-server`
 		);
+		expect(getCatalogEntryUrl("component-library", "quiet-ui")).toBe(
+			`${WEB_BASE}/libraries/quiet-ui`
+		);
 		expect(getCatalogEntryUrl("other", "slug")).toBeNull();
 	});
 

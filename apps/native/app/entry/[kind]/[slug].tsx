@@ -1,5 +1,5 @@
 import { Ionicons } from "@expo/vector-icons";
-import { useQuery } from "@tanstack/react-query";
+import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { Stack, useLocalSearchParams } from "expo-router";
 import * as WebBrowser from "expo-web-browser";
 import { useThemeColor } from "heroui-native";
@@ -17,7 +17,7 @@ import { LikeButton, ReplyCount } from "@/components/like-button";
 import { Replies } from "@/components/replies";
 import { SaveButton } from "@/components/save-button";
 import { Avatar, Badge, ErrorState, LoadingState } from "@/components/ui";
-import { type EntryKind, getEntry } from "@/lib/api";
+import { entryKindFrom, getEntry } from "@/lib/api";
 import {
 	getItemReplies,
 	getReactions,
@@ -25,10 +25,6 @@ import {
 	setItemLike,
 } from "@/lib/community-api";
 import { compactNumber, hostOf, kindLabel, pricingLabel } from "@/lib/format";
-
-function kindFrom(value: string | undefined): EntryKind {
-	return value === "skill" || value === "mcp" ? value : "tool";
-}
 
 function LinkRow({
 	icon,
@@ -61,9 +57,10 @@ function LinkRow({
 
 export default function EntryScreen() {
 	const params = useLocalSearchParams<{ kind: string; slug: string }>();
-	const kind = kindFrom(params.kind);
+	const kind = entryKindFrom(params.kind);
 	const slug = params.slug ?? "";
 	const muted = useThemeColor("muted");
+	const queryClient = useQueryClient();
 
 	const entry = useQuery({
 		queryKey: ["entry", kind, slug],
@@ -81,7 +78,7 @@ export default function EntryScreen() {
 	if (entry.isPending) {
 		return <LoadingState />;
 	}
-	if (entry.isError) {
+	if (entry.isLoadingError) {
 		return <ErrorState error={entry.error} onRetry={() => entry.refetch()} />;
 	}
 
@@ -119,6 +116,9 @@ export default function EntryScreen() {
 						onRefresh={() => {
 							entry.refetch();
 							reaction.refetch();
+							queryClient.invalidateQueries({
+								queryKey: ["replies", "entry", item._id],
+							});
 						}}
 						refreshing={entry.isRefetching}
 					/>

@@ -70,7 +70,9 @@ export function Cover({
 }
 
 export function Thumb({ cover, favicon, name }: { cover: string | null; favicon: string | null; name: string }) {
-  const [src, setSrc] = useState(cover ?? favicon);
+  // By address, so a list that changes tries a new picture again.
+  const [failed, setFailed] = useState<string[]>([]);
+  const src = [cover, favicon].find((address) => address && !failed.includes(address));
   if (!src) {
     return (
       <span className="sv-thumb is-initial" aria-hidden="true">
@@ -80,7 +82,7 @@ export function Thumb({ cover, favicon, name }: { cover: string | null; favicon:
   }
   return (
     <span className={`sv-thumb ${src === cover ? "" : "is-logo"}`} aria-hidden="true">
-      <img src={src} alt="" onError={() => setSrc(src === cover && favicon ? favicon : null)} />
+      <img src={src} alt="" onError={() => setFailed((list) => [...list, src])} />
     </span>
   );
 }

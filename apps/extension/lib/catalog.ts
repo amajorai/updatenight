@@ -22,7 +22,9 @@ export function getCatalogEntryUrl(kind: string, slug: string): string | null {
 				? "skills"
 				: kind === "mcp"
 					? "mcp"
-					: null;
+					: kind === "component-library"
+						? "libraries"
+						: null;
 	if (!path || !slug) {
 		return null;
 	}

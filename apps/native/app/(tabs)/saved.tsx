@@ -42,7 +42,7 @@ export default function SavedScreen() {
 	if (saved.isPending) {
 		return <LoadingState />;
 	}
-	if (saved.isError) {
+	if (saved.isLoadingError) {
 		return <ErrorState error={saved.error} onRetry={() => saved.refetch()} />;
 	}
 

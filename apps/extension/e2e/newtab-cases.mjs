@@ -54,6 +54,9 @@ export function picture(path) {
 const FEED_PATHS = ["/api/news", "/api/entries"];
 const FEED_KEY = "un_newtab_feed";
 
+/** What the browser tells a page when the person comes back to its tab. */
+const comeBack = (tab) => tab.evaluate(() => document.dispatchEvent(new Event("visibilitychange")));
+
 function helpers({ state, shoot, openPage, extensionId }) {
 	return {
 		open: (size = { width: 1440, height: 900 }) => openPage(`chrome-extension://${extensionId()}/newtab.html`, size),
@@ -74,7 +77,7 @@ function helpers({ state, shoot, openPage, extensionId }) {
 }
 
 export function signedOutNewTab(env) {
-	const { state, shoot, openPage, extensionId, worker } = env;
+	const { state, shoot, openPage, extensionId, worker, until } = env;
 	const { open, search, heading, asks, sizes } = helpers(env);
 	const ageFeed = () =>
 		worker().evaluate(async (key) => {
@@ -161,7 +164,7 @@ export function signedOutNewTab(env) {
 		await tab.waitForTimeout(300);
 		assert.equal(asks("/api/search").length, 0, "nothing is sent while typing");
 		await tab.keyboard.press("Enter");
-		const found = tab.getByRole("region", { name: "Tools, skills and MCPs" });
+		const found = tab.getByRole("region", { name: "Directory", exact: true });
 		await found.getByRole("link", { name: /Inkpad/ }).waitFor();
 		await tab.getByRole("region", { name: "News" }).getByText(stories[1].title).waitFor();
 		assert.equal(await tab.getByText(stories[0].title).isVisible(), false, "the feed makes room for the results");
@@ -184,10 +187,51 @@ export function signedOutNewTab(env) {
 		assert.equal(await search(tab).inputValue(), "");
 		await tab.close();
 	});
+
+	it("runs a search again by itself when the network is back", async () => {
+		const tab = await open();
+		await heading(tab, stories[0].title).waitFor();
+		await tab.context().setOffline(true);
+		await search(tab).fill("voice notes");
+		await search(tab).press("Enter");
+		await tab.getByText("You are offline. Search results will show here").waitFor();
+		await tab.context().setOffline(false);
+		await tab.getByRole("link", { name: /Inkpad/ }).waitFor();
+		await tab.close();
+	});
+
+	it("keeps a long search without results inside the window", async () => {
+		const tab = await open();
+		await heading(tab, stories[0].title).waitFor();
+		for (const address of ["**/api/search", "**/api/news?**"]) {
+			await tab.route(address, (route) => route.fulfill({ json: { items: [], total: 0 } }));
+		}
+		await search(tab).fill("w".repeat(160));
+		await search(tab).press("Enter");
+		await tab.getByText("Nothing found for").waitFor();
+		await sizes(tab, "newtab-search-none");
+		await tab.close();
+	});
+
+	it("asks for the feed again when the person comes back to a tab left open", async () => {
+		const tab = await open();
+		await heading(tab, stories[0].title).waitFor();
+		const before = asks("/api/news").length;
+		await comeBack(tab);
+		await tab.waitForTimeout(400);
+		assert.equal(asks("/api/news").length, before, "not for a feed of a moment ago");
+		await tab.evaluate(() => {
+			const now = Date.now;
+			Date.now = () => now() + 31 * 60 * 1000;
+		});
+		await comeBack(tab);
+		await until(() => asks("/api/news").length === before + 1, "the feed is asked for again");
+		await tab.close();
+	});
 }
 
 export function signedInNewTab(env) {
-	const { state, shoot, openPage, extensionId, until } = env;
+	const { state, shoot, openPage, extensionId, worker, until } = env;
 	const { open, heading, sizes } = helpers(env);
 
 	it("shows the newest saves on a new tab, and says so when there are none", async () => {
@@ -212,6 +256,25 @@ export function signedInNewTab(env) {
 		await empty.getByRole("region", { name: "Your saves" }).getByRole("button", { name: "Try again" }).click();
 		await empty.getByRole("link", { name: /Ledger MCP/ }).waitFor();
 		await empty.close();
+	});
+
+	it("follows saves and a sign-out made in another tab", async () => {
+		const tab = await open();
+		const saves = tab.getByRole("region", { name: "Your saves" });
+		await saves.getByRole("link", { name: /Ledger MCP/ }).waitFor();
+		const kept = state.items;
+		state.items = [...kept, { ...kept[0], _id: "item-elsewhere", title: "Saved in another tab" }];
+		await comeBack(tab);
+		await saves.getByRole("link", { name: /Saved in another tab/ }).waitFor();
+		state.items = kept;
+
+		const signIn = await worker().evaluate(() => chrome.storage.local.get(["un_token", "un_user"]));
+		await worker().evaluate(() => chrome.storage.local.remove(["un_token", "un_user"]));
+		await comeBack(tab);
+		await saves.getByText("Sign in to see your saves here.").waitFor();
+		assert.equal(await saves.getByRole("link").count(), 0, "no save stays on the page");
+		await tab.close();
+		await worker().evaluate((stored) => chrome.storage.local.set(stored), signIn);
 	});
 
 	it("hands new tabs back to the browser from the options page", async () => {

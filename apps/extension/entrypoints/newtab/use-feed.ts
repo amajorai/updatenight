@@ -1,8 +1,17 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import { getNews, getNewTools } from "@/lib/api";
-import { type Feed, isFresh, mergeFeed, readFeed, TOOL_COUNT, toEntries, toStories, writeFeed } from "@/lib/newtab-feed";
-
-const TIMEOUT_MS = 15_000;
+import {
+	type Feed,
+	isFresh,
+	isLeftOpen,
+	mergeFeed,
+	readFeed,
+	TIMEOUT_MS,
+	TOOL_COUNT,
+	toEntries,
+	toStories,
+	writeFeed,
+} from "@/lib/newtab-feed";
 
 export interface FeedState {
 	/** Null until storage or the API had something. */
@@ -26,7 +35,11 @@ export function useFeed(): FeedState {
 		try {
 			const old = await readFeed().catch(() => null);
 			if (old) setFeed(old);
-			if (!force && isFresh(old, Date.now())) return;
+			if (!force && isFresh(old, Date.now())) {
+				// Another tab loaded both parts since this one failed.
+				setFailed({ news: false, tools: false });
+				return;
+			}
 			// Without the sign-in: the feed is the same for everyone.
 			const options = { anonymous: true, signal: AbortSignal.timeout(TIMEOUT_MS) };
 			const [news, tools] = await Promise.allSettled([getNews(7, options), getNewTools(TOOL_COUNT, options)]);
@@ -47,6 +60,14 @@ export function useFeed(): FeedState {
 	useEffect(() => {
 		void refresh(false);
 	}, [refresh]);
+
+	useEffect(() => {
+		const onShown = () => {
+			if (document.visibilityState === "visible" && isLeftOpen(feed, Date.now())) void refresh(false);
+		};
+		document.addEventListener("visibilitychange", onShown);
+		return () => document.removeEventListener("visibilitychange", onShown);
+	}, [feed, refresh]);
 
 	const anyFailed = failed.news || failed.tools;
 	useEffect(() => {

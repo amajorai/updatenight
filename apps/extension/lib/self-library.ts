@@ -87,6 +87,9 @@ export class LibraryApiError extends Error {
   }
 }
 
+/** How long to wait for an answer before it counts as failed. */
+const TIMEOUT_MS = 20_000;
+
 function isOffline(): boolean {
   return typeof navigator !== "undefined" && navigator.onLine === false;
 }
@@ -108,6 +111,7 @@ async function call(path: string, init: RequestInit = {}): Promise<Response> {
         ...(init.body ? { "Content-Type": "application/json" } : {}),
         Authorization: `Bearer ${token}`,
       },
+      signal: init.signal ?? AbortSignal.timeout(TIMEOUT_MS),
     });
   } catch {
     throw new LibraryApiError(isOffline() ? "offline" : "network", 0, "Update Night did not answer.");
@@ -173,9 +177,24 @@ export async function listLibraryItems(q = "", limit = 20): Promise<LibraryItem[
   return body.items.filter(isItem);
 }
 
-/** DELETE /api/me/library/items/:id : the Undo of a save. */
+/** GET /api/library : the tools saved with a bookmark in the directory, newest first. */
+export async function listBookmarks(): Promise<Record<string, unknown>[]> {
+  const res = await call("/api/library");
+  const body = (await res.json().catch(() => null)) as unknown;
+  if (!Array.isArray(body)) throw invalid();
+  return body.filter((save) => typeof save === "object" && save !== null);
+}
+
+/**
+ * DELETE /api/me/library/items/:id : the Undo of a save. A 404 means it is
+ * gone already (removed on the website, or by an Undo whose answer got lost).
+ */
 export async function deleteLibraryItem(id: string): Promise<void> {
-  await call(`/api/me/library/items/${encodeURIComponent(id)}`, { method: "DELETE" });
+  try {
+    await call(`/api/me/library/items/${encodeURIComponent(id)}`, { method: "DELETE" });
+  } catch (error) {
+    if (!(error instanceof LibraryApiError && error.reason === "not-found")) throw error;
+  }
 }
 
 /**
@@ -219,7 +238,7 @@ export function describeLibraryError(error: unknown): { title: string; detail: s
         detail: "Nothing is saved until you are back online. Your edits stay here.",
       };
     case "network":
-      return { title: "Could not save", detail: "Update Night did not answer. Nothing was saved." };
+      return { title: "Could not save", detail: "Update Night did not answer. Try again: a page is never saved twice." };
     case "not-found":
       return {
         title: "Could not save",
@@ -237,6 +256,14 @@ export function describeLibraryError(error: unknown): { title: string; detail: s
         detail: `Update Night answered with an error (${error.status}). Nothing was saved.`,
       };
   }
+}
+
+/** Plain words for a list of saves that did not load. */
+export function describeLoadError(error: unknown): string {
+  if (error instanceof LibraryApiError && error.reason === "offline") {
+    return "You are offline. Your saves load when you are back online.";
+  }
+  return "Your saves could not load. Try again.";
 }
 
 const FOLDER_KEY = "un_save_folder";

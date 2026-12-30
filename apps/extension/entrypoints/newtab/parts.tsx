@@ -1,6 +1,6 @@
 // Pieces of the new tab page that the feed and the search results share.
 
-import { type ReactNode, useState } from "react";
+import { type ReactNode, useEffect, useState } from "react";
 import type { FeedEntry, FeedStory } from "@/lib/newtab-feed";
 import { timeAgo } from "@/lib/time-ago";
 import type { LinkRow } from "../popup/views/LinkRows";
@@ -10,6 +10,20 @@ export function failure(what: string): string {
 	return navigator.onLine
 		? `${what} could not load.`
 		: `You are offline. ${what} will show here when you are back online.`;
+}
+
+/**
+ * Goes up each time the network comes back. As the key of a list, it draws the
+ * list anew, so pictures that could not load offline are asked for again.
+ */
+export function useBackOnline(): number {
+	const [times, setTimes] = useState(0);
+	useEffect(() => {
+		const onOnline = () => setTimes((n) => n + 1);
+		window.addEventListener("online", onOnline);
+		return () => window.removeEventListener("online", onOnline);
+	}, []);
+	return times;
 }
 
 export function Section({
@@ -48,7 +62,9 @@ export function entryRow(entry: FeedEntry): LinkRow {
 }
 
 function Story({ story, lead }: { story: FeedStory; lead: boolean }) {
-	const [picture, setPicture] = useState(story.image);
+	// The address that failed, not a yes or no: a refresh may bring another picture.
+	const [broken, setBroken] = useState<string | null>(null);
+	const picture = story.image === broken ? null : story.image;
 	return (
 		<li>
 			<a className={`nt-story ${lead ? "is-lead" : ""}`} href={story.url} rel="noreferrer">
@@ -66,7 +82,7 @@ function Story({ story, lead }: { story: FeedStory; lead: boolean }) {
 						alt=""
 						decoding="async"
 						referrerPolicy="no-referrer"
-						onError={() => setPicture(null)}
+						onError={() => setBroken(picture)}
 					/>
 				)}
 			</a>
