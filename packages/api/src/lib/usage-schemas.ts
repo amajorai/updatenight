@@ -126,8 +126,10 @@ export const usageSyncSchema = z
 
 export type UsageSyncInput = z.infer<typeof usageSyncSchema>;
 
-const rowKey = (row: UsageDayRow): string =>
-	[row.day, row.tool, row.model, row.project].join("\u0000");
+/** What makes a stored row one row: its day, tool, model and project. */
+export const usageRowKey = (
+	row: Pick<UsageDayRow, "day" | "model" | "project" | "tool">
+): string => [row.day, row.tool, row.model, row.project].join("\u0000");
 
 /**
  * The rows of a sync with one row per day, tool, model and project. Two
@@ -136,7 +138,7 @@ const rowKey = (row: UsageDayRow): string =>
 export function mergeUsageRows(rows: readonly UsageDayRow[]): UsageDayRow[] {
 	const merged = new Map<string, UsageDayRow>();
 	for (const row of rows) {
-		const key = rowKey(row);
+		const key = usageRowKey(row);
 		const seen = merged.get(key);
 		merged.set(
 			key,

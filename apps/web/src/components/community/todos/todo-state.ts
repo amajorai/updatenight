@@ -79,6 +79,19 @@ export function withNewest(
 	return list ? { ...list, projects: newest.projects } : newest;
 }
 
+/**
+ * Older finished items can still be on the server after every one on screen
+ * is deleted, so the section stays for its "Show older".
+ */
+export function hasDoneSection({ done, nextCursor }: TodoListResult): boolean {
+	return done.length > 0 || nextCursor !== null;
+}
+
+/** Nothing to do and nothing finished, on screen or further down. */
+export function isEmptyList(list: TodoListResult): boolean {
+	return list.open.length === 0 && !hasDoneSection(list);
+}
+
 export interface TodoDay {
 	/** An instant of that day, to write its date with. */
 	at: TimeValue;

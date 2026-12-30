@@ -1,6 +1,8 @@
 import { describe, expect, it } from "bun:test";
 import type { TodoEntry, TodoListResult } from "@updatenight/types/todos";
 import {
+	hasDoneSection,
+	isEmptyList,
 	todoDays,
 	withNewest,
 	withOlder,
@@ -53,6 +55,15 @@ describe("the todo list on screen", () => {
 		expect(next.done).toEqual([]);
 		expect(next.counts).toEqual({ done: 4, open: 2 });
 		expect(withoutTodo(next, "d").counts).toEqual(next.counts);
+	});
+
+	it("keeps the finished part while older items are still to load", () => {
+		const cleared = { ...withoutTodo(LIST, "d"), open: [] };
+		expect(hasDoneSection(cleared)).toBe(true);
+		expect(isEmptyList(cleared)).toBe(false);
+		const last = { ...cleared, nextCursor: null };
+		expect(hasDoneSection(last)).toBe(false);
+		expect(isEmptyList(last)).toBe(true);
 	});
 
 	it("adds an older page without repeating an item", () => {

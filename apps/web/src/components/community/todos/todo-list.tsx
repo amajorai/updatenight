@@ -14,7 +14,7 @@ import {
 import { TodoForm } from "./todo-form";
 import { TodoGithubPanel } from "./todo-github";
 import { TodoRow, type TodoRowActions } from "./todo-row";
-import { todoDays } from "./todo-state";
+import { hasDoneSection, isEmptyList, todoDays } from "./todo-state";
 import { useTodoList } from "./use-todo-list";
 
 function Note({ children }: { children: ReactNode }) {
@@ -107,7 +107,7 @@ export function TodoList({
 					)}
 				</div>
 			)}
-			{open.length === 0 && done.length === 0 && (
+			{isEmptyList(list) && (
 				<Note>
 					{own
 						? "Your list is empty. Add the next thing you plan to do."
@@ -120,7 +120,7 @@ export function TodoList({
 					<ul className="mt-2">{open.map(row)}</ul>
 				</section>
 			)}
-			{done.length > 0 && (
+			{hasDoneSection(list) && (
 				<section>
 					<h2 className={SECTION_TITLE}>Done</h2>
 					{todoDays(done, zone).map((day) => (

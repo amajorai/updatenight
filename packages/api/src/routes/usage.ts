@@ -12,6 +12,7 @@ import {
 import {
 	leaderboardQuerySchema,
 	mergeUsageRows,
+	usageRowKey,
 	usageSettingsSchema,
 	usageSyncSchema,
 } from "../lib/usage-schemas.ts";
@@ -77,6 +78,40 @@ async function storedRows(userId: string): Promise<UsageDayRow[]> {
 	return UsageDay.find({ userId })
 		.select(ROW_FIELDS)
 		.lean<UsageDayRow[]>() as Promise<UsageDayRow[]>;
+}
+
+/**
+ * Makes the stored rows of `days` the rows of a sync. The new rows are written
+ * first and only then the ones the sync no longer has go away, so a write that
+ * fails halfway never leaves a day empty.
+ */
+async function replaceDays(
+	userId: string,
+	days: string[],
+	rows: UsageDayRow[]
+): Promise<void> {
+	const { UsageDay } = await import("@updatenight/db");
+	const before = await UsageDay.find({ userId, day: { $in: days } })
+		.select("day tool model project")
+		.lean<(UsageDayRow & { _id: unknown })[]>();
+	const updatedAt = new Date();
+	await UsageDay.bulkWrite(
+		rows.map(({ day, tool, model, project, ...totals }) => ({
+			updateOne: {
+				filter: { userId, day, tool, model, project },
+				update: { $set: { ...totals, updatedAt } },
+				upsert: true,
+			},
+		}))
+	);
+	const kept = new Set(rows.map(usageRowKey));
+	const gone = before.filter((row) => !kept.has(usageRowKey(row)));
+	if (gone.length > 0) {
+		await UsageDay.deleteMany({
+			userId,
+			_id: { $in: gone.map((row) => row._id) },
+		});
+	}
 }
 
 /** The pictures of accounts by id; ids that are not ObjectIds have none. */
@@ -152,12 +187,7 @@ usage.post("/sync", requireUserMiddleware(), async (c) => {
 	const rows = mergeUsageRows(parsed.data.rows);
 	const days = [...new Set(rows.map((row) => row.day))];
 	if (days.length > 0) {
-		const { UsageDay } = await import("@updatenight/db");
-		const updatedAt = new Date();
-		await UsageDay.deleteMany({ userId: user.id, day: { $in: days } });
-		await UsageDay.insertMany(
-			rows.map((row) => ({ ...row, updatedAt, userId: user.id }))
-		);
+		await replaceDays(user.id, days, rows);
 	}
 	return c.json({ profileUrl: profileUrl(profile), stored: rows.length });
 });

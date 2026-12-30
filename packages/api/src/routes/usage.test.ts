@@ -50,6 +50,16 @@ const BuilderProfile = {
 	}),
 };
 
+interface Upsert {
+	updateOne: { filter: Doc; update: Doc; upsert: boolean };
+}
+
+let lastId = 0;
+function newId(): string {
+	lastId += 1;
+	return `usage-${lastId}`;
+}
+
 const UsageDay = {
 	aggregate: (pipeline: Doc[]) => {
 		const match = (pipeline[0] as { $match: Doc }).$match;
@@ -88,9 +98,16 @@ const UsageDay = {
 		]),
 	find: (filter: Doc) =>
 		fakeQuery(() => usageRows.filter((doc) => matchesFilter(doc, filter))),
-	insertMany: mock((docs: Doc[]) => {
-		usageRows.push(...docs.map((doc) => ({ ...doc })));
-		return Promise.resolve(docs);
+	bulkWrite: mock((writes: Upsert[]) => {
+		for (const { updateOne } of writes) {
+			let doc = usageRows.find((row) => matchesFilter(row, updateOne.filter));
+			if (!doc) {
+				doc = { _id: newId(), ...updateOne.filter };
+				usageRows.push(doc);
+			}
+			applyUpdate(doc, updateOne.update);
+		}
+		return Promise.resolve();
 	}),
 };
 
@@ -132,7 +149,7 @@ function row(overrides: Partial<UsageDayRow> = {}): UsageDayRow {
 }
 
 function stored(userId: string, overrides: Partial<UsageDayRow> = {}): Doc {
-	return { ...row(overrides), userId };
+	return { _id: newId(), ...row(overrides), userId };
 }
 
 const syncBody = (rows: UsageDayRow[]) => ({ pricesAsOf: "2026-12-01", rows });
@@ -177,7 +194,7 @@ describe("POST /usage/sync", () => {
 		const body = (await response.json()) as { error: string; message: string };
 		expect(body.error).toBe("usage-sync-off");
 		expect(body.message).toMatch(SYNC_OFF_MESSAGE);
-		expect(UsageDay.insertMany).not.toHaveBeenCalled();
+		expect(UsageDay.bulkWrite).not.toHaveBeenCalled();
 	});
 
 	it("refuses a visitor", async () => {
@@ -218,6 +235,26 @@ describe("POST /usage/sync", () => {
 			.toSorted();
 		expect(models).toEqual(["new-today", "new-today-2", "old-yesterday"]);
 		expect(usageRows.some((doc) => doc.model === "grace-today")).toBe(true);
+	});
+
+	it("takes the new totals of a row it already has", async () => {
+		usageRows = [stored(ADA.id, { inputTokens: 100 })];
+
+		await post("/sync", syncBody([row({ inputTokens: 250 })]));
+
+		expect(usageRows.map((doc) => doc.inputTokens)).toEqual([250]);
+	});
+
+	it("keeps the stored day when the new rows can not be written", async () => {
+		usageRows = [stored(ADA.id, { model: "old-today" })];
+		UsageDay.bulkWrite.mockImplementationOnce(() =>
+			Promise.reject(new Error("The database is away"))
+		);
+
+		const response = await post("/sync", syncBody([row()]));
+
+		expect(response.status).toBe(500);
+		expect(usageRows.map((doc) => doc.model)).toEqual(["old-today"]);
 	});
 
 	it("answers 429 when the write budget is used up", async () => {
@@ -401,7 +438,7 @@ describe("the USAGE_SYNC_ENABLED switch", () => {
 		expect((await usage.request("/me")).status).toBe(404);
 		expect((await usage.request("/users/ada")).status).toBe(404);
 		expect((await usage.request("/leaderboard")).status).toBe(404);
-		expect(UsageDay.insertMany).not.toHaveBeenCalled();
+		expect(UsageDay.bulkWrite).not.toHaveBeenCalled();
 		expect(UsageDay.deleteMany).not.toHaveBeenCalled();
 	});
 });
