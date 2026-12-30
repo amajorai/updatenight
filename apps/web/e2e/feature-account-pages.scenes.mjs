@@ -115,7 +115,10 @@ export const scenes = [
 		play: async ({ open, page, shot, view }) => {
 			await open("/account");
 			const edit = page.getByRole("button", { name: "Edit profile" });
-			const save = page.getByRole("button", { exact: true, name: "Save" });
+			// The card with the person's domains has a Save button of its own.
+			const save = page
+				.getByRole("button", { exact: true, name: "Save" })
+				.and(page.locator("[type=submit]"));
 			const name = `Nia ${view.name}`;
 			await edit.click();
 			await page.getByLabel("Name", { exact: true }).fill(name);

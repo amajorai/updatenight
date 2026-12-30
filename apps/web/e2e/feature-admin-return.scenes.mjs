@@ -56,11 +56,19 @@ async function seesDrafts(page) {
 const INVITE = "/account/referrals";
 const TOOLS = "/directory?type=tools&q=harbour";
 
+/** What the open page may still ask right when the session is gone. */
+const STILL_ASKED = [
+	"/messages/unread answered 401",
+	"/api/library answered 401",
+	"/newsletter/me answered 401",
+];
+
 const saved = (page) =>
 	page.getByRole("button", { name: "I saved them" }).click();
 
 export const scenes = [
 	{
+		expected: STILL_ASKED,
 		name: "second-step",
 		play: async ({ context, open, page, shot, site, view }) => {
 			const admin = site["admin-return"][`new ${view.name}`];
@@ -149,8 +157,7 @@ export const scenes = [
 	},
 	{
 		as: "root",
-		// What still asks when the session is gone.
-		expected: ["/messages/unread answered 401"],
+		expected: STILL_ASKED,
 		name: "ended",
 		play: async ({ context, open, page, shot, site, view }) => {
 			await open("/admin/entries");
