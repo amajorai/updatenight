@@ -22,9 +22,8 @@ import {
 	DropDrawerTrigger,
 } from "@updatenight/ui/components/drop-drawer";
 import { Input } from "@updatenight/ui/components/input";
-import { getDiceBearUrl } from "@updatenight/ui/lib/avatar";
+import { UserAvatar } from "@updatenight/ui/components/user-avatar";
 import { Trash2 } from "lucide-react";
-import Image from "next/image";
 import { useRouter } from "next/navigation";
 import { useRef, useState } from "react";
 import { toast } from "sonner";
@@ -167,12 +166,10 @@ export function GeneralTab({
 								disabled={!canManage || logoUploading}
 							>
 								<div className="relative h-14 w-14 overflow-hidden rounded-xl">
-									<Image
-										alt={name}
-										className="h-full w-full object-cover"
-										height={56}
-										src={localLogo ?? getDiceBearUrl(org.name)}
-										width={56}
+									<UserAvatar
+										className="h-full w-full rounded-xl"
+										image={localLogo}
+										name={org.name}
 									/>
 									{logoUploading && (
 										<div className="absolute inset-0 flex items-center justify-center bg-black/40">

@@ -64,7 +64,8 @@ export const ENTRY_DETAIL_EXCLUDED_FIELDS =
 	"-source.ref -addedBy -aiModel -aiProcessed -aiProcessedAt -componentSyncNote -github.error -dedupeKeys -safetyFlags";
 
 /** GitHub's generated link previews: text cards, not real pictures. */
-export const GITHUB_PREVIEW_IMAGE = /^https:\/\/opengraph\.githubassets\.com\//;
+export const GITHUB_PREVIEW_IMAGE =
+	/^https:\/\/opengraph\.githubassets\.com\/|\/covers\/[a-z-]+\/[^/?#]+-card\.png(?:[?#]|$)/i;
 
 const splitFilterValues = (value: string): string[] =>
 	value

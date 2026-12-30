@@ -114,5 +114,9 @@ test("picture=real keeps entries with a real picture, not GitHub previews", () =
 	expect(GITHUB_PREVIEW_IMAGE.test("https://organui.com/opengraph-image")).toBe(
 		false
 	);
+	// Our stored copy of that preview is the same card; a stored picture is not.
+	const store = "https://cdn.example.com/covers/tool/acme";
+	expect(GITHUB_PREVIEW_IMAGE.test(`${store}-card.png?v=2`)).toBe(true);
+	expect(GITHUB_PREVIEW_IMAGE.test(`${store}-og.png?v=2`)).toBe(false);
 	expect(buildEntryListFilter({ kind: "tool" }).ogImage).toBeUndefined();
 });

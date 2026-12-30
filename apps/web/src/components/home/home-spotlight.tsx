@@ -1,7 +1,10 @@
 "use client";
 
 import { EntryCardPlaceholder } from "@updatenight/ui/components/entry-card";
-import { EntryLogoTile } from "@updatenight/ui/components/entry-card-media";
+import {
+	EntryLogoTile,
+	RepoTile,
+} from "@updatenight/ui/components/entry-card-media";
 import { StepPlayer } from "@updatenight/ui/components/step-player";
 import { cn } from "@updatenight/ui/lib/utils";
 import { ArrowRight } from "lucide-react";
@@ -16,7 +19,12 @@ import {
 import { PickImage } from "@/src/components/newsletter/pick-image";
 import { SubscribeField } from "@/src/components/newsletter/subscribe-field";
 import { useSwipeTurn } from "@/src/hooks/use-swipe-turn";
-import { type DiscoveryEntry, entryHref } from "@/src/lib/catalog-entry";
+import {
+	type DiscoveryEntry,
+	entryFeedPicture,
+	entryHref,
+} from "@/src/lib/catalog-entry";
+import { githubCardRepo } from "@/src/lib/entry-pictures";
 
 const KIND_LABEL: Record<string, string> = {
 	tool: "Tool",
@@ -42,11 +50,11 @@ export const entryPace = () => ADVANCE_S;
 const onPlayer = (target: EventTarget) =>
 	target instanceof Element && target.closest("[data-step-player]") !== null;
 
-export function spotlightPicture(entry: DiscoveryEntry): string | undefined {
-	return entry.ogImage ?? entry.screenshots?.[0];
-}
-
-/** An entry's picture filling its frame, or its name tile, as on the cards. */
+/**
+ * An entry's picture filling its frame, or its name tile, as on the cards. A
+ * picture of the entry itself comes before GitHub's card of tiny numbers, and
+ * the repo tile is drawn when that card is all there is.
+ */
 function SpotlightImage({
 	className,
 	entry,
@@ -60,10 +68,14 @@ function SpotlightImage({
 	priority?: boolean;
 	sizes: string;
 }) {
-	const src = spotlightPicture(entry);
+	const src = entryFeedPicture(entry);
 	const tile = <EntryCardPlaceholder name={entry.name} />;
 	if (!src) {
 		return tile;
+	}
+	const repo = githubCardRepo(src, entry.github);
+	if (repo) {
+		return <RepoTile name={entry.name} repo={repo} />;
 	}
 	return (
 		<PickImage

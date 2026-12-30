@@ -4,6 +4,7 @@ import { cn } from "@updatenight/ui/lib/utils";
 import type { ReactNode } from "react";
 import { CARD_INLINE_LINK } from "@/src/components/card-inline-link";
 import { HoverPreview } from "@/src/components/hover-cards/hover-preview";
+import { OutletImage } from "@/src/components/news/outlet-image";
 import { sourceIconUrl } from "@/src/lib/news";
 import { publisherHref } from "@/src/lib/publisher-counts";
 
@@ -39,7 +40,8 @@ export function outletPictureUrl(
 /**
  * The small square picture of a story's source; nothing when there is none.
  * Its tile is white in both themes, like every other logo tile: many logos are
- * black on a clear background and would vanish on the dark page.
+ * black on a clear background and would vanish on the dark page. A logo that
+ * does not load gives way to the site icon, then to the outlet's first letter.
  */
 export function OutletPicture({
 	className,
@@ -59,14 +61,12 @@ export function OutletPicture({
 		return null;
 	}
 	return (
-		// biome-ignore lint/performance/noImgElement: small outlet logo or site icon from another host
-		<img
-			alt=""
-			className={cn("bg-white object-contain", className)}
-			height={size}
-			loading="lazy"
+		<OutletImage
+			className={className}
+			name={outletName(story)}
+			size={size}
+			spare={sourceIconUrl(story.sourceUrl, iconSize ?? 64)}
 			src={src}
-			width={size}
 		/>
 	);
 }

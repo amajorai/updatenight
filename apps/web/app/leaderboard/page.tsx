@@ -1,4 +1,4 @@
-import { getDiceBearUrl } from "@updatenight/ui/lib/avatar";
+import { UserAvatar } from "@updatenight/ui/components/user-avatar";
 import { cn } from "@updatenight/ui/lib/utils";
 import type { Metadata } from "next";
 import Link from "next/link";
@@ -72,14 +72,13 @@ function Row({
 			>
 				{row.rank}
 			</span>
-			{/* biome-ignore lint/performance/noImgElement: external/dynamic avatar URL */}
-			<img
-				alt=""
-				className="size-10 shrink-0 rounded-full bg-frame object-cover ring-1 ring-black/[0.06] dark:ring-white/[0.08]"
-				height={40}
-				src={row.avatar ?? getDiceBearUrl(row.name || row.handle)}
-				width={40}
-			/>
+			<span aria-hidden="true" className="flex shrink-0">
+				<UserAvatar
+					className="size-10 bg-frame ring-1 ring-black/[0.06] dark:ring-white/[0.08]"
+					image={row.avatar}
+					name={row.name || row.handle}
+				/>
+			</span>
 			<div className="min-w-0 flex-1">
 				<Link
 					className="block truncate font-medium text-[15px] text-foreground hover:underline hover:underline-offset-4"

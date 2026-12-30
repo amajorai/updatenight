@@ -1,7 +1,10 @@
 "use client";
 
 import { Button } from "@updatenight/ui/components/button";
-import { useLoopCarousel } from "@updatenight/ui/hooks/use-loop-carousel";
+import {
+	type CarouselPlace,
+	useLoopCarousel,
+} from "@updatenight/ui/hooks/use-loop-carousel";
 import { cn } from "@updatenight/ui/lib/utils";
 import { ChevronLeft, ChevronRight } from "lucide-react";
 import type { ReactNode } from "react";
@@ -20,14 +23,17 @@ const arrowClass =
 export function LoopCarousel<T extends { _id: string }>({
 	itemClassName,
 	items,
+	place,
 	renderItem,
 }: {
 	/** The slot each card sits in (width, shrink). */
 	itemClassName?: string;
 	items: T[];
+	/** Brings a reader who comes back to the card they were at. */
+	place?: CarouselPlace;
 	renderItem: (item: T, index: number) => ReactNode;
 }) {
-	const carousel = useLoopCarousel(items);
+	const carousel = useLoopCarousel(items, place);
 	const offsetBefore = items.length - carousel.clonesBefore.length;
 	const clone = (side: "a" | "b", item: T, index: number) => (
 		<div

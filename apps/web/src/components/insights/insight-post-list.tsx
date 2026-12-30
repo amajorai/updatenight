@@ -5,7 +5,6 @@ import type {
 	InsightPost,
 	InsightPostPage,
 } from "@updatenight/types/account-insights";
-import { Skeleton } from "@updatenight/ui/components/skeleton";
 import { useDebouncedCallback } from "@updatenight/ui/hooks/use-debounced-callback";
 import { cn } from "@updatenight/ui/lib/utils";
 import {
@@ -33,6 +32,7 @@ import {
 	listFilterOf,
 } from "@/src/lib/insight-paths";
 import { count, counted } from "@/src/lib/insight-text";
+import { InsightPostsLoading } from "./insights-loading";
 
 const FILTER_KEY = "un:insights:posts";
 const SEARCH_DELAY_MS = 300;
@@ -138,7 +138,7 @@ function Rows({ filter, q }: { filter: InsightListFilter; q: string }) {
 		queryKey: ["insight-posts", filter.type, filter.sort, q],
 	});
 	if (list.isPending) {
-		return <RowsLoading />;
+		return <InsightPostsLoading />;
 	}
 	if (!list.data) {
 		return (
@@ -191,20 +191,6 @@ function Rows({ filter, q }: { filter: InsightListFilter; q: string }) {
 				</button>
 			)}
 		</>
-	);
-}
-
-function RowsLoading() {
-	return (
-		<div className="space-y-3 px-3 py-2" role="status">
-			<span className="sr-only">Loading your posts</span>
-			{["a", "b", "c", "d", "e"].map((row) => (
-				<div className="space-y-2" key={row}>
-					<Skeleton className="h-4 w-full rounded-md" />
-					<Skeleton className="h-3 w-2/3 rounded-md" />
-				</div>
-			))}
-		</div>
 	);
 }
 
@@ -276,7 +262,7 @@ export function InsightPostList() {
 					</button>
 				))}
 			</fieldset>
-			{filter ? <Rows filter={filter} q={q} /> : <RowsLoading />}
+			{filter ? <Rows filter={filter} q={q} /> : <InsightPostsLoading />}
 			<p className="px-3 text-[12.5px] text-foreground/50">
 				Shares are those of signed-in members in the last 180 days.
 			</p>

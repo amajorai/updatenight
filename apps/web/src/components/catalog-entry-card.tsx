@@ -110,21 +110,27 @@ function EntryMedia({
 	if (repo) {
 		return <RepoTile name={entry.name} repo={repo} />;
 	}
-	return (
-		<Image
-			alt=""
-			className={
-				fit === "contain"
-					? "size-full object-contain p-6"
-					: "size-full object-cover object-top"
-			}
-			height={180}
-			onError={() => setFailed(true)}
-			sizes={sizes}
-			src={src}
-			width={320}
-		/>
-	);
+	const picture = {
+		alt: "",
+		height: 180,
+		onError: () => setFailed(true),
+		sizes,
+		src,
+		width: 320,
+	};
+	if (fit === "contain") {
+		// A logo. On the dark page it stands on a white tile of its own: many
+		// logos are black on a clear background.
+		return (
+			<span className="flex size-full items-center justify-center p-6">
+				<Image
+					{...picture}
+					className="h-full w-auto max-w-full object-contain dark:rounded-2xl dark:bg-white dark:p-2"
+				/>
+			</span>
+		);
+	}
+	return <Image {...picture} className="size-full object-cover object-top" />;
 }
 
 /**

@@ -6,7 +6,8 @@ import { useCopy } from "@/src/components/share/copy-link";
 
 /**
  * Text to copy into an agent or a terminal: the text in a soft frame, with a
- * copy button at its top right that says when it copied.
+ * copy button at its top right that says when it copied. A long address breaks
+ * anywhere, so it never makes the window around it wider than a phone.
  */
 export function CopyBlock({
 	className,
@@ -24,13 +25,13 @@ export function CopyBlock({
 	return (
 		<div
 			className={cn(
-				"relative rounded-2xl bg-frame py-3 pr-12 pl-4 text-foreground",
+				"relative min-w-0 rounded-2xl bg-frame py-3 pr-12 pl-4 text-foreground",
 				className
 			)}
 		>
 			<pre
 				className={cn(
-					"max-h-48 overflow-auto whitespace-pre-wrap break-words text-[13px] leading-5",
+					"max-h-48 overflow-auto whitespace-pre-wrap text-[13px] leading-5 [overflow-wrap:anywhere]",
 					mono ? "font-mono" : "font-sans"
 				)}
 			>

@@ -2,7 +2,7 @@
 
 import { FREE_LIMITS_SUMMARY } from "@updatenight/config/pricing-tiers";
 import { Input } from "@updatenight/ui/components/input";
-import { getDiceBearUrl } from "@updatenight/ui/lib/avatar";
+import { UserAvatar } from "@updatenight/ui/components/user-avatar";
 import { cn } from "@updatenight/ui/lib/utils";
 import { useRouter } from "next/navigation";
 import { type ReactNode, Suspense, useRef, useState } from "react";
@@ -339,12 +339,10 @@ export function AccountClient({
 						)}
 					>
 						<div className="relative size-16 shrink-0 overflow-hidden rounded-full ring-1 ring-black/[0.06] sm:size-24 dark:ring-white/[0.08]">
-							{/* biome-ignore lint/performance/noImgElement: external/dynamic avatar URL */}
-							{/* biome-ignore lint/correctness/useImageSize: size controlled via className prop */}
-							<img
-								alt={user.name ?? "Avatar"}
-								className="h-full w-full object-cover"
-								src={localImage ?? getDiceBearUrl(user.name ?? user.email)}
+							<UserAvatar
+								className="h-full w-full"
+								image={localImage}
+								name={user.name ?? user.email}
 							/>
 							{avatarUploading && (
 								<div className="absolute inset-0 flex items-center justify-center bg-black/40">

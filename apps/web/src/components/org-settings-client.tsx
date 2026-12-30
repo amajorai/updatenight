@@ -8,10 +8,9 @@ import {
 	TabsList,
 	TabsTrigger,
 } from "@updatenight/ui/components/tabs";
+import { UserAvatar } from "@updatenight/ui/components/user-avatar";
 import { VerifiedBadge } from "@updatenight/ui/components/verified-badge";
-import { getDiceBearUrl } from "@updatenight/ui/lib/avatar";
 import { ArrowUpRight } from "lucide-react";
-import Image from "next/image";
 import Link from "next/link";
 import { useParams, useSearchParams } from "next/navigation";
 import { useEffect, useState } from "react";
@@ -50,14 +49,11 @@ function OrgAvatar({
 	size?: "sm" | "md" | "lg";
 }) {
 	const dims = { sm: "h-8 w-8", md: "h-14 w-14", lg: "h-16 w-16" };
-	const px = { sm: 32, md: 56, lg: 64 };
 	return (
-		<Image
-			alt={name}
-			className={`${dims[size]} rounded-xl object-cover`}
-			height={px[size]}
-			src={logo ?? getDiceBearUrl(name)}
-			width={px[size]}
+		<UserAvatar
+			className={`${dims[size]} rounded-xl`}
+			image={logo}
+			name={name}
 		/>
 	);
 }

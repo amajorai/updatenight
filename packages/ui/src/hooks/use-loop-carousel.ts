@@ -11,6 +11,27 @@ const ARROW_STEP = 700;
 const DRAG_THRESHOLD = 4;
 const ANIMATION_MS = 320;
 
+/** Keeps the reader's place in a row; the same object on every render. */
+export interface CarouselPlace {
+	/** The card to open the row at, 0 for the first, 2.5 for halfway the third. */
+	recall: () => number;
+	/** Told which card is at the left edge, in the same way, as the row moves. */
+	remember: (card: number) => void;
+}
+
+/**
+ * The card at the left edge of a row scrolled to `scrollLeft`, whose real
+ * cards start at `start` and are `width` wide together. 2.5 is halfway the
+ * third card.
+ */
+export function cardAtEdge(
+	scrollLeft: number,
+	{ count, start, width }: { count: number; start: number; width: number }
+): number {
+	const cards = ((scrollLeft - start) / width) * count;
+	return (Math.round(cards * 100) / 100) % count;
+}
+
 /**
  * State and handlers for an endless sideways row of cards: drag to scroll,
  * arrow buttons with an eased scroll, and a few cards copied to each end so
@@ -20,7 +41,7 @@ const ANIMATION_MS = 320;
  * scroll on the row, not on load, so a page of many rows hydrates and
  * scrolls past them without the copies and without a forced layout per row.
  */
-export function useLoopCarousel<T>(items: T[]) {
+export function useLoopCarousel<T>(items: T[], place?: CarouselPlace) {
 	const scrollRef = useRef<HTMLDivElement>(null);
 	const dragging = useRef(false);
 	const dragStartX = useRef(0);
@@ -28,8 +49,19 @@ export function useLoopCarousel<T>(items: T[]) {
 	const itemWidth = useRef(0);
 	const adjusting = useRef(false);
 	const rafId = useRef(0);
+	const openAt = useRef(0);
+	const edgeCard = useRef(0);
 	const [looping, setLooping] = useState(false);
 	const cloneCount = looping ? Math.min(CLONES, items.length) : 0;
+
+	// Coming back, the row opens where the reader was: the copies mount at once
+	// and the shift below goes on to that card.
+	useLayoutEffect(() => {
+		openAt.current = place?.recall() ?? 0;
+		if (openAt.current > 0) {
+			setLooping(true);
+		}
+	}, [place]);
 
 	// Shift by the copies just added in front, before paint, so the cards in
 	// view stay where they are.
@@ -43,7 +75,8 @@ export function useLoopCarousel<T>(items: T[]) {
 			return;
 		}
 		itemWidth.current = first.getBoundingClientRect().width + GAP;
-		el.scrollLeft += cloneCount * itemWidth.current;
+		el.scrollLeft += (cloneCount + openAt.current) * itemWidth.current;
+		openAt.current = 0;
 	}, [cloneCount]);
 
 	const startLoop = () => {
@@ -87,6 +120,12 @@ export function useLoopCarousel<T>(items: T[]) {
 			requestAnimationFrame(() => {
 				adjusting.current = false;
 			});
+		}
+		const count = items.length;
+		const card = cardAtEdge(el.scrollLeft, { count, start, width });
+		if (card !== edgeCard.current) {
+			edgeCard.current = card;
+			place?.remember(card);
 		}
 	};
 

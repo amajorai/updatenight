@@ -148,6 +148,16 @@
 	}
 }
 
+/*
+ * A link to another page scrolls the first part of the new page to the top.
+ * On phones that is under the sticky Docs bar, which then hid the title. With
+ * this room above it, the page opens at its very top instead.
+ */
+#nd-page,
+[data-toc-popover] {
+	scroll-margin-top: 16rem;
+}
+
 /* The phone page list floats as a card, as every Update Night drawer does:
    8px from the screen's edges (12px from 640px up), clear of the home bar,
    every corner rounded with the app's sheet radius. */

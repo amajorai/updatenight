@@ -5,6 +5,7 @@ import {
 	listMemoryKey,
 	pagesToRestore,
 	parseListMemory,
+	parseRowCard,
 } from "./list-memory";
 
 const HREF = "https://updatenight.com/publishers/techcrunch";
@@ -112,5 +113,18 @@ describe("whether the reader came back", () => {
 			false
 		);
 		expect(cameBack(signals({ loadType: "reload" }))).toBe(false);
+	});
+});
+
+describe("the card a sideways row opens at", () => {
+	it("is the stored one", () => {
+		expect(parseRowCard("26")).toBe(26);
+		expect(parseRowCard("4.25")).toBe(4.25);
+	});
+
+	it("is the first one without a usable number", () => {
+		for (const raw of [null, "", "0", "-3", "Infinity", "card"]) {
+			expect(parseRowCard(raw)).toBe(0);
+		}
 	});
 });

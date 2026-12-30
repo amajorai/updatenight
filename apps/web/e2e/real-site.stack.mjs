@@ -148,7 +148,7 @@ export async function stopApi() {
 	}
 }
 
-async function buildWeb() {
+async function buildWeb(switches) {
 	const web = path.join(REPO, "apps/web");
 	const server = path.join(web, ".next/standalone/apps/web");
 	if (!(process.env.REAL_SITE_REUSE_BUILD && existsSync(server))) {
@@ -156,6 +156,12 @@ async function buildWeb() {
 			cwd: web,
 			env: {
 				...process.env,
+				// The browser reads only what the build knows.
+				...Object.fromEntries(
+					Object.entries(switches).filter(([name]) =>
+						name.startsWith("NEXT_PUBLIC_")
+					)
+				),
 				NEXT_PUBLIC_POST_PHOTOS: "1",
 				NEXT_PUBLIC_SERVER_URL: API,
 				NEXT_PUBLIC_SITE_URL: WEB,
@@ -180,7 +186,7 @@ export async function startStack({ seed, switches }) {
 		await startApi(switches);
 		return await seed();
 	})();
-	const [server, seeded] = await Promise.all([buildWeb(), data]);
+	const [server, seeded] = await Promise.all([buildWeb(switches), data]);
 	const before = switches.OUTSIDE ? ["--import", PRELOAD] : [];
 	keep("web", "node", [...before, "server.js"], {
 		cwd: server,

@@ -19,9 +19,8 @@ import {
 	NativeSelect,
 	NativeSelectOption,
 } from "@updatenight/ui/components/native-select";
-import { getDiceBearUrl } from "@updatenight/ui/lib/avatar";
+import { UserAvatar } from "@updatenight/ui/components/user-avatar";
 import { MoreHorizontal, UserMinus, UserPlus } from "lucide-react";
-import Image from "next/image";
 import { useRouter } from "next/navigation";
 import { useState } from "react";
 import { toast } from "sonner";
@@ -119,12 +118,10 @@ export function MembersTab({
 								className="flex items-center gap-3 py-3 first:pt-0 last:pb-0"
 								key={member.id}
 							>
-								<Image
-									alt={member.user.name}
-									className="h-8 w-8 rounded-full object-cover"
-									height={32}
-									src={member.user.image ?? getDiceBearUrl(member.user.name)}
-									width={32}
+								<UserAvatar
+									className="h-8 w-8 shrink-0"
+									image={member.user.image}
+									name={member.user.name}
 								/>
 								<div className="min-w-0 flex-1">
 									<p className="truncate font-medium text-sm">

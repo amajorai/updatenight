@@ -155,7 +155,7 @@ export function EntryLogoTile({
 		githubOwner: githubRepoFromImage(imageSrc)?.owner,
 	});
 	const base = cn(
-		"size-9 shrink-0 overflow-hidden rounded-[10px] bg-frame ring-1 ring-black/[0.06] dark:ring-white/[0.08]",
+		"size-9 shrink-0 overflow-hidden rounded-[10px] bg-frame text-sm ring-1 ring-black/[0.06] dark:ring-white/[0.08]",
 		className
 	);
 	const letter = (
@@ -163,17 +163,18 @@ export function EntryLogoTile({
 			aria-hidden="true"
 			className={cn(
 				base,
-				"flex items-center justify-center font-medium text-foreground/60 text-sm"
+				"flex items-center justify-center font-medium text-foreground/60"
 			)}
 		>
 			{name.trim().charAt(0).toUpperCase() || "?"}
 		</span>
 	);
 	if (src) {
-		// A dead logo URL shows the letter tile, not a broken image.
+		// A dead logo URL shows the letter tile, not a broken image. On the dark
+		// page the tile is white: many logos are black on a clear background.
 		return (
 			<EntryLogoImage
-				className={cn(base, "object-cover")}
+				className={cn(base, "object-cover dark:bg-white")}
 				fallback={letter}
 				src={src}
 			/>

@@ -32,7 +32,7 @@ import type { SearchParams } from "@/src/lib/seo/metadata";
 import { newsListJsonLd } from "@/src/lib/seo/page-lists";
 import { newsListMetadata } from "@/src/lib/seo/pages";
 import { serverFetch } from "@/src/lib/server-api";
-import { loadNewsPage } from "./actions";
+import { loadNewsPage } from "../actions";
 
 export function generateMetadata(props: {
 	searchParams: Promise<SearchParams>;

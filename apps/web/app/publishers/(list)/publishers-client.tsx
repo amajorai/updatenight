@@ -8,6 +8,7 @@ import {
 } from "@/src/components/discovery";
 import { ListPlace } from "@/src/components/list-place";
 import { PageHeader } from "@/src/components/page-header";
+import { listRowPlace } from "@/src/lib/list-memory";
 import {
 	PUBLISHER_LIST_COPY,
 	type PublisherKind,
@@ -32,7 +33,12 @@ export function PublishersClient({ kind, publishers }: Props) {
 					{publishers.length === 0 ? (
 						<EmptyState description={copy.empty} title={copy.emptyTitle} />
 					) : (
-						<DiscoveryRow items={publishers} viewMode={viewMode} />
+						<DiscoveryRow
+							items={publishers}
+							key={kind}
+							place={listRowPlace}
+							viewMode={viewMode}
+						/>
 					)}
 				</>
 			)}

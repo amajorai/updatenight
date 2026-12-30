@@ -2,6 +2,7 @@
 
 import { Badge } from "@updatenight/ui/components/badge";
 import { LoopCarousel } from "@updatenight/ui/components/loop-carousel";
+import type { CarouselPlace } from "@updatenight/ui/hooks/use-loop-carousel";
 import { ChevronRight } from "lucide-react";
 import Link from "next/link";
 import { CatalogEntryCard } from "@/src/components/catalog-entry-card";
@@ -17,6 +18,7 @@ export function DiscoveryRow({
 	href,
 	badge,
 	badgeVariant = "brand",
+	place,
 	viewMode = "carousel",
 }: {
 	title?: string;
@@ -24,6 +26,8 @@ export function DiscoveryRow({
 	href?: string;
 	badge?: string;
 	badgeVariant?: "brand" | "new" | "category";
+	/** Keeps the reader's card in the sideways row on Back and Forward. */
+	place?: CarouselPlace;
 	viewMode?: ViewMode;
 }) {
 	if (!items.length) {
@@ -113,6 +117,7 @@ export function DiscoveryRow({
 			<LoopCarousel
 				itemClassName={CAROUSEL_ITEM}
 				items={items}
+				place={place}
 				renderItem={(e) => <CatalogEntryCard className="h-full" entry={e} />}
 			/>
 		</section>

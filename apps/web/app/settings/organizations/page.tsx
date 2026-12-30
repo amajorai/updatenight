@@ -1,9 +1,8 @@
 import { Card, CardContent } from "@updatenight/ui/components/card";
 import { EmptyState } from "@updatenight/ui/components/empty";
-import { getDiceBearUrl } from "@updatenight/ui/lib/avatar";
+import { UserAvatar } from "@updatenight/ui/components/user-avatar";
 import { cn } from "@updatenight/ui/lib/utils";
 import type { Metadata } from "next";
-import Image from "next/image";
 import Link from "next/link";
 import { redirect } from "next/navigation";
 import { ErrorState } from "@/src/components/error-state";
@@ -120,18 +119,18 @@ function PublisherRow({
 }) {
 	const page = pages[0];
 	const name = page?.name ?? organization.name;
-	const logo = page?.logo ?? organization.logo ?? getDiceBearUrl(name);
+	const logo = page?.logo ?? organization.logo;
 	return (
 		<Card className="bg-frame" size="sm">
 			<CardContent className="flex flex-wrap items-center justify-between gap-4 py-4">
 				<div className="flex min-w-0 items-center gap-3">
-					<Image
-						alt=""
-						className="size-10 shrink-0 rounded-xl object-cover"
-						height={40}
-						src={logo}
-						width={40}
-					/>
+					<span aria-hidden="true" className="flex shrink-0">
+						<UserAvatar
+							className="size-10 rounded-xl"
+							image={logo}
+							name={name}
+						/>
+					</span>
 					<div className="min-w-0">
 						<p className="truncate font-medium text-sm">{name}</p>
 						<p className="truncate text-muted-foreground text-xs">
