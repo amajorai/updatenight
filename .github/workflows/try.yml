@@ -9,8 +9,9 @@ run-name: "Try ${{ inputs.name }} | ${{ inputs.parts }}"
 #   gh api repos/amajorai/updatenight/git/blobs -f encoding=base64 -F content=@patch.b64 --jq .sha
 #   gh workflow run try.yml -f patch=<full base commit>:<blob> -f name="what it is"
 # After a fix, only what failed: -f parts="types" (types, tests, lint).
-# A change to the left menu or its layout: add browser to the parts. It opens
-# the pages in Chromium and in WebKit, the engine of Safari.
+# A change to the left menu, its layout or the @mentions of the post box: add
+# browser to the parts. It opens the pages in Chromium and in WebKit, the
+# engine of Safari.
 on:
   workflow_dispatch:
     inputs:
@@ -56,12 +57,12 @@ jobs:
           - name: Lint, line limit and version pins
             part: lint
             run: bun run check && bun run check:lines && bun test scripts/bun-version-pins.test.ts scripts/ops-scripts.test.ts
-          - name: Left menu in Chromium
+          - name: Left menu and mentions in Chromium
             part: browser
-            run: bun x playwright install --with-deps chromium && SKIP_ENV_VALIDATION=1 node --test --test-force-exit apps/web/e2e/rail-room.browser.mjs
-          - name: Left menu in WebKit
+            run: bun x playwright install --with-deps chromium && SKIP_ENV_VALIDATION=1 node --test --test-force-exit --test-concurrency=1 apps/web/e2e/rail-room.browser.mjs apps/web/e2e/mentions.browser.mjs
+          - name: Left menu and mentions in WebKit
             part: browser
-            run: bun x playwright install --with-deps webkit && SKIP_ENV_VALIDATION=1 WEB_E2E_BROWSER=webkit node --test --test-force-exit apps/web/e2e/rail-room.browser.mjs
+            run: bun x playwright install --with-deps webkit && SKIP_ENV_VALIDATION=1 WEB_E2E_BROWSER=webkit node --test --test-force-exit --test-concurrency=1 apps/web/e2e/rail-room.browser.mjs apps/web/e2e/mentions.browser.mjs
     steps:
       - name: Read the change's address
         id: change

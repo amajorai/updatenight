@@ -4,7 +4,21 @@
  * paragraphs, quotes, bulleted and numbered lists, bold, italic, strikethrough
  * and links. Anything else stays plain text, which also keeps old posts
  * written before the editor looking the way they did.
+ *
+ * An @mention is a link with its own scheme, `[@Name](user://handle)`: see
+ * post-mention.
  */
+
+import { escapeText, isWordChar, PUNCTUATION_RE } from "./post-escape";
+import {
+	isMention,
+	mentionMarkdown,
+	mentionNode,
+	readMention,
+	withTextAround,
+} from "./post-mention";
+
+export { toPlainText } from "./post-mention";
 
 /** A run of text in the editor, with its marks. */
 export interface RichText {
@@ -27,7 +41,8 @@ export type InlineToken =
 	/** Only an article has code (article-markdown.ts); a post never does. */
 	| { kind: "code"; text: string }
 	| { kind: "bold" | "italic" | "strike"; children: InlineToken[] }
-	| { kind: "link"; href: string; children: InlineToken[] };
+	| { kind: "link"; href: string; children: InlineToken[] }
+	| { kind: "mention"; handle: string; name: string };
 
 export type BlockToken =
 	| { kind: "paragraph"; children: InlineToken[] }
@@ -38,20 +53,15 @@ export type BlockToken =
 /** How many tags a post can carry (the API allows this many). */
 export const MAX_POST_TAGS = 8;
 
-const URL_RE = /https?:\/\/[^\s<>]+/g;
 const URL_AT_START_RE = /^https?:\/\/[^\s<>]+/;
 const URL_TAIL_RE = /[.,;:!?)\]*_~'"]+$/;
-const WORD_CHAR_RE = /[\p{L}\p{N}]/u;
 const SPACE_RE = /\s/;
-const LINK_AHEAD_RE = /^\[[^\]\n]*\]\(/;
-const PUNCTUATION_RE = /[\\*_~[\]>\-.)#]/;
 const BLOCK_START_RE = /^(\s*)(>|[-*] |\d+[.)] )/;
 const QUOTE_LINE_RE = /^\s*> ?/;
 const BULLET_LINE_RE = /^\s*[-*] +/;
 const NUMBER_LINE_RE = /^\s*(\d{1,9})[.)] +/;
 const LINK_RE = /^\[([^\]\n]*)\]\((https?:\/\/[^\s)]+)\)/;
 const HASHTAG_RE = /(?:^|[\s(])#([\p{L}\p{N}][\p{L}\p{N}_-]{0,31})/gu;
-const EDGE_SPACE_RE = /^(\s*)([\s\S]*?)(\s*)$/;
 const LINE_BREAK_RE = /\r?\n/;
 const NEWLINE_RE = /\n/g;
 
@@ -59,46 +69,20 @@ function isElement(node: RichNode): node is RichElement {
 	return Array.isArray((node as RichElement).children);
 }
 
-function isWordChar(char: string | undefined): boolean {
-	return char !== undefined && WORD_CHAR_RE.test(char);
-}
-
-/** Backslashes only the characters that would otherwise turn into styling. */
-function escapePlain(text: string): string {
-	let out = "";
-	for (let i = 0; i < text.length; i++) {
-		const char = text[i] as string;
-		const next = text[i + 1];
-		const needsEscape =
-			char === "*" ||
-			(char === "\\" && next !== undefined && PUNCTUATION_RE.test(next)) ||
-			(char === "_" && !(isWordChar(text[i - 1]) && isWordChar(next))) ||
-			(char === "~" && (next === "~" || text[i - 1] === "~")) ||
-			(char === "[" && LINK_AHEAD_RE.test(text.slice(i)));
-		out += needsEscape ? `\\${char}` : char;
-	}
-	return out;
-}
-
-/** Escapes a run of text, leaving web addresses exactly as typed. */
-function escapeText(text: string): string {
-	let out = "";
-	let last = 0;
-	for (const match of text.matchAll(URL_RE)) {
-		const start = match.index ?? 0;
-		out += escapePlain(text.slice(last, start)) + match[0];
-		last = start + match[0].length;
-	}
-	return out + escapePlain(text.slice(last));
+/** Whether the nodes are blocks, not words and mentions of one line. */
+function hasBlocks(nodes: RichNode[]): boolean {
+	return nodes.some((node) => isElement(node) && !isMention(node));
 }
 
 function markText(node: RichText, before?: string, after?: string): string {
 	// Styling marks must hug the words, so spaces at the edges move outside.
-	const [, lead = "", core = "", trail = ""] =
-		EDGE_SPACE_RE.exec(node.text) ?? [];
+	const core = node.text.trim();
 	if (!core) {
 		return node.text;
 	}
+	const start = node.text.length - node.text.trimStart().length;
+	const lead = node.text.slice(0, start);
+	const trail = node.text.slice(start + core.length);
 	let out = escapeText(core);
 	if (node.italic) {
 		// An underscore cannot style part of a word, so that case uses a star.
@@ -128,15 +112,18 @@ function edgeChar(
 
 function inlineMarkdown(nodes: RichNode[]): string {
 	return nodes
-		.map((node, index) =>
-			isElement(node)
+		.map((node, index) => {
+			if (isMention(node)) {
+				return mentionMarkdown(node.handle, node.value);
+			}
+			return isElement(node)
 				? inlineMarkdown(node.children)
 				: markText(
 						node,
 						edgeChar(nodes[index - 1], true),
 						edgeChar(nodes[index + 1], false)
-					)
-		)
+					);
+		})
 		.join("");
 }
 
@@ -167,7 +154,9 @@ function listMarkdown(list: RichElement, ordered: boolean): string {
 					nested.push(listMarkdown(part, part.type === "ol"));
 					return "";
 				}
-				return inlineMarkdown(isElement(part) ? part.children : [part]);
+				return inlineMarkdown(
+					isElement(part) && !isMention(part) ? part.children : [part]
+				);
 			})
 			.join("")
 			.replace(NEWLINE_RE, " ");
@@ -188,7 +177,7 @@ function blockMarkdown(node: RichNode): string {
 		return listMarkdown(node, node.type === "ol");
 	}
 	if (node.type === "blockquote") {
-		const inner = node.children.some(isElement)
+		const inner = hasBlocks(node.children)
 			? node.children.map(blockMarkdown).join("\n")
 			: inlineMarkdown(node.children);
 		return inner
@@ -206,13 +195,6 @@ export function toPostMarkdown(nodes: RichNode[]): string {
 		.filter((block) => block.trim().length > 0)
 		.join("\n\n")
 		.trim();
-}
-
-/** The words in the editor without any styling, for counting and tags. */
-export function toPlainText(nodes: RichNode[]): string {
-	return nodes
-		.map((node) => (isElement(node) ? toPlainText(node.children) : node.text))
-		.join(nodes.some(isElement) ? "\n" : "");
 }
 
 /** The hashtags typed in a post, lower case, each once, in order. */
@@ -233,6 +215,12 @@ function closingIndex(source: string, from: number, mark: string): number {
 		}
 		if (source[i] === "\n" && source[i + 1] === "\n") {
 			return -1;
+		}
+		const mention = readMention(source, i);
+		if (mention) {
+			// A mark in a name or a handle does not end the run around it.
+			i += mention.length - 1;
+			continue;
 		}
 		if (!source.startsWith(mark, i) || SPACE_RE.test(source[i - 1] ?? " ")) {
 			continue;
@@ -273,6 +261,11 @@ function readSpecial(
 ): { length: number; token: InlineToken } | null {
 	const rest = source.slice(at);
 	const previous = source[at - 1];
+
+	const mention = readMention(source, at);
+	if (mention) {
+		return mention;
+	}
 
 	const link = LINK_RE.exec(rest);
 	if (link) {
@@ -423,26 +416,44 @@ interface Marks {
 	strikethrough?: boolean;
 }
 
-function inlineNodes(tokens: InlineToken[], marks: Marks = {}): RichText[] {
-	const out: RichText[] = [];
+function inlineNodes(
+	tokens: InlineToken[],
+	mentions: boolean,
+	marks: Marks = {}
+): RichNode[] {
+	const out: RichNode[] = [];
 	for (const token of tokens) {
 		if (token.kind === "text" || token.kind === "code") {
 			out.push({ ...marks, text: token.text });
+		} else if (token.kind === "mention" && mentions) {
+			out.push(mentionNode(token.handle, token.name));
+		} else if (token.kind === "mention") {
+			const text = mentionMarkdown(token.handle, token.name);
+			out.push({ ...marks, text });
 		} else if (token.kind === "link") {
 			// The editor has no links: an address stays the words it was typed as.
-			out.push(...inlineNodes(token.children, marks));
+			out.push(...inlineNodes(token.children, mentions, marks));
 		} else {
 			const mark = token.kind === "strike" ? "strikethrough" : token.kind;
-			out.push(...inlineNodes(token.children, { ...marks, [mark]: true }));
+			out.push(
+				...inlineNodes(token.children, mentions, { ...marks, [mark]: true })
+			);
 		}
 	}
 	return out.length > 0 ? out : [{ ...marks, text: "" }];
 }
 
-function listNode(type: "ol" | "ul", items: InlineToken[][]): RichElement {
+const lineNodes = (tokens: InlineToken[], mentions: boolean) =>
+	withTextAround(inlineNodes(tokens, mentions));
+
+function listNode(
+	type: "ol" | "ul",
+	items: InlineToken[][],
+	mentions: boolean
+): RichElement {
 	return {
 		children: items.map((item) => ({
-			children: [{ children: inlineNodes(item), type: "lic" }],
+			children: [{ children: lineNodes(item, mentions), type: "lic" }],
 			type: "li",
 		})),
 		type,
@@ -453,17 +464,24 @@ function listNode(type: "ol" | "ul", items: InlineToken[][]): RichElement {
  * The editor's content for a post's Markdown, the way back from
  * `toPostMarkdown`: a saved draft or an inserted answer opens in the editor
  * as it was written.
+ *
+ * With `mentions` a saved mention is a node of its own. Only an editor with
+ * the mention plugin may ask for that; without it the mention stays the words
+ * it is saved as, which `toPostMarkdown` writes back unchanged.
  */
-export function fromPostMarkdown(markdown: string): RichNode[] {
+export function fromPostMarkdown(
+	markdown: string,
+	{ mentions = false }: { mentions?: boolean } = {}
+): RichNode[] {
 	const nodes: RichNode[] = parsePost(markdown).map((block) => {
 		if (block.kind === "bullets") {
-			return listNode("ul", block.items);
+			return listNode("ul", block.items, mentions);
 		}
 		if (block.kind === "numbers") {
-			return listNode("ol", block.items);
+			return listNode("ol", block.items, mentions);
 		}
 		return {
-			children: inlineNodes(block.children),
+			children: lineNodes(block.children, mentions),
 			type: block.kind === "quote" ? "blockquote" : "p",
 		};
 	});

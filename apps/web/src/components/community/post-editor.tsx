@@ -46,6 +46,7 @@ import {
 	toPostMarkdown,
 } from "@/src/lib/post-markdown";
 import { toolButtonClass } from "./composer-tool";
+import { MentionPlugin } from "./mentions/mention-editor";
 import { POST_TEXT } from "./post-body";
 
 /** What the composer needs to know about the words in the editor. */
@@ -144,7 +145,7 @@ function ToolButton({ tool }: { tool: Tool }) {
  * card with no box of their own. The row under them stays folded until the
  * editor has focus or holds text, so an idle composer is one quiet line.
  * Typing Markdown works too: **bold**, _italic_, "- " for a list, "> " for a
- * quote.
+ * quote. Typing @ lists people to mention.
  */
 export default function PostEditor({
 	actions,
@@ -196,7 +197,7 @@ export default function PostEditor({
 }) {
 	const editor = usePlateEditor({
 		value: initialMarkdown
-			? (fromPostMarkdown(initialMarkdown) as Value)
+			? (fromPostMarkdown(initialMarkdown, { mentions: true }) as Value)
 			: undefined,
 		plugins: [
 			BoldPlugin.configure({
@@ -227,6 +228,7 @@ export default function PostEditor({
 			NumberedListPlugin.configure({
 				inputRules: [OrderedListRules.markdown({ variant: "." })],
 			}),
+			MentionPlugin,
 		],
 	});
 

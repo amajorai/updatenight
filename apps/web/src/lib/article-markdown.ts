@@ -64,6 +64,14 @@ function textWithCode(text: string, codes: readonly string[]): InlineToken[] {
 	return tokens;
 }
 
+/** Text that is no place for code, with its backticks again. */
+function asTyped(text: string, codes: readonly string[]): string {
+	return text.replace(
+		HELD,
+		(_all, index: string) => `\`${codes[Number(index)] ?? ""}\``
+	);
+}
+
 function putBack(
 	tokens: InlineToken[],
 	codes: readonly string[]
@@ -75,13 +83,12 @@ function putBack(
 		if (token.kind === "code") {
 			return [token];
 		}
+		if (token.kind === "mention") {
+			return [{ ...token, name: asTyped(token.name, codes) }];
+		}
 		const children = putBack(token.children, codes);
 		if (token.kind === "link") {
-			const href = token.href.replace(
-				HELD,
-				(_all, index: string) => `\`${codes[Number(index)] ?? ""}\``
-			);
-			return [{ children, href, kind: "link" }];
+			return [{ children, href: asTyped(token.href, codes), kind: "link" }];
 		}
 		return [{ children, kind: token.kind }];
 	});

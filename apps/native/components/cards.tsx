@@ -15,7 +15,13 @@ import {
 	toggleItemLike,
 	togglePostLike,
 } from "@/lib/community-api";
-import { compactNumber, kindLabel, pricingLabel, timeAgo } from "@/lib/format";
+import {
+	compactNumber,
+	kindLabel,
+	pricingLabel,
+	timeAgo,
+	withNames,
+} from "@/lib/format";
 import { SITE_URL } from "@/lib/site";
 
 /** Opens the phone's share sheet with a page of Update Night. */
@@ -90,7 +96,7 @@ export const PostCard = memo(function PostCard({
 				numberOfLines={pressable ? 8 : undefined}
 				selectable={!pressable}
 			>
-				{post.body}
+				{withNames(post.body)}
 			</Text>
 			{post.tags.length > 0 ? (
 				<View className="flex-row flex-wrap gap-1.5">

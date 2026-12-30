@@ -8,6 +8,7 @@ import {
 	parsePost,
 } from "@/src/lib/post-markdown";
 import { SITE_HOST } from "@/src/lib/site";
+import { MentionLink } from "./mentions/mention-link";
 
 /**
  * The look of the words of a post, shared by the editor of the composer and
@@ -38,6 +39,9 @@ export function Inline({ tokens }: { tokens: InlineToken[] }): ReactNode {
 		const key = `${index}-${token.kind}`;
 		if (token.kind === "text") {
 			return token.text;
+		}
+		if (token.kind === "mention") {
+			return <MentionLink handle={token.handle} key={key} name={token.name} />;
 		}
 		if (token.kind === "code") {
 			return (
@@ -116,7 +120,7 @@ export function Block({ block }: { block: BlockToken }) {
 	);
 }
 
-/** The words of a post, with its styling, quotes, lists and links. */
+/** The words of a post, with its styling, quotes, lists, links and mentions. */
 export function PostBody({
 	body,
 	className,

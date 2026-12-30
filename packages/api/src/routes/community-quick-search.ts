@@ -35,12 +35,15 @@ import { notReported, reportedPostIds } from "../lib/reported-posts.ts";
 import { searchLimited } from "../lib/search-limit-answer.ts";
 import { logSearchFailure } from "../lib/search-mode.ts";
 import type { AppEnv } from "../types.ts";
+import { communityMentionRoutes } from "./community-mentions.ts";
 import { LISTED } from "./community-visibility.ts";
 
 // The search of the composer: a few posts, replies, people and projects for
 // what a person types, by keywords only. Mounted at "/" by community.ts. It
 // calls no provider and shares the keyword search limit per minute.
 const communityQuickSearchRoutes = new Hono<AppEnv>();
+// The composer's @ list, which shares this search's limit per minute.
+communityQuickSearchRoutes.route("/", communityMentionRoutes);
 
 const quickSearchQuerySchema = z.object({
 	q: z.string().trim().min(2).max(KEYWORD_QUERY_MAX_LENGTH),

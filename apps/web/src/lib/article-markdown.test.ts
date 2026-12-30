@@ -62,6 +62,19 @@ describe("parseArticle", () => {
 		expect(parseArticle("```\nopen")).toEqual([{ kind: "code", text: "open" }]);
 	});
 
+	test("a mention stands beside code, and its name stays plain", () => {
+		expect(parseArticle("`x` by [@A `b`](user://ada)")).toEqual([
+			{
+				children: [
+					{ kind: "code", text: "x" },
+					text(" by "),
+					{ handle: "ada", kind: "mention", name: "A `b`" },
+				],
+				kind: "paragraph",
+			},
+		]);
+	});
+
 	test("inline code keeps its marks", () => {
 		expect(parseArticle("Use `a*b*c` **now `x`**")).toEqual([
 			{

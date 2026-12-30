@@ -102,3 +102,15 @@ export function countWords(
 	}
 	return `${compactNumber(count)} ${count === 1 ? one : many}`;
 }
+
+/** A saved @mention: a link with its own scheme, as the web app writes it. */
+const MENTIONS_RE =
+	/\[@((?:\\.|[^\]\\\n]){1,80})\]\(user:\/\/[a-z0-9][a-z0-9_-]{0,38}\)/gi;
+
+/** The words of a post with each saved mention read as `@Name`. */
+export function withNames(body: string): string {
+	return body.replace(
+		MENTIONS_RE,
+		(_all, name: string) => `@${name.replace(/\\(.)/g, "$1")}`,
+	);
+}
