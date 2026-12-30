@@ -8,9 +8,9 @@ import type { PipelineDeps } from "./deps.ts";
 
 /**
  * What the news stage knows of the stories already written: one story per
- * canonical source URL, and the recent stories, so the same story from a
- * second outlet joins the first one ("Also covered by") instead of showing
- * twice in the feed.
+ * canonical source URL, its other outlets too, and the recent stories, so
+ * the same story from a second outlet joins the first one ("Also covered
+ * by") instead of showing twice in the feed.
  */
 export interface NewsIndex {
 	byUrl: Map<string, string>;
@@ -35,6 +35,7 @@ export function newsUrlKey(url: string): string {
 
 interface StoredStory {
 	_id: unknown;
+	extraSources?: { url?: string }[];
 	postedAt?: Date | string;
 	sourceUrl?: string;
 	status?: string;
@@ -44,7 +45,14 @@ interface StoredStory {
 
 export async function loadNewsIndex(deps: PipelineDeps): Promise<NewsIndex> {
 	const stored = (await deps.models.News.find({})
-		.select({ sourceUrl: 1, title: 1, summary: 1, postedAt: 1, status: 1 })
+		.select({
+			extraSources: 1,
+			postedAt: 1,
+			sourceUrl: 1,
+			status: 1,
+			summary: 1,
+			title: 1,
+		})
 		.lean()) as StoredStory[];
 	const byUrl = new Map<string, string>();
 	const matcher = new StoryMatcher();
@@ -70,6 +78,15 @@ export async function loadNewsIndex(deps: PipelineDeps): Promise<NewsIndex> {
 				outlet: storyOutlet(story.sourceUrl),
 				postedAt,
 			});
+		}
+	}
+	// The links under "Also covered by" too, after every story has its own.
+	for (const story of stored) {
+		for (const { url } of story.extraSources ?? []) {
+			const key = canonicalizeUrl(url ?? "");
+			if (key && !byUrl.has(key)) {
+				byUrl.set(key, String(story._id));
+			}
 		}
 	}
 	return { byUrl, matcher };

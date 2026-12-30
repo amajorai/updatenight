@@ -191,6 +191,44 @@ describe("extract stage", () => {
 		expect(fake.Entry.docs).toHaveLength(1);
 	});
 
+	test("a second repo of one website is its own entry; the same repo is linked", async () => {
+		const page = (repo: string) => ({
+			...okPage(repo),
+			github: {
+				fullName: repo.replace("https://github.com/", ""),
+				htmlUrl: repo,
+				homepage: "https://acme.dev",
+				archived: false,
+				topics: [],
+			},
+		});
+		const one = "https://github.com/acme/one";
+		const two = "https://github.com/acme/two";
+		const moved = "https://github.com/acme/old-one";
+		const fake = setup(
+			{ [two]: product({ name: "Acme Two" }) },
+			{ [two]: page(two), [moved]: page(one) }
+		);
+		const existing = fake.Entry.seed({
+			kind: "tool",
+			slug: "acme-one",
+			homepageUrl: "https://acme.dev",
+			repoUrl: one,
+			status: "published",
+			aiProcessed: true,
+		});
+		const second = fake.RawSource.seed(catalogRow(two));
+		const renamed = fake.RawSource.seed(catalogRow(moved));
+
+		const result = await runExtract(fake.deps, { concurrency: 1 });
+
+		expect(result).toMatchObject({ calls: 1, linked: 1, written: 1 });
+		const created = fake.Entry.one({ repoUrl: two });
+		expect(created?.name).toBe("Acme Two");
+		expect(fake.RawSource.byId(second)?.entryId).toBe(created?._id);
+		expect(fake.RawSource.byId(renamed)?.entryId).toBe(existing);
+	});
+
 	test("a bare draft of the old path is upgraded in place", async () => {
 		const fake = setup();
 		const draft = fake.Entry.seed({

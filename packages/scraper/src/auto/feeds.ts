@@ -101,12 +101,21 @@ const NOT_SLUG_RE = /[^a-z0-9]+/g;
 const SLUG_EDGES_RE = /^-+|-+$/g;
 const NOT_WORD_RE = /[^a-z0-9]+/g;
 const MIN_WORD = 3;
+/** Numbers and versions: "4.5", the 3 of "qwen3", the 50 of "$50M". */
+const NUMBER_RE = /\d+(?:\.\d+)*/g;
+const ONLY_DIGITS_RE = /^\d+$/;
+/** Marks a number among the words of a title. */
+const NUMBER_MARK = "#";
 
 const FILLER_WORDS = new Set([
 	"and",
 	"are",
+	"availability",
+	"available",
 	"for",
 	"from",
+	"general",
+	"generally",
 	"has",
 	"have",
 	"how",
@@ -114,6 +123,8 @@ const FILLER_WORDS = new Set([
 	"its",
 	"new",
 	"now",
+	"preview",
+	"public",
 	"that",
 	"the",
 	"this",
@@ -170,26 +181,60 @@ export function freshItems(items: readonly FeedItem[], now: Date): FeedItem[] {
 		.slice(0, NEWS_PER_FEED);
 }
 
-/** The words of a title that carry the story. */
+/** The words of a title that carry the story, and its numbers, marked. */
 export function titleWords(title: string): Set<string> {
-	const all = title.toLowerCase().replace(NOT_WORD_RE, " ").split(" ");
-	return new Set(
-		all.filter((word) => word.length >= MIN_WORD && !FILLER_WORDS.has(word))
-	);
+	const lower = title.toLowerCase();
+	const words = lower
+		.replace(NOT_WORD_RE, " ")
+		.split(" ")
+		.filter(
+			(word) =>
+				word.length >= MIN_WORD &&
+				!FILLER_WORDS.has(word) &&
+				!ONLY_DIGITS_RE.test(word)
+		);
+	const numbers = lower.match(NUMBER_RE) ?? [];
+	return new Set([
+		...words,
+		...numbers.map((number) => `${NUMBER_MARK}${number}`),
+	]);
 }
 
-/** Whether two titles tell the same story: most of their words are shared. */
+function countShared(a: Set<string>, b: Set<string>): number {
+	return [...a].filter((word) => b.has(word)).length;
+}
+
+function splitNumbers(all: Set<string>): {
+	numbers: Set<string>;
+	words: Set<string>;
+} {
+	const numbers = new Set<string>();
+	const words = new Set<string>();
+	for (const word of all) {
+		(word.startsWith(NUMBER_MARK) ? numbers : words).add(word);
+	}
+	return { numbers, words };
+}
+
+/**
+ * Whether two titles tell the same story: most of their words are shared.
+ * Titles that both name numbers and share none are about two versions.
+ */
 export function sameStory(a: Set<string>, b: Set<string>): boolean {
-	if (a.size === 0 || b.size === 0) {
+	const one = splitNumbers(a);
+	const two = splitNumbers(b);
+	if (
+		one.numbers.size > 0 &&
+		two.numbers.size > 0 &&
+		countShared(one.numbers, two.numbers) === 0
+	) {
 		return false;
 	}
-	let shared = 0;
-	for (const word of a) {
-		if (b.has(word)) {
-			shared++;
-		}
-	}
-	return shared / Math.min(a.size, b.size) >= SAME_STORY && shared >= 3;
+	const shared = countShared(one.words, two.words);
+	return (
+		shared >= 3 &&
+		shared / Math.min(one.words.size, two.words.size) >= SAME_STORY
+	);
 }
 
 export interface FeedStory {

@@ -148,6 +148,36 @@ describe("feeds", () => {
 		);
 	});
 
+	test("another product or another version is another story", () => {
+		const same = (a: string, b: string) =>
+			sameStory(titleWords(a), titleWords(b));
+		expect(
+			same(
+				"Seedance 2.6 Flash now available on AI Gateway",
+				"Kimi K3.2 Flash now available on AI Gateway"
+			)
+		).toBe(false);
+		expect(
+			same(
+				"Claude Opus 4.5 is now available in GitHub Copilot",
+				"Claude Opus 4.6 is now available in GitHub Copilot"
+			)
+		).toBe(false);
+		expect(
+			same(
+				"Claude Opus 4.5 is now available in GitHub Copilot",
+				"GitHub Copilot gets Claude Opus 4.5"
+			)
+		).toBe(true);
+		// One outlet leaves the version out: still the same story.
+		expect(
+			same(
+				"Claude Opus 4.5 is now available in GitHub Copilot",
+				"GitHub Copilot gets Claude Opus"
+			)
+		).toBe(true);
+	});
+
 	test("storyToSource makes one feed message about the story link", () => {
 		const feed = DEFAULT_NEWS_FEEDS[0] as (typeof DEFAULT_NEWS_FEEDS)[number];
 		const message = storyToSource(

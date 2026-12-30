@@ -308,6 +308,15 @@ export async function runNews(
 		return { newsId: written.id, created: written.created };
 	};
 
+	// Batches run side by side. Stories are placed one after the other, so a
+	// story is known before the next one looks for it.
+	let lastPlaced: Promise<unknown> = Promise.resolve();
+	const placeInTurn = (row: Row, news: NewsWrite, now: Date) => {
+		const placed = lastPlaced.then(() => placeStory(row, news, now));
+		lastPlaced = placed.catch(() => undefined);
+		return placed;
+	};
+
 	const applyDecisions = async (
 		readable: Array<{ row: Row; input: NewsInput }>,
 		decisions: Map<string, NewsDecision>
@@ -325,7 +334,7 @@ export async function runNews(
 				stats.skipped++;
 				continue;
 			}
-			const { newsId, created } = await placeStory(row, decision.news, now);
+			const { newsId, created } = await placeInTurn(row, decision.news, now);
 			await RawSource.updateOne(
 				{ _id: row._id },
 				{

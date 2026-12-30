@@ -1,7 +1,10 @@
+import { entryOwnRepo } from "@updatenight/types/entry-dedupe";
 import { canonicalizeUrl } from "./canonical-url.ts";
 
 export interface IndexedEntry {
 	id: string;
+	/** The repo that names this entry, canonical; null when none does. */
+	repo: string | null;
 	/** A bare draft from the old bulk path, safe to overwrite in place. */
 	upgradable: boolean;
 }
@@ -32,7 +35,7 @@ export function isBareDraft(entry: EntryLike): boolean {
  * same product in one run do not both create an entry.
  */
 export class EntryIndex {
-	private readonly byUrl = new Map<string, IndexedEntry>();
+	private readonly byUrl = new Map<string, IndexedEntry[]>();
 	private readonly reserved = new Set<string>();
 
 	static fromEntries(entries: readonly EntryLike[]): EntryIndex {
@@ -46,6 +49,7 @@ export class EntryIndex {
 	add(entry: EntryLike): void {
 		const indexed: IndexedEntry = {
 			id: String(entry._id),
+			repo: entryOwnRepo(entry),
 			upgradable: isBareDraft(entry),
 		};
 		for (const url of [entry.homepageUrl, entry.repoUrl]) {
@@ -53,24 +57,36 @@ export class EntryIndex {
 			if (!key) {
 				continue;
 			}
-			const existing = this.byUrl.get(key);
-			// A real entry wins over a bare draft for the same URL.
-			if (!existing || (existing.upgradable && !indexed.upgradable)) {
-				this.byUrl.set(key, indexed);
-			}
+			// Several entries can name one website. An entry added again, such as
+			// an upgraded draft, replaces what was known of it.
+			const others = (this.byUrl.get(key) ?? []).filter(
+				(other) => other.id !== indexed.id
+			);
+			this.byUrl.set(key, [...others, indexed]);
 		}
 	}
 
-	/** The first entry matching any of the URLs, real entries first. */
-	find(urls: ReadonlyArray<string | undefined>): IndexedEntry | null {
+	/**
+	 * The first entry matching any of the URLs, real entries first. With the
+	 * `repo` of the item, an entry of another repo is no match: a company can
+	 * have many repos that all name its one website.
+	 */
+	find(
+		urls: ReadonlyArray<string | undefined>,
+		repo?: string
+	): IndexedEntry | null {
+		const ownRepo = repo ? canonicalizeUrl(repo) : null;
 		let upgradable: IndexedEntry | null = null;
 		for (const url of urls) {
 			const key = url ? canonicalizeUrl(url) : null;
-			const hit = key ? this.byUrl.get(key) : undefined;
-			if (hit && !hit.upgradable) {
-				return hit;
+			const hits = (key ? (this.byUrl.get(key) ?? []) : []).filter(
+				(hit) => !(ownRepo && hit.repo) || hit.repo === ownRepo
+			);
+			const real = hits.find((hit) => !hit.upgradable);
+			if (real) {
+				return real;
 			}
-			upgradable ??= hit ?? null;
+			upgradable ??= hits[0] ?? null;
 		}
 		return upgradable;
 	}

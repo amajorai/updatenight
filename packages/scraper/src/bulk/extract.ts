@@ -225,7 +225,10 @@ export async function runExtract(
 				`extract: kind ${triageKind} -> ${String(built.fields.kind)} for ${row.url}: ${answer.kindCorrection ?? "no reason given"}`
 			);
 		}
-		const match = index.find([built.homepageUrl, built.repoUrl, ...knownUrls]);
+		const match = index.find(
+			[built.homepageUrl, built.repoUrl, ...knownUrls],
+			content.github?.htmlUrl
+		);
 		if (match && !match.upgradable) {
 			await linkEntry(deps, row, match.id);
 			stats.linked++;
@@ -288,7 +291,7 @@ export async function runExtract(
 			content.github?.htmlUrl,
 			content.github?.homepage,
 		];
-		const known = index.find(knownUrls);
+		const known = index.find(knownUrls, content.github?.htmlUrl);
 		if (known && !known.upgradable) {
 			await linkEntry(deps, row, known.id);
 			stats.linked++;
