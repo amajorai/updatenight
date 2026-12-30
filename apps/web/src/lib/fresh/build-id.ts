@@ -7,6 +7,15 @@
 /** "dev" outside a build (the dev server's worker is off, tests). */
 export const BUILD_ID: string = process.env.UN_BUILD_ID || "dev";
 
+/**
+ * Whether a page that names this build is a page of the running one. A server
+ * action that answers with components asks this first: their code is numbered
+ * per build, so an older page could show the wrong ones (#260).
+ */
+export function isThisBuild(build: unknown): boolean {
+	return build === BUILD_ID;
+}
+
 /** A same-site file's URL with this build in it: "/icons/a.png?v=<id>". */
 export function versioned(path: string, build: string = BUILD_ID): string {
 	const hash = path.indexOf("#");

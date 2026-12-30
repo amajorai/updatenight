@@ -19,6 +19,7 @@ import { NewsTopStories } from "@/src/components/news/news-top-stories";
 import { PageHeader } from "@/src/components/page-header";
 import { PageShell } from "@/src/components/page-shell";
 import { ListShare } from "@/src/components/share/list-share";
+import { BUILD_ID } from "@/src/lib/fresh/build-id";
 import { listPage } from "@/src/lib/list-page";
 import {
 	fetchNewsPage,
@@ -127,7 +128,7 @@ export default async function NewsPage({
 					)}
 					<InfiniteList
 						className="grid grid-cols-1 gap-x-5 gap-y-9 sm:grid-cols-2 lg:grid-cols-3"
-						loadPage={loadNewsPage.bind(null, category, origin)}
+						loadPage={loadNewsPage.bind(null, BUILD_ID, category, origin)}
 						nextHref={newsHref(category, page + 1, origin)}
 						noun="news"
 						page={page}

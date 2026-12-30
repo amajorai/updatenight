@@ -15,6 +15,7 @@ mock.module("@/src/components/error-state", () => ({
 // The like button of a story reads the app router, which a static render has
 // not got.
 mock.module("next/navigation", () => ({
+	unstable_isUnrecognizedActionError: () => false,
 	usePathname: () => "/publishers/techcrunch",
 	useRouter: () => ({ push: () => undefined }),
 	useSearchParams: () => new URLSearchParams(),

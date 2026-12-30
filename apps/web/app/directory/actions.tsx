@@ -11,6 +11,7 @@ import {
 	fetchComponentsPage,
 	fetchDirectoryPage,
 } from "@/src/lib/directory-entries";
+import { isThisBuild } from "@/src/lib/fresh/build-id";
 import { listPage } from "@/src/lib/list-page";
 
 /** A short filter value from a loader call, or undefined. */
@@ -22,8 +23,12 @@ function filterValue(value: unknown): string | undefined {
 	return trimmed ? trimmed.slice(0, 200) : undefined;
 }
 
-/** The cards of one later page of the directory, for infinite scroll. */
+/**
+ * The cards of one later page of the directory, for infinite scroll. Null for
+ * a page of another build, which cannot show the cards of this one.
+ */
 export async function loadDirectoryPage(
+	build: unknown,
 	view: {
 		category?: unknown;
 		q?: unknown;
@@ -33,6 +38,9 @@ export async function loadDirectoryPage(
 	},
 	page: unknown
 ) {
+	if (!isThisBuild(build)) {
+		return null;
+	}
 	const type = parseDirectoryType(
 		typeof view?.type === "string" ? view.type : undefined
 	);

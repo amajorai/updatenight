@@ -5,6 +5,7 @@ import { PHASE_DEVELOPMENT_SERVER } from "next/constants";
 import { buildGitSha } from "../../packages/config/src/build-version";
 import { legacyDocsRedirects } from "./src/docs/lib/legacy-redirects";
 import { appUrl } from "./src/docs/lib/shared";
+import { SERVER_ACTION_ID_KEY } from "./src/lib/fresh/action-id-key";
 import { NAME_REDIRECTS } from "./src/lib/name-redirects";
 import { STACK_REDIRECTS } from "./src/lib/stack-redirects";
 
@@ -41,6 +42,19 @@ process.env.UN_BUILD_ID ||= `${Date.now().toString(36)}${Math.random()
 	.toString(36)
 	.slice(2, 8)}`;
 const BUILD_ID = process.env.UN_BUILD_ID;
+
+/**
+ * Next puts this key into the id of every server action. Without one, each
+ * build makes a random key, so every id changed with every deploy and a form
+ * in a page opened before it failed with "Failed to find Server Action"
+ * (#260). A fixed key keeps the id of an action that did not change.
+ *
+ * It is public on purpose. Next also encrypts what an inline action closes
+ * over with it, and this app has none: every action sits in a "use server"
+ * file, which src/lib/fresh/action-ids.test.ts checks. A builder can still
+ * pass its own key.
+ */
+process.env.NEXT_SERVER_ACTIONS_ENCRYPTION_KEY ||= SERVER_ACTION_ID_KEY;
 
 /**
  * The Git commit of this build (a builder's UN_GIT_SHA, else the checkout's

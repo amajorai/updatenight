@@ -9,6 +9,7 @@ import {
 import { InfiniteList } from "@/src/components/infinite-list";
 import { NewsCard, type NewsStory } from "@/src/components/news/news-card";
 import { PageShell } from "@/src/components/page-shell";
+import { BUILD_ID } from "@/src/lib/fresh/build-id";
 import {
 	STORIES_PAGE_SIZE,
 	storiesHref,
@@ -73,7 +74,7 @@ function StoriesBody({ count, data, page, slug }: ViewProps) {
 	return (
 		<InfiniteList
 			className="grid grid-cols-1 gap-x-5 gap-y-9 sm:grid-cols-2 lg:grid-cols-3"
-			loadPage={loadStoriesPage.bind(null, slug)}
+			loadPage={loadStoriesPage.bind(null, BUILD_ID, slug)}
 			nextHref={storiesHref(slug, page + 1)}
 			noun="stories"
 			page={page}

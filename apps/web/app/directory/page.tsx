@@ -40,6 +40,7 @@ import {
 	toEntry,
 	toListedComponent,
 } from "@/src/lib/directory-entries";
+import { BUILD_ID } from "@/src/lib/fresh/build-id";
 import { isNewsletterPublic } from "@/src/lib/newsletter-public";
 import type { SearchParams } from "@/src/lib/seo/metadata";
 import { directoryListJsonLd } from "@/src/lib/seo/page-lists";
@@ -378,7 +379,7 @@ export default async function DirectoryPage({
 					// A new list for every filter: pages loaded for one never stay
 					// under another.
 					key={[type.id, view, category, q, sort].join("|")}
-					loadPage={loadDirectoryPage.bind(null, {
+					loadPage={loadDirectoryPage.bind(null, BUILD_ID, {
 						category,
 						q,
 						sort,

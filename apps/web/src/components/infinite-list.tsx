@@ -2,6 +2,7 @@
 
 import { cn } from "@updatenight/ui/lib/utils";
 import Link from "next/link";
+import { unstable_isUnrecognizedActionError } from "next/navigation";
 import {
 	type ReactNode,
 	Suspense,
@@ -24,14 +25,18 @@ const PRELOAD_MARGIN = "1200px 0px";
 const MORE_LINK =
 	"inline-flex h-9 items-center rounded-full bg-frame px-4 text-[13.5px] text-foreground transition-colors hover:bg-frame-hover";
 
-type Status = "idle" | "loading" | "error";
+/** "stale": the site was updated since this page was opened (#260). */
+type Status = "idle" | "loading" | "error" | "stale";
 
 export interface InfiniteListProps {
 	/** The cards of the first page, rendered on the server. */
 	children: ReactNode;
 	/** Classes of the grid that holds every page of cards. */
 	className?: string;
-	/** Renders the cards of one page; a bound server action. */
+	/**
+	 * Renders the cards of one page; a bound server action. Null when the
+	 * server runs a newer build than this page.
+	 */
 	loadPage: (page: number) => Promise<ReactNode>;
 	/** Address of the page after the first, for crawlers and clicks without JS. */
 	nextHref?: string;
@@ -41,6 +46,32 @@ export interface InfiniteListProps {
 	page: number;
 	/** How many pages the list fills. */
 	pages: number;
+}
+
+interface LoadedPage {
+	key: number;
+	node: ReactNode;
+}
+
+/** The cards of these pages in order; null when the server has a newer build. */
+async function loadPages(
+	keys: number[],
+	loadPage: InfiniteListProps["loadPage"]
+): Promise<LoadedPage[] | null> {
+	const parts: LoadedPage[] = [];
+	for (const key of keys) {
+		const node = await loadPage(key);
+		if (node === null) {
+			return null;
+		}
+		parts.push({ key, node });
+	}
+	return parts;
+}
+
+/** An action the server no longer knows also means a newer build. */
+function failedStatus(error: unknown): Status {
+	return unstable_isUnrecognizedActionError(error) ? "stale" : "error";
 }
 
 /**
@@ -58,7 +89,7 @@ export function InfiniteList({
 	page,
 	pages,
 }: InfiniteListProps) {
-	const [loaded, setLoaded] = useState<{ key: number; node: ReactNode }[]>([]);
+	const [loaded, setLoaded] = useState<LoadedPage[]>([]);
 	const [next, setNext] = useState(page + 1);
 	const [status, setStatus] = useState<Status>("idle");
 	const busy = useRef(false);
@@ -73,6 +104,10 @@ export function InfiniteList({
 		setStatus("loading");
 		try {
 			const node = await loadPage(next);
+			if (node === null) {
+				setStatus("stale");
+				return;
+			}
 			// A new page can suspend while its client code loads. As a
 			// transition, React keeps the cards on screen meanwhile instead of
 			// showing the route's loading skeleton, which shrank the list to one
@@ -82,8 +117,8 @@ export function InfiniteList({
 				setNext(next + 1);
 				setStatus("idle");
 			});
-		} catch {
-			setStatus("error");
+		} catch (error) {
+			setStatus(failedStatus(error));
 		} finally {
 			busy.current = false;
 		}
@@ -116,11 +151,13 @@ export function InfiniteList({
 		setStatus("loading");
 		(async () => {
 			try {
-				const parts: { key: number; node: ReactNode }[] = [];
-				for (const key of later) {
-					parts.push({ key, node: await loadPage(key) });
-				}
+				const parts = await loadPages(later, loadPage);
 				if (cancelled) {
+					return;
+				}
+				if (!parts) {
+					restoring.current = false;
+					setStatus("stale");
 					return;
 				}
 				startTransition(() => {
@@ -129,10 +166,10 @@ export function InfiniteList({
 					setStatus("idle");
 					setRestoreTop(memory.top);
 				});
-			} catch {
+			} catch (error) {
 				if (!cancelled) {
 					restoring.current = false;
-					setStatus("error");
+					setStatus(failedStatus(error));
 				}
 			} finally {
 				busy.current = false;
@@ -199,7 +236,7 @@ export function InfiniteList({
 
 	useEffect(() => {
 		const target = sentinel.current;
-		if (!target || done || status === "error") {
+		if (!target || done || status === "error" || status === "stale") {
 			return;
 		}
 		// The page scrolls inside its own area, not the window. Watching from
@@ -239,6 +276,15 @@ export function InfiniteList({
 				{status === "error" && (
 					<button className={MORE_LINK} onClick={loadNext} type="button">
 						Could not load more. Try again
+					</button>
+				)}
+				{status === "stale" && (
+					<button
+						className={MORE_LINK}
+						onClick={() => window.location.reload()}
+						type="button"
+					>
+						Update Night was updated. Reload to see more
 					</button>
 				)}
 				{status === "loading" && (
