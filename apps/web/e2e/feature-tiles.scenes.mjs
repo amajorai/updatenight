@@ -126,6 +126,13 @@ function unevenIn(cards) {
 	return wrong;
 }
 
+/** Runs in the page: the names on tiles that are cut off at the side. */
+function cutNames() {
+	return [...document.querySelectorAll("main .bg-frame > .line-clamp-2")]
+		.filter((name) => name.scrollWidth > name.clientWidth + 1)
+		.map((name) => `the tile of "${name.textContent}" cuts its name off`);
+}
+
 export const scenes = [
 	{
 		context: NO_WORKER,
@@ -142,9 +149,10 @@ export const scenes = [
 			console.log(
 				`tiles ${view.name}: ${cards.length} cards, columns at ${lefts.join(", ")}, widths ${[...new Set(cards.map((card) => card.width))].join(", ")}`
 			);
-			const wrong = unevenIn(cards);
+			const wrong = [...unevenIn(cards), ...(await page.evaluate(cutNames))];
 			await open("/directory");
 			await shot("2-directory-start", { fullPage: true });
+			wrong.push(...(await page.evaluate(cutNames)));
 			await open("/");
 			const row = page.getByText("GitHub card only").first();
 			await row.scrollIntoViewIfNeeded().catch(() => null);

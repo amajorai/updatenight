@@ -7,6 +7,7 @@ import path from "node:path";
 import { REPO, WEB } from "./real-site.stack.mjs";
 
 const START = "MAILS-START";
+const LIVE = /^https:\/\/(app\.)?updatenight\.com\//;
 const SCRIPT = `
 	const { SAMPLE_EMAILS, SAMPLE_HTML } = await import("./src/all.ts");
 	const mails = [];
@@ -39,7 +40,7 @@ export const scenes = [
 		play: async ({ open, page, shot, site, view }) => {
 			const asked = new Set();
 			// The mails show pictures of the live site; here they are our own files.
-			await page.route("https://updatenight.com/**", (route) => {
+			await page.route(LIVE, (route) => {
 				const { pathname } = new URL(route.request().url());
 				const file = path.join(REPO, "apps/web/public", pathname);
 				asked.add(`${pathname} ${existsSync(file) ? "found" : "missing"}`);
@@ -69,6 +70,10 @@ export const scenes = [
 				}
 			}
 			console.log(`mail pictures ${view.name}: ${[...asked].join(", ")}`);
+			const missing = [...asked].some((one) => one.endsWith("missing"));
+			if (missing || asked.size === 0) {
+				throw new Error(`a mail misses a picture: ${[...asked].join(", ")}`);
+			}
 		},
 	},
 ];

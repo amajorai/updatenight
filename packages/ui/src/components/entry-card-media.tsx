@@ -112,7 +112,7 @@ export function RepoTile({
 				loading="lazy"
 				src={avatar}
 			/>
-			<span className="relative line-clamp-2 text-balance font-display text-[28px] text-frame-ink leading-[1.05] tracking-[-0.015em] transition-transform duration-500 ease-out group-hover/card:scale-[1.02] sm:text-3xl">
+			<span className="relative line-clamp-2 max-w-full text-balance break-words font-display text-[28px] text-frame-ink leading-[1.05] tracking-[-0.015em] transition-transform duration-500 ease-out group-hover/card:scale-[1.02] sm:text-3xl">
 				{name}
 			</span>
 			<span className="relative flex max-w-full items-center gap-2 font-medium text-[12px] text-frame-ink/60">

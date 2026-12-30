@@ -2,6 +2,7 @@
 // of the home page for the MCP server, the skill and the CLI (#123).
 
 import { AGENTS, addAgents, LONG_NAME } from "./feature-extra.data.mjs";
+import { watchCopies } from "./page-clipboard.mjs";
 
 const LIST = "/directory?type=agents";
 const CARD = "Update Night in your agent and terminal";
@@ -22,10 +23,19 @@ async function fits(box, what) {
 	}
 }
 
+/** Fails when the last copy is not the text of one of the commands. */
+async function copiedOne(page, ways) {
+	const text = await page.evaluate(() => window.copies.at(-1)?.text ?? "");
+	if (!(text && ways.includes(text.trim()))) {
+		throw new Error(`the page copied "${text}"`);
+	}
+}
+
 export const scenes = [
 	{
 		name: "install",
-		play: async ({ open, page, shot }) => {
+		play: async ({ context, open, page, shot }) => {
+			await watchCopies({ context, page });
 			await open(LIST);
 			await page
 				.getByRole("button", { name: `Install ${LONG_NAME}` })
@@ -54,6 +64,7 @@ export const scenes = [
 				if (await copy.count()) {
 					await copy.click();
 					await box.getByRole("button", { name: "Copied" }).first().waitFor();
+					await copiedOne(page, ways);
 				}
 				await page.keyboard.press("Escape");
 				await box.waitFor({ state: "hidden" });
@@ -62,13 +73,20 @@ export const scenes = [
 	},
 	{
 		name: "agent-page",
-		play: async ({ open, page, shot }) => {
+		play: async ({ context, open, page, shot }) => {
+			await watchCopies({ context, page });
 			await open("/agents/goose-grgqhy");
 			const install = page.getByRole("region", { name: "Install" });
 			await install.waitFor();
 			await shot("3-page", { fullPage: true });
 			await install.getByRole("button", { name: "Copy the" }).first().click();
 			await install.getByRole("button", { name: "Copied" }).first().waitFor();
+			await copiedOne(
+				page,
+				await install
+					.locator("pre, code")
+					.evaluateAll((all) => all.map((one) => one.textContent.trim()))
+			);
 			await shot("4-copied");
 			await page
 				.getByRole("navigation", { name: "Breadcrumb" })

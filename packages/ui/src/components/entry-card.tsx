@@ -113,7 +113,10 @@ export function resolveEntryHref(
 	}
 }
 
-/** Name tile shown when an entry has no image or its image fails. */
+/**
+ * Name tile shown when an entry has no image or its image fails. A narrow tile
+ * has smaller type, and a name without spaces breaks before it is cut off.
+ */
 export function EntryCardPlaceholder({
 	name,
 	className,
@@ -125,11 +128,13 @@ export function EntryCardPlaceholder({
 		<div
 			aria-hidden="true"
 			className={cn(
-				"flex size-full items-center justify-center bg-frame px-6 text-center font-display text-3xl text-frame-ink/80 leading-none tracking-[-0.01em]",
+				"@container flex size-full items-center justify-center bg-frame text-center font-display text-frame-ink/80 leading-none tracking-[-0.01em]",
 				className
 			)}
 		>
-			<span className="line-clamp-2">{name}</span>
+			<span className="@min-[200px]:mx-6 mx-3 line-clamp-2 break-words @min-[200px]:text-3xl text-[22px]">
+				{name}
+			</span>
 		</div>
 	);
 }
