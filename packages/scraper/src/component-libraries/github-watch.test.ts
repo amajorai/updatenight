@@ -5,7 +5,7 @@ import {
 } from "../component-libraries.ts";
 import { FakeEntryModel } from "../testing/fake-entry-model.ts";
 import { fetchGithubHead } from "./github-refs.ts";
-import { runGithubWatch } from "./github-watch.ts";
+import { resyncChangedLibrary, runGithubWatch } from "./github-watch.ts";
 
 const SHA_A = "a".repeat(40);
 const SHA_B = "b".repeat(40);
@@ -245,5 +245,110 @@ describe("GitHub watch runs", () => {
 		expect(
 			(Entry.docs[1]?.github as { changedAt?: Date }).changedAt
 		).toBeUndefined();
+	});
+});
+
+describe("a changed library whose components could not be read", () => {
+	const HOUR_MS = 60 * 60 * 1000;
+	const t0 = new Date("2026-11-29T00:00:00Z");
+	const t1 = new Date(t0.getTime() + 7 * HOUR_MS);
+	const library = (name: string) => ({
+		_id: name,
+		kind: "component-library",
+		slug: name,
+		name,
+		homepageUrl: `https://${name}.dev`,
+		repoUrl: `https://github.com/acme/${name}`,
+		github: { owner: "acme", repo: name, headSha: SHA_A, checkedAt: t0 },
+	});
+
+	it("is read again at the next check and does not hold up the others", async () => {
+		const Entry = new FakeEntryModel([library("broken"), library("fine")]);
+		const network = fakeGit({ "acme/broken": SHA_B, "acme/fine": SHA_B });
+		const asked: string[] = [];
+		let siteIsDown = true;
+		const watch = (now: Date) =>
+			runGithubWatch(Entry, {
+				concurrency: 1,
+				delayMs: 0,
+				network,
+				now: () => now,
+				onLibraryChanged: ({ slug }) => {
+					asked.push(slug);
+					return siteIsDown && slug === "broken"
+						? Promise.reject(new Error("HTTP 503"))
+						: Promise.resolve();
+				},
+			});
+
+		expect(await watch(t1)).toMatchObject({
+			changed: 2,
+			errors: 1,
+			librariesResynced: 1,
+		});
+		expect(asked).toEqual(["broken", "fine"]);
+		// Checked, so it goes to the back of the line, with the commit it had.
+		expect(Entry.docs[0]?.github).toEqual({
+			owner: "acme",
+			repo: "broken",
+			headSha: SHA_A,
+			defaultBranch: "main",
+			checkedAt: t1,
+			status: "ok",
+		});
+		expect(Entry.docs[1]?.github).toMatchObject({
+			headSha: SHA_B,
+			changedAt: t1,
+			checkedAt: t1,
+		});
+
+		expect((await watch(new Date(t1.getTime() + HOUR_MS))).checked).toBe(0);
+
+		siteIsDown = false;
+		const t2 = new Date(t1.getTime() + 7 * HOUR_MS);
+		expect(await watch(t2)).toMatchObject({
+			changed: 1,
+			errors: 0,
+			librariesResynced: 1,
+		});
+		expect(asked).toEqual(["broken", "fine", "broken"]);
+		expect(Entry.docs[0]?.github).toMatchObject({
+			headSha: SHA_B,
+			changedAt: t2,
+			checkedAt: t2,
+		});
+	});
+
+	it("finding no components counts as a failed read when the library has some", async () => {
+		const down = () =>
+			Promise.reject(new PublicFetchError("HTTP 503", "http", 503));
+		const network = {
+			assertPublicHttpsUrl: (value: string) => Promise.resolve(new URL(value)),
+			fetchHtml: down,
+			fetchText: down,
+		};
+		const Entry = new FakeEntryModel([
+			library("known"),
+			library("empty"),
+			{
+				_id: "part",
+				kind: "component",
+				slug: "known-button",
+				parentLibraryId: "known",
+			},
+		]);
+		const resync = (name: string, componentSource?: "ai") =>
+			resyncChangedLibrary(
+				Entry,
+				{ ...library(name), componentSource },
+				network,
+				{},
+				t1
+			);
+
+		await expect(resync("known")).rejects.toThrow("no components found");
+		await expect(resync("empty")).resolves.toBeUndefined();
+		// Its components came from the AI fallback, which the watch never runs.
+		await expect(resync("known", "ai")).resolves.toBeUndefined();
 	});
 });

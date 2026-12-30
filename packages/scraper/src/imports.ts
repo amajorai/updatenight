@@ -10,6 +10,7 @@ import {
 import { runPipelineForJob } from "./bulk/pipeline.ts";
 import type { ShareKind } from "./bulk/shares.ts";
 import { errorMessage } from "./error-text.ts";
+import { withSignOfLife } from "./job-life.ts";
 
 /**
  * Marks the parent job running, runs `work`, and records the terminal
@@ -27,9 +28,10 @@ async function runImport(
 		return;
 	}
 	job.status = "running";
+	job.aliveAt = new Date();
 	await job.save();
 	try {
-		await work(job);
+		await withSignOfLife(ScrapeJob, jobId, () => work(job));
 		await ScrapeJob.updateOne(
 			{ _id: jobId },
 			{ $set: { status: "done", completedAt: new Date() } }

@@ -19,6 +19,7 @@ import { type PipelineResult, runPipeline } from "../bulk/pipeline.ts";
 import type { SourceMessage } from "../bulk/shares.ts";
 import type { StageResult } from "../bulk/stage-run.ts";
 import { errorMessage } from "../error-text.ts";
+import { claimJob, withSignOfLife } from "../job-life.ts";
 import type { MakerBackfillResult } from "../makers/backfill.ts";
 import type { OutletBackfillResult } from "../outlets/backfill.ts";
 import { sleep } from "../sleep.ts";
@@ -47,8 +48,6 @@ import { searchYoutube } from "./youtube.ts";
 
 export const AUTO_SOURCE_KIND = "auto";
 export type AutoTrigger = "schedule" | "admin" | "cli";
-/** A run still marked running after this long died with its process. */
-const STALE_RUN_MS = 3 * 60 * 60 * 1000;
 /** Parallel AI calls of a run; small, the server serves visitors too. */
 const AI_CONCURRENCY = 4;
 const MAX_ERRORS = 50;
@@ -93,7 +92,8 @@ export class AutoRunBusyError extends Error {
 	}
 }
 
-let localRun: Promise<unknown> | null = null;
+/** The job id of the run in this process. */
+let localRun: string | null = null;
 
 export async function loadAutoRunDeps(): Promise<AutoRunDeps> {
 	const settings = loadAutoSettings();
@@ -310,30 +310,6 @@ async function finishJob(
 	);
 }
 
-/** Marks runs left running by a stopped process as failed; answers the live one. */
-async function liveRun(pipeline: PipelineDeps): Promise<string | null> {
-	const { ScrapeJob } = pipeline.models;
-	const staleBefore = new Date(pipeline.now().getTime() - STALE_RUN_MS);
-	await ScrapeJob.updateMany(
-		{
-			sourceKind: AUTO_SOURCE_KIND,
-			status: "running",
-			createdAt: { $lt: staleBefore },
-		},
-		{
-			$set: { status: "failed", completedAt: pipeline.now() },
-			$push: { errors: "Stopped without finishing (the process ended)" },
-		}
-	);
-	const live = await ScrapeJob.findOne({
-		sourceKind: AUTO_SOURCE_KIND,
-		status: "running",
-	})
-		.select({ _id: 1 })
-		.lean();
-	return live ? String(live._id) : null;
-}
-
 /**
  * Starts a run and answers its job id at once; `done` settles when the run
  * ends and never rejects (the outcome is on the job). Throws
@@ -344,28 +320,35 @@ export async function startAutoScrape(
 	given?: AutoRunDeps
 ): Promise<{ done: Promise<void>; jobId: string }> {
 	if (localRun) {
-		throw new AutoRunBusyError();
+		throw new AutoRunBusyError(localRun);
 	}
 	const deps = given ?? (await loadAutoRunDeps());
 	const { pipeline } = deps;
 	await pipeline.connect();
-	const live = await liveRun(pipeline);
-	if (live) {
-		throw new AutoRunBusyError(live);
+	const { ScrapeJob } = pipeline.models;
+	const { jobId, started } = await claimJob(
+		ScrapeJob,
+		AUTO_SOURCE_KIND,
+		{
+			status: "running",
+			sourceKind: AUTO_SOURCE_KIND,
+			stage: "auto",
+			inputSize: 0,
+			extractedCount: 0,
+			errors: [],
+			stats: { trigger },
+		},
+		{ now: pipeline.now, same: { sourceKind: AUTO_SOURCE_KIND } }
+	);
+	if (!started) {
+		throw new AutoRunBusyError(jobId);
 	}
-	const job = await pipeline.models.ScrapeJob.create({
-		status: "running",
-		sourceKind: AUTO_SOURCE_KIND,
-		stage: "auto",
-		inputSize: 0,
-		extractedCount: 0,
-		errors: [],
-		stats: { trigger },
-	});
-	const jobId = String(job._id);
+	localRun = jobId;
 	pipeline.log(`auto scrape ${jobId} started (${trigger})`);
 	let outcome = "done";
-	const done = runSteps(deps, jobId, trigger)
+	const done = withSignOfLife(ScrapeJob, jobId, () =>
+		runSteps(deps, jobId, trigger)
+	)
 		.then(
 			() => finishJob(pipeline, jobId, null),
 			(error: unknown) => {
@@ -383,7 +366,6 @@ export async function startAutoScrape(
 		.finally(() => {
 			localRun = null;
 		});
-	localRun = done;
 	return { jobId, done };
 }
 

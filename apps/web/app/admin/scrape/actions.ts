@@ -144,14 +144,19 @@ export async function purgeRawSources(
 	);
 }
 
-export async function submitTextPaste(
-	text: string
-): Promise<{ jobId: string; urlCount: number; newCount: number }> {
-	return await sendJson<{
-		jobId: string;
-		urlCount: number;
-		newCount: number;
-	}>("/api/admin/scrape/text-paste", "POST", { text });
+/** A text paste job and what became of the pasted links, see packages/api/src/lib/pasted-links.ts. */
+export interface TextPasteJob extends ImportJob {
+	doneCount: number;
+	newCount: number;
+	retryCount: number;
+	urlCount: number;
+	waitingCount: number;
+}
+
+export async function submitTextPaste(text: string): Promise<TextPasteJob> {
+	return await sendJson<TextPasteJob>("/api/admin/scrape/text-paste", "POST", {
+		text,
+	});
 }
 
 export async function getJobStatus(jobId: string): Promise<{

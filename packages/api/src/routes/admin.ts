@@ -18,6 +18,7 @@ import {
 	eventInputSchema,
 } from "../lib/community-schemas.ts";
 import { notifyEntriesPublished } from "../lib/indexnow-publish.ts";
+import { queuePastedLinks } from "../lib/pasted-links.ts";
 import { givePublisher } from "../lib/publisher-teams.ts";
 import { requireRoleMiddleware } from "../middleware/guards.ts";
 import type { AppEnv } from "../types.ts";
@@ -1447,22 +1448,19 @@ admin.post(
 	zValidator("json", z.object({ count: z.number().int().positive() })),
 	async (c) => {
 		const { count } = c.req.valid("json");
-		const { runGithubImport } = await import("@updatenight/scraper");
+		const { claimImportJob, runGithubImport } = await import(
+			"@updatenight/scraper"
+		);
 		const { connectMongo, ScrapeJob } = await import("@updatenight/db");
 		await connectMongo();
 
-		const job = await ScrapeJob.create({
-			status: "queued",
-			sourceKind: "github",
-			inputSize: count,
-			extractedCount: 0,
-			errors: [],
-		});
-		const jobId = job._id.toString();
-
-		runGithubImport(jobId, count).catch(() => {
-			/* fire-and-forget — errors are recorded on the job */
-		});
+		// While an import of this kind runs, the answer is that job.
+		const { jobId, started } = await claimImportJob(ScrapeJob, "github", count);
+		if (started) {
+			runGithubImport(jobId, count).catch(() => {
+				/* fire-and-forget — errors are recorded on the job */
+			});
+		}
 
 		return c.json({ jobId });
 	}
@@ -1482,22 +1480,23 @@ admin.post(
 	zValidator("json", z.object({ count: z.number().int().positive() })),
 	async (c) => {
 		const { count } = c.req.valid("json");
-		const { runDiscordImport } = await import("@updatenight/scraper");
+		const { claimImportJob, runDiscordImport } = await import(
+			"@updatenight/scraper"
+		);
 		const { connectMongo, ScrapeJob } = await import("@updatenight/db");
 		await connectMongo();
 
-		const job = await ScrapeJob.create({
-			status: "queued",
-			sourceKind: "discord",
-			inputSize: count,
-			extractedCount: 0,
-			errors: [],
-		});
-		const jobId = job._id.toString();
-
-		runDiscordImport(jobId, count).catch(() => {
-			/* fire-and-forget — errors are recorded on the job */
-		});
+		// While an import of this kind runs, the answer is that job.
+		const { jobId, started } = await claimImportJob(
+			ScrapeJob,
+			"discord",
+			count
+		);
+		if (started) {
+			runDiscordImport(jobId, count).catch(() => {
+				/* fire-and-forget — errors are recorded on the job */
+			});
+		}
 
 		return c.json({ jobId });
 	}
@@ -1517,22 +1516,23 @@ admin.post(
 	zValidator("json", z.object({ count: z.number().int().positive() })),
 	async (c) => {
 		const { count } = c.req.valid("json");
-		const { runTelegramImport } = await import("@updatenight/scraper");
+		const { claimImportJob, runTelegramImport } = await import(
+			"@updatenight/scraper"
+		);
 		const { connectMongo, ScrapeJob } = await import("@updatenight/db");
 		await connectMongo();
 
-		const job = await ScrapeJob.create({
-			status: "queued",
-			sourceKind: "telegram",
-			inputSize: count,
-			extractedCount: 0,
-			errors: [],
-		});
-		const jobId = job._id.toString();
-
-		runTelegramImport(jobId, count).catch(() => {
-			/* fire-and-forget — errors are recorded on the job */
-		});
+		// While an import of this kind runs, the answer is that job.
+		const { jobId, started } = await claimImportJob(
+			ScrapeJob,
+			"telegram",
+			count
+		);
+		if (started) {
+			runTelegramImport(jobId, count).catch(() => {
+				/* fire-and-forget — errors are recorded on the job */
+			});
+		}
 
 		return c.json({ jobId });
 	}
@@ -1553,9 +1553,7 @@ admin.post(
 	zValidator("json", z.object({ text: z.string().min(1) })),
 	async (c) => {
 		const { text } = c.req.valid("json");
-		const { connectMongo, RawSource, ScrapeJob } = await import(
-			"@updatenight/db"
-		);
+		const { connectMongo, ScrapeJob } = await import("@updatenight/db");
 		const { runJob } = await import("@updatenight/scraper");
 		await connectMongo();
 
@@ -1568,33 +1566,15 @@ admin.post(
 			inputSize: urls.length,
 			extractedCount: 0,
 			errors: [],
+			aliveAt: new Date(),
 		});
-
-		let newCount = 0;
-		for (const url of urls) {
-			const result = await RawSource.findOneAndUpdate(
-				{ url },
-				{
-					$setOnInsert: {
-						kind: "manual",
-						ref: job._id.toString(),
-						url,
-						rawText: "",
-						processed: false,
-					},
-				},
-				{ upsert: true, new: false }
-			);
-			if (!result) {
-				newCount++;
-			}
-		}
+		const counts = await queuePastedLinks(urls, job._id.toString());
 
 		runJob(job._id.toString()).catch(() => {
 			/* fire-and-forget */
 		});
 
-		return c.json({ jobId: job._id, urlCount: urls.length, newCount });
+		return c.json({ jobId: job._id, urlCount: urls.length, ...counts });
 	}
 );
 

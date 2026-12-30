@@ -17,6 +17,7 @@ import {
 	detectUrls,
 	jobStatusClass,
 	PURGE_KINDS,
+	pastedLinksLabel,
 	type ScrapeApi,
 } from "@updatenight/ui/lib/admin/scrape";
 import { cn } from "@updatenight/ui/lib/utils";
@@ -96,6 +97,7 @@ export const TextPasteSection = memo(function TextPasteSection({
 	const { notify } = useAdminKit();
 	const [text, setText] = useState("");
 	const [submitting, setSubmitting] = useState(false);
+	const [linksLabel, setLinksLabel] = useState("");
 	const job = useImportJob(poll);
 	const detectedUrls = detectUrls(text);
 	const urlCount = countLabel(detectedUrls.length, "URL");
@@ -107,8 +109,11 @@ export const TextPasteSection = memo(function TextPasteSection({
 		}
 		setSubmitting(true);
 		job.clear();
+		setLinksLabel("");
 		try {
-			job.start(await submitText(text));
+			const started = await submitText(text);
+			job.start(started);
+			setLinksLabel(pastedLinksLabel(started));
 			setText("");
 		} catch (err) {
 			notify.error(errorMessage(err, "Submit failed"));
@@ -149,6 +154,9 @@ export const TextPasteSection = memo(function TextPasteSection({
 						{status.status === "failed" &&
 							`Failed. ${(status.errors ?? []).join(", ")}`}
 					</div>
+				)}
+				{status && linksLabel && (
+					<p className="text-muted-foreground text-xs">Links: {linksLabel}</p>
 				)}
 				<Button
 					disabled={submitting || detectedUrls.length === 0}

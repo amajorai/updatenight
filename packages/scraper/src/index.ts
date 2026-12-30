@@ -31,6 +31,7 @@ export {
 	runGithubImport,
 	runTelegramImport,
 } from "./imports.ts";
+export { claimImportJob, isJobAlive, type JobLife } from "./job-life.ts";
 export * from "./makers/index.ts";
 export {
 	listPublicIssues,

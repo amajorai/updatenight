@@ -3,16 +3,19 @@
  * repoUrl and notices new commits. A changed component library is
  * discovered again; other kinds only get `github.changedAt`. Components
  * linked to a library carry the library's repoUrl and are not checked on
- * their own: the library's check covers them.
+ * their own: the library's check covers them. The new commit of a library
+ * is only recorded once its components were read, so a failed read is tried
+ * again at the next check.
  */
 import { errorMessage } from "../error-text.ts";
+import type { DiscoveryNetwork, DiscoveryRunState } from "./discover-types.ts";
 import {
 	fetchGithubHead,
 	type GithubHeadNetwork,
 	type GithubHeadResult,
 } from "./github-refs.ts";
 import { parseGithubRepoUrl } from "./github-tree.ts";
-import { runLanes } from "./run.ts";
+import { runLanes, syncOneLibrary } from "./run.ts";
 import type { EntryModel, LibraryRow } from "./sync.ts";
 import { LIBRARY_FIELDS } from "./sync.ts";
 
@@ -30,7 +33,10 @@ export interface GithubWatchOptions {
 	log?: (line: string) => void;
 	network?: GithubHeadNetwork;
 	now?: () => Date;
-	/** Called for a component library whose head commit changed. */
+	/**
+	 * Called for a component library whose head commit changed. When it
+	 * throws, the library is due again at the next check.
+	 */
 	onLibraryChanged?: (library: LibraryRow) => Promise<void>;
 }
 
@@ -132,6 +138,52 @@ export function githubWatchUpdate(
 	return { changed, update: { $set: { github } } };
 }
 
+/** The same check with the commit seen before, so the change is noticed again. */
+function withSeenHead(
+	update: Record<string, unknown>,
+	row: Row
+): Record<string, unknown> {
+	const { changedAt: _changedAt, ...github } = (
+		update.$set as { github: Record<string, unknown> }
+	).github;
+	const seen = {
+		headSha: row.github.headSha,
+		...(row.github.changedAt ? { changedAt: row.github.changedAt } : {}),
+	};
+	return { $set: { github: { ...github, ...seen } } };
+}
+
+/**
+ * Reads the components of a changed library again. Discovery answers a site
+ * that is down with no components instead of an error, so finding none for a
+ * library that has some is a failed read.
+ */
+export async function resyncChangedLibrary(
+	Entry: EntryModel,
+	library: LibraryRow,
+	network: DiscoveryNetwork,
+	state: DiscoveryRunState,
+	now: Date
+): Promise<void> {
+	const result = await syncOneLibrary(Entry, library, network, state, {
+		now,
+		ref: "github-watch",
+	});
+	// The AI fallback found what discovery cannot read: nothing to try again.
+	if (result.source !== "none" || library.componentSource === "ai") {
+		return;
+	}
+	const known = await Entry.findOne({
+		kind: "component",
+		parentLibraryId: library._id,
+	})
+		.select("_id")
+		.lean();
+	if (known) {
+		throw new Error(`no components found (${result.notes.join("; ")})`);
+	}
+}
+
 /**
  * One watch run: at most `limit` due entries, oldest check first, four at
  * a time with a short pause. Reads only the first ref line of the public
@@ -177,7 +229,14 @@ export async function runGithubWatch(
 				result,
 				checkedAt
 			);
-			await Entry.updateOne({ _id: row._id }, update);
+			const onLibraryChanged =
+				changed && row.kind === "component-library"
+					? options.onLibraryChanged
+					: undefined;
+			await Entry.updateOne(
+				{ _id: row._id },
+				onLibraryChanged ? withSeenHead(update, row) : update
+			);
 			stats.checked++;
 			if (result.status === "ok") {
 				stats.reachable++;
@@ -194,16 +253,25 @@ export async function runGithubWatch(
 				stats.errors++;
 				log(`github-watch: ${ref.owner}/${ref.repo} error: ${result.reason}`);
 			}
-			if (!changed) {
+			if (!(changed && result.status === "ok")) {
 				return;
 			}
 			stats.changed++;
 			log(
 				`github-watch: ${ref.owner}/${ref.repo} has new commits (${row.kind} ${row.slug})`
 			);
-			if (row.kind === "component-library" && options.onLibraryChanged) {
+			if (onLibraryChanged) {
 				try {
-					await options.onLibraryChanged(row as LibraryRow);
+					await onLibraryChanged(row as LibraryRow);
+					await Entry.updateOne(
+						{ _id: row._id },
+						{
+							$set: {
+								"github.changedAt": checkedAt,
+								"github.headSha": result.sha,
+							},
+						}
+					);
 					stats.librariesResynced++;
 				} catch (error) {
 					stats.errors++;

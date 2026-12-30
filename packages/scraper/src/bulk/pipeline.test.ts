@@ -1,4 +1,5 @@
 import { describe, expect, test } from "bun:test";
+import { FakeClaimJobs } from "../testing/fake-claim-jobs.ts";
 import { StageLimitError } from "./deps.ts";
 import {
 	type Doc,
@@ -8,7 +9,12 @@ import {
 	promptItems,
 } from "./fake-store.ts";
 import { NEWS_SYSTEM } from "./news-rules.ts";
-import { runPipeline, runPipelineForJob } from "./pipeline.ts";
+import {
+	claimAndRun,
+	runOneJob,
+	runPipeline,
+	runPipelineForJob,
+} from "./pipeline.ts";
 import { TRIAGE_SYSTEM } from "./triage-rules.ts";
 
 const TRIAGE: Record<string, Doc> = {
@@ -186,5 +192,62 @@ describe("pipeline of the AI stages", () => {
 		);
 		expect(result).toBeInstanceOf(Error);
 		expect((result as Error).message).toBe("Scrape job gone not found");
+	});
+});
+
+describe("one import of a kind at a time", () => {
+	function setupJobs() {
+		const fake = setup();
+		const jobs = new FakeClaimJobs();
+		fake.deps.models.ScrapeJob = jobs;
+		return { ...fake, jobs };
+	}
+
+	test("a second start of a kind answers the running job and starts nothing", async () => {
+		const { deps, jobs, prompts } = setupJobs();
+		jobs.seed({
+			aliveAt: new Date(),
+			claim: "import:discord",
+			status: "running",
+		});
+
+		expect(await claimAndRun("discord", deps)).toBe("job1");
+		expect(await runOneJob("discord", deps)).toEqual({
+			errors: [],
+			jobId: "job1",
+			status: "running",
+			url: "",
+		});
+		expect(jobs.docs).toHaveLength(1);
+		expect(prompts).toEqual([]);
+	});
+
+	test("two starts in the same instant run once", async () => {
+		const { deps, jobs } = setupJobs();
+		const [first, second] = await Promise.all([
+			claimAndRun("discord", deps),
+			claimAndRun("discord", deps),
+		]);
+		expect(first).toBe(second);
+		expect(jobs.docs).toHaveLength(1);
+		expect(jobs.docs[0]).toMatchObject({
+			inputSize: 3,
+			sourceKind: "discord",
+		});
+	});
+
+	test("an import whose process stopped does not hold up the button", async () => {
+		const { deps, jobs } = setupJobs();
+		jobs.seed({
+			aliveAt: new Date(Date.now() - 10 * 60_000),
+			claim: "import:discord",
+			status: "running",
+		});
+
+		const result = await runOneJob("discord", deps);
+
+		expect(result).toMatchObject({ jobId: "job2", status: "done" });
+		expect(result.url).not.toBe("");
+		expect(jobs.docs[0]?.status).toBe("failed");
 	});
 });

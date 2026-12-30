@@ -3,6 +3,8 @@ import { Brand } from "./brand.model";
 import { CommunityPost } from "./community-post.model";
 import { Entry } from "./entry.model";
 import { News } from "./news.model";
+import { RawSource } from "./raw-source.model";
+import { ScrapeJob } from "./scrape-job.model";
 import { SharedStack } from "./shared-stack.model";
 import { TodoGithub } from "./todo-github.model";
 import { TodoItem } from "./todo-item.model";
@@ -89,5 +91,23 @@ describe("indexes behind the public list queries", () => {
 			partialFilterExpression: { sourceKey: { $type: "string" } },
 		});
 		expect(keysOf(TodoGithub)).toContain(JSON.stringify({ nextRunAt: 1 }));
+	});
+});
+
+describe("import jobs", () => {
+	it("keeps one running job a claim and lets jobs without one be", () => {
+		const claim = ScrapeJob.schema
+			.indexes()
+			.find(([keys]) => JSON.stringify(keys) === JSON.stringify({ claim: 1 }));
+
+		expect(claim?.[1]).toMatchObject({
+			unique: true,
+			partialFilterExpression: { claim: { $type: "string" } },
+		});
+	});
+
+	it("knows the kind of a pasted link, so an imported one can be saved", () => {
+		const row = new RawSource({ kind: "manual", url: "https://example.test" });
+		expect(row.validateSync()).toBeUndefined();
 	});
 });

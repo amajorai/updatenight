@@ -1,5 +1,6 @@
 import { mock } from "bun:test";
 import { Hono } from "hono";
+import { claimImportJob, isJobAlive } from "../../scraper/src/job-life.ts";
 import type { AppEnv } from "../src/types.ts";
 import {
 	authApi,
@@ -144,10 +145,12 @@ mock.module("@updatenight/scraper", () => ({
 	assertPublicHttpsUrl,
 	backfillImages,
 	claimAndRun,
+	claimImportJob,
 	discoverGitHubStars,
 	ingestAllDiscordChannels,
 	ingestGithubStars,
 	ingestTelegramPosts,
+	isJobAlive,
 	linkStoryOutlet,
 	pipelineCounts,
 	runComponentLibraryImport,

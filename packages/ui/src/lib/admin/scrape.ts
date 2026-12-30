@@ -17,6 +17,21 @@ export interface BatchImportResult {
 /** What an import call returns: a background job to poll, or a finished import. */
 export type ImportStart = { jobId: string } | BatchImportResult;
 
+/**
+ * What a text paste started. The counts say what became of the pasted links;
+ * an app that does not count leaves them out.
+ */
+export interface TextPasteStart {
+	/** Links imported before. */
+	doneCount?: number;
+	jobId: string;
+	newCount?: number;
+	/** Links an earlier import left unfinished, tried again by this one. */
+	retryCount?: number;
+	/** Links another import works on, or has waiting. */
+	waitingCount?: number;
+}
+
 export type JobState = "queued" | "running" | "done" | "failed";
 
 export interface JobStatus {
@@ -112,7 +127,7 @@ export interface ScrapeApi {
 	sources: Record<ScrapeSourceKind, ScrapeSourceApi>;
 	/** Load the import status when the page opens instead of on Refresh. */
 	statusOnOpen: boolean;
-	submitText: (text: string) => Promise<{ jobId: string }>;
+	submitText: (text: string) => Promise<TextPasteStart>;
 }
 
 export const SCRAPE_SOURCES: {
@@ -190,6 +205,20 @@ export function jobStatusClass(status: JobState) {
 		return "border-emerald-500/30 bg-emerald-500/10 text-emerald-700 dark:text-emerald-300";
 	}
 	return "border-border bg-muted text-muted-foreground";
+}
+
+/** What became of the pasted links: "2 new, 1 tried again, 3 already done". */
+export function pastedLinksLabel(start: TextPasteStart): string {
+	const parts: [number | undefined, string][] = [
+		[start.newCount, "new"],
+		[start.retryCount, "tried again"],
+		[start.doneCount, "already done"],
+		[start.waitingCount, "waiting in another import"],
+	];
+	return parts
+		.filter(([count]) => count)
+		.map(([count, label]) => `${count} ${label}`)
+		.join(", ");
 }
 
 /** The distinct links in a pasted text. */

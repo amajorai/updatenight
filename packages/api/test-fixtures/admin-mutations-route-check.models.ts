@@ -214,6 +214,18 @@ export const Sponsorship = {
 
 export const RawSource = {
 	aggregate: asyncMock(() => aggregateRawSources()),
+	// Copies, like a database gives: a later write must not change what a
+	// request already read.
+	find: mock((filter: unknown) =>
+		fakeQuery(() =>
+			findRows(state.rawSources, filter).map((row) => ({ ...row }))
+		)
+	),
+	updateOne: asyncMock((filter: unknown, update: unknown) => ({
+		modifiedCount: findOneAndUpdateRow(state.rawSources, filter, update)
+			? 1
+			: 0,
+	})),
 	findOneAndUpdate: asyncMock(
 		(filter: unknown, update: unknown, options: TestDocument = {}) => {
 			const existing = state.rawSources.find((source) =>
@@ -245,13 +257,23 @@ export const RawSource = {
 
 export const ScrapeJob = {
 	base: { isValidObjectId: isObjectId },
+	// Refuses a second job with the same claim, as the unique index does.
 	create: asyncMock((input: TestDocument) => {
+		if (input.claim && state.jobs.some((job) => job.claim === input.claim)) {
+			throw Object.assign(new Error("E11000 duplicate key"), { code: 11_000 });
+		}
 		const document = { ...input, _id: nextId() };
 		state.jobs.push(document);
 		return document;
 	}),
 	find: mock((filter: unknown) =>
 		fakeQuery(() => findRows(state.jobs, filter))
+	),
+	findOne: mock((filter: unknown) =>
+		fakeQuery(() => findRows(state.jobs, filter)[0] ?? null)
+	),
+	updateMany: asyncMock((filter: unknown, update: unknown) =>
+		updateRows(state.jobs, filter, update)
 	),
 	findById: mock((id: string) =>
 		fakeQuery(() => findOne(state.jobs, id) ?? null)

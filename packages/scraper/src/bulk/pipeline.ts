@@ -1,5 +1,11 @@
 import { errorMessage } from "../error-text.ts";
 import {
+	claimImportJob,
+	claimJob,
+	importClaim,
+	withSignOfLife,
+} from "../job-life.ts";
+import {
 	loadPipelineDeps,
 	type PipelineDeps,
 	StageLimitError,
@@ -85,20 +91,27 @@ export interface RunOneResult {
 /**
  * Processes the next waiting item of `kind` through the pipeline. Kept for
  * callers of the old one-at-a-time import; `url` is empty when nothing is
- * left.
+ * left, and when an import of this kind already runs: the answer is then
+ * that job.
  */
-export async function runOneJob(kind: ShareKind): Promise<RunOneResult> {
-	const deps = await loadPipelineDeps();
+export async function runOneJob(
+	kind: ShareKind,
+	given?: PipelineDeps
+): Promise<RunOneResult> {
+	const deps = given ?? (await loadPipelineDeps());
 	await deps.connect();
 	const { ScrapeJob, RawSource } = deps.models;
-	const job = await ScrapeJob.create({
+	const claimed = await claimJob(ScrapeJob, importClaim(kind), {
 		status: "running",
 		sourceKind: kind,
 		inputSize: 1,
 		extractedCount: 0,
 		errors: [],
 	});
-	const jobId = String(job._id);
+	if (!claimed.started) {
+		return { jobId: claimed.jobId, status: "running", errors: [], url: "" };
+	}
+	const { job, jobId } = claimed;
 	const next = await RawSource.findOne({
 		$and: [
 			bulkRowFilter([kind]),
@@ -115,7 +128,9 @@ export async function runOneJob(kind: ShareKind): Promise<RunOneResult> {
 		return { jobId, status: "done", errors: [], url: "" };
 	}
 	try {
-		const result = await runPipeline(deps, { kinds: [kind], limit: 1, jobId });
+		const result = await withSignOfLife(ScrapeJob, jobId, () =>
+			runPipeline(deps, { kinds: [kind], limit: 1, jobId })
+		);
 		job.status = "done";
 		job.extractedCount = result.extract.written + result.news.written;
 	} catch (error) {
@@ -134,24 +149,27 @@ export async function runOneJob(kind: ShareKind): Promise<RunOneResult> {
 
 /**
  * Starts the AI stages for every waiting item of `kind` in the background
- * and returns the job id at once.
+ * and returns the job id at once. While an import of this kind runs, the
+ * answer is its job id and nothing is started.
  */
-export async function claimAndRun(kind: ShareKind): Promise<string> {
-	const deps = await loadPipelineDeps();
+export async function claimAndRun(
+	kind: ShareKind,
+	given?: PipelineDeps
+): Promise<string> {
+	const deps = given ?? (await loadPipelineDeps());
 	await deps.connect();
 	const { ScrapeJob } = deps.models;
-	const job = await ScrapeJob.create({
-		status: "queued",
-		sourceKind: kind,
-		inputSize: await deps.models.RawSource.countDocuments({
-			...bulkRowFilter([kind]),
-			processed: false,
-		}),
-		extractedCount: 0,
-		errors: [],
+	const waiting = await deps.models.RawSource.countDocuments({
+		...bulkRowFilter([kind]),
+		processed: false,
 	});
-	const jobId = String(job._id);
-	runPipelineForJob(jobId, { kinds: [kind] }, deps)
+	const { jobId, started } = await claimImportJob(ScrapeJob, kind, waiting);
+	if (!started) {
+		return jobId;
+	}
+	withSignOfLife(ScrapeJob, jobId, () =>
+		runPipelineForJob(jobId, { kinds: [kind] }, deps)
+	)
 		.then(async () => {
 			await ScrapeJob.updateOne(
 				{ _id: jobId },

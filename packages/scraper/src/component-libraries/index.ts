@@ -8,9 +8,9 @@ import {
 import {
 	DEFAULT_GITHUB_WATCH_LIMIT,
 	type GithubWatchStats,
+	resyncChangedLibrary,
 	runGithubWatch,
 } from "./github-watch.ts";
-import { syncOneLibrary } from "./run.ts";
 
 export {
 	allowSiteRedirect,
@@ -34,6 +34,7 @@ export { parseGithubRepoUrl, parseGithubTree } from "./github-tree.ts";
 export {
 	DEFAULT_GITHUB_WATCH_LIMIT,
 	type GithubWatchStats,
+	resyncChangedLibrary,
 	runGithubWatch,
 } from "./github-watch.ts";
 export { parseShadcnRegistry, registryCandidateUrls } from "./registry.ts";
@@ -74,12 +75,8 @@ export async function runGithubWatchJob(
 	);
 	return runGithubWatch(Entry, {
 		limit,
-		onLibraryChanged: async (library) => {
-			await syncOneLibrary(Entry, library, network, state, {
-				now: new Date(),
-				ref: "github-watch",
-			});
-		},
+		onLibraryChanged: (library) =>
+			resyncChangedLibrary(Entry, library, network, state, new Date()),
 	});
 }
 

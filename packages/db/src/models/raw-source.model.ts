@@ -30,6 +30,7 @@ const rawSourceSchema = new Schema(
 				"github",
 				"discord",
 				"text-paste",
+				"manual",
 				"url",
 				"telegram",
 				"component-library",

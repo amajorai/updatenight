@@ -2,6 +2,7 @@ import type { ScrapeSourceKind } from "@updatenight/types";
 import { normalizeTags } from "@updatenight/types/tags";
 import { GITHUB_STARS_CHANNEL } from "./bulk/shares.ts";
 import { errorMessage } from "./error-text.ts";
+import { withSignOfLife } from "./job-life.ts";
 
 const BATCH_SIZE = 3;
 const WWW_RE = /^www\./;
@@ -285,10 +286,26 @@ export async function runJob(jobId: string): Promise<void> {
 	}
 
 	job.status = "running";
+	job.aliveAt = new Date();
 	await job.save();
+	await withSignOfLife(ScrapeJob, jobId, () =>
+		processJobSources(job, jobId, RawSource)
+	);
+}
 
+/** Works through the waiting rows of `job` and records the outcome on it. */
+async function processJobSources(
+	// biome-ignore lint/suspicious/noExplicitAny: mongoose document
+	job: any,
+	jobId: string,
+	// biome-ignore lint/suspicious/noExplicitAny: mongoose model
+	RawSource: any
+): Promise<void> {
 	try {
-		const sources = await RawSource.find({ ref: jobId, processed: false });
+		const sources: unknown[] = await RawSource.find({
+			ref: jobId,
+			processed: false,
+		});
 		let extracted = 0;
 
 		for (let i = 0; i < sources.length; i += BATCH_SIZE) {

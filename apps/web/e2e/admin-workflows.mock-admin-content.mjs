@@ -319,9 +319,12 @@ async function handleScrapeTextPaste(request, response, pathname) {
 	state.lastPayload = payload;
 	const urlCount = (payload?.text?.match(URL_MATCH_RE) ?? []).length;
 	sendJson(request, response, {
+		doneCount: 0,
 		jobId: "paste-job",
 		newCount: urlCount,
+		retryCount: 0,
 		urlCount,
+		waitingCount: 0,
 	});
 	return true;
 }

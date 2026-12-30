@@ -19,6 +19,7 @@ import {
 } from "../component-libraries/discover.ts";
 import {
 	type GithubWatchStats,
+	resyncChangedLibrary,
 	runGithubWatch,
 } from "../component-libraries/github-watch.ts";
 import {
@@ -29,7 +30,6 @@ import { stripDashes } from "../component-libraries/rules.ts";
 import {
 	type DiscoveryRunResult,
 	runComponentDiscovery,
-	syncOneLibrary,
 } from "../component-libraries/run.ts";
 import {
 	type LegacyLinkResult,
@@ -375,11 +375,7 @@ export async function runGithubWatchStage(
 		limit: options.limit,
 		log: deps.log,
 		now: deps.now,
-		onLibraryChanged: async (library) => {
-			await syncOneLibrary(Entry, library, network, state, {
-				now: deps.now(),
-				ref: "github-watch",
-			});
-		},
+		onLibraryChanged: (library) =>
+			resyncChangedLibrary(Entry, library, network, state, deps.now()),
 	});
 }

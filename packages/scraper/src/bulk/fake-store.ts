@@ -238,7 +238,11 @@ export class FakeCollection {
 			const found = this.one(filter);
 			return Promise.resolve(found ? clone(found) : null);
 		};
-		return { lean, select: () => ({ lean }) };
+		const sort = (order: Record<string, number>) => ({
+			lean: async () =>
+				(await this.find(filter).sort(order).limit(1).lean())[0] ?? null,
+		});
+		return { lean, select: () => ({ lean }), sort };
 	}
 
 	findById(id: unknown) {
