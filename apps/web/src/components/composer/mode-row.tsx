@@ -14,7 +14,8 @@ export function modePanelId(dockId: string, mode: DockMode): string {
 /**
  * The quiet row of text tabs at the top of the open dock: the active one on
  * a muted fill, the rest muted text, and a small Tab hint at the far right,
- * as Tab in an empty box flips the mode. Left and Right move between tabs.
+ * as Tab in an empty box opens the next mode, and leaves the dock after the
+ * last one. Left and Right move between tabs.
  * `actions`, the drafts of a new post, sit in front of the hint.
  */
 export function ModeRow({

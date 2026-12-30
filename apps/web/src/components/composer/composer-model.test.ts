@@ -11,6 +11,7 @@ import {
 	promptText,
 	replyChip,
 	replyPayload,
+	restAfterSend,
 	searchPageHref,
 	searchQuery,
 	searchRows,
@@ -45,12 +46,38 @@ describe("tabs", () => {
 		]);
 	});
 
-	test("Tab and Shift+Tab cycle round", () => {
+	test("Tab and Shift+Tab step through, and leave past either end", () => {
 		const tabs = dockTabs(FEED, true);
 		expect(nextMode(tabs, "post", 1)).toBe("search");
 		expect(nextMode(tabs, "search", 1)).toBe("ai");
-		expect(nextMode(tabs, "ai", 1)).toBe("post");
-		expect(nextMode(tabs, "post", -1)).toBe("ai");
+		expect(nextMode(tabs, "ai", 1)).toBeNull();
+		expect(nextMode(tabs, "ai", -1)).toBe("search");
+		expect(nextMode(tabs, "search", -1)).toBe("post");
+		expect(nextMode(tabs, "post", -1)).toBeNull();
+	});
+});
+
+describe("words typed while a post is sent", () => {
+	test("nothing stays when nothing was added", () => {
+		expect(restAfterSend("Shipped it.", "Shipped it.")).toBe("");
+		expect(restAfterSend("Shipped it.", "Shipped it. \n")).toBe("");
+		expect(restAfterSend("Shipped it.", "")).toBe("");
+	});
+
+	test("words after the sent ones stay, without the sent ones", () => {
+		expect(restAfterSend("Shipped it.", "Shipped it.\n\nNext up: search")).toBe(
+			"Next up: search"
+		);
+		expect(restAfterSend("- one", "- one\n- two")).toBe("- two");
+	});
+
+	test("changed words stay as they are", () => {
+		expect(restAfterSend("Shipped it.", "We shipped it.")).toBe(
+			"We shipped it."
+		);
+		expect(restAfterSend("Shipped it.", "Something else")).toBe(
+			"Something else"
+		);
 	});
 });
 

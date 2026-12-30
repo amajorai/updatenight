@@ -18,6 +18,7 @@ import { problemText } from "@/src/lib/api-error";
 import {
 	commaList,
 	formText,
+	linkProblem,
 	listHint,
 	listProblem,
 } from "@/src/lib/form-values";
@@ -36,6 +37,10 @@ const MARKED_INPUT =
 	"min-w-0 flex-1 bg-transparent text-base outline-none placeholder:text-muted-foreground md:text-sm";
 
 const SKILLS = { max: COMMUNITY_MAX_SKILLS, noun: "skill" } as const;
+
+/** What the API takes as a handle; the pattern of the field checks the same. */
+const HANDLE_RULE =
+	"3 to 24 letters, numbers, - and _. It starts and ends with a letter or number.";
 
 /** What the form holds now, as the profile route takes it. */
 export function readProfileForm(formData: FormData): ProfileInput {
@@ -80,9 +85,11 @@ export function ProfileForm({
 			return;
 		}
 		const payload = readProfileForm(new FormData(event.currentTarget));
-		const wrongSkills = listProblem(payload.skills, SKILLS);
-		if (wrongSkills) {
-			toast.error(wrongSkills);
+		const problem =
+			linkProblem(payload.websiteUrl, "website link") ??
+			listProblem(payload.skills, SKILLS);
+		if (problem) {
+			toast.error(problem);
 			return;
 		}
 
@@ -121,6 +128,7 @@ export function ProfileForm({
 					<div className={MARKED_FIELD}>
 						<span className="text-foreground/60 text-sm">@</span>
 						<input
+							aria-describedby="profile-handle-hint"
 							autoCapitalize="none"
 							autoCorrect="off"
 							className={MARKED_INPUT}
@@ -129,12 +137,18 @@ export function ProfileForm({
 							maxLength={24}
 							minLength={3}
 							name="handle"
-							pattern="[a-zA-Z0-9_\-]+"
+							pattern="[a-zA-Z0-9][a-zA-Z0-9_\-]*[a-zA-Z0-9]"
 							required
 							spellCheck={false}
-							title="Letters, numbers, - and _"
+							title={HANDLE_RULE}
 						/>
 					</div>
+					<p
+						className="mt-1.5 text-[12px] text-foreground/60"
+						id="profile-handle-hint"
+					>
+						{HANDLE_RULE}
+					</p>
 					{profile && (
 						<p className="mt-1.5 text-[12px] text-foreground/60">
 							After a change, links to your old handle still lead to you until

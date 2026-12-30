@@ -5,10 +5,7 @@ import type {
 	CommunityPostType,
 	ReplyTargetType,
 } from "@updatenight/types";
-import {
-	type PublicPost,
-	publicPost,
-} from "../routes/community-public-shapes.ts";
+import { publicPost } from "../routes/community-public-shapes.ts";
 import { LISTED, publicProfileOf } from "../routes/community-visibility.ts";
 import { overWriteBudget } from "../routes/community-write-budget.ts";
 import { alertAboutPost, alertsWait } from "./alerts/waiting-alerts.ts";
@@ -25,8 +22,16 @@ import {
 	type VersionedPost,
 } from "./post-history/post-revisions.ts";
 import { claimPhotos, newPostId } from "./post-photos.ts";
+import {
+	type CreatedPost,
+	oncePerSending,
+	type PostSending,
+} from "./post-sending.ts";
+import { PHOTO_NOT_FOUND, PostWriteError } from "./post-write-error.ts";
 import { plainPostText } from "./social-links/text.ts";
 import { countUpTheThread } from "./thread-counts.ts";
+
+export { PHOTO_NOT_FOUND, PostWriteError } from "./post-write-error.ts";
 
 /**
  * The writes of a member's own community posts, shared by the feed route
@@ -36,27 +41,6 @@ import { countUpTheThread } from "./thread-counts.ts";
  * the given user. A reply is a post too; the own-post edits reach only
  * posts that start a thread, while a delete reaches replies as well.
  */
-
-export type PostWriteRefusal =
-	| "conflict"
-	| "no_profile"
-	| "project_not_found"
-	| "too_many_writes"
-	| "not_found"
-	| "photo_not_found";
-
-/** A post write the rules refuse. Nothing was written. */
-export class PostWriteError extends Error {
-	readonly reason: PostWriteRefusal;
-	constructor(reason: PostWriteRefusal, message: string) {
-		super(message);
-		this.name = "PostWriteError";
-		this.reason = reason;
-	}
-}
-
-/** Said for a photo that is not the member's, or that a post already has. */
-export const PHOTO_NOT_FOUND = "Attachment not found.";
 
 /** The fields of a post the member can change. */
 export interface PostContent {
@@ -173,16 +157,44 @@ export interface PostedArticle {
 	store: () => Promise<void>;
 }
 
+/** What a new post is made of, with the key of its sending, if it has one. */
+type PostToCreate = (PostInput | NewPostInput) & PostSending;
+
 /**
  * Creates a post by the user, as the feed composer does, or a reply when
  * the input names a post or an item to answer. With `article` the post is
- * the feed's card of that article.
+ * the feed's card of that article. An input with a `postKey` makes one post,
+ * however often it is sent: later tries get the first post back.
  */
 export async function createCommunityPost(
 	userId: string,
-	input: PostInput | NewPostInput,
+	input: PostToCreate,
 	article?: PostedArticle
-): Promise<{ id: string; post: PublicPost }> {
+): Promise<CreatedPost> {
+	return await oncePerSending(userId, input.postKey, () =>
+		writeCommunityPost(userId, input, article)
+	);
+}
+
+/** Claims the photos a new post names, for the id the post will have. */
+async function photosOfNewPost(userId: string, input: PostToCreate) {
+	const wanted = ("attachments" in input && input.attachments) || [];
+	if (wanted.length === 0) {
+		return;
+	}
+	const postId = await newPostId();
+	const photos = await claimPhotos(userId, postId, wanted);
+	if (!photos) {
+		throw new PostWriteError("photo_not_found", PHOTO_NOT_FOUND);
+	}
+	return { ...photos, postId };
+}
+
+async function writeCommunityPost(
+	userId: string,
+	input: PostToCreate,
+	article?: PostedArticle
+): Promise<CreatedPost> {
 	const { CommunityPost, ShowcaseProject } = await import("@updatenight/db");
 	const profile = await publicProfileOf(userId);
 	if (!profile) {
@@ -205,18 +217,14 @@ export async function createCommunityPost(
 	if (await overWriteBudget(place ? "comment" : "post", userId)) {
 		throw new PostWriteError("too_many_writes", "Too many requests");
 	}
-	const wanted = ("attachments" in input && input.attachments) || [];
-	const postId = wanted.length > 0 ? await newPostId() : undefined;
-	const photos = postId ? await claimPhotos(userId, postId, wanted) : undefined;
-	if (photos === null) {
-		throw new PostWriteError("photo_not_found", PHOTO_NOT_FOUND);
-	}
+	const photos = await photosOfNewPost(userId, input);
 	await article?.store();
 	const wait = alertsWait();
 	const write = CommunityPost.create({
 		...wait,
+		...(input.postKey && { postKey: input.postKey }),
 		...(article ? { _id: article.id, article: article.card } : {}),
-		...(photos && { _id: postId, attachments: photos.attachments }),
+		...(photos && { _id: photos.postId, attachments: photos.attachments }),
 		authorId: userId,
 		authorHandle: profile.handle,
 		authorName: profile.displayName,
@@ -421,7 +429,7 @@ async function markDeleted(userId: string, postId: string) {
 			{ ...own, ...atVersion(found) },
 			{
 				$set: { body: "", deletedAt: new Date(), likedBy: [], tags: [] },
-				$unset: { article: 1, attachments: 1, projectId: 1 },
+				$unset: { article: 1, attachments: 1, postKey: 1, projectId: 1 },
 			}
 		)
 			.select("_id replyToId status")

@@ -57,7 +57,7 @@ export const scenes = [
 			await tab(dock, "Post").waitFor();
 			await editorOf(dock).waitFor();
 			await shot("2-post");
-			// Tab in an empty box goes round the modes, and back with Shift.
+			// Tab in an empty box opens the next mode, and back with Shift.
 			await editorOf(dock).focus();
 			await page.keyboard.press("Tab");
 			await box(dock).waitFor();

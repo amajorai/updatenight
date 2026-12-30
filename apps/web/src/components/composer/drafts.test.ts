@@ -1,5 +1,6 @@
 import { describe, expect, test } from "bun:test";
 import {
+	attemptFor,
 	clearDraft,
 	DRAFT_MAX_AGE_MS,
 	DRAFT_MAX_COUNT,
@@ -47,6 +48,35 @@ const PHOTO = {
 	name: "page.png",
 	url: "https://files.example.test/photo-1.png",
 };
+
+describe("the key of a sending", () => {
+	test("stays for the same content and changes with it", () => {
+		let made = 0;
+		const makeKey = () => {
+			made += 1;
+			return `key-${made}`;
+		};
+		const first = attemptFor(null, "Shipped it.", makeKey);
+		expect(first).toEqual({ content: "Shipped it.", key: "key-1" });
+		expect(attemptFor(first, "Shipped it.", makeKey)).toBe(first);
+		expect(attemptFor(first, "Shipped it!", makeKey).key).toBe("key-2");
+	});
+
+	test("comes back with the draft after a reload", () => {
+		const storage = memoryStorage();
+		const attempt = { content: "hello", key: "key-1" };
+		writeDraft(storage, "feed", { ...draft("hello", NOW), attempt });
+		expect(readDraft(storage, "feed", NOW)?.attempt).toEqual(attempt);
+	});
+
+	test("one that cannot be read is dropped, the words stay", () => {
+		const read = parseDraft(
+			JSON.stringify({ ...draft("hello", NOW), attempt: { key: 7 } })
+		);
+		expect(read?.markdown).toBe("hello");
+		expect(read?.attempt).toBeUndefined();
+	});
+});
 
 describe("drafts", () => {
 	test("saves and reads a draft per place", () => {

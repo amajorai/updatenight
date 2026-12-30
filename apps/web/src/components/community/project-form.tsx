@@ -7,7 +7,7 @@ import { toast } from "sonner";
 import { PRIMARY_ACTION } from "@/src/components/gallery/gallery-classes";
 import { apiPost } from "@/src/lib/api";
 import { ApiError, problemText } from "@/src/lib/api-error";
-import { listProblem } from "@/src/lib/form-values";
+import { linkProblem, listProblem } from "@/src/lib/form-values";
 import {
 	PROJECT_TAGS,
 	ProjectFormFields,
@@ -25,9 +25,12 @@ export function ProjectForm({ onAdded }: { onAdded: () => void }) {
 		}
 		const form = event.currentTarget;
 		const payload = readProjectForm(new FormData(form));
-		const wrongTags = listProblem(payload.tags, PROJECT_TAGS);
-		if (wrongTags) {
-			toast.error(wrongTags);
+		const problem =
+			listProblem(payload.tags, PROJECT_TAGS) ??
+			linkProblem(payload.demoUrl, "live project link") ??
+			linkProblem(payload.sourceUrl, "source code link");
+		if (problem) {
+			toast.error(problem);
 			return;
 		}
 

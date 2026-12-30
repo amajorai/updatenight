@@ -223,6 +223,7 @@ export function PostPanel({
 								)}
 								<button
 									className={QUIET_BUTTON}
+									disabled={form.saving}
 									onClick={onCancel}
 									onMouseDown={(event) => event.preventDefault()}
 									title="Cancel"

@@ -1,7 +1,7 @@
 import { zValidator } from "@hono/zod-validator";
 import type { CommunityPostRecord } from "@updatenight/db";
 import { isObjectId } from "@updatenight/db/object-id";
-import { Hono } from "hono";
+import { type Context, Hono } from "hono";
 import { askedLike, likeUpdate } from "../lib/asked-like.ts";
 import { removePostedDraft } from "../lib/community-drafts.ts";
 import {
@@ -13,7 +13,6 @@ import { answersPage, topRepliesOf } from "../lib/community-reply-groups.ts";
 import {
 	answersQuerySchema,
 	feedQuerySchema,
-	newPostInputSchema,
 	newPostsQuerySchema,
 	threadQuerySchema,
 } from "../lib/community-schemas.ts";
@@ -28,6 +27,7 @@ import { noteFreshLike } from "../lib/insight-visits.ts";
 import { forgetLiveCounts } from "../lib/live-counts-cache.ts";
 import { NEW_POSTS_MAX_AGE, newPostsSince } from "../lib/new-posts.ts";
 import { pageSkip } from "../lib/paged-find.ts";
+import { sentPostInputSchema } from "../lib/post-sending.ts";
 import { notReported, reportedPostIds } from "../lib/reported-posts.ts";
 import { queueCrossPosts } from "../lib/social-links/queue.ts";
 import { requireUserMiddleware } from "../middleware/guards.ts";
@@ -111,12 +111,34 @@ community.get(
 	}
 );
 
+/** Whether the draft a post was written from, if any, is gone after it. */
+async function postedDraftGone(
+	userId: string,
+	draftKey: string | undefined
+): Promise<boolean> {
+	return draftKey === undefined || (await removePostedDraft(userId, draftKey));
+}
+
+/** The answer to a new post that the rules refuse. */
+function refusedPost(c: Context<AppEnv>, error: PostWriteError) {
+	if (error.reason === "too_many_writes") {
+		return c.json(TOO_MANY_WRITES, 429);
+	}
+	if (error.reason === "photo_not_found") {
+		return c.json({ error: error.message }, 400);
+	}
+	return c.json(
+		{ error: error.message },
+		error.reason === "no_profile" ? 409 : 404
+	);
+}
+
 // A new post, or a reply: a post that names the post (`replyToId`) or the
 // news story or catalog entry (`target`) it answers.
 community.post(
 	"/feed",
 	requireUserMiddleware(),
-	zValidator("json", newPostInputSchema),
+	zValidator("json", sentPostInputSchema),
 	async (c) => {
 		const user = c.get("user");
 		if (!user) {
@@ -125,15 +147,22 @@ community.post(
 
 		try {
 			const { crossPostTo, draftKey, ...input } = c.req.valid("json");
-			const created = await createCommunityPost(user.id, input);
+			const { repeated, ...created } = await createCommunityPost(
+				user.id,
+				input
+			);
+			if (repeated) {
+				// The first try did the rest; only its draft may still be there.
+				const gone = await postedDraftGone(user.id, draftKey);
+				return c.json({ ...created, ...(!gone && { draftKept: true }) }, 200);
+			}
 			if (input.target) {
 				forgetLiveCounts(`${input.target.itemType}:${input.target.itemId}`);
 			} else if (input.replyToId) {
 				forgetLiveCounts(`post:${input.replyToId}`);
 			}
 			// Only a post that went through takes its draft with it.
-			const removed =
-				draftKey === undefined || (await removePostedDraft(user.id, draftKey));
+			const removed = await postedDraftGone(user.id, draftKey);
 			// Never fails the post, which is up already.
 			const copies =
 				crossPostTo && !(input.replyToId || input.target)
@@ -147,16 +176,7 @@ community.post(
 			if (!(error instanceof PostWriteError)) {
 				throw error;
 			}
-			if (error.reason === "too_many_writes") {
-				return c.json(TOO_MANY_WRITES, 429);
-			}
-			if (error.reason === "photo_not_found") {
-				return c.json({ error: error.message }, 400);
-			}
-			return c.json(
-				{ error: error.message },
-				error.reason === "no_profile" ? 409 : 404
-			);
+			return refusedPost(c, error);
 		}
 	}
 );

@@ -71,7 +71,7 @@ describe("HTML pattern attributes", () => {
 		expect(broken).toEqual([]);
 	});
 
-	test("the handle pattern allows letters, digits, _ and - only", () => {
+	test("the handle pattern allows what the API does", () => {
 		const handle = patterns.find(({ file }) =>
 			file.endsWith("profile-form.tsx")
 		);
@@ -81,6 +81,9 @@ describe("HTML pattern attributes", () => {
 		}
 		for (const bad of ["a b", "a.b", "@me", "na\u00efve", ""]) {
 			expect(re.test(bad)).toBe(false);
+		}
+		for (const edge of ["-jia", "jia-", "_jia", "jia_", "---"]) {
+			expect(re.test(edge)).toBe(false);
 		}
 	});
 });

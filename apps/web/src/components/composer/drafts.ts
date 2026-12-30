@@ -23,7 +23,15 @@ export interface DraftReplyTo {
 	id: string;
 }
 
+/** A try to post the draft: what was sent, and the key it was sent with. */
+export interface SendAttempt {
+	content: string;
+	key: string;
+}
+
 export interface StoredDraft {
+	/** The last try to post it that did not answer with success. */
+	attempt?: SendAttempt | null;
 	/** The draft had photos that were not uploaded yet, which were not kept. */
 	hadPhotos?: boolean;
 	/** The kind of post (feed only). */
@@ -53,6 +61,28 @@ export interface DraftStorage {
 
 export function draftKey(scope: string): string {
 	return `${DRAFT_PREFIX}${scope}`;
+}
+
+/**
+ * The try to post `content`: the last one again when it sent the same, since
+ * that post may have arrived without an answer, else a new one.
+ */
+export function attemptFor(
+	last: SendAttempt | null,
+	content: string,
+	makeKey: () => string
+): SendAttempt {
+	return last?.content === content ? last : { content, key: makeKey() };
+}
+
+function isSendAttempt(value: unknown): value is SendAttempt {
+	const attempt = value as SendAttempt | null;
+	return (
+		typeof attempt === "object" &&
+		attempt !== null &&
+		typeof attempt.content === "string" &&
+		typeof attempt.key === "string"
+	);
 }
 
 function isDraftReplyTo(value: unknown): value is DraftReplyTo {
@@ -103,6 +133,7 @@ export function parseDraft(raw: string | null): StoredDraft | null {
 		return null;
 	}
 	return {
+		...(isSendAttempt(draft.attempt) && { attempt: draft.attempt }),
 		hadPhotos: draft.hadPhotos === true,
 		kind: typeof draft.kind === "string" ? draft.kind : null,
 		markdown: draft.markdown,

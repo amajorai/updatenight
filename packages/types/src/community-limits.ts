@@ -11,3 +11,6 @@ export const COMMUNITY_MAX_SKILLS = 12;
 
 /** The most characters in one tag or skill. */
 export const COMMUNITY_TAG_LENGTH = 32;
+
+/** The most characters in a link of a profile, project or event. */
+export const COMMUNITY_LINK_LENGTH = 2048;

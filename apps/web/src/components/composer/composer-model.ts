@@ -65,15 +65,28 @@ export function dockTabs(place: DockPlace, signedIn: boolean): DockTab[] {
 	return signedIn ? [...tabs, { label: "AI", mode: "ai" }] : tabs;
 }
 
-/** The next tab with Tab (step 1) or Shift+Tab (step -1), wrapping round. */
+/**
+ * The next tab with Tab (step 1) or Shift+Tab (step -1). Null past either
+ * end: there the key leaves the box, as it does everywhere else.
+ */
 export function nextMode(
 	tabs: DockTab[],
 	current: DockMode,
 	step: 1 | -1
-): DockMode {
+): DockMode | null {
 	const index = tabs.findIndex((tab) => tab.mode === current);
-	const next = (index + step + tabs.length) % tabs.length;
-	return tabs[next]?.mode ?? current;
+	return tabs[index + step]?.mode ?? null;
+}
+
+/**
+ * What stays in the box once `sent` went out and `now` is written there:
+ * nothing when no word was added, only the new words when they follow the
+ * sent ones, and all of it when the sent words were changed.
+ */
+export function restAfterSend(sent: string, now: string): string {
+	const before = sent.trim();
+	const after = now.trim();
+	return after.startsWith(before) ? after.slice(before.length).trim() : now;
 }
 
 /** Whom a reply on this page answers when no reply is picked, as words. */

@@ -10,6 +10,7 @@ import {
 	REPLY_TARGET_TYPES,
 } from "@updatenight/types";
 import {
+	COMMUNITY_LINK_LENGTH,
 	COMMUNITY_MAX_SKILLS,
 	COMMUNITY_MAX_TAGS,
 	COMMUNITY_TAG_LENGTH,
@@ -18,12 +19,10 @@ import { mapPlaceOf } from "@updatenight/types/map-places";
 import { MAX_LINKED_ACCOUNTS } from "@updatenight/types/social-links";
 import { z } from "zod";
 
-const MAX_URL_LENGTH = 2048;
-
 const webUrlSchema = z
 	.string()
 	.trim()
-	.max(MAX_URL_LENGTH)
+	.max(COMMUNITY_LINK_LENGTH)
 	.url()
 	.refine((value) => {
 		try {

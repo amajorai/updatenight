@@ -42,6 +42,20 @@ describe("indexes behind the public list queries", () => {
 		);
 	});
 
+	it("keeps one post per sending and lets posts without a key be", () => {
+		const sending = CommunityPost.schema
+			.indexes()
+			.find(
+				([keys]) =>
+					JSON.stringify(keys) === JSON.stringify({ authorId: 1, postKey: 1 })
+			);
+
+		expect(sending?.[1]).toMatchObject({
+			unique: true,
+			partialFilterExpression: { postKey: { $type: "string" } },
+		});
+	});
+
 	it("covers what one person viewed and liked, for the For You feed", () => {
 		expect(keysOf(View)).toContain(
 			JSON.stringify({ userId: 1, createdAt: -1 })

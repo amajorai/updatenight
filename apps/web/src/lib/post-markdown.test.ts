@@ -205,6 +205,49 @@ describe("fromPostMarkdown", () => {
 		}
 	});
 
+	test("a link with words of its own keeps its address", () => {
+		const samples = [
+			"See [our docs](https://a.dev/docs) first.",
+			"[our docs](https://a.dev/docs)",
+			"**[our docs](https://a.dev/docs)** and _[more](https://b.dev)_",
+			"**Read [our docs](https://a.dev/x_y) now** ~~[old](https://b.dev)~~",
+			"*see [our docs](https://a.dev/_x_/) now*",
+			"- [one](https://a.dev)\n- two [three](https://b.dev)\n\n> [four](https://c.dev)",
+			"[*big* news_](https://a.dev/a*b) and [](https://b.dev)",
+			"a_b \\*c\\* [x](https://a.dev/?q=[1]&r=2) \\[y](https://b.dev)",
+			"[a](https://a.dev)[b](https://b.dev), then https://c.dev",
+			"[@Ada](https://a.dev/@ada) asked [@Ada](user://ada)",
+		];
+		for (const markdown of samples) {
+			expect(toPostMarkdown(fromPostMarkdown(markdown))).toBe(markdown);
+			expect(
+				toPostMarkdown(fromPostMarkdown(markdown, { mentions: true }))
+			).toBe(markdown);
+		}
+	});
+
+	test("a link stays a link when the words around it change", () => {
+		const [line] = fromPostMarkdown("See [our docs](https://a.dev/x_y).") as {
+			children: RichNode[];
+		}[];
+		const edited = p(
+			{ text: "Do *not* skip [this " },
+			...(line?.children ?? []).slice(1),
+			{ text: " [x](https://b.dev)" }
+		);
+		expect(roundTrip(edited)).toEqual([
+			"paragraph: Do *not* skip [this <https://a.dev/x_y|our docs>. [x](<https://b.dev|https://b.dev>)",
+		]);
+	});
+
+	test("counts and tags see the words of a link, not its address", () => {
+		const words = toPlainText(
+			fromPostMarkdown("Read [the \\*docs\\*](https://a.dev/#top) #launch")
+		);
+		expect(words).toBe("Read the *docs* #launch");
+		expect(hashtagsOf(words)).toEqual(["launch"]);
+	});
+
 	test("an empty draft is one empty paragraph", () => {
 		expect(fromPostMarkdown("")).toEqual([
 			{ children: [{ text: "" }], type: "p" },

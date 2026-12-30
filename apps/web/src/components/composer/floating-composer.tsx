@@ -202,12 +202,20 @@ export function FloatingComposer({
 		) {
 			return false;
 		}
+		const next = nextMode(tabs, mode, event.shiftKey ? -1 : 1);
+		if (next === null) {
+			return false;
+		}
 		event.preventDefault();
-		switchMode(nextMode(tabs, mode, event.shiftKey ? -1 : 1));
+		switchMode(next);
 		return true;
 	}
 
 	function cancel() {
+		// What is on its way can no longer be taken back.
+		if (form.saving) {
+			return;
+		}
 		form.clear(true);
 		draft.reset();
 		setOpen(false);
@@ -222,12 +230,17 @@ export function FloatingComposer({
 
 	async function send() {
 		const to = replyPayload(place, draft.replyTo);
-		const sent = await form.send(to ? { kind: "reply", to } : draft.target);
+		const sent = await form.send(
+			to ? { kind: "reply", to } : draft.target,
+			draft.sendingKey
+		);
 		if (!sent) {
 			return;
 		}
-		draft.reset();
-		setOpen(false);
+		draft.posted(sent.left);
+		if (!sent.left) {
+			setOpen(false);
+		}
 		if (!to) {
 			router.refresh();
 		} else if (sent.post) {

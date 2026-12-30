@@ -105,6 +105,9 @@ const communityPostSchema = new Schema(
 		attachments: { type: [postAttachmentSchema], default: undefined },
 		// Left out on a post that was never changed.
 		edit: { type: editSchema, default: undefined },
+		// Made by the composer for one sending, so trying again after a lost
+		// answer finds this post. Left out when none was sent; never public.
+		postKey: { type: String },
 		projectId: { type: String },
 		tags: { type: [String], default: [] },
 		likedBy: { type: [String], default: [] },
@@ -139,6 +142,14 @@ communityPostSchema.index({
 });
 // A person's own posts, newest first: their page and their posting streak.
 communityPostSchema.index({ authorId: 1, createdAt: -1 });
+// One post per sending of one person, however often the browser tries.
+communityPostSchema.index(
+	{ authorId: 1, postKey: 1 },
+	{
+		unique: true,
+		partialFilterExpression: { postKey: { $type: "string" } },
+	}
+);
 // The posts one person liked, last changed first: the signals of For You.
 communityPostSchema.index({ likedBy: 1, updatedAt: -1 });
 communityPostSchema.index({ alertsWaitSince: 1 }, { sparse: true });

@@ -350,6 +350,20 @@ export function registerCommunityFlows() {
 				),
 				false
 			);
+
+			// What was filled in is still there when the form opens again.
+			await page.goto(`${webUrl}/events?host=true`, {
+				waitUntil: "domcontentloaded",
+			});
+			await page.getByLabel("Event name").waitFor();
+			assert.equal(
+				await page.getByLabel("Event name").inputValue(),
+				"Profile-gated Event"
+			);
+			assert.equal(
+				await page.getByLabel("Starts").inputValue(),
+				"2030-10-02T10:00"
+			);
 		}
 	);
 

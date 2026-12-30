@@ -7,6 +7,7 @@
  * costs no more than its length.
  */
 
+import { linkWords } from "./post-link";
 import type {
 	InlineToken,
 	RichElement,
@@ -138,6 +139,11 @@ function plainWords(text: string): string {
 	);
 }
 
+/** The words of one text in the editor. */
+function leafWords({ namedLink, text }: RichText): string {
+	return plainWords(namedLink ? linkWords(text) : text);
+}
+
 /** The words in the editor without any styling, for counting and tags. */
 export function toPlainText(nodes: RichNode[]): string {
 	return nodes
@@ -147,7 +153,7 @@ export function toPlainText(nodes: RichNode[]): string {
 			}
 			return isElement(node)
 				? toPlainText(node.children)
-				: plainWords((node as RichText).text);
+				: leafWords(node as RichText);
 		})
 		.join(
 			nodes.some((node) => isElement(node) && !isMention(node)) ? "\n" : ""

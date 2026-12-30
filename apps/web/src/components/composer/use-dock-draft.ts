@@ -8,12 +8,14 @@ import {
 } from "../community/post-photos/photo-rules";
 import type { ComposerViewer } from "./composer-model";
 import {
+	attemptFor,
 	browserDraftStorage,
 	clearDraft,
 	DRAFT_SAVE_DELAY_MS,
 	type DraftReplyTo,
 	pruneDrafts,
 	readDraft,
+	type SendAttempt,
 	type StoredDraft,
 	writeDraft,
 } from "./drafts";
@@ -74,6 +76,8 @@ export function useDockDraft({
 	const [type, setType] = useState<PostType>("build-update");
 	const [projectId, setProjectId] = useState("");
 	const [savedKey, setSavedKey] = useState<string | null>(null);
+	/** The last try to post what is in the box, until one succeeds. */
+	const attempt = useRef<SendAttempt | null>(null);
 
 	const owner = viewer?.id ?? null;
 	const { replaceText } = form;
@@ -88,6 +92,7 @@ export function useDockDraft({
 			);
 			setProjectId(draft?.projectId ?? "");
 			setSavedKey(draft?.savedKey ?? null);
+			attempt.current = draft?.attempt ?? null;
 		},
 		[replaceText, restorePhotos]
 	);
@@ -119,6 +124,7 @@ export function useDockDraft({
 	const content = (): DraftContent => {
 		const { kept: uploaded, lost } = keptPhotosOf(photos);
 		return {
+			attempt: attempt.current,
 			hadPhotos: lost,
 			kind: replies ? null : type,
 			markdown,
@@ -166,6 +172,7 @@ export function useDockDraft({
 	/** Forget the draft: after Cancel, or once it was saved or sent. */
 	const reset = useCallback(() => {
 		flush.current = null;
+		attempt.current = null;
 		setReplyTo(null);
 		setProjectId("");
 		setSavedKey(null);
@@ -174,6 +181,38 @@ export function useDockDraft({
 			clearDraft(storage, scope);
 		}
 	}, [scope]);
+
+	/**
+	 * The key to send `sent` with. Kept at once, before it goes out: the same
+	 * post has the same key again when its answer is lost, also after a reload.
+	 */
+	function sendingKey(sent: string): string {
+		const next = attemptFor(attempt.current, sent, () => crypto.randomUUID());
+		attempt.current = next;
+		keep(scope, latest.current());
+		return next.key;
+	}
+
+	/**
+	 * The post or reply of this place went out. What is `left` in the box is a
+	 * new one, which no saved draft holds yet. A box that writes for another
+	 * place by now keeps all it has; only the sent draft is forgotten.
+	 */
+	function posted(left: boolean) {
+		if (held.current !== here) {
+			const storage = browserDraftStorage();
+			if (storage) {
+				clearDraft(storage, scope);
+			}
+			return;
+		}
+		if (!left) {
+			reset();
+			return;
+		}
+		attempt.current = null;
+		setSavedKey(null);
+	}
 
 	/**
 	 * Ties the box to a saved draft of the account, or to none. Kept at once,
@@ -218,11 +257,13 @@ export function useDockDraft({
 		attach,
 		current,
 		open,
+		posted,
 		projectId,
 		ready,
 		replyTo,
 		reset,
 		savedKey,
+		sendingKey,
 		setProjectId,
 		setReplyTo,
 		setType,

@@ -164,6 +164,19 @@ export function usePostPhotos() {
 		[forget]
 	);
 
+	/** Takes the photos of a sent post out of the strip; the uploads stay. */
+	const dropSent = useCallback(
+		(keys: ReadonlySet<string>) => {
+			forget(
+				latest.current.filter((photo) => keys.has(photo.key)),
+				false
+			);
+			setPhotos((list) => list.filter((photo) => !keys.has(photo.key)));
+			setProblem(null);
+		},
+		[forget]
+	);
+
 	/**
 	 * Puts the photos of a draft in the strip, in place of what is there.
 	 * `lost` says the draft had a photo that did not finish uploading.
@@ -203,6 +216,7 @@ export function usePostPhotos() {
 	return {
 		add,
 		busy: photos.some((photo) => photo.status === "uploading"),
+		dropSent,
 		failed: photos.some((photo) => photo.status === "failed"),
 		markSaved,
 		move,
