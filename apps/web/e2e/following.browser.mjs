@@ -263,10 +263,15 @@ describe("following", () => {
 	it("the card works with the keyboard alone", TIMEOUT, async () => {
 		const { name, page, seen } = await openRow("user");
 		// Arrive with real keys: focus() alone does not count as the keyboard.
-		await name.focus();
-		await page.keyboard.press("Shift+Tab");
-		await page.keyboard.press("Tab");
-		await buttonOf(page, "Follow Dana Builder").waitFor();
+		// The dev server can load the page once more, which drops the focus.
+		const follow = buttonOf(page, "Follow Dana Builder");
+		for (let tries = 0; tries < 5 && !(await follow.isVisible()); tries++) {
+			await name.focus();
+			await page.keyboard.press("Shift+Tab");
+			await page.keyboard.press("Tab");
+			await page.waitForTimeout(2000);
+		}
+		await follow.waitFor();
 		await page.keyboard.press("Tab");
 		assert.equal(
 			await page.evaluate(() => document.activeElement?.textContent),
