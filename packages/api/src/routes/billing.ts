@@ -165,12 +165,16 @@ billing.get("/subscription", async (c) => {
 	if (sub?.status === "active" && !isSubscriptionCurrentlyActive(sub)) {
 		return c.json({ tier: "free", status: "expired" });
 	}
-	// A stored plan name this code does not know gives the free plan, and the
-	// answer says so.
-	if (sub?.status === "active" && tierOfSubscription(sub) === "free") {
-		return c.json({ tier: "free", status: "active" });
+	// The plan they have now. An ended subscription keeps its old plan name in
+	// the database, and a name this code does not know gives the free plan.
+	// A plan with a declined payment still runs at the payment service, so it
+	// keeps its name: the member has to manage it, not buy a second one.
+	const ended =
+		tierOfSubscription(sub) === "free" && sub?.status !== "past_due";
+	if (!sub || ended) {
+		return c.json({ tier: "free", status: sub?.status ?? "active" });
 	}
-	return c.json(sub ?? { tier: "free", status: "active" });
+	return c.json(sub);
 });
 
 billing.get("/usage", async (c) => {

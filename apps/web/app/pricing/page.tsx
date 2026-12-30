@@ -9,7 +9,6 @@ import { serverFetch } from "@/src/lib/server-api";
 export const metadata = pricingMetadata;
 
 interface ApiSubscription {
-	status?: string;
 	tier?: string;
 }
 
@@ -27,6 +26,16 @@ async function hasDiscordGroup(): Promise<boolean> {
 	}
 }
 
+/** The plan the viewer has now, null when it could not be read. */
+async function getCurrentTier() {
+	try {
+		const sub = await serverFetch<ApiSubscription>("/api/billing/subscription");
+		return (sub?.tier ?? null) as "free" | "pro" | "studio" | "lifetime" | null;
+	} catch {
+		return null;
+	}
+}
+
 async function fetchPricingData() {
 	let count: number | null = null;
 	try {
@@ -40,24 +49,16 @@ async function fetchPricingData() {
 		// Hide the limited offer when its live inventory is unavailable.
 	}
 
-	try {
-		const session = await getServerSession();
-		if (!session) {
-			return { count, userTier: null };
-		}
-		const sub = await serverFetch<ApiSubscription>("/api/billing/subscription");
-		const userTier =
-			sub?.status === "active" && sub?.tier
-				? (sub.tier as "free" | "pro" | "studio" | "lifetime" | null)
-				: null;
-		return { count, userTier };
-	} catch {
-		return { count, userTier: null };
-	}
+	const signedIn = Boolean(await getServerSession());
+	return {
+		count,
+		signedIn,
+		userTier: signedIn ? await getCurrentTier() : null,
+	};
 }
 
 export default async function PricingPage() {
-	const [{ count, userTier }, discordGroup] = await Promise.all([
+	const [{ count, signedIn, userTier }, discordGroup] = await Promise.all([
 		fetchPricingData(),
 		hasDiscordGroup(),
 	]);
@@ -80,6 +81,7 @@ export default async function PricingPage() {
 			<PricingClient
 				count={count}
 				discordGroup={discordGroup}
+				signedIn={signedIn}
 				userTier={userTier}
 			/>
 		</PageShell>

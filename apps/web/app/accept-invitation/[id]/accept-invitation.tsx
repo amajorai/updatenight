@@ -68,6 +68,12 @@ export function AcceptInvitation({ id }: { id: string }) {
 				router.replace(`/org/${encodeURIComponent(slug)}`);
 				return;
 			}
+			const why = invitationProblem(error);
+			if (why !== "unavailable") {
+				// Trying again cannot help, so the reason takes the button's place.
+				setProblem(why);
+				return;
+			}
 		} catch {
 			// Shown below like any other failed try.
 		}

@@ -116,6 +116,20 @@ describe("ownProfileTarget", () => {
 		).toBe("/people/me?sheet=edit");
 	});
 
+	it("does not open the Edit sheet when the profile could not be read", () => {
+		const target = (search: string) =>
+			ownProfileTarget({
+				from: "/profile",
+				handle: undefined,
+				search: new URLSearchParams(search),
+				signedIn: true,
+			});
+		expect(target("")).toBe("/people/me");
+		expect(target("tab=todos&sheet=edit")).toBe(
+			"/people/me?tab=todos&sheet=edit"
+		);
+	});
+
 	it("opens the import there when that was asked for", () => {
 		expect(
 			ownProfileTarget({

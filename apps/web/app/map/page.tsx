@@ -36,9 +36,13 @@ async function getMap(): Promise<WorldMapResult | null> {
 	}
 }
 
-/** The viewer's own profile, null for a visitor. */
+/** The viewer's own profile: null without one, undefined when it failed. */
 async function getViewerProfile() {
-	return (await getServerSession()) ? await getOwnProfile() : null;
+	try {
+		return (await getServerSession()) ? await getOwnProfile() : null;
+	} catch {
+		return;
+	}
 }
 
 function MapBody({
@@ -98,7 +102,9 @@ function MapBody({
  */
 export default async function MapPage() {
 	const [map, profile] = await Promise.all([getMap(), getViewerProfile()]);
-	const ownPlace = <OwnPlaceNote profile={profile} />;
+	// Without the profile the note could say the wrong thing about their place.
+	const ownPlace =
+		profile === undefined ? null : <OwnPlaceNote profile={profile} />;
 	return (
 		<NetworkLayout active="talent" wideRail={ownPlace}>
 			<PageHeader

@@ -5,17 +5,26 @@ import { getServerSession } from "./auth-server";
 import { ownProfileTarget } from "./person-page";
 import { serverFetch } from "./server-api";
 
-/** The viewer's own profile, null when they have none or it could not load. */
+/**
+ * The viewer's own profile, null when they have none. A failed read throws:
+ * taken for "none", it would offer the form for a first profile, which saves
+ * over the real one.
+ */
 export async function getOwnProfile(): Promise<
 	BuilderPortfolioResult["profile"]
 > {
+	const result = await serverFetch<BuilderPortfolioResult>(
+		"/api/community/profile/self"
+	);
+	return result.profile;
+}
+
+/** The handle of the viewer's page, undefined when it could not be read. */
+async function getOwnHandle(): Promise<string | null | undefined> {
 	try {
-		const result = await serverFetch<BuilderPortfolioResult>(
-			"/api/community/profile/self"
-		);
-		return result.profile;
+		return (await getOwnProfile())?.handle ?? null;
 	} catch {
-		return null;
+		return;
 	}
 }
 
@@ -28,10 +37,9 @@ export async function ownProfileRedirect(
 	from: string
 ): Promise<Response> {
 	const session = await getServerSession();
-	const profile = session ? await getOwnProfile() : null;
 	const location = ownProfileTarget({
 		from,
-		handle: profile?.handle ?? null,
+		handle: session ? await getOwnHandle() : null,
 		search: request.nextUrl.searchParams,
 		signedIn: Boolean(session),
 	});

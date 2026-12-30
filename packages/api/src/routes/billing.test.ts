@@ -458,17 +458,27 @@ describe("subscription checkout", () => {
 });
 
 describe("subscription status", () => {
-	it("returns free access when an active subscription has expired", async () => {
-		currentSubscription = {
-			tier: "pro",
-			status: "active",
-			expiresAt: new Date(Date.now() - 1000),
-		};
+	it("returns free access for a plan that ended or is not known", async () => {
+		const expiresAt = new Date(Date.now() - 1000);
+		for (const [stored, status] of [
+			[{ tier: "pro", status: "active", expiresAt }, "expired"],
+			[{ tier: "pro", status: "canceled" }, "canceled"],
+			[{ tier: "enterprise", status: "active" }, "active"],
+		] as const) {
+			currentSubscription = stored;
+			const response = await authenticatedBillingApi.request("/subscription");
+
+			expect(response.status).toBe(200);
+			expect(await response.json()).toEqual({ tier: "free", status });
+		}
+	});
+
+	it("keeps the name of a plan whose payment was declined", async () => {
+		currentSubscription = { tier: "pro", status: "past_due" };
 
 		const response = await authenticatedBillingApi.request("/subscription");
 
-		expect(response.status).toBe(200);
-		expect(await response.json()).toEqual({ tier: "free", status: "expired" });
+		expect(await response.json()).toEqual({ tier: "pro", status: "past_due" });
 	});
 
 	it("preserves a subscription whose expiry is still in the future", async () => {
@@ -487,17 +497,6 @@ describe("subscription status", () => {
 			status: "active",
 			expiresAt: expiresAt.toISOString(),
 		});
-	});
-});
-
-describe("subscription status with a plan name that is not known", () => {
-	it("reports the free plan", async () => {
-		currentSubscription = { tier: "enterprise", status: "active" };
-
-		const response = await authenticatedBillingApi.request("/subscription");
-
-		expect(response.status).toBe(200);
-		expect(await response.json()).toEqual({ tier: "free", status: "active" });
 	});
 });
 

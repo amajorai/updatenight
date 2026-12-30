@@ -52,7 +52,7 @@ This public endpoint returns the Black Friday or Cyber Monday deal that runs rig
 GET /api/billing/subscription
 ```
 
-Requires a session or Bearer token. An account without an active paid plan receives `{ "tier": "free", "status": "active" }`. An active record past its `expiresAt` or `currentPeriodEnd` is reported as Free with status `expired`.
+Requires a session or Bearer token. An account without an active paid plan receives `{ "tier": "free", "status": "active" }`. An active record past its `expiresAt` or `currentPeriodEnd` is reported as Free with status `expired`. A canceled plan that has ended is Free with status `canceled`. A plan whose payment was declined keeps its name, with status `past_due`.
 
 ## Usage
 

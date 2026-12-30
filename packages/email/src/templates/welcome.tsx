@@ -6,6 +6,7 @@ import {
 	Paragraph,
 } from "../components/layout.tsx";
 import { copyFor, type Locale } from "../copy.ts";
+import { mailName } from "../mail-name.ts";
 import { renderEmail } from "../render.ts";
 import { siteLink } from "../site-link.ts";
 
@@ -20,7 +21,7 @@ export function WelcomeEmail({ locale, name, siteUrl }: WelcomeEmailProps) {
 	const copy = copyFor(locale).welcome;
 	return (
 		<EmailLayout
-			heading={copy.heading(name)}
+			heading={copy.heading(mailName(name))}
 			locale={locale}
 			preview={copy.preview}
 			reason={copy.reason}

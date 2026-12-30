@@ -25,6 +25,7 @@ import { useRouter } from "next/navigation";
 import { useState } from "react";
 import { toast } from "sonner";
 import { authClient } from "@/src/lib/auth-client";
+import { pendingInvitations } from "@/src/lib/pending-invitations";
 import type { FullOrg, OrgInvitation, OrgMember } from "./org-settings-types";
 
 function RoleBadge({ role }: { role: string }) {
@@ -205,7 +206,8 @@ export function InvitationsTab({
 	const [inviting, setInviting] = useState(false);
 
 	const canManage = currentRole === "owner" || currentRole === "admin";
-	const pending = org.invitations.filter((i) => i.status === "pending");
+	const pending = pendingInvitations(org.invitations);
+	const open = pending.filter(({ ranOut }) => !ranOut).length;
 
 	async function handleInvite(e: React.FormEvent) {
 		e.preventDefault();
@@ -283,7 +285,7 @@ export function InvitationsTab({
 
 			<Card className="bg-frame" size="sm">
 				<CardHeader>
-					<CardTitle>Pending Invitations ({pending.length})</CardTitle>
+					<CardTitle>Pending Invitations ({open})</CardTitle>
 				</CardHeader>
 				<CardContent>
 					{pending.length === 0 ? (
@@ -292,7 +294,7 @@ export function InvitationsTab({
 						</p>
 					) : (
 						<div className="divide-y divide-border/50">
-							{pending.map((invite) => (
+							{pending.map(({ invitation: invite, ranOut }) => (
 								<div
 									className="flex items-center gap-3 py-3 first:pt-0 last:pb-0"
 									key={invite.id}
@@ -301,8 +303,9 @@ export function InvitationsTab({
 										<p className="truncate font-medium text-sm">
 											{invite.email}
 										</p>
-										<p className="text-muted-foreground text-xs capitalize">
-											{invite.role}
+										<p className="text-muted-foreground text-xs">
+											<span className="capitalize">{invite.role}</span>
+											{ranOut && " · Has run out, invite them again"}
 										</p>
 									</div>
 									{canManage && (

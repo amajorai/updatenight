@@ -2,9 +2,11 @@ import { describe, expect, test } from "bun:test";
 import { SAMPLE_EMAILS, SAMPLE_HTML } from "../all.ts";
 import { SAMPLE_FOLLOW, SAMPLE_REPLY, SAMPLES } from "./fixtures.ts";
 import { renderFollow } from "./follow.tsx";
+import { renderFoundingThankYou } from "./founding-thank-you.tsx";
 import { renderOrganizationInvitation } from "./organization-invitation.tsx";
 import { quoteOf, REPLY_QUOTE_MAX, renderReply } from "./reply.tsx";
 import { noticeParagraphs, renderTeamNotice } from "./team-notice.tsx";
+import { renderWelcome } from "./welcome.tsx";
 
 const NOT_YOU = /Not you\?|Didn't ask/;
 const RUNS_OUT = /runs out in/;
@@ -78,6 +80,43 @@ describe("the invitation mail", () => {
 		expect(email.subject).toBe(
 			'<img src=x onerror="alert(1)"> invited you to <script>attack</script> on Update Night'
 		);
+	});
+});
+
+describe("a name that is empty or very long", () => {
+	const siteUrl = "https://updatenight.com";
+	const invite = (inviterName: string, organizationName: string) =>
+		renderOrganizationInvitation({
+			inviterName,
+			organizationName,
+			role: "member",
+			siteUrl,
+			url: `${siteUrl}/accept-invitation/123`,
+		});
+
+	test("leaves no gap in the invitation", async () => {
+		const email = await invite(" ", "");
+		expect(email.subject).toBe(
+			"Someone invited you to a publisher on Update Night"
+		);
+		expect(email.text).toContain("Someone invited you to a publisher");
+	});
+
+	test("cuts a long name in the invitation", async () => {
+		const email = await invite("Ada ".repeat(50), "Lantern\nWorks");
+		const short = `${"Ada ".repeat(14)}A...`;
+		expect(email.subject).toBe(
+			`${short} invited you to Lantern Works on Update Night`
+		);
+	});
+
+	test("leaves a name of spaces out of the greetings", async () => {
+		expect((await renderWelcome({ name: "  ", siteUrl })).html).toContain(
+			"You&#x27;re in."
+		);
+		expect(
+			(await renderFoundingThankYou({ name: "  ", siteUrl })).html
+		).toContain("Thank you, founder.");
 	});
 });
 

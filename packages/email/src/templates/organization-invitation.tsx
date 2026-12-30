@@ -6,6 +6,7 @@ import {
 	Paragraph,
 } from "../components/layout.tsx";
 import { copyFor, type Locale } from "../copy.ts";
+import { mailName } from "../mail-name.ts";
 import { renderEmail } from "../render.ts";
 
 export interface OrganizationInvitationEmailProps {
@@ -51,11 +52,14 @@ export function OrganizationInvitationEmail({
 export function renderOrganizationInvitation(
 	props: OrganizationInvitationEmailProps
 ) {
+	const inviterName = mailName(props.inviterName) ?? "Someone";
+	const organizationName = mailName(props.organizationName) ?? "a publisher";
 	return renderEmail(
-		copyFor(props.locale).invitation.subject(
-			props.inviterName,
-			props.organizationName
-		),
-		<OrganizationInvitationEmail {...props} />
+		copyFor(props.locale).invitation.subject(inviterName, organizationName),
+		<OrganizationInvitationEmail
+			{...props}
+			inviterName={inviterName}
+			organizationName={organizationName}
+		/>
 	);
 }

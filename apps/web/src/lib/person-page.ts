@@ -86,7 +86,9 @@ export function personPagePath(
 /**
  * Where `/profile` and `/portfolio` send you: sign in first, then your own
  * page with the tab and sheet asked for, or, with no profile yet, your page
- * to be with the Edit sheet open, or the import when that was asked for.
+ * to be with the Edit sheet open, or the import when that was asked for. When
+ * the profile could not be read, `/people/me` tries again and says so if that
+ * fails too; no sheet opens there by itself.
  */
 export function ownProfileTarget({
 	from,
@@ -96,7 +98,8 @@ export function ownProfileTarget({
 }: {
 	/** The path asked for, to come back to after signing in. */
 	from: string;
-	handle: string | null;
+	/** Null without a profile, undefined when it could not be read. */
+	handle: string | null | undefined;
 	search: URLSearchParams;
 	signedIn: boolean;
 }): string {
@@ -104,6 +107,9 @@ export function ownProfileTarget({
 	const sheet = personSheetOf(search.get("sheet"));
 	if (!signedIn) {
 		return `/login?redirect=${encodeURIComponent(from + personQuery({ sheet, tab }))}`;
+	}
+	if (handle === undefined) {
+		return personPagePath(OWN_DRAFT_HANDLE, { sheet, tab });
 	}
 	if (!handle) {
 		return personPagePath(OWN_DRAFT_HANDLE, {

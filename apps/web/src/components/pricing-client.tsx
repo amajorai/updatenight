@@ -38,6 +38,9 @@ interface PricingClientProps {
 	count: number | null;
 	/** Whether Pro includes the private Discord group on this server. */
 	discordGroup: boolean;
+	/** A visitor signs in first; a member goes to the checkout. */
+	signedIn: boolean;
+	/** Null for a visitor, and for a member whose plan is not known or ended. */
 	userTier: "free" | "pro" | "studio" | "lifetime" | null;
 }
 
@@ -48,9 +51,9 @@ interface TierCtaButtonProps {
 	cta: PlanCta;
 	loadingKey: string;
 	onCheckout: (tier: Tier, period: "monthly" | "yearly") => void;
+	signedIn: boolean;
 	tierKey: Tier;
 	tierName: string;
-	userTier: string | null;
 }
 
 function TierCtaButton({
@@ -59,9 +62,9 @@ function TierCtaButton({
 	checkoutLoading,
 	cta,
 	loadingKey,
+	signedIn,
 	tierKey,
 	tierName,
-	userTier,
 	onCheckout,
 }: TierCtaButtonProps) {
 	if (cta.disabled) {
@@ -77,7 +80,7 @@ function TierCtaButton({
 			</Button>
 		);
 	}
-	if (userTier && tierName !== "Free") {
+	if (signedIn && tierName !== "Free") {
 		return (
 			<Button
 				className="w-full justify-center"
@@ -110,6 +113,7 @@ interface TierCardProps {
 	checkoutLoading: string | null;
 	discordGroup: boolean;
 	onCheckout: (tier: Tier, period: "monthly" | "yearly") => void;
+	signedIn: boolean;
 	tier: PricingTier;
 	userTier: string | null;
 }
@@ -119,6 +123,7 @@ function TierCard({
 	checkoutLoading,
 	discordGroup,
 	onCheckout,
+	signedIn,
 	tier,
 	userTier,
 }: TierCardProps) {
@@ -182,9 +187,9 @@ function TierCard({
 					cta={cta}
 					loadingKey={loadingKey}
 					onCheckout={onCheckout}
+					signedIn={signedIn}
 					tierKey={tierKey}
 					tierName={tier.name}
-					userTier={userTier}
 				/>
 			</CardFooter>
 		</Card>
@@ -196,7 +201,7 @@ interface LifetimeBannerProps {
 	discordGroup: boolean;
 	onCheckout: (tier: Tier, period: "monthly" | "yearly") => void;
 	remaining: number;
-	userTier: string | null;
+	signedIn: boolean;
 }
 
 function LifetimeBanner({
@@ -204,7 +209,7 @@ function LifetimeBanner({
 	discordGroup,
 	onCheckout,
 	remaining,
-	userTier,
+	signedIn,
 }: LifetimeBannerProps) {
 	return (
 		<Card className="mb-8 text-center">
@@ -224,7 +229,7 @@ function LifetimeBanner({
 					className="mb-4"
 					value={Math.max(1, ((LIFETIME_CAP - remaining) / LIFETIME_CAP) * 100)}
 				/>
-				{userTier ? (
+				{signedIn ? (
 					<Button
 						disabled={checkoutLoading === "lifetime-yearly"}
 						onClick={() => onCheckout("lifetime", "yearly")}
@@ -247,6 +252,7 @@ function LifetimeBanner({
 export function PricingClient({
 	count,
 	discordGroup,
+	signedIn,
 	userTier,
 }: PricingClientProps) {
 	const remaining = count === null ? null : Math.max(0, LIFETIME_CAP - count);
@@ -314,7 +320,7 @@ export function PricingClient({
 					discordGroup={discordGroup}
 					onCheckout={handleCheckout}
 					remaining={remaining}
-					userTier={userTier}
+					signedIn={signedIn}
 				/>
 			)}
 
@@ -326,6 +332,7 @@ export function PricingClient({
 						discordGroup={discordGroup}
 						key={tier.name}
 						onCheckout={handleCheckout}
+						signedIn={signedIn}
 						tier={tier}
 						userTier={userTier}
 					/>

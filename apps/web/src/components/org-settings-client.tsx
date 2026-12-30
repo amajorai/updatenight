@@ -14,6 +14,7 @@ import { ArrowUpRight } from "lucide-react";
 import Link from "next/link";
 import { useParams, useSearchParams } from "next/navigation";
 import { useEffect, useState } from "react";
+import { ErrorState } from "@/src/components/error-state";
 import {
 	PRIMARY_ACTION,
 	SECONDARY_ACTION,
@@ -25,6 +26,10 @@ import {
 	fetchOrgPublishersAction,
 	type OrgPublisherPage,
 } from "@/src/lib/org-publishers";
+import {
+	type PublisherProblem,
+	publisherProblem,
+} from "@/src/lib/publisher-problem";
 import { TeamJobsTab } from "./jobs/team-jobs-tab";
 import { DomainsTab } from "./org-domains/domains-tab";
 import { GeneralTab } from "./org-settings-general-tab";
@@ -59,6 +64,38 @@ function OrgAvatar({
 	);
 }
 
+/** What stands in place of the settings when they cannot be shown. */
+function PublisherProblemPage({
+	onRetry,
+	problem,
+}: {
+	onRetry: () => void;
+	problem: PublisherProblem;
+}) {
+	if (problem === "failed") {
+		return (
+			<PageShell width="narrow">
+				<ErrorState onRetry={onRetry} />
+			</PageShell>
+		);
+	}
+	return (
+		<PageShell width="narrow">
+			{problem === "missing" ? (
+				<EmptyState
+					description="It may have been deleted, or the link is wrong."
+					title="Publisher not found"
+				/>
+			) : (
+				<EmptyState
+					description="Ask an owner of this publisher to invite you."
+					title="You are not on this publisher's team"
+				/>
+			)}
+		</PageShell>
+	);
+}
+
 export function OrgSettingsClient() {
 	const params = useParams<{ slug: string }>();
 	const slug = params.slug;
@@ -66,7 +103,8 @@ export function OrgSettingsClient() {
 	const [org, setOrg] = useState<FullOrg | null>(null);
 	const [pages, setPages] = useState<OrgPublisherPage[]>([]);
 	const [loading, setLoading] = useState(true);
-	const [notFound, setNotFound] = useState(false);
+	const [problem, setProblem] = useState<PublisherProblem | null>(null);
+	const [attempt, setAttempt] = useState(0);
 	// The open tab lives in the address (?tab=domains), so a reload, Back and
 	// Forward and a link from elsewhere open the same tab.
 	const searchParams = useSearchParams();
@@ -84,16 +122,18 @@ export function OrgSettingsClient() {
 		window.history.replaceState(window.history.state, "", url);
 	};
 
+	// biome-ignore lint/correctness/useExhaustiveDependencies: `attempt` loads the publisher again after a failure
 	useEffect(() => {
 		if (!session) {
 			return;
 		}
 		setLoading(true);
+		setProblem(null);
 		authClient.organization
 			.getFullOrganization({ query: { organizationSlug: slug } })
 			.then(({ data, error }) => {
 				if (error || !data) {
-					setNotFound(true);
+					setProblem(publisherProblem(error));
 				} else {
 					setOrg(data as FullOrg);
 					fetchOrgPublishersAction((data as FullOrg).id)
@@ -101,8 +141,9 @@ export function OrgSettingsClient() {
 						.catch(() => setPages([]));
 				}
 			})
+			.catch(() => setProblem("failed"))
 			.finally(() => setLoading(false));
-	}, [session, slug]);
+	}, [attempt, session, slug]);
 
 	if (isPending && !session) {
 		return <OrgSettingsSkeleton />;
@@ -124,26 +165,13 @@ export function OrgSettingsClient() {
 		return <OrgSettingsSkeleton />;
 	}
 
-	if (notFound || !org) {
+	const currentMember = org?.members.find((m) => m.userId === session.user.id);
+	if (problem || !org || !currentMember) {
 		return (
-			<PageShell width="narrow">
-				<EmptyState
-					description="It may have been deleted, or the link is wrong."
-					title="Publisher not found"
-				/>
-			</PageShell>
-		);
-	}
-
-	const currentMember = org.members.find((m) => m.userId === session.user.id);
-	if (!currentMember) {
-		return (
-			<PageShell width="narrow">
-				<EmptyState
-					description="Ask an owner of this publisher to invite you."
-					title="You are not on this publisher's team"
-				/>
-			</PageShell>
+			<PublisherProblemPage
+				onRetry={() => setAttempt((count) => count + 1)}
+				problem={problem ?? (org ? "not-on-team" : "failed")}
+			/>
 		);
 	}
 

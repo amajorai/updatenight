@@ -3,6 +3,7 @@ import { entryPagePath } from "@updatenight/types/entry-path";
 import { Card } from "../components/cards.tsx";
 import { ActionButton, EmailLayout, Paragraph } from "../components/layout.tsx";
 import { copyFor, type Locale } from "../copy.ts";
+import { mailName } from "../mail-name.ts";
 import { renderEmail } from "../render.ts";
 import { siteLink } from "../site-link.ts";
 
@@ -41,7 +42,7 @@ export function DigestEmail({
 			reason={copy.reason}
 			siteUrl={siteUrl}
 		>
-			<Paragraph>{copy.intro(name)}</Paragraph>
+			<Paragraph>{copy.intro(mailName(name))}</Paragraph>
 			{items.map((item, index) => {
 				const path = entryPagePath(item);
 				return (

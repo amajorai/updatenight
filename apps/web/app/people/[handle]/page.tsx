@@ -41,6 +41,7 @@ import { MessageButton } from "@/src/components/messages/message-button";
 import { NetworkLayout } from "@/src/components/network-layout";
 import { PageShare } from "@/src/components/share/page-share";
 import { UsageCard } from "@/src/components/usage/usage-card";
+import { isNotFoundError } from "@/src/lib/api-error";
 import { ARTICLE_DRAFTS_PATH, NEW_ARTICLE_PATH } from "@/src/lib/articles";
 import { getServerSession } from "@/src/lib/auth-server";
 import { followApiPath } from "@/src/lib/follows";
@@ -66,15 +67,19 @@ import { isUsageSyncOn } from "@/src/lib/usage-server";
 type PersonParams = Promise<{ handle: string }>;
 type PersonSearch = Promise<Record<string, string | string[] | undefined>>;
 
-/** One read per visit: the tab title and the page share it. */
+// One read per visit: the tab title and the page share it. Null only when there
+// is no such person; any other failure shows the error screen.
 const getPerson = cache(
 	async (handle: string): Promise<PublicPersonResult | null> => {
 		try {
 			return await serverFetch<PublicPersonResult>(
 				`/api/community/people/${encodeURIComponent(handle)}`
 			);
-		} catch {
-			return null;
+		} catch (error) {
+			if (isNotFoundError(error)) {
+				return null;
+			}
+			throw error;
 		}
 	}
 );

@@ -1,18 +1,16 @@
 "use client";
 
 import { FREE_LIMITS_SUMMARY } from "@updatenight/config/pricing-tiers";
-import { Input } from "@updatenight/ui/components/input";
 import { UserAvatar } from "@updatenight/ui/components/user-avatar";
 import { cn } from "@updatenight/ui/lib/utils";
 import { useRouter } from "next/navigation";
 import { type ReactNode, Suspense, useRef, useState } from "react";
 import { toast } from "sonner";
+import { AccountProfileForm } from "@/src/components/account-profile-form";
 import { AuthErrorNotice } from "@/src/components/auth-error-notice";
 import {
 	PANEL,
 	PANEL_ACTION,
-	PANEL_ACTION_SOLID,
-	PANEL_FIELD,
 	PANEL_HEADLINE,
 	SECTION_TITLE,
 } from "@/src/components/gallery/gallery-classes";
@@ -23,11 +21,7 @@ import { SignInMethods } from "@/src/components/sign-in-methods";
 import { TimeZoneSettings } from "@/src/components/time-zone-settings";
 import { TokenUsageSettings } from "@/src/components/usage/token-usage-settings";
 import { apiBase } from "@/src/lib/api-base";
-import { updateProfileAction } from "@/src/lib/profile-actions";
 import type { MyUsage } from "@/src/lib/usage";
-
-/** The small label over a field of the profile form. */
-const FIELD_LABEL = "mb-1.5 block text-[13px] text-muted-foreground";
 
 interface UserData {
 	email: string;
@@ -153,9 +147,6 @@ export function AccountClient({
 }) {
 	const router = useRouter();
 	const [editing, setEditing] = useState(false);
-	const [nameValue, setNameValue] = useState(user.name ?? "");
-	const [usernameValue, setUsernameValue] = useState(user.username ?? "");
-	const [saving, setSaving] = useState(false);
 	const [avatarUploading, setAvatarUploading] = useState(false);
 	const [localImage, setLocalImage] = useState<string | null | undefined>(
 		user.image
@@ -239,82 +230,6 @@ export function AccountClient({
 			)
 		: "";
 
-	const profileForm = (
-		<form
-			className="min-w-0 flex-1"
-			onSubmit={async (e) => {
-				e.preventDefault();
-				setSaving(true);
-				try {
-					await updateProfileAction({
-						name: nameValue,
-						username: usernameValue,
-					});
-					setEditing(false);
-					router.refresh();
-					toast.success("Profile updated");
-				} catch (err) {
-					toast.error("Profile update failed", {
-						description:
-							err instanceof Error ? err.message : "Please try again.",
-					});
-				} finally {
-					setSaving(false);
-				}
-			}}
-		>
-			<div className="grid gap-3 sm:grid-cols-2">
-				<div>
-					<label className={FIELD_LABEL} htmlFor="account-name">
-						Name
-					</label>
-					<Input
-						className={PANEL_FIELD}
-						id="account-name"
-						onChange={(e) => setNameValue(e.target.value)}
-						placeholder="Name"
-						type="text"
-						value={nameValue}
-					/>
-				</div>
-				<div>
-					<label className={FIELD_LABEL} htmlFor="account-username">
-						Username
-					</label>
-					<div className="relative">
-						<span className="pointer-events-none absolute inset-y-0 left-4 flex items-center text-muted-foreground text-sm">
-							@
-						</span>
-						<Input
-							className={cn(PANEL_FIELD, "pl-8")}
-							id="account-username"
-							onChange={(e) => setUsernameValue(e.target.value.toLowerCase())}
-							placeholder="username"
-							type="text"
-							value={usernameValue}
-						/>
-					</div>
-				</div>
-			</div>
-			<div className="mt-4 flex flex-wrap gap-2">
-				<button className={PANEL_ACTION_SOLID} disabled={saving} type="submit">
-					Save
-				</button>
-				<button
-					className={PANEL_ACTION}
-					onClick={() => {
-						setNameValue(user.name ?? "");
-						setUsernameValue(user.username ?? "");
-						setEditing(false);
-					}}
-					type="button"
-				>
-					Cancel
-				</button>
-			</div>
-		</form>
-	);
-
 	return (
 		<PageShell className="space-y-4">
 			<PageHeader className="mb-6" title="Account" />
@@ -352,7 +267,11 @@ export function AccountClient({
 						</div>
 
 						{editing ? (
-							profileForm
+							<AccountProfileForm
+								name={user.name ?? ""}
+								onClose={() => setEditing(false)}
+								username={user.username ?? ""}
+							/>
 						) : (
 							<div className="min-w-0">
 								<p className={`${PANEL_HEADLINE} truncate pb-1`}>
