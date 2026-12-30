@@ -214,6 +214,10 @@ export const ACCOUNT_DATA: Readonly<Record<string, AccountDataRule>> = {
 	PhoneDevice: own("phonedevices"),
 	PostCheck: nothing("postchecks"),
 	PostDraft: own("post_drafts"),
+	PostRevision: {
+		...own("post_revisions", "authorId"),
+		keep: `Who of the staff changed or took out a version of somebody else: ${STAFF_RECORD}`,
+	},
 	PostUpload: { collection: "post_uploads", step: "files" },
 	PostVisit: nothing("postvisits"),
 	// The place in the Discord group is given back before the row goes.

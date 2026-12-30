@@ -30,7 +30,7 @@ const migratedFromSchema = new Schema(
 );
 
 /** A photo of the post. Where its file is stored is on PostUpload only. */
-const attachmentSchema = new Schema(
+export const postAttachmentSchema = new Schema(
 	{
 		id: { type: String, required: true },
 		url: { type: String, required: true },
@@ -62,6 +62,25 @@ const articleCardSchema = new Schema(
 );
 
 /**
+ * The version the post shows now, once it was changed. The versions before it
+ * are in `post_revisions` (PostRevision).
+ */
+const editSchema = new Schema(
+	{
+		// Counts up from 0, the version first posted.
+		version: { type: Number, required: true },
+		at: { type: Date, required: true },
+		by: { type: String, required: true },
+		byStaff: { type: Boolean, required: true },
+		// The version everybody sees as the original: the last quick fix, or 0.
+		original: { type: Number, required: true },
+		// The last version a moderator wrote. Only moderators read older ones.
+		moderated: { type: Number, default: null },
+	},
+	{ _id: false, versionKey: false }
+);
+
+/**
  * A post on the community feed. A reply is a post too: it names the post it
  * answers (`replyToId`) and its thread's first post (`rootId`), or, in a
  * thread under a news story or a tool, the item it hangs from (`target`).
@@ -83,7 +102,9 @@ const communityPostSchema = new Schema(
 		// and the first words, for what reads posts as plain text.
 		article: { type: articleCardSchema, default: undefined },
 		// Up to four photos, in the order they show. Left out when there are none.
-		attachments: { type: [attachmentSchema], default: undefined },
+		attachments: { type: [postAttachmentSchema], default: undefined },
+		// Left out on a post that was never changed.
+		edit: { type: editSchema, default: undefined },
 		projectId: { type: String },
 		tags: { type: [String], default: [] },
 		likedBy: { type: [String], default: [] },

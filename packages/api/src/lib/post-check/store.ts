@@ -2,22 +2,52 @@ import type {
 	ArticleRecord,
 	CommunityPostRecord,
 	PostCheckRecord,
+	PostRevisionRecord,
 } from "@updatenight/db";
 import { AUTO_CHECK_REPORTER } from "@updatenight/db/report-kinds";
+import { readableVersions } from "../post-history/post-history.ts";
 import { hidePost } from "../post-visibility.ts";
-import { articlePart } from "./ask.ts";
+import { articlePart, type CheckedText } from "./ask.ts";
 import type { PostCheckStore } from "./job.ts";
 
 /** Most posts read in one run, the newest changes first. */
 const READ_LIMIT = 500;
 
 /** Read with its photos' descriptions; a post without photos has none. */
+interface ReadText {
+	attachments?: readonly { alt?: string | null }[] | null;
+	body: string;
+	tags: string[];
+}
 type ReadPost = Pick<
 	CommunityPostRecord,
-	"_id" | "article" | "body" | "tags" | "updatedAt"
-> & {
-	attachments?: readonly { alt?: string | null }[] | null;
-};
+	"_id" | "article" | "edit" | "updatedAt"
+> &
+	ReadText;
+
+const textOf = ({ attachments, body, tags }: ReadText): CheckedText => ({
+	alts: (attachments ?? []).map((photo) => photo.alt ?? ""),
+	body: body ?? "",
+	tags: [...(tags ?? [])],
+});
+
+/** What edited posts said before, as far as everybody can read it, by post. */
+async function earlierTexts(posts: readonly ReadPost[]) {
+	const readable = posts.flatMap((post) => readableVersions(post) ?? []);
+	const texts = new Map<string, CheckedText[]>();
+	if (readable.length === 0) {
+		return texts;
+	}
+	const { PostRevision } = await import("@updatenight/db");
+	const rows = await PostRevision.find({ $or: readable })
+		.sort({ postId: 1, version: 1 })
+		.select("attachments body postId tags")
+		.lean<(Pick<PostRevisionRecord, "postId"> & ReadText)[]>();
+	for (const row of rows) {
+		texts.set(row.postId, [...(texts.get(row.postId) ?? []), textOf(row)]);
+	}
+	return texts;
+}
 
 /** The part that is read of each of these articles, by id. */
 async function articleParts(ids: string[]): Promise<Map<string, string>> {
@@ -46,20 +76,25 @@ export const postCheckStore: PostCheckStore = {
 		})
 			.sort({ updatedAt: -1 })
 			.limit(READ_LIMIT)
-			.select("article attachments body tags updatedAt")
+			.select("article attachments body edit tags updatedAt")
 			.lean<ReadPost[]>();
 		// The body of an article's post has its title and first words only.
-		const articles = await articleParts(
-			posts.filter((post) => post.article).map((post) => post._id.toString())
-		);
-		return posts.map((post) => ({
-			alts: (post.attachments ?? []).map((photo) => photo.alt ?? ""),
-			article: articles.get(post._id.toString()),
-			body: post.body ?? "",
-			changedAt: post.updatedAt,
-			id: post._id.toString(),
-			tags: [...(post.tags ?? [])],
-		}));
+		const [articles, earlier] = await Promise.all([
+			articleParts(
+				posts.filter((post) => post.article).map((post) => post._id.toString())
+			),
+			earlierTexts(posts),
+		]);
+		return posts.map((post) => {
+			const id = post._id.toString();
+			return {
+				...textOf(post),
+				article: articles.get(id),
+				changedAt: post.updatedAt,
+				earlier: earlier.get(id) ?? [],
+				id,
+			};
+		});
 	},
 
 	async checksOf(ids) {

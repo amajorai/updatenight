@@ -55,6 +55,13 @@ The response is 201 with the new post's id and the post.
 
 Replies come oldest first, each with its oldest two answers and a moreReplies count. These endpoints accept page and limit.
 
+### Edits and history
+
+- PATCH /api/community/posts/:postId changes the text, tags or photos of one of the signed-in user's posts or replies. What the body leaves out stays as it is.
+- GET /api/community/posts/:postId/history returns the versions of a post or reply, newest first, to everyone who can open it.
+
+An edited post has an edited field with the time of the last change, and byModerator when a moderator made it. Fixes by the author within two minutes of posting are not listed. A version that only moderators can read has content set to null. A post keeps its last 50 versions. After a moderator edits a post, its author can delete it but not edit it. The versions go when the author removes the account.
+
 ### React and delete
 
 - POST /api/community/feed/:postId/like toggles the signed-in user's like on a post or reply.

@@ -84,6 +84,7 @@ export type PostShapeFields = Pick<
 			| "article"
 			| "attachments"
 			| "deletedAt"
+			| "edit"
 			| "replyCount"
 			| "replyToId"
 			| "rootId"
@@ -134,6 +135,8 @@ export interface PublicPost {
 	author: { handle: string; name: string };
 	body: string;
 	createdAt: Date;
+	/** Set once the post changed after its first minutes. */
+	edited?: { at: Date; byModerator?: true };
 	gone?: "deleted" | "unavailable";
 	/** Only on the author's own post, while it waits for an admin. */
 	held?: HeldMark;
@@ -151,9 +154,24 @@ export interface PublicPost {
 	viewCount?: number;
 }
 
-function publicAttachment(photo: PostAttachment): PostAttachment {
+export function publicAttachment(photo: PostAttachment): PostAttachment {
 	const { alt, height, id, url, width } = photo;
 	return { alt, height, id, url, width };
+}
+
+/** Quick fixes move `original` along, so they never show as an edit. */
+function editedMark(
+	edit: CommunityPostRecord["edit"]
+): Pick<PublicPost, "edited"> {
+	if (!edit || edit.version <= edit.original) {
+		return {};
+	}
+	return {
+		edited: {
+			at: edit.at,
+			...(edit.byStaff && { byModerator: true as const }),
+		},
+	};
 }
 
 export function publicPost(
@@ -187,6 +205,7 @@ export function publicPost(
 		...(post.article ? { article: publicArticle(post.article) } : {}),
 		author: { handle: post.authorHandle, name: post.authorName },
 		body: post.body,
+		...editedMark(post.edit),
 		...(post.held ? { held: post.held } : {}),
 		liked: viewerId ? post.likedBy.includes(viewerId) : false,
 		likeCount: post.likedBy.length,

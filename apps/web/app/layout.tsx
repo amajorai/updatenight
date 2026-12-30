@@ -22,6 +22,7 @@ import AdminSidebar from "@/src/components/admin-sidebar";
 import { AgentLauncher } from "@/src/components/agent-popup/launcher";
 import { AnalyticsScript } from "@/src/components/analytics-script";
 import BottomNav from "@/src/components/bottom-nav";
+import { PostHistoryHost } from "@/src/components/community/post-history/history-host";
 import Footer from "@/src/components/footer";
 import { FooterGate } from "@/src/components/footer-gate";
 import { FreshBuild } from "@/src/components/fresh-build";
@@ -200,6 +201,10 @@ export default async function RootLayout({
 					{/* Notes the page under a sign in dialog (it reads the query). */}
 					<Suspense fallback={null}>
 						<PageUnderDialogTracker />
+					</Suspense>
+					{/* The edit history of a post, opened by the address. */}
+					<Suspense fallback={null}>
+						<PostHistoryHost signedInHint={signedInHint} />
 					</Suspense>
 					<FreshBuild />
 					<ScrollFades />

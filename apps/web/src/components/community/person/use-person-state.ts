@@ -2,6 +2,7 @@
 
 import { useSearchParams } from "next/navigation";
 import { useCallback } from "react";
+import { addressWith } from "@/src/lib/page-address";
 import {
 	type PersonSheet,
 	type PersonTab,
@@ -26,19 +27,6 @@ function sheetDepth(): number {
 function ownState(): Record<string, number> | null {
 	const depth = sheetDepth();
 	return depth > 0 ? { [SHEET_DEPTH]: depth } : null;
-}
-
-/** The current address with some of its query changed (null removes). */
-function addressWith(changes: Record<string, string | null>): string {
-	const url = new URL(window.location.href);
-	for (const [key, value] of Object.entries(changes)) {
-		if (value === null) {
-			url.searchParams.delete(key);
-		} else {
-			url.searchParams.set(key, value);
-		}
-	}
-	return `${url.pathname}${url.search}${url.hash}`;
 }
 
 /**

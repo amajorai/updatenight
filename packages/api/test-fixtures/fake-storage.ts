@@ -1,5 +1,5 @@
 // An in-memory stand-in for the R2 bucket the upload routes write to: the
-// three classes of @aws-sdk/client-s3 they use, the storage settings of
+// classes of @aws-sdk/client-s3 they use, the storage settings of
 // @updatenight/env/server and a log of every command sent.
 //
 // Usage, from the test file before the route is imported:
@@ -13,7 +13,7 @@ import { expect } from "bun:test";
 export const STORAGE_PUBLIC_URL = "https://cdn.example.test";
 
 export interface StorageCall {
-	command: "put" | "delete";
+	command: "put" | "get" | "delete";
 	input: Record<string, unknown>;
 }
 
@@ -27,6 +27,13 @@ class StorageCommand {
 export function fakeStorage(bucket = "bucket") {
 	class PutObjectCommand extends StorageCommand {}
 	class DeleteObjectCommand extends StorageCommand {}
+	class GetObjectCommand extends StorageCommand {}
+	const nameOf = (command: StorageCommand): StorageCall["command"] => {
+		if (command instanceof PutObjectCommand) {
+			return "put";
+		}
+		return command instanceof GetObjectCommand ? "get" : "delete";
+	};
 
 	const storage = {
 		env: {} as Record<string, string | undefined>,
@@ -35,10 +42,11 @@ export function fakeStorage(bucket = "bucket") {
 		failDelete: null as Error | null,
 		s3Module: {
 			DeleteObjectCommand,
+			GetObjectCommand,
 			PutObjectCommand,
 			S3Client: class S3Client {
 				send(command: StorageCommand) {
-					const name = command instanceof PutObjectCommand ? "put" : "delete";
+					const name = nameOf(command);
 					storage.calls.push({ command: name, input: command.input });
 					const failure = name === "put" ? storage.failPut : storage.failDelete;
 					return failure ? Promise.reject(failure) : Promise.resolve({});

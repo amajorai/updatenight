@@ -60,7 +60,14 @@ export interface PostCheckStats {
 export function textHash(text: CheckedText): string {
 	const read = [text.body, text.tags, text.alts];
 	return createHash("sha256")
-		.update(JSON.stringify(text.article ? [...read, text.article] : read))
+		.update(
+			JSON.stringify([
+				...read,
+				// Left out where there is none, so what was read stays read.
+				...(text.article ? [text.article] : []),
+				...(text.earlier?.length ? [text.earlier] : []),
+			])
+		)
 		.digest("hex");
 }
 
@@ -71,11 +78,12 @@ function isDue(hash: string, earlier: EarlierCheck | undefined): boolean {
 	return earlier.result === "failed" && earlier.tries < MAX_TRIES;
 }
 
+const saysSomething = ({ alts, body, tags }: CheckedText) =>
+	Boolean(body.trim()) || tags.length > 0 || alts.some(Boolean);
 const hasWords = (post: PostToCheck) =>
-	Boolean(post.body.trim()) ||
+	saysSomething(post) ||
 	Boolean(post.article?.trim()) ||
-	post.tags.length > 0 ||
-	post.alts.some(Boolean);
+	Boolean(post.earlier?.some(saysSomething));
 
 interface DuePost {
 	hash: string;

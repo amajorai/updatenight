@@ -122,6 +122,22 @@
         "type": "string",
         "format": "date-time"
       },
+      "edited": {
+        "type": "object",
+        "description": "The last change, once the post was edited. Left out otherwise, and for quick fixes within two minutes of posting.",
+        "properties": {
+          "at": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "byModerator": {
+            "type": "boolean",
+            "enum": [true],
+            "description": "Set when a moderator made the change, not the author."
+          }
+        },
+        "required": ["at"]
+      },
       "gone": {
         "type": "string",
         "enum": ["deleted", "unavailable"],

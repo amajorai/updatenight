@@ -22,6 +22,7 @@ import { DoubleTapLike } from "../double-tap-like";
 import { useEditedPost } from "../edit-post/edited-posts";
 import { PostMedia } from "../photo-grid/post-media";
 import { PostBody } from "../post-body";
+import { EditedLabel } from "../post-history/edited-label";
 import { HeldNote } from "./held-note";
 import {
 	LikeButton,
@@ -338,6 +339,7 @@ export function ThreadPost({
 					post={post}
 					small={small}
 				/>
+				<EditedLabel post={post} />
 				{replyingTo && (
 					<p className="mt-0.5 text-[13px] text-foreground/60 leading-5">
 						Replying to{" "}

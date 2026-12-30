@@ -32,6 +32,8 @@ import { FeedTopReply } from "./feed-top-reply";
 import { HideDeleted } from "./hide-deleted";
 import { PostMedia } from "./photo-grid/post-media";
 import { PostBody } from "./post-body";
+import { EditedLabel } from "./post-history/edited-label";
+import { POST_TYPE_LABELS } from "./post-type-labels";
 import {
 	LikeButton,
 	ReplyLink,
@@ -40,13 +42,6 @@ import {
 	ViewCount,
 } from "./thread/post-actions";
 import { PostMenu } from "./thread/post-menu";
-
-const postTypeLabels: Record<CommunityPost["type"], string> = {
-	launch: "Just launched",
-	"build-update": "Build update",
-	discussion: "Open discussion",
-	reply: "Reply",
-};
 
 /** A post longer than this, in letters or in lines, starts folded. */
 const LONG_LETTERS = 560;
@@ -159,7 +154,7 @@ function PostCard({
 	const topReply = replyGone ? null : loadedReply;
 
 	const { article } = initialPost;
-	const typeLabel = article ? "Article" : postTypeLabels[initialPost.type];
+	const typeLabel = article ? "Article" : POST_TYPE_LABELS[initialPost.type];
 	// A hashtag written in the post already shows there, so only the tags
 	// that are not in the words get a pill of their own.
 	const written = new Set(hashtagsOf(initialPost.body));
@@ -229,6 +224,7 @@ function PostCard({
 							reason={reason}
 						/>
 					</div>
+					<EditedLabel post={initialPost} />
 
 					{!article && (
 						<PostMedia

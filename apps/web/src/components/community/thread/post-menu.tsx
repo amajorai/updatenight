@@ -21,9 +21,11 @@ import { cn } from "@updatenight/ui/lib/utils";
 import {
 	BarChart3,
 	Flag,
+	History,
 	Link2,
 	MoreHorizontal,
 	Pencil,
+	ShieldCheck,
 	Trash2,
 } from "lucide-react";
 import Link from "next/link";
@@ -36,7 +38,9 @@ import { problemText } from "@/src/lib/api-error";
 import { articleEditPath, postPagePath } from "@/src/lib/articles";
 import { postStatsPath } from "@/src/lib/follows";
 import { type GoneWhy, gonePosts } from "@/src/lib/live-state";
+import { useViewer } from "@/src/lib/use-viewer";
 import { EditPostDialog } from "../edit-post/edit-post-dialog";
+import { openPostHistory } from "../post-history/history-address";
 
 type Noun = "article" | "post" | "reply";
 
@@ -61,7 +65,7 @@ function DeleteDialog({
 	open,
 	working,
 }: {
-	noun: string;
+	noun: Noun;
 	onDelete: () => void;
 	onOpenChange: (open: boolean) => void;
 	open: boolean;
@@ -75,6 +79,8 @@ function DeleteDialog({
 					<CredenzaDescription>
 						It goes for good. Replies to it stay, under a note that it was
 						deleted.
+						{noun !== "article" &&
+							" If you edited it, moderators can still see its versions."}
 					</CredenzaDescription>
 				</CredenzaHeader>
 				<CredenzaFooter>
@@ -101,7 +107,8 @@ function DeleteDialog({
 
 /**
  * The "..." of a post or reply in a thread: copy its link, report it, or,
- * when it is the viewer's own, edit it, see its stats or delete it.
+ * when it is the viewer's own, edit it, see its stats or delete it. Moderators
+ * can change the words of anybody's and open every version of it.
  */
 export function PostMenu({
 	className,
@@ -116,10 +123,21 @@ export function PostMenu({
 	onGone: (why: GoneWhy) => void;
 	post: Pick<
 		CommunityPost,
-		"article" | "attachments" | "author" | "body" | "id" | "tags" | "type"
+		| "article"
+		| "attachments"
+		| "author"
+		| "body"
+		| "edited"
+		| "id"
+		| "tags"
+		| "type"
 	>;
 }) {
 	const noun = nounOf(post);
+	const moderator =
+		useViewer(false).viewer?.role === "admin" && noun !== "article";
+	// What a moderator wrote stays; the author can only delete it.
+	const mayEdit = mine && !post.article && !post.edited?.byModerator;
 	const [editing, setEditing] = useState(false);
 	const [reporting, setReporting] = useState(false);
 	const [everReported, setEverReported] = useState(false);
@@ -179,7 +197,7 @@ export function PostMenu({
 							Edit article
 						</DropDrawerItem>
 					)}
-					{mine && !post.article && (
+					{mayEdit && (
 						<DropDrawerItem afterClose={() => setEditing(true)}>
 							<Pencil aria-hidden="true" />
 							Edit {noun}
@@ -189,6 +207,18 @@ export function PostMenu({
 						<DropDrawerItem render={<Link href={postStatsPath(post.id)} />}>
 							<BarChart3 aria-hidden="true" />
 							See stats
+						</DropDrawerItem>
+					)}
+					{moderator && !mine && (
+						<DropDrawerItem afterClose={() => setEditing(true)}>
+							<ShieldCheck aria-hidden="true" />
+							Edit as moderator
+						</DropDrawerItem>
+					)}
+					{moderator && (
+						<DropDrawerItem afterClose={() => openPostHistory(post.id)}>
+							<History aria-hidden="true" />
+							Edit history
 						</DropDrawerItem>
 					)}
 					<DropDrawerSeparator />
@@ -226,9 +256,10 @@ export function PostMenu({
 					}}
 				/>
 			)}
-			{mine && !post.article && (
+			{noun !== "article" && (mayEdit || (moderator && !mine)) && (
 				<EditPostDialog
-					noun={post.type === "reply" ? "reply" : "post"}
+					moderator={!mine}
+					noun={noun}
 					onOpenChange={setEditing}
 					open={editing}
 					post={post}

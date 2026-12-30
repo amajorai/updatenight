@@ -187,7 +187,7 @@ export function itemRepliesFilter(itemType: ReplyTargetType, itemId: string) {
  * their thread is; a post that starts a thread shows to everyone only while
  * its author's profile is public.
  */
-function canOpen(post: StoredPost, viewerId?: string): boolean {
+export function canOpen(post: StoredPost, viewerId?: string): boolean {
 	if (post.status !== "published") {
 		return false;
 	}

@@ -1,0 +1,77 @@
+{
+  "PostVersionContent": {
+    "type": "object",
+    "description": "What a version of a post or reply said and showed.",
+    "properties": {
+      "attachments": {
+        "type": "array",
+        "items": {
+          "$ref": "#/components/schemas/PostAttachment"
+        },
+        "description": "The photos it had, in order. Empty when it had none."
+      },
+      "body": {
+        "type": "string"
+      },
+      "tags": {
+        "type": "array",
+        "items": {
+          "type": "string"
+        }
+      },
+      "type": {
+        "type": "string",
+        "enum": ["launch", "build-update", "discussion", "reply"]
+      }
+    },
+    "required": ["attachments", "body", "tags", "type"]
+  },
+  "PostVersion": {
+    "type": "object",
+    "properties": {
+      "at": {
+        "type": "string",
+        "format": "date-time",
+        "description": "When this version was written."
+      },
+      "byModerator": {
+        "type": "boolean",
+        "enum": [true],
+        "description": "Set when a moderator wrote it, not the author."
+      },
+      "content": {
+        "oneOf": [
+          {
+            "$ref": "#/components/schemas/PostVersionContent"
+          },
+          {
+            "type": "null"
+          }
+        ],
+        "description": "Null when only moderators can read this version."
+      },
+      "version": {
+        "type": "integer",
+        "description": "Counts up from 0, the version first posted. Some may be left out."
+      }
+    },
+    "required": ["at", "content", "version"]
+  },
+  "PostHistory": {
+    "type": "object",
+    "properties": {
+      "dropped": {
+        "type": "boolean",
+        "description": "True when older versions in between are not kept, because a post keeps only its last 50."
+      },
+      "versions": {
+        "type": "array",
+        "items": {
+          "$ref": "#/components/schemas/PostVersion"
+        },
+        "description": "Newest first. The first one is what the post shows now."
+      }
+    },
+    "required": ["dropped", "versions"]
+  }
+}

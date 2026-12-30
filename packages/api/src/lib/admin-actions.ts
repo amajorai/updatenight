@@ -33,6 +33,8 @@ export const ROUTINE = [
 	"PATCH /admin/deals/:id",
 	"PATCH /admin/merchant-contacts/:id",
 	"POST /admin/reports/resolve",
+	"PATCH /admin/posts/:id",
+	"PATCH /admin/posts/:id/history/:version",
 	"POST /admin/post-check/:id",
 	"POST /admin/users/:id/ban",
 	"POST /admin/users/:id/unban",

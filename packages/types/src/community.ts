@@ -120,6 +120,8 @@ export interface CommunityPost {
 	author: CommunityAuthor;
 	body: string;
 	createdAt: string;
+	/** Set once it changed after its first minutes: its history has more. */
+	edited?: { at: string; byModerator?: true };
 	/**
 	 * Why the post shows no content: its author deleted it but replies still
 	 * hang from it, or it is hidden or gone. Only threads carry such posts.

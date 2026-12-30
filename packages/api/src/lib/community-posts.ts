@@ -18,6 +18,12 @@ import {
 	postInputSchema,
 } from "./community-schemas.ts";
 import { THREAD_STARTS, threadItemOf } from "./community-threads.ts";
+import {
+	atVersion,
+	keepVersion,
+	savePostChange,
+	type VersionedPost,
+} from "./post-history/post-revisions.ts";
 import { claimPhotos, newPostId } from "./post-photos.ts";
 import { plainPostText } from "./social-links/text.ts";
 import { countUpTheThread } from "./thread-counts.ts";
@@ -32,6 +38,7 @@ import { countUpTheThread } from "./thread-counts.ts";
  */
 
 export type PostWriteRefusal =
+	| "conflict"
 	| "no_profile"
 	| "project_not_found"
 	| "too_many_writes"
@@ -319,9 +326,11 @@ export async function replaceOwnPostContent(
 	if (!isObjectId(postId)) {
 		return false;
 	}
-	const { CommunityPost } = await import("@updatenight/db");
-	const result = await CommunityPost.updateOne(
-		{
+	const result = await savePostChange({
+		by: userId,
+		byStaff: false,
+		change: { body: next.body, tags: next.tags, type: next.type },
+		where: {
 			_id: postId,
 			authorId: userId,
 			...THREAD_STARTS,
@@ -331,9 +340,8 @@ export async function replaceOwnPostContent(
 			tags: expected.tags,
 			type: expected.type,
 		},
-		{ $set: { body: next.body, tags: next.tags, type: next.type } }
-	);
-	return result.matchedCount === 1;
+	});
+	return result.state === "saved";
 }
 
 type ThreadLinks = Pick<
@@ -378,6 +386,53 @@ async function deleteArticleText(userId: string, articleId: string) {
 	]);
 }
 
+/** How often a delete starts again when an edit lands in between. */
+const MAX_DELETE_TRIES = 5;
+
+/**
+ * Puts the "deleted" mark on the user's post and takes its content away. The
+ * last version of a post that was ever changed joins its history first, which
+ * only moderators can still read. Null when the post is not theirs or is gone.
+ */
+async function markDeleted(userId: string, postId: string) {
+	const { CommunityPost } = await import("@updatenight/db");
+	const own = { _id: postId, authorId: userId, deletedAt: null };
+	for (let tries = 0; tries < MAX_DELETE_TRIES; tries += 1) {
+		const found = await CommunityPost.findOne(own)
+			.select(
+				"_id article attachments authorHandle authorId authorName body createdAt edit tags type"
+			)
+			.lean<(VersionedPost & Pick<CommunityPostRecord, "article">) | null>();
+		if (!found) {
+			return null;
+		}
+		if (found.article) {
+			// The text first: when the rest fails, the post is still there to
+			// delete again.
+			await deleteArticleText(userId, postId);
+		}
+		if (found.edit) {
+			await keepVersion(found);
+		}
+		// The mark comes before the counts. Of two deletes at once only one sets
+		// it, so the reply leaves the counts once, and a reply written at this
+		// moment finds the mark and takes itself back.
+		const post = await CommunityPost.findOneAndUpdate(
+			{ ...own, ...atVersion(found) },
+			{
+				$set: { body: "", deletedAt: new Date(), likedBy: [], tags: [] },
+				$unset: { article: 1, attachments: 1, projectId: 1 },
+			}
+		)
+			.select("_id replyToId status")
+			.lean<Pick<ThreadLinks, "_id" | "replyToId" | "status"> | null>();
+		if (post) {
+			return post;
+		}
+	}
+	throw new Error("The post kept changing while it was deleted.");
+}
+
 /**
  * Deletes one of the user's posts or replies. A post that replies hang from
  * stays as a "deleted" mark, so the thread keeps its shape; any other post is
@@ -393,27 +448,7 @@ export async function deleteOwnPost(
 		return false;
 	}
 	const { CommunityPost } = await import("@updatenight/db");
-	const own = { _id: postId, authorId: userId, deletedAt: null };
-	const found = await CommunityPost.findOne(own)
-		.select("_id article")
-		.lean<Pick<CommunityPostRecord, "article"> | null>();
-	if (!found) {
-		return false;
-	}
-	if (found.article) {
-		// The text first: when the rest fails, the post is still there to
-		// delete again.
-		await deleteArticleText(userId, postId);
-	}
-	// The mark comes before the counts. Of two deletes at once only one sets
-	// it, so the reply leaves the counts once, and a reply written at this
-	// moment finds the mark and takes itself back.
-	const post = await CommunityPost.findOneAndUpdate(own, {
-		$set: { body: "", deletedAt: new Date(), likedBy: [], tags: [] },
-		$unset: { article: 1, attachments: 1, projectId: 1 },
-	})
-		.select("_id replyToId status")
-		.lean<Pick<ThreadLinks, "_id" | "replyToId" | "status"> | null>();
+	const post = await markDeleted(userId, postId);
 	if (!post) {
 		return false;
 	}

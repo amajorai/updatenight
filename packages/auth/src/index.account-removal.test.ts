@@ -39,6 +39,7 @@ describe("removing an account", () => {
 			linked_social_accounts: own,
 			member: own,
 			post_drafts: own,
+			post_revisions: [{ authorId: "user-1" }],
 			showcaseprojects: [{ ownerId: "user-1" }],
 			social_link_states: own,
 			todoitems: own,

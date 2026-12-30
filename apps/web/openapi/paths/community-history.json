@@ -1,0 +1,56 @@
+{
+  "/api/community/posts/{postId}/history": {
+    "get": {
+      "operationId": "getPostHistory",
+      "tags": ["Community"],
+      "summary": "Get the edit history of a post",
+      "description": "Returns the versions of a post or reply, newest first: the first one is what it shows now. Whoever can open the post can read them. Quick fixes within two minutes of posting are left out. A version that only moderators can read, because a moderator changed the post after it or removed it, has `content` set to null.",
+      "security": [
+        {},
+        {
+          "bearerAuth": []
+        },
+        {
+          "sessionCookie": []
+        }
+      ],
+      "parameters": [
+        {
+          "name": "postId",
+          "in": "path",
+          "required": true,
+          "description": "Id of the post or reply.",
+          "schema": {
+            "type": "string"
+          },
+          "example": "66db00000000000000000000"
+        }
+      ],
+      "responses": {
+        "200": {
+          "description": "The versions of the post.",
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/PostHistory"
+              }
+            }
+          }
+        },
+        "404": {
+          "description": "No post with this id that the caller may see. A deleted post and an article have no history here.",
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/Error"
+              },
+              "example": {
+                "error": "Post not found."
+              }
+            }
+          }
+        }
+      }
+    }
+  }
+}

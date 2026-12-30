@@ -7,6 +7,11 @@ import {
 import { overWriteBudget } from "../routes/community-write-budget.ts";
 import { PHOTO_NOT_FOUND, PostWriteError } from "./community-posts.ts";
 import type { PostEditInput } from "./community-schemas.ts";
+import {
+	POST_BUSY,
+	POST_MODERATED,
+	savePostChange,
+} from "./post-history/post-revisions.ts";
 import { claimPhotos } from "./post-photos.ts";
 
 const gone = () => new PostWriteError("not_found", "Post not found.");
@@ -16,7 +21,8 @@ const gone = () => new PostWriteError("not_found", "Post not found.");
  * replies. What the input leaves out stays as it is: without `attachments`
  * the photos are not touched, and an empty list takes them all off. Throws a
  * PostWriteError when the post is not theirs, is gone or is hidden, or when
- * a new photo can not be used; nothing changes then.
+ * a new photo can not be used; nothing changes then. The version before the
+ * edit stays in the history of the post.
  */
 export async function editOwnPost(
 	userId: string,
@@ -55,22 +61,29 @@ export async function editOwnPost(
 	if (photos === null) {
 		throw new PostWriteError("photo_not_found", PHOTO_NOT_FOUND);
 	}
-	const emptied = photos?.attachments.length === 0;
-	const saved = await CommunityPost.findOneAndUpdate(
-		own,
-		{
-			$set: {
-				body: input.body,
-				...(input.tags && { tags: input.tags }),
-				...(photos && !emptied && { attachments: photos.attachments }),
-			},
-			...(emptied && { $unset: { attachments: 1 } }),
+	const result = await savePostChange({
+		by: userId,
+		byStaff: false,
+		change: {
+			body: input.body,
+			...(input.tags && { tags: input.tags }),
+			...(photos && { attachments: photos.attachments }),
 		},
-		{ new: true }
-	).lean<CommunityPostRecord | null>();
-	if (!saved) {
+		where: own,
+	}).catch(async (error: unknown) => {
+		// The post is as it was, so the new photos are free for the next try.
 		await photos?.release();
+		throw error;
+	});
+	if (result.state === "saved") {
+		return publicPost(result.post, userId);
+	}
+	await photos?.release();
+	if (result.state === "gone") {
 		throw gone();
 	}
-	return publicPost(saved, userId);
+	throw new PostWriteError(
+		"conflict",
+		result.state === "busy" ? POST_BUSY : POST_MODERATED
+	);
 }

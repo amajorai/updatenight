@@ -20,12 +20,13 @@ import {
 } from "@/src/components/composer/use-compose-form";
 import { apiPatch } from "@/src/lib/api";
 import { problemText } from "@/src/lib/api-error";
+import { staffActions } from "../post-history/history-data";
 import { POST_PHOTOS_ENABLED } from "../post-photos/photo-flag";
 import { PhotoPickerButton } from "../post-photos/photo-picker-button";
 import { PhotoStrip } from "../post-photos/photo-strip";
 import { usePostPhotos } from "../post-photos/use-post-photos";
 import { buildEditPayload, photosChanged, photosOfPost } from "./edit-payload";
-import { editedPosts } from "./edited-posts";
+import { rememberEdit } from "./edited-posts";
 
 const PostEditor = dynamic(() => import("../post-editor"), {
 	loading: () => null,
@@ -34,9 +35,31 @@ const PostEditor = dynamic(() => import("../post-editor"), {
 
 type EditablePost = Pick<CommunityPost, "attachments" | "body" | "id" | "tags">;
 
+/** Saves the edit: the author's own, or one of a moderator (words only). */
+async function saveEdit(
+	postId: string,
+	edit: ReturnType<typeof buildEditPayload>,
+	moderator: boolean
+): Promise<CommunityPost> {
+	if (!moderator) {
+		const { post } = await apiPatch<{ post: CommunityPost }>(
+			`/api/community/posts/${postId}`,
+			edit
+		);
+		return post;
+	}
+	const { body, tags } = edit;
+	const answer = await staffActions.moderatePostAction(postId, { body, tags });
+	if (!(answer.ok && answer.post)) {
+		throw new Error(answer.error ?? "Could not save the changes.");
+	}
+	return answer.post;
+}
+
 function EditForm({
 	asking,
 	changed,
+	moderator,
 	noun,
 	onClose,
 	onKeep,
@@ -46,6 +69,7 @@ function EditForm({
 	asking: boolean;
 	/** Tells the dialog whether there is anything to lose. */
 	changed: RefObject<boolean>;
+	moderator: boolean;
 	noun: string;
 	onClose: () => void;
 	onKeep: () => void;
@@ -82,12 +106,13 @@ function EditForm({
 		}
 		setSaving(true);
 		try {
-			const saved = await apiPatch<{ post: CommunityPost }>(
-				`/api/community/posts/${post.id}`,
-				buildEditPayload(draft, photos, before)
+			rememberEdit(
+				await saveEdit(
+					post.id,
+					buildEditPayload(draft, photos, before),
+					moderator
+				)
 			);
-			const { attachments, body, tags } = saved.post;
-			editedPosts.set(post.id, { attachments, body, tags });
 			toast.success(noun === "reply" ? "Reply updated" : "Post updated");
 			strip.reset(false);
 			onClose();
@@ -102,6 +127,9 @@ function EditForm({
 		strip.reset(true);
 		onClose();
 	}
+
+	const canAddPhotos = POST_PHOTOS_ENABLED && !moderator;
+	const label = moderator ? `Edit this ${noun}` : `Edit your ${noun}`;
 
 	return (
 		<>
@@ -128,25 +156,25 @@ function EditForm({
 				autoFocus
 				bodyClassName="max-h-[45svh] overflow-y-auto overscroll-contain"
 				initialMarkdown={before.body}
-				label={`Edit your ${noun}`}
+				label={label}
 				media={
-					<PhotoStrip
-						onAlt={strip.setAlt}
-						onMove={strip.move}
-						onRemove={strip.remove}
-						photos={photos}
-						problem={strip.problem}
-					/>
+					moderator ? undefined : (
+						<PhotoStrip
+							onAlt={strip.setAlt}
+							onMove={strip.move}
+							onRemove={strip.remove}
+							photos={photos}
+							problem={strip.problem}
+						/>
+					)
 				}
 				onChange={setDraft}
-				onPasteFiles={POST_PHOTOS_ENABLED ? strip.add : undefined}
+				onPasteFiles={canAddPhotos ? strip.add : undefined}
 				onSubmit={save}
 				open
-				placeholder={`Edit your ${noun}`}
+				placeholder={label}
 				tools={
-					POST_PHOTOS_ENABLED ? (
-						<PhotoPickerButton onPick={strip.add} />
-					) : undefined
+					canAddPhotos ? <PhotoPickerButton onPick={strip.add} /> : undefined
 				}
 			/>
 			{asking && (
@@ -171,14 +199,18 @@ function EditForm({
 
 /**
  * Changes the words and photos of the viewer's own post or reply: a dialog,
- * or a drawer on phones. Closing it with changes asks first.
+ * or a drawer on phones. Closing it with changes asks first. A moderator uses
+ * it for the words of somebody else's.
  */
 export function EditPostDialog({
+	moderator = false,
 	noun,
 	onOpenChange,
 	open,
 	post,
 }: {
+	/** The viewer is a moderator and did not write it. */
+	moderator?: boolean;
 	noun: "post" | "reply";
 	onOpenChange: (open: boolean) => void;
 	open: boolean;
@@ -208,14 +240,19 @@ export function EditPostDialog({
 		>
 			<CredenzaContent className="gap-4 sm:max-w-xl">
 				<CredenzaHeader>
-					<CredenzaTitle>Edit {noun}</CredenzaTitle>
-					<CredenzaDescription className="sr-only">
-						Change the words and photos of your {noun}.
+					<CredenzaTitle>
+						{moderator ? "Edit as moderator" : `Edit ${noun}`}
+					</CredenzaTitle>
+					<CredenzaDescription className={moderator ? undefined : "sr-only"}>
+						{moderator
+							? "Everyone sees that a moderator edited it. Only moderators can see the text before."
+							: `Change the words and photos of your ${noun}.`}
 					</CredenzaDescription>
 				</CredenzaHeader>
 				<EditForm
 					asking={asking}
 					changed={changed}
+					moderator={moderator}
 					noun={noun}
 					onClose={close}
 					onKeep={() => setAsking(false)}

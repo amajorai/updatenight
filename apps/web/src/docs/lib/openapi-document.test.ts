@@ -58,13 +58,13 @@ describe("the public API document", () => {
 
 	it("is OpenAPI 3.1 with every public route and the shared components", () => {
 		expect(document.openapi).toStartWith("3.1");
-		expect(Object.keys(document.paths)).toHaveLength(49);
+		expect(Object.keys(document.paths)).toHaveLength(50);
 		// Fast-track review is off while its Polar product is not set, so the
 		// document does not offer it.
 		expect(Object.keys(document.paths)).not.toContain(
 			"/api/tool-requests/{id}/fast-track"
 		);
-		expect(Object.keys(document.components.schemas)).toHaveLength(93);
+		expect(Object.keys(document.components.schemas)).toHaveLength(96);
 		expect(Object.keys(document.components)).toEqual(
 			expect.arrayContaining([
 				"headers",

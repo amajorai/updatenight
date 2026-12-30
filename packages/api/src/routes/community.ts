@@ -4,6 +4,7 @@ import { communityArticleRoutes } from "./community-article-routes.ts";
 import { communityDraftRoutes } from "./community-draft-routes.ts";
 import { communityEventRoutes } from "./community-event-routes.ts";
 import { communityFeedRoutes } from "./community-feed-routes.ts";
+import { communityHistoryRoutes } from "./community-history-routes.ts";
 import { communityItemRoutes } from "./community-item-routes.ts";
 import { communityLiveCountRoutes } from "./community-live-counts.ts";
 import { communityMapRoutes } from "./community-map-routes.ts";
@@ -23,6 +24,8 @@ const community = new Hono<AppEnv>();
 community.route("/", communityFeedRoutes);
 // Photos of posts, and changes to a post by its author.
 community.route("/", communityPhotoRoutes);
+// The earlier versions of a post.
+community.route("/", communityHistoryRoutes);
 community.route("/", communityProjectRoutes);
 // The proof of a project's domain, which its owner makes and checks.
 community.route("/", communityProjectDomainRoutes);

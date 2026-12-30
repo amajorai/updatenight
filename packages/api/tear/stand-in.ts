@@ -3,6 +3,7 @@ import { Follow } from "@updatenight/db/models/follow.model";
 import { FollowDay } from "@updatenight/db/models/follow-day.model";
 import { LibraryItem } from "@updatenight/db/models/library-item.model";
 import { PostDraft } from "@updatenight/db/models/post-draft.model";
+import { PostRevision } from "@updatenight/db/models/post-revision.model";
 import { Save } from "@updatenight/db/models/save.model";
 import {
 	type Doc,
@@ -82,6 +83,7 @@ const models = {
 	LibraryItem: tableCalls("LibraryItem", uniqueOf(LibraryItem)),
 	News: tableCalls("News"),
 	PostDraft: tableCalls("PostDraft", uniqueOf(PostDraft)),
+	PostRevision: tableCalls("PostRevision", uniqueOf(PostRevision)),
 	PostUpload: tableCalls("PostUpload"),
 	Save: tableCalls("Save", uniqueOf(Save)),
 	ShowcaseProject: tableCalls("ShowcaseProject"),

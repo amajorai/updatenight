@@ -9,6 +9,7 @@ import { fakeBudgetDatabase } from "../../../test-fixtures/public-write-budgets.
 const budgets = fakeBudgetDatabase();
 const storage = fakeStorage();
 const posts = memoryModel([]);
+const revisions = memoryModel([]);
 
 mock.module("@aws-sdk/client-s3", () => storage.s3Module);
 mock.module("@updatenight/env/server", () => ({ env: storage.env }));
@@ -17,6 +18,7 @@ mock.module("@updatenight/db", () => ({
 	CommunityPost: posts,
 	connectMongo: budgets.connectMongo,
 	PostDraft: memoryModel([]),
+	PostRevision: revisions,
 	PostUpload: memoryModel([]),
 	ShowcaseProject: memoryModel([]),
 	View: budgets.View,
@@ -39,6 +41,7 @@ const setStored = (fields: Record<string, unknown>) =>
 
 beforeEach(() => {
 	posts.rows.length = 0;
+	revisions.rows.length = 0;
 	posts.rows.push({
 		_id: POST_ID,
 		authorId: ADA,
@@ -59,6 +62,11 @@ describe("editing a post from the chat", () => {
 
 		await editPostTool.undo(ADA, undo);
 		expect(stored()?.body).toBe("First words");
+		// Both changes are in the edit history of the post.
+		expect(revisions.rows.map(({ body }) => body)).toEqual([
+			"First words",
+			"Second words",
+		]);
 	});
 
 	// Moderators hide a post, and the automatic check holds one, with the same

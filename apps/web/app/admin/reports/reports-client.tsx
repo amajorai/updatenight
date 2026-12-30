@@ -14,6 +14,7 @@ import { LocalTime } from "@updatenight/ui/components/time-zone";
 import { useState } from "react";
 import { toast } from "sonner";
 import { REPORT_REASONS } from "@/src/components/card-feedback/report-dialog";
+import { openPostHistory } from "@/src/components/community/post-history/history-address";
 import {
 	ContentSkeleton,
 	Repeat,
@@ -208,6 +209,7 @@ function ReportCard({
 	const href = held ? null : targetHref(row);
 	const type = shownType(row);
 	const external = row.targetType === "news";
+	const hasHistory = row.targetType === "post" || row.targetType === "reply";
 	return (
 		<li className={CARD}>
 			<div className="flex flex-wrap items-center gap-2">
@@ -270,29 +272,42 @@ function ReportCard({
 					))}
 				</ul>
 			)}
-			{row.status === "open" && (
+			{(row.status === "open" || hasHistory) && (
 				<div className="flex flex-wrap gap-2">
-					<Button
-						onClick={() => onAction(row, "dismiss")}
-						size="sm"
-						variant="outline"
-					>
-						{held ? "Show again" : "Dismiss"}
-					</Button>
-					<Button
-						onClick={() => onAction(row, "resolve")}
-						size="sm"
-						variant="secondary"
-					>
-						{held ? "Keep hidden" : "Resolve"}
-					</Button>
-					{canHide(row) && (
+					{row.status === "open" && (
+						<>
+							<Button
+								onClick={() => onAction(row, "dismiss")}
+								size="sm"
+								variant="outline"
+							>
+								{held ? "Show again" : "Dismiss"}
+							</Button>
+							<Button
+								onClick={() => onAction(row, "resolve")}
+								size="sm"
+								variant="secondary"
+							>
+								{held ? "Keep hidden" : "Resolve"}
+							</Button>
+						</>
+					)}
+					{row.status === "open" && canHide(row) && (
 						<Button
 							onClick={() => onAction(row, "hide")}
 							size="sm"
 							variant="destructive"
 						>
 							Hide
+						</Button>
+					)}
+					{hasHistory && (
+						<Button
+							onClick={() => openPostHistory(row.targetId)}
+							size="sm"
+							variant="ghost"
+						>
+							Edit history
 						</Button>
 					)}
 				</div>

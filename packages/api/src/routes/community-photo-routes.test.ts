@@ -27,6 +27,7 @@ const posts = memoryModel([], {
 	target: null,
 });
 const profiles = memoryModel([]);
+const revisions = memoryModel([]);
 const uploads = memoryModel([], { postId: null, removedAt: null });
 const store = { createFails: false };
 
@@ -43,6 +44,7 @@ mock.module("@updatenight/db", () => ({
 	},
 	connectMongo: budgets.connectMongo,
 	PostDraft: drafts,
+	PostRevision: revisions,
 	PostUpload: uploads,
 	ShowcaseProject: memoryModel([]),
 	View: budgets.View,
@@ -102,7 +104,7 @@ const uploadOf = (id: string | undefined) =>
 	uploads.rows.find((row) => row._id === id);
 
 beforeEach(() => {
-	for (const model of [drafts, posts, profiles, uploads]) {
+	for (const model of [drafts, posts, profiles, revisions, uploads]) {
 		model.rows.length = 0;
 	}
 	budgets.reset();

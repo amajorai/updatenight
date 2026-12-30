@@ -175,6 +175,8 @@ export type { PostCheckRecord } from "./models/post-check.model.ts";
 export { PostCheck } from "./models/post-check.model.ts";
 export type { PostDraftRecord } from "./models/post-draft.model.ts";
 export { PostDraft } from "./models/post-draft.model.ts";
+export type { PostRevisionRecord } from "./models/post-revision.model.ts";
+export { PostRevision } from "./models/post-revision.model.ts";
 export type { PostUploadRecord } from "./models/post-upload.model.ts";
 export { PostUpload } from "./models/post-upload.model.ts";
 export type { ProDiscordSeatRecord } from "./models/pro-discord-seat.model.ts";

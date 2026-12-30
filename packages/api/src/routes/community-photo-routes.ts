@@ -77,6 +77,7 @@ photos.delete("/feed/attachments/:id", requireUserMiddleware(), async (c) => {
 });
 
 const REFUSALS = {
+	conflict: 409,
 	no_profile: 409,
 	not_found: 404,
 	photo_not_found: 400,

@@ -20,6 +20,7 @@ import {
 	SECONDARY_ACTION,
 } from "@/src/components/gallery/gallery-classes";
 import { DomainCard } from "@/src/components/org-domains/domain-card";
+import { addressWith } from "@/src/lib/page-address";
 import {
 	checkProjectDomain,
 	type ProjectDomainState,
@@ -32,19 +33,12 @@ import {
 const OPENED_HERE = "projectDomainOpenedHere";
 const SHEET = "domain";
 
-/** The current address with the sheet open or closed. */
-function addressWith(open: boolean): string {
-	const url = new URL(window.location.href);
-	if (open) {
-		url.searchParams.set("sheet", SHEET);
-	} else {
-		url.searchParams.delete("sheet");
-	}
-	return `${url.pathname}${url.search}${url.hash}`;
-}
-
 function openSheet() {
-	window.history.pushState({ [OPENED_HERE]: true }, "", addressWith(true));
+	window.history.pushState(
+		{ [OPENED_HERE]: true },
+		"",
+		addressWith({ sheet: SHEET })
+	);
 }
 
 function closeSheet() {
@@ -53,7 +47,7 @@ function closeSheet() {
 		window.history.back();
 		return;
 	}
-	window.history.replaceState(null, "", addressWith(false));
+	window.history.replaceState(null, "", addressWith({ sheet: null }));
 }
 
 /** What the owner can do before there is a proof of their own. */

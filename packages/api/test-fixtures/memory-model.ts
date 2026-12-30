@@ -170,6 +170,13 @@ export function memoryModel(rows: Doc[], defaults: Doc = {}) {
 			rows.push(row);
 			return Promise.resolve({ ...copy(row), toObject: () => copy(row) });
 		},
+		deleteMany: (filter: unknown) => {
+			const found = matching(filter);
+			for (const row of found) {
+				rows.splice(rows.indexOf(row), 1);
+			}
+			return Promise.resolve({ deletedCount: found.length });
+		},
 		deleteOne: (filter: unknown) => {
 			const row = matching(filter)[0];
 			if (row) {

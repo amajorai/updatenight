@@ -83,7 +83,7 @@
       "operationId": "editOwnPost",
       "tags": ["Community"],
       "summary": "Edit your post or reply",
-      "description": "Changes the words, tags or photos of one of the caller's own published posts or replies. What the body leaves out stays as it is, so an edit without `attachments` keeps every photo.",
+      "description": "Changes the words, tags or photos of one of the caller's own published posts or replies. What the body leaves out stays as it is, so an edit without `attachments` keeps every photo. The version before the edit stays in the history of the post, unless the edit is a quick fix within two minutes of posting.",
       "security": [
         {
           "bearerAuth": []
@@ -162,6 +162,19 @@
               },
               "example": {
                 "error": "Post not found."
+              }
+            }
+          }
+        },
+        "409": {
+          "description": "A moderator edited the post, so its author can only delete it, or the post kept changing at the same moment. Nothing changes then.",
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/Error"
+              },
+              "example": {
+                "error": "This post was changed at the same time. Try again."
               }
             }
           }
