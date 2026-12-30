@@ -50,6 +50,7 @@ const BASE_STATIC_PATHS: SitemapPath[] = [
 	// One directory, one URL per type (the old list pages redirect here).
 	{ path: "/directory", priority: "0.9" },
 	{ path: "/directory?type=tools", priority: "0.9" },
+	{ path: "/directory?type=agents", priority: "0.9" },
 	{ path: "/directory?type=skills", priority: "0.9" },
 	{ path: "/directory?type=mcp", priority: "0.9" },
 	{ path: "/directory?type=components", priority: "0.9" },

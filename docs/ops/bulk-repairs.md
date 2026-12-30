@@ -1,8 +1,8 @@
 # Bulk repairs after a release
 
-Two repairs of stored rows. Both only report without `--write`, stop at
-`--limit` (50 when it is not given) and are safe to run again: a repaired row
-is not found a second time. Run them after the release is live, from the root
+Repairs of stored rows. All of them only report without `--write` and are safe
+to run again. The first two stop at `--limit` (50 when it is not given), and a
+repaired row is not found a second time. Run them after the release is live, from the root
 of a checkout of the released commit, on a machine with the server settings in
 `apps/server/.env`. They are not in the server container.
 
@@ -45,3 +45,20 @@ The writes need the storage keys, and Playwright's Chromium for screenshots.
 Without Chromium a new cover is stored as pending and `covers` tries it again.
 Done when the reports show `"dead":0` and the web log has no new
 "isn't a valid image" lines for our own storage.
+
+## App store pictures for stored tools (#121)
+
+New tools get this on their own. For tools stored earlier it looks for an app
+on the website of each tool, copies the pictures of its App Store or
+Google Play page into the free places (four pictures in all), and adds the "Mobile Apps"
+category. It never replaces a picture except a GitHub preview card, uses no
+AI, and waits 3.5 seconds between tools: Apple allows about 20 questions a
+minute. It has no limit of its own, so run it in parts.
+
+```sh
+bun run bulk store-pictures --limit 200
+bun run bulk store-pictures --limit 200 --write
+```
+
+A tool without an app is looked at again each time, so give the next part
+`--skip` with the number of tools passed that got no app.

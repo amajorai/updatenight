@@ -166,6 +166,8 @@ export function Footer({
 				</Text>
 			) : null}
 			<Text className="un-faint" style={styles.footFaint}>
+				{copy.tagline}
+				<br />
 				{postalAddress}
 			</Text>
 			{pixelUrl ? (

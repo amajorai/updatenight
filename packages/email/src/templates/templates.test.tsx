@@ -32,6 +32,7 @@ describe("every mail renders", () => {
 			);
 			expect(email.html).toContain("Instrument Serif");
 			expect(email.html).toContain("Reply to this email.");
+			expect(email.html).toContain("The social network for builders.");
 			expect(email.html).toContain(MAX_WIDTH);
 			for (const body of [email.html, email.text]) {
 				expect(body).not.toContain("undefined");
@@ -108,6 +109,7 @@ describe("the mails other packages send", () => {
 			expect(html).toContain(MAX_WIDTH);
 			// Every one of them goes to a list, so every one can be stopped.
 			expect(html).toMatch(WAY_OUT);
+			expect(html).toContain("The social network for builders.");
 			expect(html).not.toContain(EM_DASH);
 			expect(html).not.toContain("undefined");
 			expect(html).not.toContain("NaN");

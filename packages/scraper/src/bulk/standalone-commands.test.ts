@@ -2,6 +2,7 @@ import { describe, expect, test } from "bun:test";
 import {
 	parseFailuresArgs,
 	parseRepairArgs,
+	parseStorePicturesArgs,
 	parseSweepArgs,
 	runStandaloneCommand,
 } from "./standalone-commands.ts";
@@ -31,6 +32,19 @@ describe("the repairs of stored rows", () => {
 			"--slug needs one slug or a comma list"
 		);
 	});
+});
+
+test("store-pictures reads its flags and refuses others before the database", async () => {
+	expect(parseStorePicturesArgs([])).toEqual({});
+	expect(
+		parseStorePicturesArgs(["--skip", "200", "--limit", "100", "--write"])
+	).toEqual({ limit: 100, skip: 200, write: true });
+	expect(() => parseStorePicturesArgs(["--skip"])).toThrow(
+		"--skip needs a positive whole number"
+	);
+	await expect(
+		runStandaloneCommand(["store-pictures", "--force"])
+	).rejects.toThrow("Unknown flag for store-pictures: --force");
 });
 
 describe("parseSweepArgs", () => {

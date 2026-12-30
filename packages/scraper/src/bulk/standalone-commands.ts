@@ -9,14 +9,15 @@ import {
 import { runMakerBackfill } from "../makers/backfill.ts";
 import { runOutletBackfill } from "../outlets/backfill.ts";
 import type { SweepOptions } from "../outlets/sweep-parts.ts";
+import type { StorePicturesOptions } from "./app-store-pictures.ts";
 import { parseNormalizeTagsArgs, runNormalizeTags } from "./normalize-tags.ts";
 import type { PicturesOptions } from "./pictures.ts";
 
-/** The number after --limit: the next word, taken from the same iterator. */
-function takeLimit(flags: Iterator<string>): number {
+/** The number after a flag: the next word, taken from the same iterator. */
+function takeLimit(flags: Iterator<string>, flag = "--limit"): number {
 	const limit = Number(flags.next().value);
 	if (!(Number.isInteger(limit) && limit > 0)) {
-		throw new Error("--limit needs a positive whole number");
+		throw new Error(`${flag} needs a positive whole number`);
 	}
 	return limit;
 }
@@ -67,6 +68,26 @@ export function parseRepairArgs(
 			options.slugs = slugs;
 		} else {
 			throw new Error(`Unknown flag for ${command}: ${flag}`);
+		}
+	}
+	return options;
+}
+
+/** The flags of `store-pictures`: `--write`, and `--skip N` and `--limit N` for a part. */
+export function parseStorePicturesArgs(
+	argv: readonly string[]
+): StorePicturesOptions {
+	const options: StorePicturesOptions = {};
+	const flags = argv[Symbol.iterator]();
+	for (const flag of flags) {
+		if (flag === "--write") {
+			options.write = true;
+		} else if (flag === "--limit") {
+			options.limit = takeLimit(flags);
+		} else if (flag === "--skip") {
+			options.skip = takeLimit(flags, "--skip");
+		} else {
+			throw new Error(`Unknown flag for store-pictures: ${flag}`);
 		}
 	}
 	return options;
@@ -133,6 +154,11 @@ export async function runStandaloneCommand(
 		const options = parseRepairArgs(command, rest);
 		const { runPicturesCommand } = await import("./pictures.ts");
 		return await runPicturesCommand(options);
+	}
+	if (command === "store-pictures") {
+		const options = parseStorePicturesArgs(rest);
+		const { runStorePicturesCommand } = await import("./app-store-pictures.ts");
+		return await runStorePicturesCommand(options);
 	}
 	if (command === "normalize-tags") {
 		// Stored tags and topics into their main form (bulk/normalize-tags.ts).

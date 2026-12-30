@@ -39,6 +39,8 @@ describe("taxonomy", () => {
 		expect(normalizeCategory("Agent Frameworks")).toBe("AI Agents");
 		expect(normalizeCategory("Database")).toBe("Databases");
 		expect(normalizeCategory("MCP Servers")).toBe("MCP");
+		expect(normalizeCategory("Android Apps")).toBe("Mobile Apps");
+		expect(normalizeCategory("mobile development")).toBe("Mobile");
 	});
 
 	test("returns null for values with no deterministic match", () => {

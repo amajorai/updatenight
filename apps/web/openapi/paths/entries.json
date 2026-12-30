@@ -101,6 +101,17 @@
           }
         },
         {
+          "name": "slugs",
+          "in": "query",
+          "required": false,
+          "description": "Only the entries with these slugs, separated by commas.",
+          "schema": {
+            "type": "string",
+            "maxLength": 4000
+          },
+          "example": "claude-code,codex"
+        },
+        {
           "name": "tags",
           "in": "query",
           "required": false,

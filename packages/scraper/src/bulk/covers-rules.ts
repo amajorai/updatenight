@@ -289,7 +289,7 @@ export function rejectPage(page: PageCheck): PageRejectReason | null {
 }
 
 export interface CoverCandidate {
-	source: Exclude<CoverSource, "pending">;
+	source: Exclude<CoverSource, "app-store" | "pending">;
 	url: string;
 }
 

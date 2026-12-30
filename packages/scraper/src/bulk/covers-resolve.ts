@@ -1,4 +1,5 @@
 import { errorLine } from "../error-text.ts";
+import type { StoreReader } from "./app-store.ts";
 import { canonicalizeUrl } from "./canonical-url.ts";
 import {
 	githubRepoOf,
@@ -58,6 +59,8 @@ export interface CoverServices {
 	isDeadPicture?: (url: string) => Promise<boolean>;
 	now: () => Date;
 	sleep: (ms: number) => Promise<void>;
+	/** Reads app store listings. Unset in tests, which then ask no store. */
+	stores?: StoreReader;
 	/** Uploads to R2 and returns the public URL; throws when it cannot. */
 	upload: (
 		bytes: Uint8Array,

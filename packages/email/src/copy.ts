@@ -15,6 +15,7 @@ const VOWEL = /^[aeiou]/i;
 const en = {
 	layout: {
 		reply: "Questions? Reply to this email.",
+		tagline: "The social network for builders.",
 	},
 	common: {
 		pasteLink: "Button not working? Paste this into your browser:",

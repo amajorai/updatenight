@@ -12,6 +12,7 @@ import {
 	fetchPublicHtml,
 } from "../component-libraries.ts";
 import { sleep } from "../sleep.ts";
+import { addStorePictures, publicStoreReader } from "./app-store-pictures.ts";
 import type { SourceContent } from "./content.ts";
 import { type CoverBrowser, launchCoverBrowser } from "./cover-browser.ts";
 import {
@@ -104,6 +105,7 @@ export function createCoverServices(
 		isDeadPicture,
 		now: () => new Date(),
 		sleep,
+		stores: publicStoreReader,
 		upload: async (bytes, key, contentType) => {
 			const url = await options.uploadToR2(bytes, key, contentType);
 			if (!url) {
@@ -169,6 +171,7 @@ const SOURCE_STAT: Record<CoverSource, string> = {
 	og: "og",
 	readme: "readme",
 	"github-card": "githubCard",
+	"app-store": "appStore",
 	pending: "pending",
 };
 
@@ -364,7 +367,8 @@ export async function runCovers(
 }
 
 /**
- * Cover of an entry the extract stage just wrote. Never fails the item:
+ * Cover of an entry the extract stage just wrote, then the pictures of its
+ * app store listing in the places left (app-store-pictures.ts). Never fails the item:
  * a problem is logged and the entry keeps its pending cover for the
  * covers stage.
  */
@@ -386,6 +390,9 @@ export async function coverNewEntry(
 		const outcome = await resolveCover(entry, services);
 		await saveCover(deps, entry, outcome, services.now());
 		deps.log(describe(entry, outcome));
+		if (services.stores) {
+			await addStorePictures(deps, entryId, services, services.stores);
+		}
 	} catch (error) {
 		deps.log(`covers: kept the pending cover of ${entryId}: ${short(error)}`);
 	}

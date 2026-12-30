@@ -277,9 +277,12 @@ export function SiteRail({
 					</span>
 					<span
 						aria-hidden="true"
-						className="rail-label pr-4 pl-1 font-semibold text-[18px] text-foreground leading-6"
+						className="rail-label pr-2 pl-1 font-semibold text-[18px] text-foreground leading-6"
 					>
 						Update Night
+						<span className="block font-normal text-[12px] text-foreground/60 leading-4">
+							Social network for builders
+						</span>
 					</span>
 				</Link>
 

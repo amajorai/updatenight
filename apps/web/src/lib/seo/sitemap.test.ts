@@ -175,6 +175,7 @@ describe("sitemap items", () => {
 		const paths = STATIC_SITEMAP_PATHS.map((item) => item.path);
 		expect(paths).toContain("/");
 		expect(paths).toContain("/directory");
+		expect(paths).toContain("/directory?type=agents");
 		// The advertising plans follow the flag of this build (off by default).
 		expect(paths.includes("/advertise")).toBe(ADS_ENABLED);
 		for (const path of ["/search", "/admin", "/account", "/login", "/ai"]) {

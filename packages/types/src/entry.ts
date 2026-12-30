@@ -105,6 +105,7 @@ export const COVER_SOURCES = [
 	"og",
 	"readme",
 	"github-card",
+	"app-store",
 	"pending",
 ] as const;
 
