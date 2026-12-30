@@ -3,7 +3,7 @@ title: Offline Support
 description: What the web app keeps on a visitor's device so it works without a connection, when that data is deleted, and how to switch it off.
 ---
 
-The web app (`apps/web`) registers a service worker, `public/sw.js`, in production builds. A visitor who has opened the site once can open it again without a connection, sees the pages they saw before, their saved items and their stack, can search the catalog from a copy on the device, and can save and unsave while offline.
+The web app (`apps/web`) registers a service worker, `public/sw.js` with its parts `public/sw-*.js`, in production builds. A visitor who has opened the site once can open it again without a connection, sees the pages they saw before, their saved items and their stack, can search the catalog from a copy on the device, and can save and unsave while offline.
 
 The worker is plain JavaScript with no build step. Its rules are pure functions that are tested with `bun test apps/web/src/lib/offline/`.
 
@@ -20,7 +20,7 @@ The worker is plain JavaScript with no build step. Its rules are pure functions 
 | IndexedDB `un-catalog` | A compact public copy of the catalog for offline search: name, tagline, kind, slug, categories, tags and pricing of published entries, and title, link, source and date of the last 500 news items | Refreshed at most once a day | Only by the kill switch. It is the same for every visitor and is fetched without cookies, so it survives sign-out |
 | `localStorage` | Your stack (it was there before offline support) and the time of the last warm-up of saved items | | Not deleted by sign-out |
 
-The names carry a version (`v1`). When `VERSION` in `public/sw.js` changes, the new worker deletes every `un-` cache of the older version when it takes over.
+The names carry a version (`v1`). When `VERSION` in `public/sw-config.js` changes, the new worker deletes every `un-` cache of the older version when it takes over.
 
 ## What is never stored
 
@@ -58,7 +58,7 @@ Pages kept for offline use can be read by anybody who opens the browser profile,
 
 ## Updates
 
-A new worker waits until the visitor agrees. The app shows the toast "A new version is ready" with a Reload button. `next.config.ts` serves `/sw.js` with `Cache-Control: no-cache, no-store, must-revalidate`, so browsers always check for a new file. Keep that header if a proxy or CDN sits in front of the app, and do not cache `/sw.js` there.
+A new worker waits until the visitor agrees. The app shows the toast "A new version is ready" with a Reload button. `next.config.ts` serves `/sw.js` and its parts (`/sw-*.js`) with `Cache-Control: no-cache, no-store, must-revalidate`, so browsers always check for a new file. Keep that header if a proxy or CDN sits in front of the app, and do not cache these files there. `/sw.js` names a checksum of its parts, so a change in one part is a new worker. When a part does not load, the new worker is not installed and the one before stays.
 
 ## The API route for the catalog copy
 

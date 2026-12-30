@@ -181,7 +181,7 @@ describe("proxy.ts", () => {
 
 	test("the header name is the one the worker reads", () => {
 		const worker = readFileSync(
-			join(import.meta.dirname, "../../../public/sw.js"),
+			join(import.meta.dirname, "../../../public/sw-config.js"),
 			"utf8"
 		);
 		expect(worker).toContain(

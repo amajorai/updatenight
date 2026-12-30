@@ -1,5 +1,5 @@
 /**
- * Names shared by the page code and public/sw.js. The worker is plain
+ * Names shared by the page code and public/sw-config.js. The worker is plain
  * JavaScript without imports, so it repeats these values; config.test.ts
  * compares the two.
  */

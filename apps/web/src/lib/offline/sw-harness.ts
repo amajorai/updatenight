@@ -1,10 +1,14 @@
-// Test harness: loads public/sw.js into a function with a fake `self`, a fake
-// `caches`, a fake `fetch` and a fake `indexedDB`. No browser is needed.
+// Test harness: loads public/sw.js and its parts into functions with a fake
+// `self`, a fake `caches`, a fake `fetch` and a fake `indexedDB`. No browser
+// is needed.
 import { readFileSync } from "node:fs";
 import { join } from "node:path";
 
 export const TEST_ORIGIN = "https://app.test";
 export const TEST_API_ORIGIN = "https://api.test";
+
+/** The alerts part. The worker also installs without it. */
+const ALERTS_PART = "/sw-push.js";
 
 /** Timers of the worker run this many times faster in the tests. */
 const TIME_SCALE = 100;
@@ -186,28 +190,38 @@ export interface LoadedWorker {
 		origin?: string
 	) => Promise<{ reply: unknown }>;
 	fetchLog: string[];
+	/** The addresses of the parts the worker loaded, in order. */
+	parts: string[];
 	posted: unknown[];
 	preloadEnabled: () => boolean;
 	skippedWaiting: () => boolean;
+}
+
+/** The text of one file in public/, by its address. */
+export function publicFile(address: string): string {
+	const { pathname } = new URL(address, TEST_ORIGIN);
+	return readFileSync(
+		join(import.meta.dirname, "../../../public", pathname),
+		"utf8"
+	);
 }
 
 export function loadServiceWorker(
 	options: {
 		api?: string;
 		fetch?: FakeFetch;
-		/** The worker's importScripts; left out, the worker has none. */
+		/** Loads the alerts part; left out, nothing is loaded for it. */
 		importScripts?: (url: string) => void;
+		/** The address of a part that can not be loaded. */
+		missing?: string;
 	} = {}
 ): LoadedWorker {
-	const source = readFileSync(
-		join(import.meta.dirname, "../../../public/sw.js"),
-		"utf8"
-	);
 	const listeners = new Map<string, Listener>();
 	const caches = new FakeCacheStorage();
 	const posted: unknown[] = [];
 	const deletedDatabases: string[] = [];
 	const fetchLog: string[] = [];
+	const parts: string[] = [];
 	let claimed = false;
 	let preloadEnabled = false;
 	let skippedWaiting = false;
@@ -239,7 +253,16 @@ export function loadServiceWorker(
 		skipWaiting: () => {
 			skippedWaiting = true;
 		},
-		...(options.importScripts ? { importScripts: options.importScripts } : {}),
+		importScripts: (...addresses: string[]) => {
+			for (const address of addresses) {
+				if (address === ALERTS_PART) {
+					options.importScripts?.(address);
+				} else {
+					parts.push(address);
+					run(address);
+				}
+			}
+		},
 	};
 
 	const indexedDB = {
@@ -261,16 +284,22 @@ export function loadServiceWorker(
 	const fastTimeout = (callback: () => void, ms: number) =>
 		setTimeout(callback, ms / TIME_SCALE);
 
-	// The worker file is trusted repository code, loaded as text on purpose.
-	const run = new Function(
-		"self",
-		"caches",
-		"fetch",
-		"indexedDB",
-		"setTimeout",
-		source
-	);
-	run(self, caches, fetchImpl, indexedDB, fastTimeout);
+	// The worker files are trusted repository code, loaded as text on purpose.
+	function run(address: string) {
+		if (options.missing && address.startsWith(options.missing)) {
+			throw new Error("NetworkError");
+		}
+		const script = new Function(
+			"self",
+			"caches",
+			"fetch",
+			"indexedDB",
+			"setTimeout",
+			publicFile(address)
+		);
+		script(self, caches, fetchImpl, indexedDB, fastTimeout);
+	}
+	run("/sw.js");
 
 	function listener(type: string): Listener {
 		const found = listeners.get(type);
@@ -354,6 +383,7 @@ export function loadServiceWorker(
 		dispatchLifecycle,
 		dispatchMessage,
 		fetchLog,
+		parts,
 		posted,
 		preloadEnabled: () => preloadEnabled,
 		skippedWaiting: () => skippedWaiting,

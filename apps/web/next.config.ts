@@ -117,11 +117,13 @@ const nextConfig: NextConfig = {
 		return Promise.resolve([
 			// The offline worker.
 			{ source: "/sw.js", headers: WORKER_SCRIPT_HEADERS },
-			// Its alerts part, loaded by the worker (public/sw-push.js).
-			{ source: "/sw-push.js", headers: WORKER_SCRIPT_HEADERS },
-			// The worker that removes it, served at the old address after the
-			// move (public/sw-remove.js, SITE-ADDRESS.md at the repo root).
-			{ source: "/sw-remove.js", headers: WORKER_SCRIPT_HEADERS },
+			// Its parts, loaded by the worker (public/sw-*.js), and the worker that
+			// removes it, served at the old address after the move
+			// (public/sw-remove.js, SITE-ADDRESS.md at the repo root).
+			{
+				source: "/:part(sw-[a-z]+\\.js)",
+				headers: WORKER_SCRIPT_HEADERS,
+			},
 			// Share cards are for social previews, not image search. Crawlers may
 			// still fetch them (robots.txt leaves /og open for card previews).
 			{

@@ -48,7 +48,7 @@ export interface ReplayReport {
 
 /**
  * The hash the service worker keeps for a user id (hashUserId in
- * public/sw.js; outbox.test.ts compares the two). The page uses it to check
+ * public/sw-purge.js; outbox.test.ts compares the two). The page uses it to check
  * that a waiting action belongs to the visitor who is signed in right now.
  */
 export async function hashUserId(userId: string): Promise<string> {

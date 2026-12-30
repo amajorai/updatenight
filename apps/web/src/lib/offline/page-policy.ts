@@ -8,7 +8,7 @@
  * the user scoped un-pages cache.
  *
  * The list fails closed: a path that is not listed here is not stored. A path
- * on the never-cache list of public/sw.js can never be allowed here, and
+ * on the never-cache list of public/sw-config.js can never be allowed here, and
  * page-policy.test.ts pins that the two lists do not overlap.
  */
 
@@ -61,7 +61,7 @@ export const OFFLINE_PAGE_PREFIXES: readonly string[] =
 
 /**
  * Never allowed, whatever the lists above say. This repeats the page part of
- * the never-cache list of public/sw.js (the test compares the two), plus
+ * the never-cache list of public/sw-config.js (the test compares the two), plus
  * every API and auth path of this origin.
  */
 export const OFFLINE_PAGE_BLOCKED: readonly string[] = [
@@ -91,7 +91,7 @@ const TRAILING_SLASH_PATTERN = /\/+$/;
 /** Dot segments, backslashes, control characters or a second layer of encoding. */
 const UNSAFE_PATH_PATTERN = /(?:^|\/)\.{1,2}(?:\/|$)|\\|%[0-9a-f]{2}|\p{Cc}/iu;
 
-/** The same normal form as normalizePath in public/sw.js. */
+/** The same normal form as normalizePath in public/sw-rules.js. */
 export function normalizeOfflinePath(pathname: string): string {
 	let path = pathname;
 	try {
