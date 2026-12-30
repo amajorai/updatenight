@@ -1,0 +1,44 @@
+import { describe, expect, mock, test } from "bun:test";
+import type { CommunityPost } from "@updatenight/types";
+import { renderToStaticMarkup } from "react-dom/server";
+
+// The hooks of next/navigation only work inside a running Next app.
+mock.module("next/navigation", () => ({
+	usePathname: () => "/people/ada",
+	useRouter: () => ({ push: () => undefined }),
+	useSearchParams: () => new URLSearchParams(),
+}));
+
+const { PersonPosts } = await import("./person-posts");
+
+const POST = {
+	author: { handle: "ada", name: "Ada" },
+	body: "Shipped",
+	createdAt: "2026-06-01T12:00:00.000Z",
+	id: "66db00000000000000000001",
+	liked: false,
+	likeCount: 1,
+	replyCount: 0,
+	replyToId: null,
+	rootId: null,
+	tags: [],
+	target: null,
+	type: "build-update",
+} as CommunityPost;
+
+const page = (total: number) =>
+	renderToStaticMarkup(
+		<PersonPosts handle="ada" list="posts" posts={[POST]} total={total} />
+	);
+
+describe("a person's posts", () => {
+	test("end with Show more while the tab counts more", () => {
+		expect(page(2)).toContain("Show more");
+	});
+
+	test("end without it when all of them are there", () => {
+		const html = page(1);
+		expect(html).toContain("Shipped");
+		expect(html).not.toContain("Show more");
+	});
+});

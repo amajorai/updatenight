@@ -24,11 +24,13 @@ import { FeedPostCard } from "./feed-post-card";
 import {
 	type ForYouItem,
 	type ForYouPage,
+	type ForYouShown,
 	itemKey,
 	loadForYou,
 	loadPage,
 	MOST_ROWS,
 	SEEDED_ROWS,
+	shownIn,
 } from "./for-you-data";
 
 /** The newest card action, as `type:id` and what it was. */
@@ -194,13 +196,13 @@ function ForYouRows({
 export function ForYouFeed({
 	authenticated,
 	initial,
-	onStories,
+	onShown,
 }: {
 	authenticated: boolean;
 	/** The rows it had when the reader left the feed, brought back by Back. */
 	initial?: ForYouPage;
-	/** Gets the ids of the stories For you shows, so the feed under it skips them. */
-	onStories?: (ids: Set<string>) => void;
+	/** Gets the posts and stories For you shows, so the feed under it skips them. */
+	onShown?: (shown: ForYouShown) => void;
 }) {
 	const library = useSelfLibrary();
 	const signals = useForYouSignals();
@@ -325,16 +327,10 @@ export function ForYouFeed({
 		}
 	}, [page]);
 
-	// The stories shown up here are left out of the feed under it.
+	// What is shown up here is left out of the feed under it.
 	useEffect(() => {
-		onStories?.(
-			new Set(
-				(page?.items ?? []).flatMap((item) =>
-					item.kind === "news" ? [item.story._id] : []
-				)
-			)
-		);
-	}, [page, onStories]);
+		onShown?.(shownIn(page?.items ?? []));
+	}, [page, onShown]);
 
 	if (!mounted) {
 		return null;

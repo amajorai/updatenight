@@ -65,6 +65,20 @@ export function withOlder(
 	};
 }
 
+/**
+ * The list after the server sent the page again: with the projects there are
+ * now. The items stay, as the ones on screen can be newer or further down.
+ */
+export function withNewest(
+	list: TodoListResult | null,
+	newest: TodoListResult | null
+): TodoListResult | null {
+	if (!newest) {
+		return list;
+	}
+	return list ? { ...list, projects: newest.projects } : newest;
+}
+
 export interface TodoDay {
 	/** An instant of that day, to write its date with. */
 	at: TimeValue;

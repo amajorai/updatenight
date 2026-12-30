@@ -9,6 +9,7 @@ import {
 	hiddenFollowersNote,
 	listPageOf,
 	listPages,
+	movedListPath,
 	optimisticFollow,
 	postStatsPath,
 	statsDaysOf,
@@ -41,6 +42,22 @@ describe("follow paths", () => {
 	it("keeps the range in the address, 30 days as the plain one", () => {
 		expect(statsRangeHref("/portfolio/stats", 30)).toBe("/portfolio/stats");
 		expect(statsRangeHref("/posts/a/stats", 7)).toBe("/posts/a/stats?days=7");
+	});
+});
+
+describe("a list asked for by an earlier handle", () => {
+	it("goes on to the same page under the handle of today", () => {
+		expect(movedListPath("Ada", "ada-builds", "followers", 1)).toBe(
+			"/people/ada-builds/followers"
+		);
+		expect(movedListPath("ada", "ada-builds", "following", 3)).toBe(
+			"/people/ada-builds/following?page=3"
+		);
+	});
+
+	it("stays when the handle is right or the API does not name it", () => {
+		expect(movedListPath("Ada", "ada", "followers", 2)).toBeNull();
+		expect(movedListPath("ada", undefined, "followers", 2)).toBeNull();
 	});
 });
 

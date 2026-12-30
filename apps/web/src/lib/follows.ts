@@ -20,6 +20,26 @@ export function followingPath(handle: string): string {
 	return `${followPagePath("person", handle)}/following`;
 }
 
+/**
+ * Where a person's list asked for by an earlier handle is today, on the same
+ * page of it. Null when the address is right, or the API does not say.
+ */
+export function movedListPath(
+	asked: string,
+	today: string | undefined,
+	list: "followers" | "following",
+	page: number
+): string | null {
+	if (!today || asked.toLowerCase() === today) {
+		return null;
+	}
+	const path =
+		list === "followers"
+			? followersPath("person", today)
+			: followingPath(today);
+	return page > 1 ? `${path}?page=${page}` : path;
+}
+
 /** The owner's stats page: your own at /portfolio, a publisher's under it. */
 export function followStatsPath(kind: FollowTargetKind, key: string): string {
 	return kind === "person"

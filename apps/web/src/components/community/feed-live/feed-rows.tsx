@@ -106,11 +106,14 @@ export function FeedRows({
  */
 export function FeedFoot({
 	done,
+	nothing = false,
 	onRetry,
 	sentinel,
 	status,
 }: {
 	done: boolean;
+	/** No row is there: the first page is what failed. */
+	nothing?: boolean;
 	onRetry: () => void;
 	sentinel: RefObject<HTMLDivElement | null>;
 	status: FeedStatus;
@@ -130,7 +133,9 @@ export function FeedFoot({
 					onClick={onRetry}
 					type="button"
 				>
-					Could not load more. Try again
+					{nothing
+						? "The feed could not load. Try again"
+						: "Could not load more. Try again"}
 				</button>
 			)}
 			{status === "loading" && (

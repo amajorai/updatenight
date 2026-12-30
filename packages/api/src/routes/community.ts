@@ -8,6 +8,7 @@ import { communityHistoryRoutes } from "./community-history-routes.ts";
 import { communityItemRoutes } from "./community-item-routes.ts";
 import { communityLiveCountRoutes } from "./community-live-counts.ts";
 import { communityMapRoutes } from "./community-map-routes.ts";
+import { communityPersonRoutes } from "./community-person-routes.ts";
 import { communityPhotoRoutes } from "./community-photo-routes.ts";
 import { communityProfileRoutes } from "./community-profile-routes.ts";
 import { communityProjectDomainRoutes } from "./community-project-domain-routes.ts";
@@ -30,6 +31,8 @@ community.route("/", communityProjectRoutes);
 // The proof of a project's domain, which its owner makes and checks.
 community.route("/", communityProjectDomainRoutes);
 community.route("/", communityProfileRoutes);
+// The rest of each tab of a person's page.
+community.route("/", communityPersonRoutes);
 // Suggestions for a profile from GitHub, links or a resume, and the projects
 // a member picked from them.
 community.route("/", profileImportRoutes);

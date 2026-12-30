@@ -10,19 +10,19 @@ import { Hono } from "hono";
 import { articlesAmong } from "../lib/articles.ts";
 import { publicProfileInputSchema } from "../lib/community-schemas.ts";
 import {
-	OPEN_POST,
 	profileReplies,
-	THREAD_STARTS,
 	underWhatTheyAnswer,
 } from "../lib/community-threads.ts";
-import {
-	handlesLeftBehind,
-	profileOfHandle,
-	takeOverHandle,
-} from "../lib/earlier-handles.ts";
+import { handlesLeftBehind, takeOverHandle } from "../lib/earlier-handles.ts";
 import { heldPostsOf } from "../lib/held-posts.ts";
+import {
+	NEWEST_WORK,
+	personSeenBy,
+	WORK_PAGE,
+	workOf,
+} from "../lib/person-work.ts";
 import { postingStreak } from "../lib/posting-streak.ts";
-import { notReported, reportedPostIds } from "../lib/reported-posts.ts";
+import { reportedPostIds } from "../lib/reported-posts.ts";
 import { requireUserMiddleware } from "../middleware/guards.ts";
 import type { AppEnv } from "../types.ts";
 import { publicProjects } from "./community-project-verified.ts";
@@ -31,7 +31,6 @@ import {
 	publicPost,
 	publicProfile,
 } from "./community-public-shapes.ts";
-import { LISTED } from "./community-visibility.ts";
 
 // Own profile and public people pages. Mounted at "/" by community.ts.
 const community = new Hono<AppEnv>();
@@ -169,12 +168,6 @@ community.put(
 	}
 );
 
-/** How much of each tab a person's page shows. */
-const PROFILE_PROJECTS = 24;
-const PROFILE_POSTS = 20;
-const PROFILE_ARTICLES = 20;
-const PROFILE_REPLIES = 20;
-
 /** Two lists of a person's work as one, newest first. */
 function merged<T>(
 	shown: T[],
@@ -224,52 +217,41 @@ async function profileImage(userId: string): Promise<string | null> {
 
 /**
  * A person's page, also at a handle they had before: `profile.handle` then
- * differs from the one asked for. Everyone sees a public profile and its listed work. The
- * owner also sees their own page while it is hidden, with all their
- * published work (hiding a profile hides that work from everyone else) and
- * their posts that wait for review, marked as held.
+ * differs from the one asked for. Everyone sees a public profile and its
+ * listed work. The owner also sees their own page while it is hidden, with
+ * all their published work and their posts that wait for review, marked as
+ * held. Each tab starts here; community-person-routes.ts has the rest.
  */
 community.get("/people/:handle", async (c) => {
-	const handle = c.req.param("handle").toLowerCase();
 	const viewerId = c.get("user")?.id;
 	const { CommunityPost, ShowcaseProject } = await import("@updatenight/db");
-	const profile = await profileOfHandle(handle, viewerId);
-	const own = Boolean(profile && viewerId && profile.userId === viewerId);
-	if (!(profile && (profile.isPublic || own))) {
+	const person = await personSeenBy(c.req.param("handle"), viewerId);
+	if (!person) {
 		return c.json({ error: "Profile not found." }, 404);
 	}
-	const shown = own ? { status: "published" } : LISTED;
-	const projectFilter = { ownerId: profile.userId, ...shown };
-	const postFilter = { authorId: profile.userId, ...shown, ...THREAD_STARTS };
+	const { own, profile } = person;
 	// What the viewer reported stays away here too, as in the feed.
 	const hiddenIds = await reportedPostIds(viewerId);
-	const listedPosts = { ...postFilter, ...notReported(hiddenIds) };
-	const replyFilter = {
-		authorId: profile.userId,
-		type: "reply",
-		...OPEN_POST,
-		...notReported(hiddenIds),
-		deletedAt: null,
-	};
+	const work = workOf(profile.userId, own, hiddenIds);
 	const [projects, posts, replies, articles, counts, image, streak, held] =
 		await Promise.all([
-			ShowcaseProject.find(projectFilter)
-				.sort({ createdAt: -1 })
-				.limit(PROFILE_PROJECTS)
+			ShowcaseProject.find(work.projects)
+				.sort(NEWEST_WORK)
+				.limit(WORK_PAGE.projects)
 				.lean<ShowcaseProjectRecord[]>(),
-			CommunityPost.find(listedPosts)
-				.sort({ createdAt: -1 })
-				.limit(PROFILE_POSTS)
+			CommunityPost.find(work.posts)
+				.sort(NEWEST_WORK)
+				.limit(WORK_PAGE.posts)
 				.lean<CommunityPostRecord[]>(),
-			profileReplies(profile.userId, PROFILE_REPLIES, viewerId, hiddenIds),
-			articlesAmong(listedPosts, PROFILE_ARTICLES, viewerId),
+			profileReplies(profile.userId, WORK_PAGE.replies, viewerId, hiddenIds),
+			articlesAmong(work.posts, WORK_PAGE.articles, viewerId),
 			Promise.all([
-				ShowcaseProject.countDocuments(projectFilter),
-				CommunityPost.countDocuments(listedPosts),
-				CommunityPost.countDocuments(replyFilter),
+				ShowcaseProject.countDocuments(work.projects),
+				CommunityPost.countDocuments(work.posts),
+				CommunityPost.countDocuments(work.replies),
 			]),
 			profileImage(profile.userId),
-			postingStreak(postFilter),
+			postingStreak(workOf(profile.userId, own).posts),
 			own ? heldWork(profile.userId, hiddenIds) : NOTHING_HELD,
 		]);
 	if (own) {

@@ -22,7 +22,6 @@ import {
 	isFeedSort,
 	listsPosts,
 } from "@/src/lib/feed-sort";
-import { nearsEnd, scrollArea, viewTopOf } from "@/src/lib/scroll-area";
 import { useViewer } from "@/src/lib/use-viewer";
 import { withRetries } from "@/src/lib/with-retries";
 import type { ComposerViewer } from "../composer/composer-model";
@@ -32,19 +31,19 @@ import {
 	hasMore,
 	newsFromTop,
 	newsPath,
+	nextPages,
 	postsPath,
-	withFreshTop,
+	withServerPage,
 } from "./feed-live/feed-pages";
 import { FeedFoot, FeedRows, type FeedStatus } from "./feed-live/feed-rows";
+import { feedView } from "./feed-live/feed-view";
 import { TabsWithNewPosts } from "./feed-live/new-posts-pill";
 import { PullToRefresh } from "./feed-live/pull-to-refresh";
-import {
-	firstPage,
-	useFeedReturn,
-	useKeepFeed,
-} from "./feed-live/use-feed-return";
+import { useFeedEnd } from "./feed-live/use-feed-end";
+import { useFeedReturn, useKeepFeed } from "./feed-live/use-feed-return";
 import { useFeedSpot } from "./feed-live/use-feed-spot";
 import { useNewPosts } from "./feed-live/use-new-posts";
+import { shownIn } from "./for-you-data";
 import { ForYouFeed } from "./for-you-feed";
 import { PagedTab } from "./paged-tab";
 import { useForYouDefault } from "./use-for-you-default";
@@ -52,9 +51,6 @@ import { WelcomeBanner } from "./welcome-banner";
 
 /** The floating composer writes new posts on the feed. */
 const FEED_PLACE = { kind: "feed" } as const;
-
-/** Start loading the next page this far before the end of the feed. */
-const PRELOAD_MARGIN = "1200px 0px";
 
 type Sort = FeedSort;
 
@@ -75,11 +71,13 @@ export function FeedClient({
 }: {
 	/** The server saw the cookie that For you is set: it leads the tabs. */
 	forYouFirst: boolean;
-	initialPosts: CommunityPost[];
+	/** Null when the server could not read them. */
+	initialPosts: CommunityPost[] | null;
 	initialSort: Sort;
 	/** Newsletter issues sent lately, newest first. */
 	issues: IssueSummary[];
-	news: NewsStory[];
+	/** Null when the server could not read them. */
+	news: NewsStory[] | null;
 	/** The MCP, skill and CLI card is not hidden in this browser. */
 	onboardCard: boolean;
 	projects: ShowcaseProject[];
@@ -107,9 +105,9 @@ export function FeedClient({
 	const [status, setStatus] = useState<FeedStatus>("idle");
 	// A new number each time switched posts arrive, so they rise in again.
 	const [arrival, setArrival] = useState(0);
-	// Stories For you already shows over the feed.
-	const [forYouStories, setForYouStories] = useState<Set<string>>(
-		() => new Set()
+	// Posts and stories For you already shows over the feed.
+	const [above, setAbove] = useState(() =>
+		shownIn(comeBack.forYou?.items ?? [])
 	);
 	// A new number on each pull to refresh, so For you loads again too.
 	const [refreshes, setRefreshes] = useState(0);
@@ -121,14 +119,22 @@ export function FeedClient({
 	// Coming Back counts as chosen: the tab they left on stays.
 	const chosen = useRef(comeBack.restored);
 	const busy = useRef(false);
+	// False once the reader went on to another page.
+	const mounted = useRef(false);
 	const root = useRef<HTMLDivElement>(null);
 	const sentinel = useRef<HTMLDivElement>(null);
-	const done = !(posts.more || news.more);
+	const forYou = sort === "for-you";
+	const { done, empty, feedNews, feedPosts, footStatus, nothing } = feedView({
+		above: forYou ? above : null,
+		news,
+		posts,
+		status,
+	});
 	// Trending and Following read their own rows, so no pill counts for them.
 	const postRows = listsPosts(sort);
 	const newPosts = useNewPosts({
 		enabled: postRows && !switching,
-		fromNow: sort === "for-you",
+		fromNow: forYou,
 		shown: posts.items,
 	});
 	const [loadingNew, setLoadingNew] = useState(false);
@@ -162,20 +168,39 @@ export function FeedClient({
 		// The same feed again, after a post or a save: the pages loaded stay.
 		const same = latest.current === initialSort;
 		setPosts((current) =>
-			same
-				? withFreshTop(current, initialPosts, FEED_POSTS_PAGE, postKey)
-				: firstPage(initialPosts, FEED_POSTS_PAGE)
+			withServerPage(current, initialPosts, {
+				keyOf: postKey,
+				same,
+				size: FEED_POSTS_PAGE,
+			})
 		);
 		setNews((current) =>
-			same
-				? withFreshTop(current, initialNews, FEED_NEWS_PAGE, storyKey)
-				: firstPage(initialNews, FEED_NEWS_PAGE)
+			withServerPage(current, initialNews, {
+				keyOf: storyKey,
+				same,
+				size: FEED_NEWS_PAGE,
+			})
 		);
 		setSort(initialSort);
+		setSwitching(false);
 		setStatus("idle");
 		setTrendingOn(serverTrending);
 		latest.current = initialSort;
 	}, [initialPosts, initialNews, initialSort, serverTrending, keepsRows]);
+
+	useEffect(() => {
+		mounted.current = true;
+		return () => {
+			mounted.current = false;
+		};
+	}, []);
+
+	/** The feed starts over: a page asked for before is not waited for. */
+	function startOver() {
+		restarts.current++;
+		busy.current = false;
+		setStatus("idle");
+	}
 
 	/**
 	 * Change the sort in place, like the tabs on X: the pill slides, the
@@ -186,6 +211,7 @@ export function FeedClient({
 		chosen.current = true;
 		const next: Sort = isFeedSort(value) ? value : "recent";
 		latest.current = next;
+		startOver();
 		setSort(next);
 		setSwitching(true);
 		window.history.replaceState(null, "", `/?sort=${next}`);
@@ -203,12 +229,14 @@ export function FeedClient({
 				});
 				// Back to the first stories too, so new posts slot in above them.
 				setNews((current) => newsFromTop(current, null));
-				setStatus("idle");
 				setArrival((count) => count + 1);
 			}
 		} catch {
-			// Fall back to the full page load, which shows its own errors.
-			window.location.assign(`/?sort=${next}`);
+			// Fall back to the full page load, which shows its own errors, unless
+			// the reader went on to another tab or page meanwhile.
+			if (mounted.current && latest.current === next) {
+				window.location.assign(`/?sort=${next}`);
+			}
 		} finally {
 			if (latest.current === next) {
 				setSwitching(false);
@@ -272,7 +300,7 @@ export function FeedClient({
 			if (latest.current !== forSort) {
 				return;
 			}
-			restarts.current++;
+			startOver();
 			setPosts({
 				items: postPage.items,
 				more: hasMore(postPage, FEED_POSTS_PAGE),
@@ -280,7 +308,6 @@ export function FeedClient({
 			});
 			setNews((current) => newsFromTop(current, newsPage));
 			newPosts.clear();
-			setStatus("idle");
 			setArrival((count) => count + 1);
 			setRefreshes((count) => count + 1);
 		} catch {
@@ -307,21 +334,20 @@ export function FeedClient({
 		busy.current = true;
 		const forSort = latest.current;
 		const restart = restarts.current;
+		const waitedFor = () =>
+			latest.current === forSort && restarts.current === restart;
+		const next = nextPages(posts, news);
 		setStatus("loading");
 		try {
 			const [postPage, newsPage] = await withRetries(() =>
 				Promise.all([
-					posts.more
-						? apiGet<PageResult<CommunityPost>>(
-								postsPath(forSort, posts.page + 1)
-							)
+					next.posts
+						? apiGet<PageResult<CommunityPost>>(postsPath(forSort, next.posts))
 						: null,
-					news.more
-						? apiGet<PageResult<NewsStory>>(newsPath(news.page + 1))
-						: null,
+					next.news ? apiGet<PageResult<NewsStory>>(newsPath(next.news)) : null,
 				])
 			);
-			if (latest.current !== forSort || restarts.current !== restart) {
+			if (!waitedFor()) {
 				return;
 			}
 			if (postPage) {
@@ -340,38 +366,21 @@ export function FeedClient({
 			}
 			setStatus("idle");
 		} catch {
-			setStatus("error");
+			if (waitedFor()) {
+				setStatus("error");
+			}
 		} finally {
-			busy.current = false;
+			// After a new start this belongs to the page asked for since.
+			if (restarts.current === restart) {
+				busy.current = false;
+			}
 		}
-	}, [done, news.more, news.page, posts.more, posts.page, switching]);
+	}, [done, news, posts, switching]);
 
-	useEffect(() => {
-		const target = sentinel.current;
-		if (!target || done || status !== "idle") {
-			return;
-		}
-		// The page scrolls inside its own area, not the window. Watching from
-		// that area lets the margin start the next page early.
-		const root = scrollArea(target);
-		const observer = new IntersectionObserver(
-			(entries) => {
-				const top = viewTopOf(root);
-				if (entries.some((entry) => nearsEnd(entry, top))) {
-					loadMore();
-				}
-			},
-			{ root, rootMargin: PRELOAD_MARGIN }
-		);
-		observer.observe(target);
-		return () => observer.disconnect();
-	}, [done, loadMore, status]);
-
+	useFeedEnd({ loadMore, sentinel, waiting: !done && footStatus === "idle" });
 	useFeedSpot(root, comeBack.back, sort);
 	useKeepFeed({ news, posts, sort, trendingOn });
 
-	const empty = posts.items.length === 0 && news.items.length === 0;
-	const forYou = sort === "for-you";
 	const surface = forYou ? "for-you" : "feed";
 	// Under 1280px there is no right column: its first card stands in the feed.
 	const toolsCard = onboardCard && (
@@ -380,9 +389,6 @@ export function FeedClient({
 			welcome={Boolean(welcome)}
 		/>
 	);
-	const feedNews = forYou
-		? news.items.filter((story) => !forYouStories.has(story._id))
-		: news.items;
 
 	return (
 		<div className="relative" ref={root}>
@@ -419,7 +425,7 @@ export function FeedClient({
 						authenticated={Boolean(viewer)}
 						initial={comeBack.forYou}
 						key={refreshes}
-						onStories={setForYouStories}
+						onShown={setAbove}
 					/>
 				)}
 
@@ -443,9 +449,9 @@ export function FeedClient({
 						done={done}
 						issues={issues}
 						news={feedNews}
-						posts={posts.items}
+						posts={feedPosts}
 						priorityStory={news.items[0]}
-						status={status}
+						status={footStatus}
 						surface={surface}
 						switching={switching}
 					/>
@@ -454,9 +460,10 @@ export function FeedClient({
 				{postRows && !(empty || switching) && (
 					<FeedFoot
 						done={done}
+						nothing={nothing}
 						onRetry={loadMore}
 						sentinel={sentinel}
-						status={status}
+						status={footStatus}
 					/>
 				)}
 

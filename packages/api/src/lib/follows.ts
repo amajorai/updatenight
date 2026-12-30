@@ -77,21 +77,30 @@ const personTarget = (profile: ProfileRow): FollowTarget => ({
 	targetId: profile.userId,
 });
 
+/**
+ * A public person by handle. When nobody has the handle now, the one that had
+ * it before, as on the person's page (earlier-handles.ts).
+ */
+async function findPerson(handle: string): Promise<FollowTarget | null> {
+	const { BuilderProfile } = await connectedDb();
+	const find = async (by: { earlierHandles: string } | { handle: string }) =>
+		(await BuilderProfile.findOne({ ...by, isPublic: true })
+			.select("userId handle displayName")
+			.lean()) as ProfileRow | null;
+	const profile =
+		(await find({ handle })) ?? (await find({ earlierHandles: handle }));
+	return profile ? personTarget(profile) : null;
+}
+
 /** A public person by handle, or a publisher by slug; null when none. */
 export async function findFollowTarget(
 	kind: FollowTargetKind,
 	key: string
 ): Promise<FollowTarget | null> {
-	const { Brand, BuilderProfile } = await connectedDb();
 	if (kind === "person") {
-		const profile = (await BuilderProfile.findOne({
-			handle: key.toLowerCase(),
-			isPublic: true,
-		})
-			.select("userId handle displayName")
-			.lean()) as ProfileRow | null;
-		return profile ? personTarget(profile) : null;
+		return await findPerson(key.toLowerCase());
 	}
+	const { Brand } = await connectedDb();
 	const brand = (await Brand.findOne({ slug: key })
 		.select("_id slug name orgId")
 		.lean()) as BrandRow | null;
@@ -259,6 +268,7 @@ export async function listFollowers(
 			since: new Date(createdAt).toISOString(),
 			summary: profile.headline ?? "",
 		})),
+		key: target.key,
 		limit: FOLLOW_PAGE_SIZE,
 		name: target.name,
 		page: at,
@@ -341,6 +351,7 @@ export async function listFollowing(
 	return {
 		hidden: 0,
 		items: all.slice((at - 1) * FOLLOW_PAGE_SIZE, at * FOLLOW_PAGE_SIZE),
+		key: target.key,
 		limit: FOLLOW_PAGE_SIZE,
 		name: target.name,
 		page: at,

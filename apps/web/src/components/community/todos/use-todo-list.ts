@@ -12,7 +12,7 @@ import { toast } from "sonner";
 import { apiDelete, apiGet, apiPatch, apiPost, apiPut } from "@/src/lib/api";
 import { apiErrorText, isOfflineError } from "@/src/lib/api-error";
 import type { TodoValues } from "./todo-form";
-import { withOlder, withoutTodo, withTodo } from "./todo-state";
+import { withNewest, withOlder, withoutTodo, withTodo } from "./todo-state";
 
 function failed(error: unknown, fallback: string) {
 	const offline = isOfflineError(error) && error instanceof Error;
@@ -26,7 +26,13 @@ function failed(error: unknown, fallback: string) {
 export function useTodoList(handle: string, initial: TodoListResult | null) {
 	const router = useRouter();
 	const [list, setList] = useState(initial);
+	const [seen, setSeen] = useState(initial);
 	const [loading, setLoading] = useState(false);
+	// The page was read again: it brings the projects of now.
+	if (seen !== initial) {
+		setSeen(initial);
+		setList(withNewest(list, initial));
+	}
 	const path = `/api/todos/people/${encodeURIComponent(handle)}`;
 
 	const change = (next: (current: TodoListResult) => TodoListResult) =>

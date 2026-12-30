@@ -1,6 +1,12 @@
 import { describe, expect, it } from "bun:test";
 import type { TodoEntry, TodoListResult } from "@updatenight/types/todos";
-import { todoDays, withOlder, withoutTodo, withTodo } from "./todo-state";
+import {
+	todoDays,
+	withNewest,
+	withOlder,
+	withoutTodo,
+	withTodo,
+} from "./todo-state";
 
 function todo(id: string, day: number, doneAt: string | null = null) {
 	return {
@@ -56,6 +62,24 @@ describe("the todo list on screen", () => {
 		});
 		expect(ids(next.done)).toEqual(["d", "e"]);
 		expect(next.nextCursor).toBeNull();
+	});
+
+	it("takes a project added meanwhile and keeps the items on screen", () => {
+		const added = withOlder(withTodo(LIST, todo("c", 3)), {
+			done: [todo("e", 1, "2026-03-04T10:00:00.000Z")],
+			nextCursor: null,
+		});
+		const projects = [{ id: "p1", title: "Night Owl" }];
+		expect(withNewest(added, { ...LIST, projects })).toEqual({
+			...added,
+			projects,
+		});
+	});
+
+	it("starts from the page once it loads, and outlives one that fails", () => {
+		expect(withNewest(null, LIST)).toBe(LIST);
+		expect(withNewest(LIST, null)).toBe(LIST);
+		expect(withNewest(null, null)).toBeNull();
 	});
 });
 

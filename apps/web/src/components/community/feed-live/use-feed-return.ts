@@ -17,7 +17,14 @@ export interface Stream<T> {
 	page: number;
 }
 
-export function firstPage<T>(items: T[], size: number): Stream<T> {
+/**
+ * A stream at its first page. Null is a first page that failed: nothing is
+ * loaded yet, so page 1 is the next one to ask for.
+ */
+export function firstPage<T>(items: T[] | null, size: number): Stream<T> {
+	if (!items) {
+		return { items: [], more: true, page: 0 };
+	}
 	return { items, more: items.length >= size, page: 1 };
 }
 
@@ -29,10 +36,10 @@ export interface FeedKept {
 	trendingOn: boolean;
 }
 
-/** The first page the server sent the feed. */
+/** The first page the server sent the feed, null for what failed. */
 interface ServerFirst {
-	initialNews: NewsStory[];
-	initialPosts: CommunityPost[];
+	initialNews: NewsStory[] | null;
+	initialPosts: CommunityPost[] | null;
 	initialSort: FeedSort;
 	serverTrending: boolean;
 }
@@ -69,7 +76,7 @@ export function useFeedReturn(first: ServerFirst) {
 	// The server sent the same first page the feed started from: the rows
 	// Back brought stay, rather than start over.
 	const keepsRows = useCallback(
-		(posts: CommunityPost[], news: NewsStory[]) =>
+		(posts: CommunityPost[] | null, news: NewsStory[] | null) =>
 			Boolean(kept) &&
 			seen.current.initialPosts === posts &&
 			seen.current.initialNews === news,

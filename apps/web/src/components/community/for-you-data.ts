@@ -26,6 +26,25 @@ export type ForYouItem =
 	| { kind: "news"; reason: string; story: NewsStory }
 	| { kind: "post"; post: CommunityPost; reason?: string };
 
+/** The ids of the posts and stories For you shows. */
+export interface ForYouShown {
+	posts: Set<string>;
+	stories: Set<string>;
+}
+
+/** What of its rows the feed under For you leaves out: it is there already. */
+export function shownIn(items: ForYouItem[]): ForYouShown {
+	const shown: ForYouShown = { posts: new Set(), stories: new Set() };
+	for (const item of items) {
+		if (item.kind === "news") {
+			shown.stories.add(item.story._id);
+		} else if (item.kind === "post") {
+			shown.posts.add(item.post.id);
+		}
+	}
+	return shown;
+}
+
 /** An item of GET /api/feed/for-you, before the entry is read into a card. */
 type ApiForYouItem =
 	| { entry: ApiEntry; kind: "entry"; reason: string }

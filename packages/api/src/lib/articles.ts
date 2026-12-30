@@ -397,7 +397,7 @@ export async function articlesAmong(
 	const where = { ...filter, ...ARTICLE_POSTS };
 	const [posts, total] = await Promise.all([
 		CommunityPost.find(where)
-			.sort({ createdAt: -1 })
+			.sort({ createdAt: -1, _id: -1 })
 			.limit(limit)
 			.lean<CommunityPostRecord[]>(),
 		CommunityPost.countDocuments(where),

@@ -11,6 +11,25 @@ export function hasMore<T>(result: PageResult<T>, size: number): boolean {
 	return result.total > 0 ? result.page * size < result.total : true;
 }
 
+/** Not even the first page of it could be loaded. */
+export function neverLoaded(stream: Stream<unknown>): boolean {
+	return stream.page === 0;
+}
+
+/**
+ * The page of each stream to ask for next, null for none. What never loaded
+ * comes first, alone, so the feed is whole before it goes on.
+ */
+export function nextPages(
+	posts: Stream<unknown>,
+	news: Stream<unknown>
+): { news: number | null; posts: number | null } {
+	const starts = neverLoaded(posts) || neverLoaded(news);
+	const next = (stream: Stream<unknown>) =>
+		stream.more && (!starts || neverLoaded(stream)) ? stream.page + 1 : null;
+	return { news: next(news), posts: next(posts) };
+}
+
 /**
  * The news back at its first page, as the feed starts again from the top:
  * a fresh first page when there is one, else the first stories loaded.
@@ -25,6 +44,9 @@ export function newsFromTop(
 			more: hasMore(page, FEED_NEWS_PAGE),
 			page: 1,
 		};
+	}
+	if (neverLoaded(current)) {
+		return current;
 	}
 	return {
 		items: current.items.slice(0, FEED_NEWS_PAGE),
@@ -51,6 +73,29 @@ export function withFreshTop<T>(
 		return firstPage(fresh, size);
 	}
 	return { ...current, items: [...fresh, ...below] };
+}
+
+interface ServerPage<T> {
+	keyOf: (item: T) => string;
+	/** It is the first page of the feed on screen. */
+	same: boolean;
+	size: number;
+}
+
+/**
+ * What was loaded, after the server sent the page again: `same` for the same
+ * feed. When the server could not read it (null), the rows on screen stay;
+ * another feed has none of its own yet.
+ */
+export function withServerPage<T>(
+	current: Stream<T>,
+	fresh: T[] | null,
+	{ keyOf, same, size }: ServerPage<T>
+): Stream<T> {
+	if (!same) {
+		return firstPage(fresh, size);
+	}
+	return fresh ? withFreshTop(current, fresh, size, keyOf) : current;
 }
 
 export const postsPath = (sort: FeedSort, page: number) =>

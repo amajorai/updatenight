@@ -52,6 +52,11 @@ export interface FollowListResult {
 	 */
 	hidden: number;
 	items: FollowListItem[];
+	/**
+	 * The handle the person has today, or the publisher's slug. Older servers
+	 * leave it out.
+	 */
+	key?: string;
 	limit: number;
 	/** The name of the person or publisher the list belongs to. */
 	name: string;

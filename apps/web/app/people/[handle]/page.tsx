@@ -10,16 +10,15 @@ import type { ReactNode } from "react";
 import { EmptyState } from "@/src/components/community/empty-state";
 import { CARD, CARD_TEXT } from "@/src/components/community/home-rail-parts";
 import {
-	AddProjectTile,
 	EditProfileButton,
 	ImportProfileButton,
 	MakePublicButton,
 } from "@/src/components/community/person/person-actions";
 import { PersonPosts } from "@/src/components/community/person/person-posts";
+import { PersonProjects } from "@/src/components/community/person/person-projects";
 import { PersonSheets } from "@/src/components/community/person/person-sheets";
 import { PersonStreak } from "@/src/components/community/person/person-streak";
 import { PersonTabs } from "@/src/components/community/person/person-tabs";
-import { ProjectCard } from "@/src/components/community/project-card";
 import { ProfileReplies } from "@/src/components/community/thread/profile-replies";
 import type { ThreadViewer } from "@/src/components/community/thread/thread-post";
 import { TodoList } from "@/src/components/community/todos/todo-list";
@@ -253,10 +252,14 @@ function EmptyNote({ children }: { children: ReactNode }) {
 /** Their articles, with the way to write one for the owner. */
 function ArticlesPanel({
 	articles,
+	handle,
 	own,
+	total,
 }: {
 	articles: CommunityPost[];
+	handle: string;
 	own: boolean;
+	total: number;
 }) {
 	return (
 		<>
@@ -271,7 +274,12 @@ function ArticlesPanel({
 				</div>
 			)}
 			{articles.length > 0 ? (
-				<PersonPosts posts={articles} />
+				<PersonPosts
+					handle={handle}
+					list="articles"
+					posts={articles}
+					total={total}
+				/>
 			) : (
 				<EmptyNote>No articles yet.</EmptyNote>
 			)}
@@ -281,10 +289,12 @@ function ArticlesPanel({
 
 /** What each tab shows: projects (with Add project for the owner), posts, articles, todos, replies. */
 function personPanels(
-	{ articles = [], own, posts, profile, projects, replies }: PublicPersonResult,
+	result: PublicPersonResult,
 	viewer: ThreadViewer | null,
 	todos: TodoListResult | null
 ): Record<PersonTab, ReactNode> {
+	const { articles = [], counts, own, posts, projects, replies } = result;
+	const { handle } = result.profile;
 	let projectsPanel: ReactNode = (
 		<EmptyState
 			actionHref="/projects"
@@ -296,30 +306,47 @@ function personPanels(
 	);
 	if (own || projects.length > 0) {
 		projectsPanel = (
-			<div className="grid grid-cols-1 gap-x-5 gap-y-9 sm:grid-cols-2">
-				{own && <AddProjectTile />}
-				{projects.map((project) => (
-					<ProjectCard key={project.id} project={project} />
-				))}
-			</div>
+			<PersonProjects
+				handle={handle}
+				own={own}
+				projects={projects}
+				total={counts.projects}
+			/>
 		);
 	}
 	return {
-		articles: <ArticlesPanel articles={articles} own={own} />,
+		articles: (
+			<ArticlesPanel
+				articles={articles}
+				handle={handle}
+				own={own}
+				total={counts.articles ?? 0}
+			/>
+		),
 		projects: projectsPanel,
 		posts:
 			posts.length > 0 ? (
-				<PersonPosts posts={posts} />
+				<PersonPosts
+					handle={handle}
+					list="posts"
+					posts={posts}
+					total={counts.posts}
+				/>
 			) : (
 				<EmptyNote>No posts yet.</EmptyNote>
 			),
 		replies:
 			replies.length > 0 ? (
-				<ProfileReplies replies={replies} viewer={viewer} />
+				<ProfileReplies
+					handle={handle}
+					replies={replies}
+					total={counts.replies}
+					viewer={viewer}
+				/>
 			) : (
 				<EmptyNote>No replies yet.</EmptyNote>
 			),
-		todos: <TodoList handle={profile.handle} initial={todos} />,
+		todos: <TodoList handle={handle} initial={todos} />,
 	};
 }
 

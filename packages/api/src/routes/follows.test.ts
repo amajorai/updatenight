@@ -86,6 +86,7 @@ const LIST: FollowListResult = {
 			summary: "Builds compilers",
 		},
 	],
+	key: "ada",
 	limit: 30,
 	name: "Ada",
 	page: 1,

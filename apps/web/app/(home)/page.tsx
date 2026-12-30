@@ -58,12 +58,18 @@ function emptyPageResult<T>(): PageResult<T> {
 	return { items: [], limit: 0, page: 1, total: 0 };
 }
 
-async function fetchPage<T>(path: string): Promise<PageResult<T>> {
+/** The rows of a page, or null when it could not be read. */
+async function fetchRows<T>(path: string): Promise<T[] | null> {
 	try {
-		return await serverFetch<PageResult<T>>(path);
+		return (await serverFetch<PageResult<T>>(path)).items;
 	} catch {
-		return emptyPageResult<T>();
+		return null;
 	}
+}
+
+/** The rows of a block that leaves itself out when there are none. */
+async function rowsOrNone<T>(path: string): Promise<T[]> {
+	return (await fetchRows<T>(path)) ?? [];
 }
 
 /** A list answer as a list, whatever came back. */
@@ -122,16 +128,16 @@ export default async function HomePage({
 		starred,
 		issues,
 	] = await Promise.all([
-		fetchPage<CommunityPost>(
+		fetchRows<CommunityPost>(
 			`/api/community/feed?sort=${postsSort(sort)}&limit=${FEED_POSTS_PAGE}`
 		),
-		fetchPage<NewsStory>(`/api/news?limit=${FEED_NEWS_PAGE}`),
-		fetchPage<ShowcaseProject>("/api/community/projects?limit=4"),
-		fetchPage<PublicBuilderProfile>(
+		fetchRows<NewsStory>(`/api/news?limit=${FEED_NEWS_PAGE}`),
+		rowsOrNone<ShowcaseProject>("/api/community/projects?limit=4"),
+		rowsOrNone<PublicBuilderProfile>(
 			"/api/community/talent?limit=3&openToWork=true"
 		),
-		fetchPage<BuildEvent>("/api/community/events?limit=3&window=upcoming"),
-		fetchPage<ToolItem>(
+		rowsOrNone<BuildEvent>("/api/community/events?limit=3&window=upcoming"),
+		rowsOrNone<ToolItem>(
 			`/api/entries?kind=tool&limit=${RAIL_TOOLS + BANNER_TOOLS * 2}`
 		),
 		session ? fetchPortfolio() : Promise.resolve([]),
@@ -147,10 +153,10 @@ export default async function HomePage({
 		publicJson<unknown>(FEED_ISSUES_PATH, null),
 	]);
 
-	const railTools = tools.items.slice(0, RAIL_TOOLS);
+	const railTools = tools.slice(0, RAIL_TOOLS);
 	// The banner shows real tools with a real picture, never the ones the rail
 	// already lists beside it.
-	const bannerTools = tools.items
+	const bannerTools = tools
 		.slice(RAIL_TOOLS)
 		.filter((tool) => tool.ogImage)
 		.slice(0, BANNER_TOOLS)
@@ -165,10 +171,10 @@ export default async function HomePage({
 				<AgentOnboardingCard className="hidden xl:block" welcome={welcome} />
 			)}
 			<HomeRail
-				events={events.items}
+				events={events}
 				outlets={topOutlets(asList(outlets), RAIL_ROWS)}
-				profiles={talent.items}
-				projects={projects.items}
+				profiles={talent}
+				projects={projects}
 				sponsor={pickRailSponsor(asList(sponsorships))}
 				starred={starredEntries(asList(starred.items), RAIL_ROWS)}
 				tools={railTools}
@@ -181,10 +187,10 @@ export default async function HomePage({
 		<NetworkLayout active="home" rightRail={rightRail}>
 			<HomeFeed
 				forYouFirst={forYouFirst}
-				initialPosts={feed.items}
+				initialPosts={feed}
 				initialSort={sort}
 				issues={feedIssues(issues, Date.now())}
-				news={news.items}
+				news={news}
 				onboardCard={onboardCard}
 				projects={portfolio}
 				trending={trending}
