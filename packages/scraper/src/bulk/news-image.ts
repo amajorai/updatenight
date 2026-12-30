@@ -1,9 +1,10 @@
 /**
- * The pictures of a news story: which candidates are real pictures and not a
- * logo or a site default, and copies in our storage. The first (lead) picture
- * is stored under `news/<news id>.<ext>`, the next ones under
- * `news/<news id>-<n>.<ext>`. Where the candidates come from is in
- * news-image-sources.ts; the videos of a page are added by news-media.ts.
+ * The pictures of a news story: the candidates that are real pictures, and
+ * copies in our storage. The first (lead) picture is stored under
+ * `news/<news id>.<ext>`, the next ones under `news/<news id>-<n>.<ext>`.
+ * Where the candidates come from is in news-image-sources.ts, which of them
+ * are a logo or a site default in news-image-rules.ts; the videos of a page
+ * are added by news-media.ts.
  */
 import { createHash } from "node:crypto";
 import type {
@@ -11,12 +12,18 @@ import type {
 	NewsImageSource,
 	NewsMedia,
 } from "@updatenight/types/news";
-import { imageSize as readHeaderSize } from "./covers-rules.ts";
+import { prepareImage, type ReadyImage } from "./news-image-prepare.ts";
+import { assertImageStorage, newsImageStore } from "./news-image-record.ts";
+import {
+	type ImageSize,
+	isNearSquare,
+	looksLikeJunkImage,
+	looksLikeSiteCard,
+} from "./news-image-rules.ts";
 import {
 	githubCandidates,
 	type ImageCandidate,
 	type ImagePlan,
-	NEWS_IMAGE_MIN_WIDTH,
 	NEWS_MEDIA_MAX,
 	pageImageCandidates,
 	planNewsImage,
@@ -25,207 +32,11 @@ import {
 import { storePicture } from "./store-picture.ts";
 
 export const NEWS_IMAGE_MAX_BYTES = 5 * 1024 * 1024;
-/**
- * A picture with more pixels than this is refused before it is decoded, so a
- * small file that declares a huge canvas cannot exhaust memory.
- */
-export const NEWS_IMAGE_MAX_PIXELS = 40_000_000;
-const PIXEL_LIMIT_RE = /maxPixels/i;
 /** A picture used by this many stories or more is the site's default. */
 export const SITE_DEFAULT_STORIES = 5;
-const MIN_HEIGHT = 200;
-const MIN_SQUARE_SIDE = 300;
-/** A near square picture this small or smaller is an icon, not a story. */
-const ICON_SQUARE_SIDE = 512;
-const CONVERT_WIDTH = 1200;
-const CONVERT_ABOVE_BYTES = 1_500_000;
-const CONVERT_ABOVE_WIDTH = 2000;
 
-const FILE_JUNK_RE =
-	/(?:^|[^a-z])(?:logo|logos|icon|icons|favicon|avatar|avatars|default|placeholder|sprite|sprites)(?:[^a-z]|$)/i;
-const DIRECTORY_JUNK_RE =
-	/(?:^|[^a-z])(?:logo|logos|icon|icons|favicon|favicons|avatar|avatars|sprite|sprites|profile_images)(?:[^a-z]|$)/i;
-const SVG_RE = /\.svg$/i;
-// A card file right at the root of a site, like /og.png or /social-card.jpg.
-const ROOT_CARD_RE =
-	/^\/(?:og|og-image|og_image|ogimage|opengraph|opengraph-image|social|social-card|social-image|share|share-image|card|twitter|twitter-card|twitter-image|meta|meta-image|preview|banner|cover)(?:[-_.][\w-]*)?\.(?:png|jpe?g|webp|gif|avif)$/i;
-const LEADING_WWW_RE = /^www\./;
-const TRAILING_SLASHES_RE = /\/+$/;
 const IMAGE_TYPE_RE = /^image\/(?!svg)[a-z0-9.+-]+(?:;|$)/i;
 const JSON_TYPE_RE = /^application\/json(?:;|$)/i;
-
-/** A name or type that marks a logo, icon, avatar or generic default. */
-export function looksLikeJunkImage(value: string): boolean {
-	let url: URL;
-	try {
-		url = new URL(value);
-	} catch {
-		return true;
-	}
-	let path = url.pathname;
-	try {
-		path = decodeURIComponent(path);
-	} catch {
-		// Keep the raw path when it is not valid percent encoding.
-	}
-	const parts = path.split("/").filter(Boolean);
-	const file = parts.pop() ?? "";
-	if (SVG_RE.test(file)) {
-		return true;
-	}
-	if (FILE_JUNK_RE.test(file)) {
-		return true;
-	}
-	return parts.some((part) => DIRECTORY_JUNK_RE.test(part));
-}
-
-/**
- * A card file at the root of the story's own site, such as /og.png, given
- * for a page below the root: the same card for every page of the site.
- * A story about the site's home page keeps it.
- */
-export function looksLikeSiteCard(imageUrl: string, pageUrl: string): boolean {
-	try {
-		const image = new URL(imageUrl);
-		const page = new URL(pageUrl);
-		const site = (host: string) =>
-			host.toLowerCase().replace(LEADING_WWW_RE, "");
-		return (
-			site(image.hostname) === site(page.hostname) &&
-			page.pathname.replace(TRAILING_SLASHES_RE, "") !== "" &&
-			ROOT_CARD_RE.test(image.pathname)
-		);
-	} catch {
-		return false;
-	}
-}
-
-export interface ImageSize {
-	height: number;
-	width: number;
-}
-
-function isNearSquare({ width, height }: ImageSize): boolean {
-	const ratio = width / height;
-	return ratio > 0.85 && ratio < 1.18;
-}
-
-/** Why a picture of this size is no story picture, or undefined. */
-export function sizeProblem({
-	width,
-	height,
-}: ImageSize): NewsImageSkip | undefined {
-	if (width * height > NEWS_IMAGE_MAX_PIXELS) {
-		return "too-large";
-	}
-	if (width < NEWS_IMAGE_MIN_WIDTH || height < MIN_HEIGHT) {
-		return "too-small";
-	}
-	const nearSquare = isNearSquare({ width, height });
-	if (nearSquare && Math.min(width, height) < MIN_SQUARE_SIDE) {
-		return "too-small";
-	}
-	if (nearSquare && Math.max(width, height) <= ICON_SQUARE_SIDE) {
-		return "logo";
-	}
-	return;
-}
-
-// Bun 1.4 has an image codec built in. The bun-types of the lockfile do not
-// describe it yet, so the few calls used here are declared locally.
-interface BunImage {
-	bytes: () => Promise<Uint8Array>;
-	jpeg: (options?: { quality?: number }) => BunImage;
-	metadata: () => Promise<{ format?: string; height: number; width: number }>;
-	resize: (width: number, height?: number) => BunImage;
-	webp: (options?: { quality?: number }) => BunImage;
-}
-type BunImageConstructor = new (
-	input: Uint8Array,
-	options?: { maxPixels?: number }
-) => BunImage;
-
-function bunImage(): BunImageConstructor {
-	const ctor = (globalThis as { Bun?: { Image?: BunImageConstructor } }).Bun
-		?.Image;
-	if (!ctor) {
-		throw new Error("Bun.Image is missing: run this on Bun 1.4 or later");
-	}
-	return ctor;
-}
-
-const FORMAT_TYPES: Record<string, { ext: string; type: string }> = {
-	jpeg: { ext: "jpg", type: "image/jpeg" },
-	jpg: { ext: "jpg", type: "image/jpeg" },
-	png: { ext: "png", type: "image/png" },
-	webp: { ext: "webp", type: "image/webp" },
-	gif: { ext: "gif", type: "image/gif" },
-	avif: { ext: "avif", type: "image/avif" },
-};
-
-export interface ReadyImage {
-	bytes: Uint8Array;
-	contentType: string;
-	ext: string;
-	size: ImageSize;
-}
-
-/**
- * Checks downloaded bytes are a picture of a usable size and turns a very
- * large one into a 1200 px wide webp. Answers a skip reason otherwise.
- * The pixel count is checked from the header before any full decode: first
- * by our own header reader, then by Bun.Image's own limit and its metadata.
- */
-export async function prepareImage(
-	bytes: Uint8Array
-): Promise<ReadyImage | NewsImageSkip> {
-	const declared = readHeaderSize(bytes);
-	if (declared && declared.width * declared.height > NEWS_IMAGE_MAX_PIXELS) {
-		return "too-large";
-	}
-	const ImageCtor = bunImage();
-	const limits = { maxPixels: NEWS_IMAGE_MAX_PIXELS };
-	let meta: { format?: string; height: number; width: number };
-	try {
-		meta = await new ImageCtor(bytes, limits).metadata();
-	} catch (error) {
-		return PIXEL_LIMIT_RE.test(String(error)) ? "too-large" : "not-image";
-	}
-	const format = FORMAT_TYPES[(meta.format ?? "").toLowerCase()];
-	if (!(format && meta.width > 0 && meta.height > 0)) {
-		return "not-image";
-	}
-	const problem = sizeProblem(meta);
-	if (problem) {
-		return problem;
-	}
-	if (
-		bytes.byteLength <= CONVERT_ABOVE_BYTES &&
-		meta.width <= CONVERT_ABOVE_WIDTH
-	) {
-		return {
-			bytes,
-			contentType: format.type,
-			ext: format.ext,
-			size: { width: meta.width, height: meta.height },
-		};
-	}
-	try {
-		const converted = await new ImageCtor(bytes, limits)
-			.resize(Math.min(CONVERT_WIDTH, meta.width))
-			.webp({ quality: 82 })
-			.bytes();
-		const size = await new ImageCtor(converted).metadata();
-		return {
-			bytes: converted,
-			contentType: "image/webp",
-			ext: "webp",
-			size: { width: size.width, height: size.height },
-		};
-	} catch {
-		return "not-image";
-	}
-}
 
 export interface NewsImageDeps {
 	/** How many other stories already took a picture from this address. */
@@ -466,86 +277,6 @@ export async function findNewsImage(
 		return { kind: "stored", ...lead, media };
 	}
 	return { kind: "skip", ...(firstSkip ?? { reason: "no-image" }) };
-}
-
-/**
- * Whether the story needs its `media` list: more than one piece, or a video
- * that only the list can carry. One plain picture stays in `image` alone.
- */
-function needsMediaList(media: NewsMedia[]): boolean {
-	return media.length > 1 || media.some((piece) => piece.kind !== "image");
-}
-
-// biome-ignore lint/suspicious/noExplicitAny: mongoose model loaded lazily
-type NewsModel = any;
-
-/** The database half of the deps: origin counts and site defaults. */
-export function newsImageStore(News: NewsModel) {
-	return {
-		countOrigin: (origin: string, newsId: string): Promise<number> =>
-			News.countDocuments({ imageOrigin: origin, _id: { $ne: newsId } }),
-		markSiteDefault: async (origin: string): Promise<void> => {
-			await News.updateMany(
-				{ imageOrigin: origin, image: { $exists: true } },
-				{
-					$set: { imageSkip: "site-default" },
-					$unset: { image: "", imageSource: "", media: "" },
-				}
-			);
-		},
-	};
-}
-
-/** The update that records a result on the news item. */
-export function newsImageUpdate(result: NewsImageResult, now: Date) {
-	if (result.kind === "stored") {
-		const list = needsMediaList(result.media);
-		return {
-			$set: {
-				image: result.image,
-				imageSource: result.source,
-				imageOrigin: result.origin,
-				imageCheckedAt: now,
-				...(list ? { media: result.media } : {}),
-			},
-			$unset: { imageSkip: "", ...(list ? {} : { media: "" }) },
-		};
-	}
-	const reason = result.kind === "skip" ? result.reason : "no-image";
-	return {
-		$set: {
-			imageSkip: reason,
-			imageCheckedAt: now,
-			...(result.origin ? { imageOrigin: result.origin } : {}),
-		},
-		$unset: {
-			image: "",
-			imageSource: "",
-			media: "",
-			...(result.origin ? {} : { imageOrigin: "" }),
-		},
-	};
-}
-
-/** Throws a clear error when the image storage is not configured. */
-export function assertImageStorage(env: Record<string, string | undefined>) {
-	const missing = [
-		"R2_ACCOUNT_ID",
-		"R2_ACCESS_KEY_ID",
-		"R2_SECRET_ACCESS_KEY",
-		"R2_BUCKET",
-		"R2_PUBLIC_URL",
-	].filter((key) => !env[key]);
-	if (missing.length > 0) {
-		throw new Error(
-			`Image storage is not configured: ${missing.join(", ")} missing. News pictures are stored in R2 only.`
-		);
-	}
-	if (!env.R2_PUBLIC_URL?.startsWith("https://")) {
-		throw new Error(
-			"Image storage is not configured: R2_PUBLIC_URL must be https"
-		);
-	}
 }
 
 /** Real deps: the guarded fetches, the R2 upload helper and the News model. */

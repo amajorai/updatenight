@@ -1,4 +1,5 @@
-import type { NewsImageDeps, ReadyImage } from "./news-image.ts";
+import type { NewsImageDeps } from "./news-image.ts";
+import type { ReadyImage } from "./news-image-prepare.ts";
 
 /** Stores a checked picture and answers the public address of the copy. */
 export async function storePicture(

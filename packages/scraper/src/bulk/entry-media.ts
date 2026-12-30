@@ -18,11 +18,10 @@ import {
 import type { Model, PipelineDeps } from "./deps.ts";
 import {
 	downloadPicture,
-	looksLikeJunkImage,
 	looksLikePortrait,
-	looksLikeSiteCard,
 	type NewsImageDeps,
 } from "./news-image.ts";
+import { looksLikeJunkImage, looksLikeSiteCard } from "./news-image-rules.ts";
 import {
 	NEWS_MEDIA_MAX,
 	PAGE_CANDIDATES_MAX,

@@ -1,6 +1,6 @@
 import { describe, expect, it } from "bun:test";
-import { assertImageStorage, newsImageUpdate } from "./news-image.ts";
 import { fetchPublicBytes } from "./news-image-fetch.ts";
+import { assertImageStorage, newsImageUpdate } from "./news-image-record.ts";
 
 const IMAGE_TYPE = /^image\//;
 

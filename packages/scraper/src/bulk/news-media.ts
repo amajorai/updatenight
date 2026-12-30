@@ -8,13 +8,12 @@ import type { NewsMedia } from "@updatenight/types/news";
 import {
 	downloadPicture,
 	findNewsImage,
-	type ImageSize,
-	looksLikeJunkImage,
 	type NewsImageDeps,
 	type NewsImageInput,
 	type NewsImageResult,
-	newsImageUpdate,
 } from "./news-image.ts";
+import { newsImageUpdate } from "./news-image-record.ts";
+import { type ImageSize, looksLikeJunkImage } from "./news-image-rules.ts";
 import { pictureKey, planNewsImage, storyBody } from "./news-image-sources.ts";
 import {
 	distinctVideos,
