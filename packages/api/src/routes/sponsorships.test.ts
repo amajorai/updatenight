@@ -5,14 +5,20 @@ const originalCorsOrigin = process.env.CORS_ORIGIN;
 // (sponsorships-ads-off.test.ts covers it switched off).
 process.env.ADS_ENABLED = "true";
 const ENTRY_ID = "a".repeat(24);
+const HOLDER_CODE = /^[0-9a-f]{64}$/;
 // Running sponsorships per slot, and per slot and kind ("starter:tool").
 const activeCount: Record<string, number> = {};
+// Checkouts of other buyers that are not paid yet.
+let heldCount = 0;
 let createdSponsorship: Record<string, unknown> | null = null;
 let onboardedSponsorship: Record<string, unknown> | null = null;
 let activeSponsorships: Record<string, unknown>[] = [];
 let publishedEntry: Record<string, unknown> | null = null;
 
 const countDocuments = mock((filter: Record<string, unknown>) => {
+	if (filter.status === "pending") {
+		return heldCount;
+	}
 	const key = filter.kind ? `${filter.slot}:${filter.kind}` : `${filter.slot}`;
 	return activeCount[key] ?? 0;
 });
@@ -90,6 +96,7 @@ beforeEach(() => {
 	for (const key of Object.keys(activeCount)) {
 		delete activeCount[key];
 	}
+	heldCount = 0;
 	createdSponsorship = null;
 	onboardedSponsorship = null;
 	activeSponsorships = [];
@@ -263,6 +270,33 @@ describe("sponsorship workflows", () => {
 		expect(homepage.status).toBe(409);
 	});
 
+	it("does not sell the last place twice while somebody else pays for it", async () => {
+		activeCount["starter:tool"] = 4;
+		heldCount = 1;
+		const taken = await post("/checkout", { slot: "starter", kind: "tool" });
+		expect(taken.status).toBe(409);
+		expect(await taken.json()).toEqual({
+			error:
+				"Somebody else is paying for the last place right now. Try again in half an hour.",
+		});
+		expect(createSponsorship).not.toHaveBeenCalled();
+		const held = countDocuments.mock.calls
+			.map(([filter]) => filter)
+			.find((filter) => filter.status === "pending");
+		expect(held).toMatchObject({ slot: "starter", kind: "tool" });
+		const since = (held?.createdAt as { $gt: Date }).$gt.getTime();
+		expect(Date.now() - since).toBeGreaterThanOrEqual(30 * 60 * 1000);
+
+		activeCount["starter:tool"] = 3;
+		const free = await post("/checkout", { slot: "starter", kind: "tool" });
+		expect(free.status).toBe(200);
+		// The buyer's own checkout is not counted against them.
+		expect(held?.heldBy).toEqual({
+			$exists: true,
+			$ne: createdSponsorship?.heldBy,
+		});
+	});
+
 	it("creates a pending sponsorship and a return URL with its onboarding token", async () => {
 		const response = await post("/checkout", {
 			slot: "starter",
@@ -284,6 +318,7 @@ describe("sponsorship workflows", () => {
 			kind: "tool",
 			status: "pending",
 			onboardToken: createdToken,
+			heldBy: expect.stringMatching(HOLDER_CODE),
 		});
 		expect(typeof createdToken).toBe("string");
 		expect(createSponsorshipCheckout).toHaveBeenCalledWith(

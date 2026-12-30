@@ -15,6 +15,9 @@
     },
     "./sponsored-entries": {
       "default": "./src/sponsored-entries.ts"
+    },
+    "./sponsorship-cancel": {
+      "default": "./src/sponsorship-cancel.ts"
     }
   },
   "scripts": {

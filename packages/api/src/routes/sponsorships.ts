@@ -1,4 +1,4 @@
-import { randomUUID } from "node:crypto";
+import { createHash, randomUUID } from "node:crypto";
 import type { SponsorshipSlot } from "@updatenight/config";
 import { adsEnabled, isDealSlot, SPONSORSHIP_TIERS } from "@updatenight/config";
 import { CATALOG_ENTRY_KINDS } from "@updatenight/types/entry";
@@ -61,6 +61,61 @@ function running(slot: SponsorshipSlot, now: Date, kind?: string) {
 		endsAt: { $gt: now },
 		...(kind ? { kind } : {}),
 	};
+}
+
+// How long a checkout keeps its place while the buyer pays.
+const HOLD_MS = 30 * 60 * 1000;
+// New with every start of the server and stored nowhere, so the code on a
+// waiting row cannot be led back to an account or an address.
+const HOLD_SALT = randomUUID();
+
+function holderCode(identity: string): string {
+	return createHash("sha256").update(`${HOLD_SALT}:${identity}`).digest("hex");
+}
+
+interface PlaceFields {
+	heldBy?: string;
+	kind?: string;
+	slot: SponsorshipSlot;
+}
+
+// What a new checkout of this placement stores, or why nobody can buy it right
+// now. Only a placement with a number of places holds one for its buyer.
+async function takePlace(
+	slot: SponsorshipSlot,
+	kind: string | undefined,
+	identity: string
+): Promise<{ error: string } | { fields: PlaceFields }> {
+	const { maxSlots } = SPONSORSHIP_TIERS[slot];
+	const ofKind = kind ? { kind } : {};
+	if (maxSlots === null) {
+		return { fields: { slot, ...ofKind } };
+	}
+	const heldBy = holderCode(identity);
+	const { Sponsorship } = await import("@updatenight/db");
+	const now = new Date();
+	const [activeCount, heldCount] = await Promise.all([
+		Sponsorship.countDocuments(running(slot, now, kind)),
+		// Checkouts of others that may be paid any minute. The buyer's own
+		// earlier try does not stand in their way.
+		Sponsorship.countDocuments({
+			slot,
+			status: "pending",
+			createdAt: { $gt: new Date(now.getTime() - HOLD_MS) },
+			heldBy: { $exists: true, $ne: heldBy },
+			...ofKind,
+		}),
+	]);
+	if (activeCount >= maxSlots) {
+		return { error: "No slots available for this tier" };
+	}
+	if (activeCount + heldCount >= maxSlots) {
+		return {
+			error:
+				"Somebody else is paying for the last place right now. Try again in half an hour.",
+		};
+	}
+	return { fields: { slot, ...ofKind, heldBy } };
 }
 
 sponsorships.get("/slots", async (c) => {
@@ -146,10 +201,9 @@ sponsorships.post("/checkout", async (c) => {
 	}
 
 	const user = c.get("user") as { id?: string } | null;
+	const identity = publicWriteIdentity(c.req.raw.headers, user?.id);
 	try {
-		await admitSponsorCheckout(
-			publicWriteIdentity(c.req.raw.headers, user?.id)
-		);
+		await admitSponsorCheckout(identity);
 	} catch (error) {
 		if (error instanceof PublicWriteLimitError) {
 			return c.json({ error: error.message }, 429);
@@ -158,21 +212,16 @@ sponsorships.post("/checkout", async (c) => {
 	}
 
 	const { Sponsorship } = await import("@updatenight/db");
-	if (tier.maxSlots !== null) {
-		const activeCount = await Sponsorship.countDocuments(
-			running(slot, new Date(), kind)
-		);
-		if (activeCount >= tier.maxSlots) {
-			return c.json({ error: "No slots available for this tier" }, 409);
-		}
+	const place = await takePlace(slot, kind, identity);
+	if ("error" in place) {
+		return c.json(place, 409);
 	}
 
 	const onboardToken = randomUUID();
 	await Sponsorship.create({
-		slot,
+		...place.fields,
 		status: "pending",
 		onboardToken,
-		...(kind ? { kind } : {}),
 	});
 
 	const corsOrigin = process.env.CORS_ORIGIN ?? "";

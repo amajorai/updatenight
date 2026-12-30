@@ -13,6 +13,7 @@ export interface StoredSponsorship {
 	slot: string;
 	startsAt?: Date | null;
 	status?: string;
+	stoppedByAdmin?: boolean;
 }
 
 function latestEnd(rows: { endsAt?: Date | null }[]): Date | null {

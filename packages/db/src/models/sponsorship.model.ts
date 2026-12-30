@@ -29,6 +29,12 @@ const sponsorshipSchema = new Schema(
 			enum: ["pending", "active", "canceled", "expired"],
 			default: "pending",
 		},
+		// An admin ended it. A late event of the same Polar subscription must
+		// not start it again.
+		stoppedByAdmin: { type: Boolean },
+		// Who started a checkout that is not paid yet, as a short-lived code: the
+		// last place is held for others, not for the buyer who comes back to it.
+		heldBy: { type: String },
 		polarSubscriptionId: { type: String },
 		polarOrderId: { type: String },
 		polarCustomerId: { type: String },

@@ -98,6 +98,15 @@ async function handleSponsorshipSubscription(
 	if (!paidForTheSlot(row, data, "polarSubscriptionId")) {
 		return;
 	}
+	// An admin ended this subscription. An event from before that can arrive
+	// late and still says active.
+	if (
+		row.status === "canceled" &&
+		row.stoppedByAdmin &&
+		row.polarSubscriptionId === data.id
+	) {
+		return;
+	}
 	const update: Record<string, unknown> = {
 		status: "active",
 		polarSubscriptionId: data.id,
@@ -113,7 +122,10 @@ async function handleSponsorshipSubscription(
 		update.endsAt = new Date(paidUntil);
 	}
 	const { Sponsorship } = await import("@updatenight/db");
-	await Sponsorship.updateOne({ _id: row._id }, { $set: update });
+	await Sponsorship.updateOne(
+		{ _id: row._id },
+		{ $set: update, $unset: { stoppedByAdmin: "" } }
+	);
 	await syncSponsoredEntry(row.entryId);
 }
 
@@ -206,6 +218,36 @@ async function handleSponsorshipOrder(
 	await syncSponsoredEntry(row.entryId);
 }
 
+// A one-time placement ends when its order is refunded in full. The order is
+// written on the row, so its payment starts nothing when it arrives late. A
+// monthly placement follows its subscription, not the order of one month.
+async function handleSponsorshipRefunded(
+	data: WebhookData,
+	onboardToken: string | undefined
+): Promise<void> {
+	if (!(data.status === "refunded" && data.id)) {
+		return;
+	}
+	const row = await findSponsorship(data, onboardToken, "polarOrderId");
+	if (!(row && isSponsorshipSlot(row.slot))) {
+		return;
+	}
+	const isOtherOrder = row.polarOrderId && row.polarOrderId !== data.id;
+	if (
+		isOtherOrder ||
+		SPONSORSHIP_TIERS[row.slot].recurring ||
+		!paidForTheSlot(row, data, "polarOrderId")
+	) {
+		return;
+	}
+	const { Sponsorship } = await import("@updatenight/db");
+	await Sponsorship.updateOne(
+		{ _id: row._id },
+		{ $set: { polarOrderId: data.id } }
+	);
+	await endSponsorship(row);
+}
+
 export async function handleSponsorshipWebhook(
 	type: string,
 	data: WebhookData
@@ -222,8 +264,12 @@ export async function handleSponsorshipWebhook(
 		await handleSponsorshipSubscription(data, onboardToken, buyerEmail);
 		return;
 	}
-	if (type === "subscription.canceled") {
+	if (type === "subscription.canceled" || type === "subscription.revoked") {
 		await handleSponsorshipCanceled(data, onboardToken);
+		return;
+	}
+	if (type === "order.refunded") {
+		await handleSponsorshipRefunded(data, onboardToken);
 		return;
 	}
 	if (type === "order.created" || type === "order.paid") {

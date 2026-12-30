@@ -1,7 +1,7 @@
 import { mock, setSystemTime } from "bun:test";
 
-// Shared stand-ins of sponsorship.test.ts and sponsorship-end.test.ts: the
-// settings, Polar, the stored sponsorships and entries, and the events. A test
+// Shared stand-ins of sponsorship.test.ts, sponsorship-end.test.ts and
+// sponsorship-refunds.test.ts: the settings, Polar, the stored sponsorships and entries, and the events. A test
 // file registers resetSponsorships and restoreSponsorships as its hooks.
 
 const KEYS = [
@@ -31,7 +31,10 @@ function matches(row: Row, filter: Row): boolean {
 			typeof condition === "object" &&
 			!(condition instanceof Date)
 		) {
-			const range = condition as { $gt?: Date; $lte?: Date };
+			const range = condition as { $gt?: Date; $in?: unknown[]; $lte?: Date };
+			if (range.$in) {
+				return range.$in.includes(value);
+			}
 			if (range.$gt) {
 				return value instanceof Date && value > range.$gt;
 			}
@@ -53,9 +56,11 @@ function applyUpdate(row: Row, update: Row): void {
 export const checkoutCreate = mock(async (_input: Row) => ({
 	url: "https://checkout.example.test/sponsor",
 }));
+export const revokeSubscription = mock(async (_input: Row) => ({}));
 class TestPolar {
 	checkouts = { create: checkoutCreate };
 	discounts = { list: async () => ({ result: { items: [] } }) };
+	subscriptions = { revoke: revokeSubscription };
 }
 
 mock.module("@polar-sh/sdk", () => ({ Polar: TestPolar }));
@@ -84,6 +89,13 @@ mock.module("@updatenight/db", () => ({
 				});
 			}
 			return Promise.resolve({ modifiedCount: 0 });
+		},
+		updateMany: (filter: Row, update: Row) => {
+			const hit = tables.sponsorships().filter((row) => matches(row, filter));
+			for (const row of hit) {
+				applyUpdate(row, update);
+			}
+			return Promise.resolve({ modifiedCount: hit.length });
 		},
 	},
 	Entry: {
@@ -181,6 +193,7 @@ export function resetSponsorships() {
 	process.env.POLAR_PRODUCT_SPONSOR_SPOTLIGHT = "spotlight-product";
 	entryWrites.length = 0;
 	checkoutCreate.mockClear();
+	revokeSubscription.mockClear();
 }
 
 export function restoreSponsorships() {

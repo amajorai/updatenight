@@ -41,7 +41,10 @@ admin.post(
 	async (c) => {
 		const { Sponsorship } = await import("@updatenight/db");
 		const { ids } = c.req.valid("json");
-		await Sponsorship.updateMany({ _id: { $in: ids } }, { status: "active" });
+		await Sponsorship.updateMany(
+			{ _id: { $in: ids } },
+			{ $set: { status: "active" }, $unset: { stoppedByAdmin: "" } }
+		);
 		await syncSponsoredEntriesOf(ids);
 		return c.json({ ok: true });
 	}
@@ -51,10 +54,20 @@ admin.post(
 	"/sponsorships/bulk-cancel",
 	zValidator("json", z.object({ ids: z.array(z.string()) })),
 	async (c) => {
-		const { Sponsorship } = await import("@updatenight/db");
+		const { cancelSponsorships } = await import(
+			"@updatenight/payments/sponsorship-cancel"
+		);
 		const { ids } = c.req.valid("json");
-		await Sponsorship.updateMany({ _id: { $in: ids } }, { status: "canceled" });
-		await syncSponsoredEntriesOf(ids);
+		const failed = await cancelSponsorships(ids);
+		if (failed > 0) {
+			return c.json(
+				{
+					error:
+						"The payment provider did not end every subscription. Those still marked active are still billed: cancel them again.",
+				},
+				502
+			);
+		}
 		return c.json({ ok: true });
 	}
 );
