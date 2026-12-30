@@ -9,6 +9,8 @@
 export const INDEXNOW_ENDPOINT = "https://api.indexnow.org/indexnow";
 /** Where the web host serves the key (app/indexnow-key.txt). */
 export const INDEXNOW_KEY_PATH = "/indexnow-key.txt";
+/** A ping that gets no answer is given up after this. */
+const PING_TIMEOUT_MS = 10_000;
 /** IndexNow takes at most 10,000 URLs a request. */
 export const INDEXNOW_MAX_URLS = 10_000;
 
@@ -27,7 +29,12 @@ export function indexNowKey(env: Env = process.env): string | null {
 
 export type IndexNowFetcher = (
 	url: string,
-	init: { body: string; headers: Record<string, string>; method: "POST" }
+	init: {
+		body: string;
+		headers: Record<string, string>;
+		method: "POST";
+		signal: AbortSignal;
+	}
 ) => Promise<{ ok: boolean; status: number }>;
 
 export interface PingOptions {
@@ -68,7 +75,7 @@ export function indexNowUrls(
 
 /**
  * Send the URLs to IndexNow. Does nothing (no request at all) while IndexNow
- * is off. Errors are logged and returned, never thrown.
+ * is off. The answer is logged, never the key; errors are never thrown.
  */
 export async function pingIndexNow(
 	urls: readonly string[],
@@ -93,9 +100,13 @@ export async function pingIndexNow(
 				keyLocation: `${options.siteUrl}${INDEXNOW_KEY_PATH}`,
 				urlList,
 			}),
+			signal: AbortSignal.timeout(PING_TIMEOUT_MS),
 		});
-		if (!response.ok) {
-			console.error(`[indexnow] ping answered ${response.status}`);
+		const line = `[indexnow] ${urlList.length} URLs sent, answered ${response.status}`;
+		if (response.ok) {
+			console.log(line);
+		} else {
+			console.error(line);
 		}
 		return { sent: urlList.length, status: response.status };
 	} catch (error) {

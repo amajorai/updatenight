@@ -253,7 +253,7 @@ Members can propose deals at `/deals/submit` from the campaign's `inviteAt` on, 
 
 ### Watch GitHub repositories
 
-Set `GITHUB_WATCH_ENABLED=true` to turn the GitHub watch on (it is off by default). Then call `POST {API_URL}/api/cron/github-watch?limit=50` every hour or so with the header `x-cron-secret` set to `CRON_SECRET`. Each call checks at most `limit` entries (200 at most) whose repository was last checked six hours ago or more, reads the head commit from the public git endpoint (no GitHub API quota), and discovers the components of a component library again when its repository has new commits. On the operator machine the same run is `bun run bulk github-watch [--limit N]`.
+Set `GITHUB_WATCH_ENABLED=true` to turn the GitHub watch on (it is off by default). Then call `POST {API_URL}/api/cron/github-watch?limit=50` every hour or so with the header `x-cron-secret` set to `CRON_SECRET`. Each call checks at most `limit` entries (200 at most) whose repository was last checked six hours ago or more, reads the head commit from the public git endpoint (no GitHub API quota), and discovers the components of a component library again when its repository has new commits. A call answers its counts within 8 seconds, or 202 when the run takes longer; the counts are then in the server log. It answers 409 while the run before is still going. On the operator machine the same run is `bun run bulk github-watch [--limit N]`. Settings, checks and the way back for production are in [docs/ops/github-watch-and-indexnow.md](docs/ops/github-watch-and-indexnow.md).
 
 ### Import tools from public posts
 

@@ -58,7 +58,8 @@ export const MAX_GITHUB_WATCH_LIMIT = 200;
 
 /**
  * One GitHub watch run against the configured database, for the API cron
- * route. A changed component library is discovered again without AI.
+ * route. A changed component library is discovered again without AI. What
+ * failed goes to the server log: the caller gets the counts only.
  */
 export async function runGithubWatchJob(
 	options: { limit?: number } = {}
@@ -75,6 +76,7 @@ export async function runGithubWatchJob(
 	);
 	return runGithubWatch(Entry, {
 		limit,
+		log: (line) => console.log(line),
 		onLibraryChanged: (library) =>
 			resyncChangedLibrary(Entry, library, network, state, new Date()),
 	});

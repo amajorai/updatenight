@@ -12,6 +12,9 @@ const calls: { model: string; method: string; args: unknown[] }[] = [];
 const note = (model: string, method: string, args: unknown[]) => {
 	calls.push({ model, method, args });
 };
+const notifyNewsPublished = mock((_ids: readonly string[]) =>
+	Promise.resolve()
+);
 const stored = (fields: Row): Row => ({
 	_id: { toString: () => ID },
 	status: "draft",
@@ -48,7 +51,7 @@ mock.module("../lib/story-outlet-link.ts", () => ({
 	storyBeforeEdit: mock(() => Promise.resolve(undefined)),
 }));
 mock.module("../lib/indexnow-publish.ts", () => ({
-	notifyNewsPublished: mock(() => Promise.resolve()),
+	notifyNewsPublished,
 }));
 mock.module("../lib/outlet-brands.ts", () => ({
 	unlinkStoriesOf: mock(() => Promise.resolve()),
@@ -89,6 +92,7 @@ const story = {
 
 beforeEach(() => {
 	calls.length = 0;
+	notifyNewsPublished.mockClear();
 });
 
 describe("POST /admin/news", () => {
@@ -134,6 +138,21 @@ describe("POST /admin/news", () => {
 
 		expect(response.status).toBe(400);
 		expect(calls).toHaveLength(0);
+	});
+});
+
+describe("the search engine ping of a story", () => {
+	it("names a story that is created published, and no draft", async () => {
+		await send(news, "POST", "/admin/news", story);
+		expect(notifyNewsPublished).not.toHaveBeenCalled();
+
+		await send(news, "POST", "/admin/news", { ...story, status: "published" });
+		expect(notifyNewsPublished.mock.calls).toEqual([[[ID]]]);
+	});
+
+	it("names a story that is published later", async () => {
+		await send(news, "PATCH", `/admin/news/${ID}`, { status: "published" });
+		expect(notifyNewsPublished.mock.calls).toEqual([[[ID]]]);
 	});
 });
 

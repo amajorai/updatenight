@@ -68,3 +68,25 @@ test("an enabled GitHub watch runs once with a capped limit", async () => {
 		unavailable: 1,
 	});
 });
+
+test("a second call while a run is going starts nothing", async () => {
+	process.env.GITHUB_WATCH_ENABLED = "true";
+	const started = Promise.withResolvers<void>();
+	const finish = Promise.withResolvers<void>();
+	const stats = await runGithubWatchJob({});
+	runGithubWatchJob.mockClear();
+	runGithubWatchJob.mockImplementationOnce(async () => {
+		started.resolve();
+		await finish.promise;
+		return stats;
+	});
+
+	const first = call("/github-watch", SECRET);
+	await started.promise;
+	expect((await call("/github-watch", SECRET)).status).toBe(409);
+	expect(runGithubWatchJob).toHaveBeenCalledTimes(1);
+
+	finish.resolve();
+	expect((await first).status).toBe(200);
+	expect((await call("/github-watch", SECRET)).status).toBe(200);
+});

@@ -1,4 +1,4 @@
-import { describe, expect, it } from "bun:test";
+import { describe, expect, it, spyOn } from "bun:test";
 import {
 	INDEXNOW_ENDPOINT,
 	INDEXNOW_MAX_URLS,
@@ -13,13 +13,14 @@ const ON = { INDEXNOW_ENABLED: "true", INDEXNOW_KEY: "abcd1234-key" };
 
 interface Call {
 	body: string;
+	signal: AbortSignal;
 	url: string;
 }
 
 function recordingFetcher(status = 200) {
 	const calls: Call[] = [];
 	const fetcher: IndexNowFetcher = (url, init) => {
-		calls.push({ url, body: init.body });
+		calls.push({ url, body: init.body, signal: init.signal });
 		return Promise.resolve({ ok: status < 400, status });
 	};
 	return { calls, fetcher };
@@ -106,6 +107,24 @@ describe("pingIndexNow", () => {
 			siteUrl: SITE,
 		});
 		expect(result).toEqual({ sent: 1, status: 403 });
+	});
+
+	it("gives up in time and logs the answer without the key", async () => {
+		const { calls, fetcher } = recordingFetcher(202);
+		const log = spyOn(console, "log").mockImplementation(() => undefined);
+		try {
+			await pingIndexNow([`${SITE}/tools/a`], {
+				env: ON,
+				fetcher,
+				siteUrl: SITE,
+			});
+			expect(calls[0]?.signal).toBeInstanceOf(AbortSignal);
+			expect(log.mock.calls).toEqual([
+				["[indexnow] 1 URLs sent, answered 202"],
+			]);
+		} finally {
+			log.mockRestore();
+		}
 	});
 
 	it("caps a request at the IndexNow limit", () => {

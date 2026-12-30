@@ -5,8 +5,11 @@ on the host used up its memory and took the site down on 23 December 2026, so
 do not build there, also not with `bun run deploy`.
 
 1. A push to `master` starts `.github/workflows/images.yml`. It checks and
-   builds `ghcr.io/amajorai/updatenight-server` and `-web`, tagged with the full
-   commit. When both are good, `:live` moves to that commit.
+   builds `ghcr.io/amajorai/updatenight-server`, `-web` and `-ingest`, tagged
+   with the full commit. When server and web are good, their `:live` moves to
+   that commit. The one of `-ingest` moves on its own ([ingestion job](ingestion-job.md)).
+   While a build runs, only the newest waiting push is built after it, so not
+   every commit has an image.
 2. A maintainer switches the site (below). A push does not go live by itself.
 3. `https://api.updatenight.com/version` and `https://updatenight.com/version.json`
    name the commit that runs.
@@ -15,17 +18,28 @@ do not build there, also not with `bun run deploy`.
 
 **Needs yes.** On the host, the server first, then the web app. The host must
 have about 2.5 GB free, because the old and the new container run side by side.
+`docker pull` must work before you go on: the images are public, so when it says
+that the image is unknown, that commit was never built. Take a newer one.
 
 ```sh
+# The server
 free -m
-docker service inspect -f '{{.Spec.TaskTemplate.ContainerSpec.Image}}' <service>   # write it down
+docker service inspect -f '{{.Spec.TaskTemplate.ContainerSpec.Image}}' <server service>   # write it down
 docker pull ghcr.io/amajorai/updatenight-server:<commit>
 docker service update --detach=false --update-order start-first \
   --update-failure-action rollback \
-  --image ghcr.io/amajorai/updatenight-server:<commit> <service>
+  --image ghcr.io/amajorai/updatenight-server:<commit> <server service>
+# Then the web app, the same commit
+docker service inspect -f '{{.Spec.TaskTemplate.ContainerSpec.Image}}' <web service>   # write it down
+docker pull ghcr.io/amajorai/updatenight-web:<commit>
+docker service update --detach=false --update-order start-first \
+  --update-failure-action rollback \
+  --image ghcr.io/amajorai/updatenight-web:<commit> <web service>
 ```
 
 The maintainers' release script on the host does this with the same checks.
+Do not press Deploy or Reload for these two apps in the hosting panel. The panel
+does not know this change, so it can build on the host or start an older image.
 
 ## Is the API there the whole time
 
@@ -52,13 +66,26 @@ docker service update --detach=false --update-order start-first \
 
 ## Go back
 
+**Needs yes.** The web app first, then the server, each to the image you wrote
+down or to any commit that has one. The old container stays until the new one
+runs, and settings stay as they are.
+
 ```sh
-# To what ran before the last change of the service
-docker service update --detach=false --rollback <service>
-# Or to any commit that has an image
 docker service update --detach=false --update-order start-first \
-  --image ghcr.io/amajorai/updatenight-server:<commit> <service>
+  --image ghcr.io/amajorai/updatenight-web:<commit> <web service>
+docker service update --detach=false --update-order start-first \
+  --image ghcr.io/amajorai/updatenight-server:<commit> <server service>
 ```
+
+If the image you wrote down was built on the host, use it as it is. If it is gone
+there, take a commit from the registry.
+
+`docker service update --detach=false --rollback <service>` is the other way. It
+undoes the last change of the service, whatever that was: after a change of a
+setting or the health check it does not bring the old image back. Docker also
+stops the old container first there, so the site is away for a moment. To avoid
+that, give the service `--rollback-order start-first` once, together with a
+release.
 
 Then check both version addresses, sign in, and open a tool page. Going back
 does not undo changes in the database.

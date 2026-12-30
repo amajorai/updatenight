@@ -1,5 +1,5 @@
 import { serverSiteUrl } from "@updatenight/env/site";
-import { entrySitemapPath } from "../routes/seo.ts";
+import { entrySitemapPath, newsItemSitemapPath } from "../routes/seo.ts";
 import { indexNowKey, pingIndexNow } from "./indexnow.ts";
 
 /**
@@ -42,11 +42,32 @@ export async function notifyEntriesPublished(
 	}
 }
 
-/** News items have no page of their own, so the news page is pinged. */
-export async function notifyNewsPublished(): Promise<void> {
-	if (!indexNowKey()) {
+/** Ping the pages of stories that were just published, and the news page. */
+export async function notifyNewsPublished(
+	ids: readonly string[]
+): Promise<void> {
+	if (!indexNowKey() || ids.length === 0) {
 		return;
 	}
-	const base = serverSiteUrl();
-	await pingIndexNow([`${base}/news`], { siteUrl: base });
+	try {
+		const { News } = await import("@updatenight/db");
+		const stories = await News.find({
+			_id: { $in: ids },
+			status: "published",
+		})
+			.select("_id")
+			.lean<{ _id: unknown }[]>();
+		if (stories.length === 0) {
+			return;
+		}
+		const base = serverSiteUrl();
+		const paths = stories.map((story) => newsItemSitemapPath(story).path);
+		await pingIndexNow(
+			["/news", ...paths].map((path) => `${base}${path}`),
+			{ siteUrl: base }
+		);
+	} catch (error) {
+		const message = error instanceof Error ? error.message : String(error);
+		console.error(`[indexnow] news ping failed: ${message}`);
+	}
 }

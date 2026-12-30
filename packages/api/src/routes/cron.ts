@@ -1,5 +1,6 @@
 import { Hono } from "hono";
 import { connectedDb } from "../lib/connected-db.ts";
+import { createWatchRunner } from "../lib/github-watch-run.ts";
 import { cronDirectory } from "./cron-directory.ts";
 import { referenceImportCron } from "./cron-reference-import.ts";
 
@@ -149,28 +150,38 @@ cron.post("/referrals-settle", async (c) => {
 	return c.json({ ok: true, ...(await settleDueReferrals()) });
 });
 
+const watchGithub = createWatchRunner({
+	log: (line) => console.log(line),
+	run: async (options) => {
+		const { runGithubWatchJob } = await import("@updatenight/scraper");
+		return await runGithubWatchJob(options);
+	},
+});
+
 // Head commits of entries with a GitHub repository, read from the public git
 // endpoint (no GitHub API quota). A component library with new commits gets
 // its components discovered again, without AI. Off unless
-// GITHUB_WATCH_ENABLED is "true". `?limit=` caps the entries per call.
+// GITHUB_WATCH_ENABLED is "true". `?limit=` caps the entries per call. A run
+// that takes long answers 202 and writes its counts to the server log.
 cron.post("/github-watch", async (c) => {
 	if (process.env.GITHUB_WATCH_ENABLED !== "true") {
 		return c.json({ ok: false, skipped: "GITHUB_WATCH_ENABLED is off" });
 	}
 	const rawLimit = Number(c.req.query("limit") ?? "");
 	try {
-		const { MAX_GITHUB_WATCH_LIMIT, runGithubWatchJob } = await import(
-			"@updatenight/scraper"
-		);
+		const { MAX_GITHUB_WATCH_LIMIT } = await import("@updatenight/scraper");
 		const limit =
 			Number.isInteger(rawLimit) && rawLimit > 0
 				? Math.min(rawLimit, MAX_GITHUB_WATCH_LIMIT)
 				: undefined;
-		// The names of gone or private repositories stay out of the answer.
-		const { unavailableRepos: _names, ...stats } = await runGithubWatchJob({
-			limit,
-		});
-		return c.json({ ok: true, ...stats });
+		const answer = await watchGithub({ limit });
+		if (answer.state === "busy") {
+			return c.json({ error: "A GitHub watch run is still going" }, 409);
+		}
+		if (answer.state === "running") {
+			return c.json({ ok: true, running: true }, 202);
+		}
+		return c.json({ ok: true, ...answer.counts });
 	} catch (err) {
 		return c.json(
 			{ error: err instanceof Error ? err.message : String(err) },

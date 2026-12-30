@@ -66,6 +66,11 @@ adminNews.post(
 			action: "news.create",
 			targetId: item._id.toString(),
 		});
+		if (item.status === "published") {
+			notifyNewsPublished([item._id.toString()]).catch(() => {
+				/* fire-and-forget, off unless INDEXNOW_ENABLED */
+			});
+		}
 		return c.json(item, 201);
 	}
 );
@@ -93,7 +98,7 @@ adminNews.patch(
 			targetId: item._id.toString(),
 		});
 		if (item.status === "published") {
-			notifyNewsPublished().catch(() => {
+			notifyNewsPublished([item._id.toString()]).catch(() => {
 				/* fire-and-forget, off unless INDEXNOW_ENABLED */
 			});
 		}
@@ -135,7 +140,7 @@ adminNews.post(
 		const { News } = await import("@updatenight/db");
 		const { ids } = c.req.valid("json");
 		await News.updateMany({ _id: { $in: ids } }, { status: "published" });
-		notifyNewsPublished().catch(() => {
+		notifyNewsPublished(ids).catch(() => {
 			/* fire-and-forget, off unless INDEXNOW_ENABLED */
 		});
 		return c.json({ ok: true });
