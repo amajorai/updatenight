@@ -49,7 +49,7 @@ const APP = path.join(import.meta.dir, "../../app");
 describe("stack routes", () => {
 	test("Your stack and All stacks are pages", () => {
 		expect(existsSync(path.join(APP, "stacks/yours/page.tsx"))).toBe(true);
-		expect(existsSync(path.join(APP, "stacks/page.tsx"))).toBe(true);
+		expect(existsSync(path.join(APP, "stacks/(list)/page.tsx"))).toBe(true);
 		expect(existsSync(path.join(APP, "stacks/[id]/page.tsx"))).toBe(true);
 	});
 

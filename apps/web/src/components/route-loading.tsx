@@ -31,7 +31,7 @@ export const DIRECTORY_COLUMNS =
 	"grid-cols-1 gap-x-5 gap-y-9 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4";
 
 /** The room of the button that opens the right panel on phones. */
-function PanelButtonRoom() {
+export function PanelButtonRoom() {
 	return (
 		<div aria-hidden="true" className="-mt-5 mb-2 flex justify-end sm:hidden">
 			<div className="size-10 rounded-full bg-frame" />

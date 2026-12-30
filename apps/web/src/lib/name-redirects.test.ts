@@ -7,7 +7,8 @@ import { STACK_REDIRECTS } from "./stack-redirects";
 
 const APP = path.join(import.meta.dir, "../../app");
 
-// Route groups such as (home) and (auth) add nothing to the address.
+// Route groups such as (home) and (auth) add nothing to the address. A list
+// with a loading page of its own sits in a group (list) in its folder.
 const GROUPS = readdirSync(APP).filter(
 	(name) => name.startsWith("(") && name.endsWith(")")
 );
@@ -16,7 +17,9 @@ const GROUPS = readdirSync(APP).filter(
 function hasPage(address: string): boolean {
 	const parts = address.split("/").filter(Boolean);
 	return ["", ...GROUPS].some((group) =>
-		existsSync(path.join(APP, group, ...parts, "page.tsx"))
+		["", "(list)"].some((list) =>
+			existsSync(path.join(APP, group, ...parts, list, "page.tsx"))
+		)
 	);
 }
 

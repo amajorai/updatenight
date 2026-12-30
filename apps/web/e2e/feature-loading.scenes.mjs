@@ -18,6 +18,11 @@ const PAGES = (site) => [
 	["jobs", "/jobs", "the jobs"],
 	["job", `/jobs/${site.job}`, "the job"],
 	["insights", "/insights", "insights"],
+	["launches", "/launches", "the launches"],
+	["stacks", "/stacks", "the stacks"],
+	["events", "/events", "the challenges"],
+	["projects", "/projects", "the projects"],
+	["people", "/talent", "the people"],
 	["security", "/security", "the security incidents"],
 ];
 /** Parts that a page asks the API for after it is there. */
