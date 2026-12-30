@@ -5,7 +5,8 @@ import type { CheckedText, PostVerdict } from "./ask.ts";
 /**
  * One run of the automatic check: it reads the public posts that are new or
  * changed since the last run and holds the ones that break the rules. When
- * the model can not answer, the post stays up and is tried again later.
+ * the model can not answer, the post stays up and is tried again later. A
+ * post that is never read shows to the admins (unread.ts).
  */
 
 /** How far back a run looks, so switching it on never reads old posts. */
@@ -14,8 +15,11 @@ export const LOOK_BACK_MS = 48 * 60 * 60 * 1000;
 export const POSTS_PER_RUN = 20;
 /** Failed tries on one text before the check leaves it alone. */
 export const MAX_TRIES = 5;
+/** How long a post waits for an answer before the admins hear of it. */
+export const LONG_WAIT_MS = 60 * 60 * 1000;
 
 export interface PostToCheck extends CheckedText {
+	changedAt: Date;
 	id: string;
 }
 
@@ -28,9 +32,9 @@ export interface EarlierCheck {
 
 export interface PostCheckStore {
 	checksOf: (ids: string[]) => Promise<EarlierCheck[]>;
-	/** Hides the post while it still says `post.body` and files the report. */
+	/** Hides the post while it still says what was read and files the report. */
 	hold: (
-		post: PostToCheck,
+		post: Omit<PostToCheck, "changedAt">,
 		verdict: Extract<PostVerdict, { hold: true }>
 	) => Promise<boolean>;
 	recentPosts: (since: Date) => Promise<PostToCheck[]>;
@@ -38,6 +42,8 @@ export interface PostCheckStore {
 }
 
 export interface PostCheckDeps {
+	/** Whether the model answers at all, about words that break no rule. */
+	answers: () => Promise<boolean>;
 	ask: (text: CheckedText) => Promise<PostVerdict>;
 	log: (line: string) => void;
 	now: () => Date;
@@ -50,9 +56,11 @@ export interface PostCheckStats {
 	held: number;
 }
 
+/** Names what the model reads, so the same words are never sent twice. */
 export function textHash(text: CheckedText): string {
+	const read = [text.body, text.tags, text.alts];
 	return createHash("sha256")
-		.update(JSON.stringify([text.body, text.tags, text.alts]))
+		.update(JSON.stringify(text.article ? [...read, text.article] : read))
 		.digest("hex");
 }
 
@@ -64,12 +72,45 @@ function isDue(hash: string, earlier: EarlierCheck | undefined): boolean {
 }
 
 const hasWords = (post: PostToCheck) =>
-	Boolean(post.body.trim()) || post.tags.length > 0 || post.alts.some(Boolean);
+	Boolean(post.body.trim()) ||
+	Boolean(post.article?.trim()) ||
+	post.tags.length > 0 ||
+	post.alts.some(Boolean);
+
+interface DuePost {
+	hash: string;
+	post: PostToCheck;
+}
+
+/**
+ * Writes down the posts that wait for long already, without a try, so the
+ * admins see them also when the look back ends before the model answers.
+ */
+async function noteLongWaits(
+	{ now, store }: PostCheckDeps,
+	due: DuePost[],
+	checks: Map<string, EarlierCheck>
+) {
+	const before = now().getTime() - LONG_WAIT_MS;
+	for (const { hash, post } of due) {
+		if (
+			post.changedAt.getTime() < before &&
+			checks.get(post.id)?.textHash !== hash
+		) {
+			await store.save({
+				postId: post.id,
+				result: "failed",
+				textHash: hash,
+				tries: 0,
+			});
+		}
+	}
+}
 
 export async function checkNewPosts(
 	deps: PostCheckDeps
 ): Promise<PostCheckStats> {
-	const { ask, log, now, store } = deps;
+	const { answers, ask, log, now, store } = deps;
 	const stats: PostCheckStats = { checked: 0, failed: 0, held: 0 };
 	const posts = (
 		await store.recentPosts(new Date(now().getTime() - LOOK_BACK_MS))
@@ -85,9 +126,8 @@ export async function checkNewPosts(
 	);
 	const due = posts
 		.map((post) => ({ hash: textHash(post), post }))
-		.filter(({ hash, post }) => isDue(hash, checks.get(post.id)))
-		.slice(0, POSTS_PER_RUN);
-	for (const { hash, post } of due) {
+		.filter(({ hash, post }) => isDue(hash, checks.get(post.id)));
+	for (const [at, { hash, post }] of due.slice(0, POSTS_PER_RUN).entries()) {
 		const base = { postId: post.id, textHash: hash };
 		let verdict: PostVerdict;
 		try {
@@ -95,9 +135,11 @@ export async function checkNewPosts(
 		} catch (error) {
 			const message = error instanceof Error ? error.message : String(error);
 			stats.failed += 1;
-			if (error instanceof OpenCodeLimitError) {
-				// The plan is at its limit, not this post's fault: no try is counted.
-				log(`stopped: ${message}`);
+			if (error instanceof OpenCodeLimitError || !(await answers())) {
+				// The model is down or at its limit, not this post's fault: no try
+				// is counted, and the next run picks up what is left.
+				log(`stopped, the model does not answer: ${message}`);
+				await noteLongWaits(deps, due.slice(at), checks);
 				return stats;
 			}
 			const earlier = checks.get(post.id);

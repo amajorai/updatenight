@@ -80,11 +80,11 @@ export const SECTION_TITLE =
 
 /** Small capitals above a headline, as on the spotlight and the top story. */
 export const EYEBROW =
-	"text-[12.5px] text-foreground/45 uppercase tracking-[0.12em]";
+	"text-[12.5px] text-foreground/60 uppercase tracking-[0.12em]";
 
 /** A quiet text link under a section, as "All news" on the home page. */
 export const QUIET_LINK =
-	"inline-flex items-center gap-1 text-[13.5px] text-foreground/50 transition-colors hover:text-foreground";
+	"inline-flex items-center gap-1 text-[13.5px] text-foreground/60 transition-colors hover:text-foreground";
 
 /** A small round initial for a person without a picture. */
 export const AVATAR =

@@ -6,6 +6,7 @@ import {
 	ChartContainer,
 	ChartTooltip,
 } from "@updatenight/ui/components/chart";
+import { CHART_COLORS } from "@updatenight/ui/lib/chart-colors";
 import { CartesianGrid, Line, LineChart, XAxis, YAxis } from "recharts";
 import { formatDay } from "../newsletter/newsletter-format";
 import {
@@ -16,9 +17,8 @@ import {
 	timeDay,
 } from "./rating-format";
 
-/** The blue of our charts; darker in light, where it is too pale on a panel. */
 const CONFIG = {
-	score: { label: "Score", theme: { dark: "#0ea5e9", light: "#0284c7" } },
+	score: { label: "Score", theme: CHART_COLORS.blue },
 } satisfies ChartConfig;
 
 /** Up to this many days each one gets a dot. */

@@ -7,6 +7,7 @@ import { myNewsletter } from "@/src/lib/live-state";
 import {
 	type MyNewsletter,
 	type NewsletterFailure,
+	type NewsletterResult,
 	type SubscribeSource,
 	saveMyNewsletter,
 	subscribe,
@@ -27,6 +28,8 @@ import {
 	MEMBER_HINT,
 	MEMBER_JOINED,
 	MEMBER_LEFT,
+	SETTINGS_UNREAD,
+	type SignupStep,
 	SUBSCRIBE_DONE,
 	SUBSCRIBE_RETRY,
 	subscribeFailureText,
@@ -43,6 +46,8 @@ type FieldState =
 	| { step: "joined" }
 	/** A member unsubscribed from here. */
 	| { step: "left" }
+	/** A member's settings could not be read, so nothing was asked for. */
+	| { step: "unread" }
 	| { reason: NewsletterFailure; step: "failed" };
 
 const SMALL_LINK =
@@ -51,6 +56,18 @@ const PILL =
 	"mx-auto mt-7 flex h-12 w-full max-w-md items-center rounded-full bg-frame pr-1.5 pl-5";
 const PILL_BUTTON =
 	"flex h-9 shrink-0 items-center rounded-full bg-foreground px-4 font-medium text-[14px] text-background transition-opacity hover:opacity-85 disabled:opacity-60";
+
+function hasFailed(state: FieldState): boolean {
+	return state.step === "failed" || state.step === "unread";
+}
+
+/** What a card around the field may say about it. */
+function signupStep(step: FieldState["step"]): SignupStep | null {
+	if (step === "done") {
+		return "asked";
+	}
+	return step === "joined" ? "joined" : null;
+}
 
 /**
  * The newsletter signup: an address field and a button in one pill. For a
@@ -68,17 +85,21 @@ const PILL_BUTTON =
  * field and its messages; `fieldClassName` changes only the pill (its color
  * on a tinted panel), so the lines under it never get the pill's background.
  * `hint` is a line under the field for visitors; while a member's own
- * verified address is in the field, MEMBER_HINT takes its place.
+ * verified address is in the field, MEMBER_HINT takes its place. `onStep`
+ * tells the parent when the reader asked for the email or joined, and null
+ * when the field is back.
  */
 export function SubscribeField({
 	className,
 	fieldClassName,
 	hint,
+	onStep,
 	source,
 }: {
 	className?: string;
 	fieldClassName?: string;
 	hint?: string;
+	onStep?: (step: SignupStep | null) => void;
 	source: SubscribeSource;
 }) {
 	const inputId = useId();
@@ -97,6 +118,11 @@ export function SubscribeField({
 		}
 	}, [state.step]);
 
+	const shownStep = signupStep(state.step);
+	useEffect(() => {
+		onStep?.(shownStep);
+	}, [onStep, shownStep]);
+
 	const account = member.status === "signed-out" ? null : member.account;
 	const value = typed ?? account?.email ?? "";
 	// Every step of the signup offers the account's own verification email.
@@ -107,26 +133,36 @@ export function SubscribeField({
 			: { kind: "form" };
 
 	/** The settings to decide with: the live copy, or one read now. */
-	async function currentSettings(): Promise<MyNewsletter | null> {
+	async function currentSettings(): Promise<NewsletterResult<MyNewsletter>> {
 		if (member.status === "signed-out") {
-			return null;
+			return { ok: false, reason: "signed-out" };
 		}
-		return myNewsletter.get("me") ?? (await loadMyNewsletter(member.userId));
+		const live = myNewsletter.get("me");
+		return live
+			? { ok: true, data: live }
+			: await loadMyNewsletter(member.userId);
 	}
 
 	/**
 	 * The signup of the account's own address (one click when it is
 	 * verified, else the server mails the confirmation email). True when it
-	 * settled the signup; false when the public form should ask instead: the
-	 * settings could not be read, or the server changed nothing (the address
+	 * settled the signup, also when the settings could not be read: the
+	 * public form mails no reader who is active already, so it would say
+	 * "check your inbox" for an email that never goes out. False when the
+	 * public form should ask instead: the server changed nothing (the address
 	 * is on the list under another account).
 	 */
 	async function joinAsMember(): Promise<boolean> {
 		const before = await currentSettings();
-		if (!before) {
-			return false;
+		if (!before.ok) {
+			setState(
+				before.reason === "signed-out"
+					? { step: "failed", reason: before.reason }
+					: { step: "unread" }
+			);
+			return true;
 		}
-		const result = await saveMyNewsletter(accountChoice(before));
+		const result = await saveMyNewsletter(accountChoice(before.data));
 		if (!result.ok) {
 			setState({ step: "failed", reason: result.reason });
 			return true;
@@ -227,14 +263,16 @@ export function SubscribeField({
 
 	return (
 		<>
-			<form className={cn(PILL, className, fieldClassName)} onSubmit={onSubmit}>
+			<form
+				className={cn(PILL, className, fieldClassName)}
+				id={`${inputId}-form`}
+				onSubmit={onSubmit}
+			>
 				<label className="sr-only" htmlFor={inputId}>
 					Email
 				</label>
 				<input
-					aria-describedby={
-						state.step === "failed" ? `${inputId}-error` : undefined
-					}
+					aria-describedby={hasFailed(state) ? `${inputId}-error` : undefined}
 					aria-invalid={
 						state.step === "failed" && state.reason === "invalid"
 							? true
@@ -246,7 +284,7 @@ export function SubscribeField({
 					name="email"
 					onChange={(event) => {
 						setTyped(event.target.value);
-						if (state.step === "failed" || state.step === "left") {
+						if (hasFailed(state) || state.step === "left") {
 							setState({ step: "idle" });
 						}
 					}}
@@ -270,18 +308,45 @@ export function SubscribeField({
 					{MEMBER_LEFT}
 				</p>
 			)}
-			{state.step === "failed" && (
-				<p
-					className="mt-2 text-destructive text-sm"
-					id={`${inputId}-error`}
-					role="alert"
-				>
-					{subscribeFailureText(state.reason)}
-				</p>
-			)}
+			<FailureLine inputId={inputId} state={state} />
 			{below && <p className="mt-3 text-[13px] text-foreground/45">{below}</p>}
 			{verifyLine}
 		</>
+	);
+}
+
+/** What went wrong, under the field; "Try again" sends the form once more. */
+function FailureLine({
+	inputId,
+	state,
+}: {
+	inputId: string;
+	state: FieldState;
+}) {
+	if (!(state.step === "failed" || state.step === "unread")) {
+		return null;
+	}
+	return (
+		<p
+			className="mt-2 text-destructive text-sm"
+			id={`${inputId}-error`}
+			role="alert"
+		>
+			{state.step === "failed" ? (
+				subscribeFailureText(state.reason)
+			) : (
+				<>
+					{SETTINGS_UNREAD}{" "}
+					<button
+						className="font-medium underline underline-offset-2 hover:no-underline"
+						form={`${inputId}-form`}
+						type="submit"
+					>
+						Try again
+					</button>
+				</>
+			)}
+		</p>
 	);
 }
 

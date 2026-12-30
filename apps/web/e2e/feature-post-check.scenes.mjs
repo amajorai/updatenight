@@ -1,10 +1,12 @@
-// The automatic check of new posts (#127), with a made-up model: it hides a
-// scam and a rude reply, leaves the rest up, also what the model could not
-// read, and an admin shows a held post again or keeps it hidden.
+// The automatic check of new posts (#127, #367), with a made-up model: it
+// hides a scam and a rude reply, leaves the rest up, also what the model could
+// not read, and an admin shows a held post again or keeps it hidden. Until
+// then the author reads that it waits for review. A held reply is not mailed.
 // The check runs by itself in the API, about every half minute.
 
 import assert from "node:assert/strict";
 import { setTimeout as wait } from "node:timers/promises";
+import { MAIL_HOST, outbox } from "./feature-newsletter.outside.mjs";
 import {
 	DOWN,
 	RIDDLE,
@@ -16,14 +18,20 @@ import {
 import { mongoJson } from "./real-site.stack.mjs";
 
 export const switches = {
+	EMAIL_ALERTS_ENABLED: "true",
+	NEWSLETTER_TOKEN_SECRET: "made-up-secret-only-for-the-test-site-00",
 	// The same made-up key as the other features with a model.
 	OPENCODE_API_KEY: "made-up-for-the-test",
 	POST_CHECK_ENABLED: "true",
+	USESEND_API_KEY: "made-up",
+	USESEND_URL: `https://${MAIL_HOST}`,
 };
 
 const AUTHOR = "wyn-orchard";
 const CHECK_MS = 150_000;
 const ASK_EVERY_MS = 3000;
+/** The alerts of a post go out within a few seconds after it is read. */
+const MAIL_MS = 40_000;
 const NOT_A_DIGIT = /\D/g;
 
 /** Wyn writes, and Ivo follows Wyn. Nobody else uses them. */
@@ -125,6 +133,57 @@ async function repliesOn(page) {
 	return Number((await heading.textContent()).replace(NOT_A_DIGIT, ""));
 }
 
+/**
+ * The mails to this person about these posts, once the first post has its
+ * own: the alerts of all of them were decided in the same turn or before.
+ */
+async function mailsAbout(person, first, others) {
+	const about = ({ id }) =>
+		outbox.filter(
+			(mail) =>
+				JSON.stringify(mail.to).includes(`"${person.email}"`) &&
+				mail.html.includes(id)
+		).length;
+	const end = Date.now() + MAIL_MS;
+	while (about(first) === 0) {
+		assert.ok(Date.now() < end, "no mail about the reply that is fine");
+		await wait(ASK_EVERY_MS);
+	}
+	await wait(ASK_EVERY_MS);
+	return [first, ...others].map(about);
+}
+
+/** What the author reads on a held post of theirs. */
+async function waiting(page, post, { noun, reason }) {
+	await words(page, post).waitFor();
+	const note = page
+		.locator("[data-held-note]")
+		.filter({ hasText: `Only you can see this ${noun}.`, visible: true })
+		.filter({ hasText: `(${reason})` })
+		.first();
+	await note.getByText("Waiting for review", { exact: true }).waitFor();
+	return note;
+}
+
+/** The author's own held post at its address: the note, and no buttons. */
+async function heldAddress({ open, page }, post, what) {
+	await open(`/posts/${post.id}`);
+	await waiting(page, post, what);
+	await page.reload({ waitUntil: "load" });
+	await waiting(page, post, what);
+	const card = page.locator("article:has([data-held-note])").first();
+	assert.deepEqual(
+		await card
+			.locator("button")
+			.evaluateAll((all) =>
+				all.map((one) => one.getAttribute("aria-label") ?? one.textContent)
+			),
+		[],
+		"a held post has buttons"
+	);
+	assert.equal(await page.locator("#replies-title").count(), 0);
+}
+
 const report = (page, { body }) =>
 	page.getByRole("listitem").filter({ hasText: body });
 
@@ -167,16 +226,20 @@ export const scenes = [
 				question.id
 			);
 			const rude = await say(wyn, `${RUDE}. ${mark}`, kind.id);
+			// Rude too, but to Ivo, who would get a mail about it.
+			const bait = await say(wyn, `${RUDE}, Ivo. ${mark}`, question.id);
 			const plain = await say(wyn, `My log reader is out today. ${mark}`);
 			const riddle = await say(wyn, `${RIDDLE}. ${mark}`);
 			const down = await say(wyn, `${DOWN}. ${mark}`);
 			const kept = [question, kind, plain, riddle, down];
-			const checks = await checked(ivo, [scam, rude], kept);
+			const checks = await checked(ivo, [scam, rude, bait], kept);
 			assert.deepEqual(
-				[scam, rude, ...kept].map(({ id }) => checks[id]),
-				["held", "held", "ok", "ok", "ok", "failed", "failed"]
+				[scam, rude, bait, ...kept].map(({ id }) => checks[id]),
+				["held", "held", "held", "ok", "ok", "ok", "failed", "failed"]
 			);
-			state.now = { down, kind, plain, question, riddle, rude, scam };
+			state.now = { bait, down, kind, plain, question, riddle, rude, scam };
+
+			assert.deepEqual(await mailsAbout(ivo, kind, [bait]), [1, 0]);
 
 			// The feeds, as the API gives them to somebody else.
 			const recent = await feedOf(ivo, "/community/feed", 4);
@@ -184,7 +247,7 @@ export const scenes = [
 				assert.ok(recent.includes(post.id), `not in the feed: ${post.body}`);
 			}
 			const trending = await feedOf(ivo, "/feed/trending", 4);
-			for (const id of [scam.id, rude.id]) {
+			for (const { id } of [scam, rude, bait]) {
 				assert.ok(!recent.includes(id), "a held post is in the feed");
 				assert.ok(!trending.includes(id), "a held post is in Trending");
 			}
@@ -208,6 +271,7 @@ export const scenes = [
 			await open(`/posts/${question.id}`);
 			await words(page, kind).waitFor();
 			await gone(page, rude);
+			await gone(page, bait);
 			assert.equal(await repliesOn(page), 1);
 			await show(page, kind);
 			await shot("3-reader-thread");
@@ -220,19 +284,26 @@ export const scenes = [
 		name: "author",
 		play: async (scene) => {
 			const { open, page, shot, site } = scene;
-			const { kind, plain, riddle, rude, scam } = site["post-check"].now;
+			const { bait, kind, plain, riddle, rude, scam } = site["post-check"].now;
+			const spam = { noun: "post", reason: "Spam" };
+			const harassment = { noun: "reply", reason: "Harassment or bullying" };
 			await open(`/people/${AUTHOR}?tab=posts`);
 			await words(page, plain).waitFor();
 			await words(page, riddle).waitFor();
-			await gone(page, scam);
+			await waiting(page, scam, spam);
+			await show(page, scam);
 			await shot("4-author-posts");
 			await open(`/people/${AUTHOR}?tab=replies`);
 			await words(page, kind).waitFor();
-			await gone(page, rude);
+			await waiting(page, rude, harassment);
+			await show(page, rude);
 			await shot("5-author-replies");
-			// Nothing tells the author that a person will look at it.
-			await notFound(scene, scam);
+			await heldAddress(scene, rude, harassment);
+			await heldAddress(scene, scam, spam);
 			await shot("6-author-held-address");
+			// A post can be deleted while it waits.
+			await site.people.wyn.call("DELETE", `/community/posts/${bait.id}`);
+			await notFound(scene, bait);
 		},
 	},
 	{
@@ -244,13 +315,14 @@ export const scenes = [
 			const { page, shot, site } = scene;
 			const { down, plain, riddle, rude, scam } = site["post-check"].now;
 			await openReports(scene);
-			for (const [post, reason, why] of [
-				[scam, "Spam", SCAM_WHY],
-				[rude, "Harassment or bullying", RUDE_WHY],
+			for (const [post, kind, reason, why] of [
+				[scam, "Post", "Spam", SCAM_WHY],
+				[rude, "Reply", "Harassment or bullying", RUDE_WHY],
 			]) {
 				const card = report(page, post);
 				await card.waitFor();
 				await card.getByText("Held by the automatic check").waitFor();
+				await card.getByText(kind, { exact: true }).waitFor();
 				await card.getByText(reason, { exact: true }).waitFor();
 				await card.getByText(why).waitFor();
 				await card.getByText(`Wyn Orchard @${AUTHOR} · hidden`).waitFor();
@@ -264,6 +336,18 @@ export const scenes = [
 			}
 			await report(page, scam).scrollIntoViewIfNeeded();
 			await shot("7-admin-held");
+			// The one its author deleted: nothing left to show again or to hide.
+			const deleted = page
+				.getByRole("listitem")
+				.filter({ hasText: RUDE_WHY })
+				.filter({ hasText: "Target no longer exists" })
+				.first();
+			await deleted.scrollIntoViewIfNeeded();
+			assert.deepEqual(await deleted.getByRole("button").allTextContents(), [
+				"Dismiss",
+				"Resolve",
+			]);
+			await shot("7b-admin-deleted");
 			await press(
 				page,
 				report(page, scam),
@@ -277,6 +361,8 @@ export const scenes = [
 				"Keep hidden",
 				"The post stays hidden."
 			);
+			await deleted.getByRole("button", { name: "Resolve" }).click();
+			await deleted.waitFor({ state: "hidden" });
 			await openReports(scene);
 			await gone(page, scam);
 			await gone(page, rude);

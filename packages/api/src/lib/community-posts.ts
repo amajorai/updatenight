@@ -11,7 +11,7 @@ import {
 } from "../routes/community-public-shapes.ts";
 import { LISTED, publicProfileOf } from "../routes/community-visibility.ts";
 import { overWriteBudget } from "../routes/community-write-budget.ts";
-import { alertNewPost, alertReply, fireAlert } from "./alerts/events.ts";
+import { alertAboutPost, alertsWait } from "./alerts/waiting-alerts.ts";
 import {
 	type NewPostInput,
 	type PostInput,
@@ -196,7 +196,9 @@ export async function createCommunityPost(
 		throw new PostWriteError("photo_not_found", PHOTO_NOT_FOUND);
 	}
 	await article?.store();
+	const wait = alertsWait();
 	const write = CommunityPost.create({
+		...wait,
 		...(article ? { _id: article.id, article: article.card } : {}),
 		...(photos && { _id: postId, attachments: photos.attachments }),
 		authorId: userId,
@@ -229,19 +231,19 @@ export async function createCommunityPost(
 	await countUpTheThread(place?.parentId, 1);
 	const saved = post.toObject() as CommunityPostRecord;
 	const id = saved._id.toString();
-	const alert = {
-		actorId: userId,
-		actorName: profile.displayName,
-		postId: id,
-		// A mail or a phone shows words, not the marks of the composer.
-		text: plainPostText(input.body),
-	};
-	// The alerts go out after the answer; they never fail the post.
-	fireAlert(
-		place
-			? alertReply({ ...alert, parentAuthorId: place.parentAuthorId })
-			: alertNewPost(alert)
-	);
+	if (!wait.alertsWaitSince) {
+		// The alerts go out after the answer; they never fail the post.
+		alertAboutPost(
+			{
+				actorId: userId,
+				actorName: profile.displayName,
+				postId: id,
+				// A mail or a phone shows words, not the marks of the composer.
+				text: plainPostText(input.body),
+			},
+			place
+		);
+	}
 	return { id, post: publicPost(saved, userId) };
 }
 

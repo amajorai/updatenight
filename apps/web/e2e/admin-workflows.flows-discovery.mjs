@@ -429,6 +429,13 @@ export function registerDiscoveryFlows() {
 			await page
 				.getByRole("button", { name: "Delete Regression folder" })
 				.click();
+			const question = page.getByRole("alertdialog", {
+				name: "Delete this folder?",
+			});
+			await question
+				.getByText("Everything in it stays in Saved.", { exact: false })
+				.waitFor();
+			await question.getByRole("button", { name: "Delete folder" }).click();
 			await page
 				.getByRole("button", { name: "Regression folder 0" })
 				.waitFor({ state: "hidden" });

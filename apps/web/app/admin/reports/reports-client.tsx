@@ -28,6 +28,7 @@ import type {
 	ReportTargetType,
 } from "./actions";
 import { fetchReportsAction, resolveReportAction } from "./actions";
+import { UnreadPosts } from "./unread-posts";
 
 // The API may ask for a second step before it does these.
 const guarded = guardActions({ fetchReportsAction, resolveReportAction });
@@ -75,14 +76,31 @@ const HELD_MESSAGES: Record<ReportAction, string> = {
 	hide: "The post stays hidden.",
 };
 
-/** The automatic check hid it and nobody has shown it again. */
+/**
+ * The automatic check hid it and nobody has shown it again. One that its
+ * author deleted is gone, so there is nothing left to show again.
+ */
 const isHeld = (row: ReportGroupRow) =>
-	Boolean(row.held) && row.preview?.status === "hidden";
+	Boolean(row.held) && row.preview?.status === "hidden" && !row.preview.deleted;
+
+/** The kinds "Hide" works for. */
+const HIDEABLE: readonly ReportTargetType[] = ["post", "reply", "todo"];
+
+/** Only what still shows can be hidden. */
+const canHide = (row: ReportGroupRow) =>
+	HIDEABLE.includes(row.targetType) &&
+	Boolean(row.preview) &&
+	!row.preview?.deleted &&
+	!isHeld(row);
+
+/** The automatic check reports a reply as a post, so the post itself says it. */
+const shownType = (row: ReportGroupRow): ReportTargetType =>
+	row.preview?.reply ? "reply" : row.targetType;
 
 /** Where the admin can see the reported target, or null when it is gone. */
 function targetHref(row: ReportGroupRow): string | null {
 	const preview = row.preview;
-	if (!preview) {
+	if (!preview || preview.deleted) {
 		return null;
 	}
 	switch (row.targetType) {
@@ -127,7 +145,8 @@ function previewTitle(row: ReportGroupRow): string {
 		return `${preview.authorName ?? "Unknown"}${handle}`;
 	}
 	const hidden = preview.status === "hidden" ? " · hidden" : "";
-	return `${preview.authorName ?? "Unknown"} @${preview.authorHandle ?? "?"}${hidden}`;
+	const state = preview.deleted ? " · deleted by its author" : hidden;
+	return `${preview.authorName ?? "Unknown"} @${preview.authorHandle ?? "?"}${state}`;
 }
 
 /** The messages before a reported one, as the report copied them. */
@@ -187,20 +206,16 @@ function ReportCard({
 	const held = isHeld(row);
 	// A hidden post has no page to open.
 	const href = held ? null : targetHref(row);
-	const canHide =
-		!held &&
-		(row.targetType === "post" ||
-			row.targetType === "reply" ||
-			row.targetType === "todo");
+	const type = shownType(row);
 	const external = row.targetType === "news";
 	return (
 		<li className={CARD}>
 			<div className="flex flex-wrap items-center gap-2">
 				<Badge
-					className={`border-transparent ${TYPE_COLORS[row.targetType]}`}
+					className={`border-transparent ${TYPE_COLORS[type]}`}
 					variant="outline"
 				>
-					{TYPE_LABELS[row.targetType]}
+					{TYPE_LABELS[type]}
 				</Badge>
 				<span className="font-medium text-sm">
 					{row.count} {row.count === 1 ? "report" : "reports"}
@@ -271,7 +286,7 @@ function ReportCard({
 					>
 						{held ? "Keep hidden" : "Resolve"}
 					</Button>
-					{canHide && (
+					{canHide(row) && (
 						<Button
 							onClick={() => onAction(row, "hide")}
 							size="sm"
@@ -333,6 +348,7 @@ export function ReportsList({ items }: { items: ReportGroupRow[] }) {
 				}
 				title="Reports"
 			/>
+			<UnreadPosts />
 			<div className="flex items-center gap-2">
 				{STATUSES.map((option) => (
 					<Button

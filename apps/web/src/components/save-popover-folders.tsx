@@ -213,20 +213,34 @@ export function RemoveFromSaved({
 	);
 }
 
-/** The panel of an entry that could not be saved: why, and what to do. */
+/** The panel of an entry that is not saved: why, and what to do. */
 export function NotSaved({
 	error,
 	onLeave,
+	onSaveAgain,
+	saving,
 }: {
 	error: SaveFailure | null;
 	onLeave: () => void;
+	onSaveAgain: () => void;
+	saving: boolean;
 }) {
 	return (
 		<div className="px-3 py-3">
 			<p className="mb-3 text-foreground/60 text-xs leading-relaxed">
 				{getSaveErrorMessage(error)}
 			</p>
-			{!["offline", "unavailable"].includes(error ?? "") && (
+			{error === "removed" && (
+				<Button
+					className="w-full"
+					disabled={saving}
+					onClick={onSaveAgain}
+					size="sm"
+				>
+					Save again
+				</Button>
+			)}
+			{!["offline", "removed", "unavailable"].includes(error ?? "") && (
 				<Link
 					className={cn(
 						buttonVariants({ variant: "default", size: "sm" }),

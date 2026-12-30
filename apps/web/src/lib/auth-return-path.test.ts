@@ -1,11 +1,17 @@
 import { describe, expect, it } from "bun:test";
-import { authDialogReturnPath, authReturnPath } from "./auth-return-path";
+import {
+	adminReturnPath,
+	authDialogReturnPath,
+	authReturnPath,
+} from "./auth-return-path";
 
 const OFF_SITE = [
 	"https://evil.example/",
 	"//evil.example",
 	"/\\evil.example",
 	"/\tevil",
+	"/admin/..//evil.example",
+	"/%2e//evil.example",
 	"javascript:alert(1)",
 ];
 
@@ -26,6 +32,35 @@ describe("authReturnPath", () => {
 	it("never leaves the site", () => {
 		for (const value of OFF_SITE) {
 			expect(authReturnPath(value)).toBe("/");
+		}
+	});
+});
+
+describe("adminReturnPath", () => {
+	it("keeps the admin page with its filters", () => {
+		for (const page of [
+			"/admin",
+			"/admin?tab=today",
+			"/admin/domain-rating",
+			"/admin/deals?status=draft&country=SG",
+			"/admin/search?q=a%26b%20%2F%2Fc",
+		]) {
+			expect(adminReturnPath(page)).toBe(page);
+		}
+	});
+
+	it("falls back to the admin home for anything else", () => {
+		for (const value of [
+			...OFF_SITE,
+			null,
+			"",
+			"/",
+			"/administrators",
+			"/account",
+			"/admin/../account",
+			"/%2F%2Fevil.example",
+		]) {
+			expect(adminReturnPath(value)).toBe("/admin");
 		}
 	});
 });

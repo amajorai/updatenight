@@ -1,5 +1,7 @@
 import { describe, expect, test } from "bun:test";
 import {
+	DEAD_LINK_AFTER,
+	SETTINGS_UNREAD,
 	SUBSCRIBE_DONE,
 	SUBSCRIBE_RETRY,
 	subscribeFailureText,
@@ -20,6 +22,28 @@ describe("the line after a signup", () => {
 		expect(
 			`${SUBSCRIBE_RETRY.before} ${SUBSCRIBE_RETRY.action} ${SUBSCRIBE_RETRY.after}`
 		).toBe("No mail? Try again in about ten minutes.");
+	});
+});
+
+describe("the card of a link that no longer works, after the field was used", () => {
+	test("asking for a new link promises no email: it reads the same for every address", () => {
+		const { text, title } = DEAD_LINK_AFTER.asked;
+		expect(title).toBe("You asked for a new link");
+		expect(`${title} ${text}`).not.toMatch(PROMISES);
+	});
+
+	test("a member who joined with their own address may be told so", () => {
+		expect(DEAD_LINK_AFTER.joined.title).toBe("You are subscribed");
+	});
+});
+
+describe("the line when a member's settings could not be read", () => {
+	test("says nothing was asked for, in plain words", () => {
+		expect(SETTINGS_UNREAD).toBe(
+			"We could not read your digest settings, so nothing has changed."
+		);
+		expect(SETTINGS_UNREAD).not.toMatch(TECHNICAL);
+		expect(SETTINGS_UNREAD).not.toContain("inbox");
 	});
 });
 

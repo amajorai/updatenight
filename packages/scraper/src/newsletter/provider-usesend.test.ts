@@ -2,6 +2,7 @@ import { describe, expect, it } from "bun:test";
 import {
 	type NewsletterMessage,
 	ProviderAnswerLostError,
+	ProviderBusyError,
 	ProviderDuplicateError,
 	ProviderKeyError,
 	ProviderRejectError,
@@ -149,7 +150,7 @@ describe("UseSendNewsletterProvider", () => {
 	it("gives up on a rate limit that does not end", async () => {
 		const { provider, calls } = fakeUseSend(new Array(6).fill({ status: 429 }));
 		await expect(provider.send(message)).rejects.toBeInstanceOf(
-			ProviderUnavailableError
+			ProviderBusyError
 		);
 		expect(calls).toHaveLength(5);
 	});
@@ -269,6 +270,8 @@ describe("errorOfAnswer", () => {
 			inProgress: true,
 			status: 409,
 		});
+		// It has the email, so it counts, and it may be asked for again.
+		expect(answer).toBeInstanceOf(ProviderAnswerLostError);
 		expect(answer).toBeInstanceOf(ProviderUnavailableError);
 		expect(answer).not.toBeInstanceOf(ProviderDuplicateError);
 	});

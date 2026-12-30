@@ -15,6 +15,18 @@ export function authReturnPath(
 	return getSafeRedirectPath(safeRedirect(value));
 }
 
+/** "/admin" itself, with or without a query, and every page under it. */
+const ADMIN_PAGE = /^\/admin(?:[/?#]|$)/;
+
+/**
+ * Where a sign in from the admin area leads back to: the admin page that was
+ * asked for, with its filters, else the admin home.
+ */
+export function adminReturnPath(asked: string | null): string {
+	const path = authReturnPath(asked ?? undefined);
+	return ADMIN_PAGE.test(path) ? path : "/admin";
+}
+
 /**
  * Where a sign in from the dialog sends a user: the `redirect` the link asked
  * for, else back to the page under the dialog, so they stay where they were.

@@ -21,6 +21,7 @@ import { DoubleTapLike } from "../double-tap-like";
 import { useEditedPost } from "../edit-post/edited-posts";
 import { PostMedia } from "../photo-grid/post-media";
 import { PostBody } from "../post-body";
+import { HeldNote } from "./held-note";
 import {
 	LikeButton,
 	PostShareButton,
@@ -76,10 +77,6 @@ function useOpenOnTap(href: string, enabled: boolean) {
 		router.push(href);
 	};
 }
-
-/** Where the author's view count goes: the post's stats. Others get no link. */
-const ownStatsHref = (post: CommunityPost, mine: boolean) =>
-	mine ? postStatsPath(post.id) : undefined;
 
 /** On a page with the composer dock, a reply button brings the dock up. */
 function askForReply(post: CommunityPost) {
@@ -204,6 +201,41 @@ function PostWords({
 	);
 }
 
+/** The buttons under a post: like, reply, how often it was seen, share. */
+function PostButtons({
+	inDock,
+	like,
+	mine,
+	post,
+}: {
+	inDock: boolean;
+	like: ReturnType<typeof usePostLike>;
+	mine: boolean;
+	post: CommunityPost;
+}) {
+	const replyCount = useLiveState(postReplyCounts, post.id) ?? post.replyCount;
+	const onScreen = useCountsOnScreen(`post:${post.id}`);
+	return (
+		<div
+			className="mt-2 pointer-coarse:mt-1.5 -ml-1 pointer-coarse:-ml-1.5 flex items-center"
+			ref={onScreen}
+		>
+			<LikeButton like={like} />
+			<ReplyLink
+				count={replyCount}
+				href={inDock ? "#reply" : postPagePath(post)}
+				onOpen={inDock ? askForReply(post) : undefined}
+			/>
+			{/* The author's view count goes to the post's stats. */}
+			<ViewCount
+				count={post.viewCount}
+				statsHref={mine ? postStatsPath(post.id) : undefined}
+			/>
+			<PostShareButton post={post} />
+		</div>
+	);
+}
+
 /**
  * One post in a thread, as Threads shows it: the picture on the left with
  * a thin line down to the next post when they belong together, the name,
@@ -247,8 +279,6 @@ export function ThreadPost({
 	const like = usePostLike(post, viewer !== null, href);
 	const gone = useGone(post);
 	const openOnTap = useOpenOnTap(href, !(focused || gone));
-	const replyCount = useLiveState(postReplyCounts, post.id) ?? post.replyCount;
-	const onScreen = useCountsOnScreen(`post:${post.id}`);
 	// A reply's line runs beside its answers and ends with the last of them.
 	const group = variant === "reply";
 
@@ -261,6 +291,8 @@ export function ThreadPost({
 	}
 
 	const mine = Boolean(viewer?.handle && viewer.handle === post.author.handle);
+	// A post that waits for review has no menu, likes or replies.
+	const held = Boolean(post.held);
 	const body = <PostWords focused={focused} post={post} small={small} />;
 
 	return (
@@ -293,12 +325,14 @@ export function ThreadPost({
 			<div className={cn("min-w-0 flex-1", line && !group ? "pb-5" : "pb-1")}>
 				<PostHead
 					menu={
-						<PostMenu
-							className="-my-1.5 -mr-1.5 ml-auto"
-							mine={mine}
-							onGone={onGone ?? (() => undefined)}
-							post={post}
-						/>
+						held ? null : (
+							<PostMenu
+								className="-my-1.5 -mr-1.5 ml-auto"
+								mine={mine}
+								onGone={onGone ?? (() => undefined)}
+								post={post}
+							/>
+						)
 					}
 					post={post}
 					small={small}
@@ -314,6 +348,7 @@ export function ThreadPost({
 						</Link>
 					</p>
 				)}
+				<HeldNote className="mt-2" post={post} />
 				{!post.article && (
 					<PostMedia
 						author={post.author.name}
@@ -324,7 +359,7 @@ export function ThreadPost({
 				{focused ? (
 					<DoubleTapLike
 						className="mt-1.5"
-						disabled={viewer === null}
+						disabled={viewer === null || held}
 						onLike={like.likeOnce}
 					>
 						{body}
@@ -340,22 +375,9 @@ export function ThreadPost({
 						View the project
 					</Link>
 				)}
-				<div
-					className="mt-2 pointer-coarse:mt-1.5 -ml-1 pointer-coarse:-ml-1.5 flex items-center"
-					ref={onScreen}
-				>
-					<LikeButton like={like} />
-					<ReplyLink
-						count={replyCount}
-						href={inDock ? "#reply" : href}
-						onOpen={inDock ? askForReply(post) : undefined}
-					/>
-					<ViewCount
-						count={post.viewCount}
-						statsHref={ownStatsHref(post, mine)}
-					/>
-					<PostShareButton post={post} />
-				</div>
+				{!held && (
+					<PostButtons inDock={inDock} like={like} mine={mine} post={post} />
+				)}
 				{children}
 			</div>
 		</article>

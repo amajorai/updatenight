@@ -10,7 +10,12 @@ export function getSafeRedirectPath(
 
 	try {
 		const url = new URL(redirect, REDIRECT_VALIDATION_ORIGIN);
-		if (url.origin !== REDIRECT_VALIDATION_ORIGIN) {
+		// "/a/..//host" is on this origin, but its path reads "//host" once the
+		// dots are resolved, which leads to that host.
+		if (
+			url.origin !== REDIRECT_VALIDATION_ORIGIN ||
+			url.pathname.startsWith("//")
+		) {
 			return fallback;
 		}
 

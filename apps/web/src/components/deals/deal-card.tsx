@@ -4,9 +4,10 @@ import { WORLDWIDE } from "@updatenight/types/deals";
 import { useTimeZone } from "@updatenight/ui/components/time-zone";
 import { cn } from "@updatenight/ui/lib/utils";
 import { ArrowUpRight, BadgeCheck, Check, Copy } from "lucide-react";
-import { type CSSProperties, useState } from "react";
+import type { CSSProperties } from "react";
 import { DealLink } from "@/src/components/deals/deal-link";
 import { DealShare } from "@/src/components/deals/deal-share";
+import { useCopy } from "@/src/components/share/copy-link";
 import {
 	countryName,
 	type DealView,
@@ -128,26 +129,13 @@ export function DealCard({
 	now: number;
 	shareUrl: string;
 }) {
-	const [copied, setCopied] = useState(false);
 	const merchant = dealMerchant(deal);
 	const hue = hueFor(merchant.name);
 	const { known, zone } = useTimeZone();
 	const ends = endsLabel(deal.endsAt, new Date(now), zone);
 	const featured = deal.featured !== "none";
 	const code = deal.code;
-
-	const copy = async () => {
-		if (!code) {
-			return;
-		}
-		try {
-			await navigator.clipboard.writeText(code);
-		} catch {
-			// Clipboard can be blocked; the code is still on screen to read.
-		}
-		setCopied(true);
-		setTimeout(() => setCopied(false), 1800);
-	};
+	const { copied, copy } = useCopy(code ?? "");
 
 	return (
 		<article

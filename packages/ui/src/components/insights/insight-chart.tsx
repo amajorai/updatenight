@@ -6,6 +6,10 @@ import {
 	ChartTooltip,
 } from "@updatenight/ui/components/chart";
 import {
+	CHART_COLORS,
+	type ChartColor,
+} from "@updatenight/ui/lib/chart-colors";
+import {
 	Bar,
 	BarChart,
 	CartesianGrid,
@@ -72,18 +76,18 @@ function DayTooltip({
  * the end of it.
  */
 export function InsightChart({
-	color = "#0ea5e9",
+	color = CHART_COLORS.blue,
 	daily,
 	label,
 	line = false,
 }: {
-	color?: string;
+	color?: ChartColor;
 	daily: InsightChartDay[];
 	/** What is counted, as "Views". */
 	label: string;
 	line?: boolean;
 }) {
-	const config = { value: { color, label } } satisfies ChartConfig;
+	const config = { value: { label, theme: color } } satisfies ChartConfig;
 	const axes = [
 		<CartesianGrid key="grid" vertical={false} />,
 		<XAxis

@@ -25,6 +25,7 @@ import { adminBrands } from "./admin-brands.ts";
 import { adminDeals } from "./admin-deals.ts";
 import { adminNews } from "./admin-news.ts";
 import { adminNewsletter } from "./admin-newsletter.ts";
+import { adminPostCheck } from "./admin-post-check.ts";
 import { adminReports } from "./admin-reports.ts";
 import { adminStats } from "./admin-stats.ts";
 import { assertOrgMember } from "./organizations.ts";
@@ -1657,6 +1658,7 @@ admin.route("/", adminNewsletter);
 admin.route("/", adminBrands);
 admin.route("/", adminNews);
 admin.route("/", adminReports);
+admin.route("/", adminPostCheck);
 admin.route("/", adminStats);
 
 export { admin };

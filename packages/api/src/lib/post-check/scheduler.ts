@@ -63,13 +63,17 @@ export async function startPostCheckInServer(
 	if (!config) {
 		return false;
 	}
-	const [{ connectedDb }, { askAboutPost }, { checkNewPosts }, store] =
-		await Promise.all([
-			import("../connected-db.ts"),
-			import("./ask.ts"),
-			import("./job.ts"),
-			import("./store.ts"),
-		]);
+	const [
+		{ connectedDb },
+		{ askAboutPost, modelAnswers },
+		{ checkNewPosts },
+		store,
+	] = await Promise.all([
+		import("../connected-db.ts"),
+		import("./ask.ts"),
+		import("./job.ts"),
+		import("./store.ts"),
+	]);
 	const log = (line: string) => console.info(`[post-check] ${line}`);
 	startPostCheck({
 		clearTimer: (timer) => clearTimeout(timer as ReturnType<typeof setTimeout>),
@@ -77,6 +81,7 @@ export async function startPostCheckInServer(
 		run: async () => {
 			await connectedDb();
 			return await checkNewPosts({
+				answers: () => modelAnswers(config),
 				ask: (text) => askAboutPost(config, text),
 				log,
 				now: () => new Date(),

@@ -3,7 +3,11 @@
 import { useEffect, useState } from "react";
 import { authClient } from "@/src/lib/auth-client";
 import { myNewsletter, useLiveState } from "@/src/lib/live-state";
-import { getMyNewsletter, type MyNewsletter } from "@/src/lib/newsletter";
+import {
+	getMyNewsletter,
+	type MyNewsletter,
+	type NewsletterResult,
+} from "@/src/lib/newsletter";
 import type { SignedInAccount } from "./member-signup";
 
 /**
@@ -14,20 +18,23 @@ import type { SignedInAccount } from "./member-signup";
  */
 let read: {
 	done: boolean;
-	promise: Promise<MyNewsletter | null>;
+	promise: Promise<NewsletterResult<MyNewsletter>>;
 	userId: string;
 } | null = null;
 
-export function loadMyNewsletter(userId: string): Promise<MyNewsletter | null> {
+export function loadMyNewsletter(
+	userId: string
+): Promise<NewsletterResult<MyNewsletter>> {
 	// A read for this account is in flight, or its answer is still the live
 	// copy (sign-out clears the copy, so the next sign-in reads again).
-	if (
-		read?.userId === userId &&
-		(!read.done || myNewsletter.get("me") !== undefined)
-	) {
-		return read.done
-			? Promise.resolve(myNewsletter.get("me") ?? null)
-			: read.promise;
+	if (read?.userId === userId) {
+		const kept = myNewsletter.get("me");
+		if (!read.done) {
+			return read.promise;
+		}
+		if (kept !== undefined) {
+			return Promise.resolve({ ok: true, data: kept });
+		}
 	}
 	const current = {
 		done: false,
@@ -39,10 +46,10 @@ export function loadMyNewsletter(userId: string): Promise<MyNewsletter | null> {
 				if (read === current) {
 					read = null;
 				}
-				return null;
+				return result;
 			}
 			myNewsletter.set("me", result.data);
-			return result.data;
+			return result;
 		}),
 	};
 	read = current;
@@ -86,9 +93,9 @@ export function useMemberDigest(): MemberDigest {
 			return;
 		}
 		let active = true;
-		loadMyNewsletter(userId).then((data) => {
+		loadMyNewsletter(userId).then((result) => {
 			if (active) {
-				setLoaded({ ok: data !== null, userId });
+				setLoaded({ ok: result.ok, userId });
 			}
 		});
 		return () => {
@@ -103,7 +110,8 @@ export function useMemberDigest(): MemberDigest {
 	if (loaded?.userId !== userId) {
 		return { account, me: null, status: "loading", userId };
 	}
-	if (!loaded.ok) {
+	// A later try that worked, here or in another field, leaves the live copy.
+	if (!(loaded.ok || live)) {
 		return { account, me: null, status: "failed", userId };
 	}
 	return { account, me: live ?? null, status: "ready", userId };

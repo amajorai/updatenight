@@ -4,6 +4,7 @@ import type {
 	CommunityPostRecord,
 	ShowcaseProjectRecord,
 } from "@updatenight/db";
+import type { ReportReason } from "@updatenight/db/report-kinds";
 import type { PostAttachment } from "@updatenight/types";
 
 // The public JSON shapes of community records. Fields not listed here (the
@@ -89,7 +90,15 @@ export type PostShapeFields = Pick<
 			| "target"
 			| "viewCount"
 		>
-	>;
+	> & {
+		/** Never stored: lib/held-posts.ts sets it for the author of the post. */
+		held?: HeldMark;
+	};
+
+/** The automatic check hid the post until an admin has read it. */
+export interface HeldMark {
+	reason: ReportReason;
+}
 
 /** The card of an article: its text is only on its own page. */
 export interface PublicArticleCard {
@@ -126,6 +135,8 @@ export interface PublicPost {
 	body: string;
 	createdAt: Date;
 	gone?: "deleted" | "unavailable";
+	/** Only on the author's own post, while it waits for an admin. */
+	held?: HeldMark;
 	id: string;
 	likeCount: number;
 	liked: boolean;
@@ -176,6 +187,7 @@ export function publicPost(
 		...(post.article ? { article: publicArticle(post.article) } : {}),
 		author: { handle: post.authorHandle, name: post.authorName },
 		body: post.body,
+		...(post.held ? { held: post.held } : {}),
 		liked: viewerId ? post.likedBy.includes(viewerId) : false,
 		likeCount: post.likedBy.length,
 		projectId: post.projectId ?? undefined,

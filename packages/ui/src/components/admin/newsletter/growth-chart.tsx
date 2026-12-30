@@ -6,11 +6,12 @@ import {
 	ChartContainer,
 	ChartTooltip,
 } from "@updatenight/ui/components/chart";
+import { CHART_COLORS } from "@updatenight/ui/lib/chart-colors";
 import { Area, AreaChart, CartesianGrid, XAxis, YAxis } from "recharts";
 import { formatCount, formatDay, plural } from "./newsletter-format";
 
 const CONFIG = {
-	active: { label: "Readers", color: "#10b981" },
+	active: { label: "Readers", theme: CHART_COLORS.green },
 } satisfies ChartConfig;
 
 /** The chart in one sentence, for screen readers and as its caption. */
@@ -48,7 +49,7 @@ function DayTooltip({
 			<p className="text-foreground/70 tabular-nums">
 				{plural(point.active, "reader")}
 			</p>
-			<p className="text-foreground/55 tabular-nums">
+			<p className="text-foreground/60 tabular-nums">
 				{formatCount(point.joined)} joined, {formatCount(point.left)} left
 			</p>
 		</div>
@@ -64,7 +65,7 @@ export function GrowthChart({
 	const caption = summary(growth);
 	return (
 		<figure className="flex flex-col gap-3">
-			<figcaption className="text-[14px] text-foreground/55">
+			<figcaption className="text-[14px] text-foreground/60">
 				{caption}
 			</figcaption>
 			<ChartContainer

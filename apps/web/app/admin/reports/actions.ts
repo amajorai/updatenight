@@ -29,6 +29,8 @@ export interface ReportPreview {
 	deleted?: boolean;
 	kind?: string;
 	name?: string;
+	/** The reported post is a reply. */
+	reply?: boolean;
 	slug?: string;
 	sourceUrl?: string;
 	status?: string;

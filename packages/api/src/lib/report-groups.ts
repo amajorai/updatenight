@@ -29,6 +29,7 @@ export interface StoredReport {
 	status: ReportStatus;
 	targetId: string;
 	targetType: ReportTarget;
+	updatedAt?: Date | string;
 }
 
 /**
@@ -44,6 +45,8 @@ export type ReportPreview =
 			/** The messages before a reported direct message, oldest first. */
 			context?: { body: string; byAuthor: boolean }[];
 			deleted?: boolean;
+			/** The post is a reply, whatever kind of target the report names. */
+			reply?: boolean;
 			status: string;
 	  }
 	| { sourceUrl: string; title: string }
@@ -92,22 +95,30 @@ function messagePreview(row: StoredReport): ReportPreview | null {
 const iso = (value: Date | string) => new Date(value).toISOString();
 
 /**
- * The reports grouped by target, the most recently reported target first.
- * `rows` come newest first, so the first row of a group is its latest.
+ * When the target was last reported. Reporting it again changes the report
+ * that is there: the check does so for a post it holds again after an edit.
+ * A closed report also changes when it is closed, so there the start counts.
  */
+const reportedAt = (row: StoredReport) =>
+	iso((row.status === "open" && row.updatedAt) || row.createdAt);
+
+/** The reports grouped by target, the most recently reported target first. */
 export function groupReports(
 	rows: StoredReport[],
 	status: ReportStatus
 ): ReportGroup[] {
 	const groups = new Map<string, ReportGroup>();
-	for (const row of rows) {
+	const newestFirst = rows
+		.map((row) => ({ at: reportedAt(row), row }))
+		.sort((a, b) => b.at.localeCompare(a.at));
+	for (const { at, row } of newestFirst) {
 		const key = groupKey(row.targetType, row.targetId);
-		const at = iso(row.createdAt);
+		const firstAt = iso(row.createdAt);
 		let group = groups.get(key);
 		if (!group) {
 			group = {
 				count: 0,
-				firstReportedAt: at,
+				firstReportedAt: firstAt,
 				lastReportedAt: at,
 				notes: [],
 				postId: row.postId ?? null,
@@ -125,11 +136,8 @@ export function groupReports(
 		if (row.reporterId === AUTO_CHECK_REPORTER) {
 			group.held = true;
 		}
-		if (at < group.firstReportedAt) {
-			group.firstReportedAt = at;
-		}
-		if (at > group.lastReportedAt) {
-			group.lastReportedAt = at;
+		if (firstAt < group.firstReportedAt) {
+			group.firstReportedAt = firstAt;
 		}
 		if (row.note && group.notes.length < NOTES_PER_GROUP) {
 			group.notes.push({ at, note: row.note, reason: row.reason });
@@ -147,6 +155,7 @@ interface StoredPost {
 	body: string;
 	deletedAt?: Date | null;
 	status: string;
+	type?: string;
 }
 
 interface StoredStory {
@@ -191,6 +200,7 @@ function previewOf(
 					authorName: post.authorName,
 					body: clip(post.body),
 					...(post.deletedAt ? { deleted: true } : {}),
+					...(post.type === "reply" ? { reply: true } : {}),
 					status: post.status,
 				}
 			: null;
@@ -218,7 +228,7 @@ export async function withPreviews(
 	const [posts, stories, entries, todos] = await Promise.all([
 		postIds.length > 0
 			? CommunityPost.find({ _id: { $in: postIds } })
-					.select("authorName authorHandle body deletedAt status")
+					.select("authorName authorHandle body deletedAt status type")
 					.lean<StoredPost[]>()
 			: [],
 		newsIds.length > 0

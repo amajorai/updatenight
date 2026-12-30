@@ -1,6 +1,6 @@
 import type { NextRequest } from "next/server";
-import { NextResponse } from "next/server";
 import { docsMarkdownRewrite } from "@/src/docs/lib/markdown-proxy";
+import { passAdminAddress } from "@/src/lib/admin-address";
 import {
 	isOfflinePage,
 	OFFLINE_MARKER_HEADER,
@@ -16,10 +16,12 @@ import { frameHeadersFor } from "@/src/lib/share/frame-policy";
  * request carries.
  *
  * The docs are pages of this app (/docs): a docs page asked for as Markdown
- * serves its Markdown copy (src/docs/lib/markdown-proxy.ts).
+ * serves its Markdown copy (src/docs/lib/markdown-proxy.ts). The admin area is
+ * told its own address, to come back to after a sign-in
+ * (src/lib/admin-address.ts).
  */
 export async function proxy(request: NextRequest) {
-	const response = docsMarkdownRewrite(request) ?? NextResponse.next();
+	const response = docsMarkdownRewrite(request) ?? passAdminAddress(request);
 	const { pathname, search } = request.nextUrl;
 	if (request.method === "GET" && isOfflinePage(pathname, search)) {
 		response.headers.set(OFFLINE_MARKER_HEADER, OFFLINE_MARKER_VALUE);

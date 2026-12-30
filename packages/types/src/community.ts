@@ -125,6 +125,11 @@ export interface CommunityPost {
 	 * hang from it, or it is hidden or gone. Only threads carry such posts.
 	 */
 	gone?: "deleted" | "unavailable";
+	/**
+	 * The automatic check hid the post until an admin has read it, and why.
+	 * Only its author ever gets a post with this.
+	 */
+	held?: { reason: string };
 	id: string;
 	likeCount: number;
 	liked: boolean;

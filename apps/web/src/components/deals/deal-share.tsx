@@ -7,7 +7,7 @@ import {
 	DropDrawerTrigger,
 } from "@updatenight/ui/components/drop-drawer";
 import { Check, Link2, Share2 } from "lucide-react";
-import { useState } from "react";
+import { useCopy } from "@/src/components/share/copy-link";
 import { type ShareTarget, shareLinks } from "@/src/lib/deals";
 
 const NETWORKS: { label: string; target: ShareTarget }[] = [
@@ -34,25 +34,8 @@ export function DealShare({
 	url: string;
 	variant?: "icon" | "button";
 }) {
-	const [copy, setCopy] = useState<"idle" | "copied" | "failed">("idle");
+	const { copied, copy } = useCopy(url);
 	const links = shareLinks(url, text);
-	const copied = copy === "copied";
-	let copyLabel = "Copy link";
-	if (copied) {
-		copyLabel = "Link copied";
-	} else if (copy === "failed") {
-		copyLabel = "Copy failed, use the address bar";
-	}
-
-	async function copyLink() {
-		try {
-			await navigator.clipboard.writeText(url);
-			setCopy("copied");
-			setTimeout(() => setCopy("idle"), 2000);
-		} catch {
-			setCopy("failed");
-		}
-	}
 
 	return (
 		<DropDrawer>
@@ -68,9 +51,9 @@ export function DealShare({
 				{variant === "button" && <span>Share</span>}
 			</DropDrawerTrigger>
 			<DropDrawerContent align="end" className="w-52">
-				<DropDrawerItem closeOnClick={false} onClick={copyLink}>
+				<DropDrawerItem closeOnClick={false} onClick={copy}>
 					{copied ? <Check aria-hidden="true" /> : <Link2 aria-hidden="true" />}
-					{copyLabel}
+					{copied ? "Link copied" : "Copy link"}
 				</DropDrawerItem>
 				{NETWORKS.map((network) => (
 					<DropDrawerItem

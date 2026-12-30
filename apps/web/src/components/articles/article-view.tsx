@@ -12,6 +12,7 @@ import Link from "next/link";
 import { useRouter } from "next/navigation";
 import type { ReactNode } from "react";
 import { BackButton } from "@/src/components/back-button";
+import { HeldNote } from "@/src/components/community/thread/held-note";
 import {
 	LikeButton,
 	PostShareButton,
@@ -89,9 +90,43 @@ function Byline({
 	);
 }
 
+/** Under the text: like, reply, how often it was seen, share. */
+function ArticleButtons({
+	mine,
+	post,
+	signedIn,
+}: {
+	mine: boolean;
+	post: CommunityPost;
+	signedIn: boolean;
+}) {
+	const like = usePostLike(post, signedIn, articlePath(post.id));
+	const replyCount = useLiveState(postReplyCounts, post.id) ?? post.replyCount;
+	const onScreen = useCountsOnScreen(`post:${post.id}`);
+	return (
+		<div className={cn(ROW_ACTIONS, "mt-7")} ref={onScreen}>
+			<LikeButton like={like} />
+			<ReplyLink
+				count={replyCount}
+				href="#reply"
+				onOpen={(event) => {
+					event.preventDefault();
+					requestReply({ handle: post.author.handle, id: post.id });
+				}}
+			/>
+			<ViewCount
+				count={post.viewCount}
+				statsHref={mine ? postStatsPath(post.id) : undefined}
+			/>
+			<PostShareButton post={post} />
+		</div>
+	);
+}
+
 /**
  * The page of an article: the cover, the title and the text in one column,
  * then what a post has: likes, replies, views and sharing, and the thread.
+ * One that waits for review has none of these, and only its author gets it.
  */
 export function ArticleView({
 	article,
@@ -108,11 +143,10 @@ export function ArticleView({
 	const router = useRouter();
 	const { post } = result;
 	const path = articlePath(post.id);
-	const like = usePostLike(post, viewer !== null, path);
-	const replyCount = useLiveState(postReplyCounts, post.id) ?? post.replyCount;
 	const deleted = useLiveState(deletedPosts, post.id);
-	const onScreen = useCountsOnScreen(`post:${post.id}`);
 	const mine = Boolean(viewer?.handle && viewer.handle === post.author.handle);
+	const held = Boolean(post.held);
+	const canChange = !(deleted || held);
 
 	return (
 		<div className="flex min-h-full flex-col">
@@ -120,7 +154,7 @@ export function ArticleView({
 				<BackButton fallback="/" />
 				<p className="font-semibold text-[17px] text-foreground">Article</p>
 				<div className="ml-auto flex items-center gap-1">
-					{mine && !deleted && (
+					{mine && canChange && (
 						<Link
 							className={pillClass(false)}
 							href={articleEditPath(post.id)}
@@ -130,7 +164,7 @@ export function ArticleView({
 							Edit
 						</Link>
 					)}
-					{!deleted && (
+					{canChange && (
 						<PostMenu
 							mine={mine}
 							onGone={() => leavePost(router, { above: "/", path })}
@@ -157,36 +191,34 @@ export function ArticleView({
 						{article.title}
 					</h1>
 					<Byline article={article} post={post} />
+					<HeldNote className="mt-5" post={post} />
 					<div className="mt-7">{children}</div>
-					<div className={cn(ROW_ACTIONS, "mt-7")} ref={onScreen}>
-						<LikeButton like={like} />
-						<ReplyLink
-							count={replyCount}
-							href="#reply"
-							onOpen={(event) => {
-								event.preventDefault();
-								requestReply({ handle: post.author.handle, id: post.id });
-							}}
+					{!held && (
+						<ArticleButtons
+							mine={mine}
+							post={post}
+							signedIn={viewer !== null}
 						/>
-						<ViewCount
-							count={post.viewCount}
-							statsHref={mine ? postStatsPath(post.id) : undefined}
-						/>
-						<PostShareButton post={post} />
-					</div>
+					)}
 				</article>
 			)}
-			<ThreadReplies
-				count={post.replyCount}
-				initial={result.replies}
-				place={{
-					focused: { handle: post.author.handle, id: post.id, isReply: false },
-					kind: "post",
-				}}
-				returnTo={path}
-				source={{ id: post.id, kind: "post" }}
-				viewer={viewer}
-			/>
+			{!held && (
+				<ThreadReplies
+					count={post.replyCount}
+					initial={result.replies}
+					place={{
+						focused: {
+							handle: post.author.handle,
+							id: post.id,
+							isReply: false,
+						},
+						kind: "post",
+					}}
+					returnTo={path}
+					source={{ id: post.id, kind: "post" }}
+					viewer={viewer}
+				/>
+			)}
 		</div>
 	);
 }

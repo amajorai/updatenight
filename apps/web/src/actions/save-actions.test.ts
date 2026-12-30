@@ -20,6 +20,7 @@ const {
 	deleteCollection,
 	fetchSaveStatus,
 	listCollections,
+	savedEntryProblem,
 	toggleSave,
 	updateSaveCollections,
 } = await import("./save-actions.ts");
@@ -179,6 +180,24 @@ describe("save status and folders", () => {
 			collectionIds: [],
 			error: "unavailable",
 		});
+	});
+
+	it("tells signed out, no longer saved and could not be read apart", async () => {
+		apiGet.mockResolvedValueOnce({ saved: true, saveId: "save-1" });
+		expect(savedEntryProblem(await fetchSaveStatus("entry-1"))).toBeNull();
+
+		apiGet.mockResolvedValueOnce({ saved: false });
+		expect(savedEntryProblem(await fetchSaveStatus("entry-1"))).toBe("removed");
+
+		const failures = [
+			[new Error("API error 401: /x"), "sign-in"],
+			[new Error("API error 503: /x"), "unavailable"],
+			[new OfflineError("/x"), "offline"],
+		] as const;
+		for (const [failure, problem] of failures) {
+			apiGet.mockRejectedValueOnce(failure);
+			expect(savedEntryProblem(await fetchSaveStatus("entry-1"))).toBe(problem);
+		}
 	});
 
 	it("folder list, create and delete say when they failed", async () => {

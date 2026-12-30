@@ -1,0 +1,163 @@
+// The way back to an admin page after signing in (#379): with a second step
+// that is set up on the way, with one that is asked for, with a sign-in that
+// is too old to set one up, for a member, and with addresses of other sites.
+
+import assert from "node:assert/strict";
+import {
+	addPeople,
+	ageSignIns,
+	askForApp,
+	atSetUp,
+	atSignIn,
+	landsOn,
+	setUpApp,
+	signIn,
+} from "./feature-admin-return.steps.mjs";
+import { WEB } from "./real-site.stack.mjs";
+
+export const prepare = addPeople;
+
+const RATING = "/admin/domain-rating";
+const DRAFTS = "/admin/deals?status=draft&country=SG";
+/** Read as an address, every one of these is, or hides, another site. */
+const ELSEWHERE = [
+	"/admin/..//example.com",
+	"//example.com/admin",
+	"/\\example.com/admin",
+	"/%2e//example.com",
+	"/%2F%2Fexample.com",
+	"/%5Cexample.com",
+	"/\t/example.com",
+	"https://example.com/admin",
+	"javascript:location.assign('https://example.com')",
+];
+
+const heading = (page, name) =>
+	page.getByRole("heading", { exact: true, level: 1, name });
+
+const seesRating = (page) => heading(page, "Domain rating").waitFor();
+
+async function seesDrafts(page) {
+	await heading(page, "Deals").waitFor();
+	for (const [filter, value] of [
+		["status", "draft"],
+		["country", "SG"],
+	]) {
+		assert.equal(
+			await page.locator(`#deals-filter-${filter}`).inputValue(),
+			value,
+			`the ${filter} filter`
+		);
+	}
+}
+
+const saved = (page) =>
+	page.getByRole("button", { name: "I saved them" }).click();
+
+export const scenes = [
+	{
+		name: "second-step",
+		play: async ({ context, open, page, shot, site, view }) => {
+			const admin = site["admin-return"][`new ${view.name}`];
+
+			// The first sign-in sets the second step up.
+			await open(RATING);
+			await atSignIn(page, RATING);
+			await signIn(page, admin);
+			await atSetUp(page, RATING);
+			await shot("1-set-up");
+			const app = await setUpApp(page);
+			await saved(page);
+			await landsOn(page, RATING, seesRating);
+			await shot("2-domain-rating");
+
+			// The next one is asked for a code.
+			await context.clearCookies();
+			await open(DRAFTS);
+			await atSignIn(page, DRAFTS);
+			await signIn(page, admin);
+			await page.getByTestId("sign-in-second-step").waitFor();
+			await shot("3-code");
+			await page
+				.getByLabel("Code from your authenticator app")
+				.fill(app.code());
+			await landsOn(page, DRAFTS, seesDrafts);
+			await shot("4-filtered-deals");
+		},
+	},
+	{
+		// The refusal of the set-up with the old sign-in.
+		expected: ["/two-factor/enable answered 403"],
+		name: "old-sign-in",
+		play: async ({ open, page, shot, site, view }) => {
+			const admin = site["admin-return"][`old ${view.name}`];
+			await open(DRAFTS);
+			await atSignIn(page, DRAFTS);
+			await signIn(page, admin);
+			await atSetUp(page, DRAFTS);
+
+			// The sign-in gets too old while the page is open.
+			ageSignIns(admin);
+			await askForApp(page);
+			const dialog = page.getByTestId("two-step-confirm");
+			await dialog.waitFor();
+			await shot("5-too-old-dialog");
+			await dialog.getByRole("button", { name: "Sign in again" }).click();
+			await atSignIn(page, DRAFTS);
+			await signIn(page, admin);
+			await atSetUp(page, DRAFTS);
+
+			// It is too old when the page opens: the way leads over the set-up page.
+			ageSignIns(admin);
+			await page.reload();
+			await atSetUp(page, DRAFTS);
+			await page.getByText("Your sign-in is too old").waitFor();
+			await shot("6-too-old-page");
+			await page.getByRole("button", { name: "Sign in again" }).click();
+			const setUp = `/account/two-step?next=${encodeURIComponent(DRAFTS)}`;
+			await atSignIn(page, setUp);
+			await signIn(page, admin);
+			await atSetUp(page, setUp);
+			await setUpApp(page);
+			await saved(page);
+			await landsOn(page, DRAFTS, seesDrafts);
+		},
+	},
+	{
+		name: "member",
+		play: async ({ open, page, shot, site }) => {
+			await open(RATING);
+			await atSignIn(page, RATING);
+			await signIn(page, site["admin-return"].member);
+			await landsOn(page, RATING, () =>
+				page.getByText("Admin access required").waitFor()
+			);
+			assert.equal(await heading(page, "Domain rating").count(), 0);
+			await shot("7-member");
+		},
+	},
+	{
+		name: "other-sites",
+		play: async ({ open, page, site }) => {
+			const stays = (value) =>
+				assert.equal(new URL(page.url()).origin, WEB, `${value} left the site`);
+			const [first, ...others] = ELSEWHERE.map((value) => ({
+				login: `/login?redirect=${encodeURIComponent(value)}`,
+				value,
+			}));
+			// The form decides in the browser, the page for who is signed in.
+			await open(first.login);
+			await signIn(page, site["admin-return"].member);
+			// Loaded, or WebKit says that the next page interrupted this one.
+			await page.waitForURL((url) => url.pathname !== "/login");
+			await page.waitForLoadState("load");
+			await page.waitForTimeout(1000);
+			stays(first.value);
+			for (const { login, value } of others) {
+				await open(login);
+				assert.notEqual(new URL(page.url()).pathname, "/login", value);
+				stays(value);
+			}
+		},
+	},
+];

@@ -20,6 +20,7 @@ import {
 	type NewsletterMessage,
 	type NewsletterProvider,
 	ProviderAnswerLostError,
+	ProviderBusyError,
 	ProviderDuplicateError,
 	ProviderKeyError,
 	ProviderRejectError,
@@ -202,7 +203,7 @@ export function errorOfAnswer(refusal: UseSendRefusal): Error {
 		// keeps it to one email. Any other 409 is the key of an email
 		// useSend took before, so it must never go again.
 		return refusal.inProgress
-			? new ProviderUnavailableError("useSend is still working on this email")
+			? new ProviderAnswerLostError("useSend is still working on this email")
 			: new ProviderDuplicateError();
 	}
 	if (status === HTTP_UNAUTHORIZED || status === HTTP_FORBIDDEN) {
@@ -331,7 +332,7 @@ export class UseSendNewsletterProvider implements NewsletterProvider {
 				throw error;
 			}
 			if (attempt >= RATE_LIMIT_TRIES) {
-				throw new ProviderUnavailableError("useSend keeps answering 429");
+				throw new ProviderBusyError("useSend keeps answering 429");
 			}
 			await this.sleep(answer.refusal.retryAfterMs ?? retryDelay(attempt));
 		}

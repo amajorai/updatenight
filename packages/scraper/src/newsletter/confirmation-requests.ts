@@ -130,14 +130,21 @@ async function keepProviderId(
 	);
 }
 
+/** Logs the kind of a failure only: its text can hold the address. */
+export function logConfirmationFailure(error: unknown): void {
+	const kind = error instanceof Error ? error.name : "unknown error";
+	console.warn(`[newsletter] a confirmation email failed: ${kind}`);
+}
+
 /**
  * Sends the confirmation email of a pending reader, inside the limits per
  * address and per mailbox named at the top of this file. With `again` it
  * goes to an active reader no account is linked to instead. True when one
- * was sent. Throws when the provider could not take it now; both places are
- * free again then. An email the provider may have taken without saying so
- * (ProviderAnswerLostError) keeps both places and answers false: it counts
- * as sent, and nothing confirms that it was.
+ * was sent. Throws when the provider could not take it now, also not on a
+ * second try (sendConfirmation); both places are free again then. An email
+ * the provider may have taken without saying so (ProviderAnswerLostError)
+ * keeps both places and answers false: it counts as sent, and nothing
+ * confirms that it was.
  */
 export async function requestConfirmation(
 	row: ReaderRow,
@@ -171,12 +178,14 @@ export async function requestConfirmation(
 		// not asked again at once. The answer stays the same as for a sent
 		// email, so it says nothing about the address.
 		if (error instanceof ProviderRejectError) {
+			logConfirmationFailure(error);
 			return false;
 		}
 		// The provider got the email and its answer was lost, so the email
 		// may be on its way: it counts, in the row and in the mailbox. Giving
 		// the places back would let a slow provider send more than the cap.
 		if (error instanceof ProviderAnswerLostError) {
+			logConfirmationFailure(error);
 			return false;
 		}
 		// Not sent: free both places again, so the reader can ask once more.

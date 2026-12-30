@@ -1,7 +1,7 @@
 "use client";
 
 import { Check, Copy } from "lucide-react";
-import { useState } from "react";
+import { useCopy } from "@/src/components/share/copy-link";
 
 /** One brand colour as a big fill. Tapping it copies the hex code. */
 export function ColourSwatch({
@@ -17,17 +17,7 @@ export function ColourSwatch({
 	role: string;
 	text: string;
 }) {
-	const [copied, setCopied] = useState(false);
-
-	const copy = async () => {
-		try {
-			await navigator.clipboard.writeText(hex);
-		} catch {
-			// Clipboard can be blocked; the code is still on screen to read.
-		}
-		setCopied(true);
-		setTimeout(() => setCopied(false), 1600);
-	};
+	const { copied, copy } = useCopy(hex);
 
 	return (
 		<button

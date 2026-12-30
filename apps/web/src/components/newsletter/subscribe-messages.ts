@@ -33,6 +33,36 @@ export const MEMBER_LEFT = "You're unsubscribed. Sign up again here any time.";
 export const MEMBER_HINT =
 	"Your account email is filled in, so one click signs you up. Another address gets a link to confirm it first.";
 
+/**
+ * A member's own address signs up through their digest settings. When those
+ * could not be read, nothing was asked for, and the field says so with a
+ * button that tries again. It is about the member's own account, so it says
+ * nothing about an address on the list.
+ */
+export const SETTINGS_UNREAD =
+	"We could not read your digest settings, so nothing has changed.";
+
+/** What a reader did with the signup field: asked for the email, or joined. */
+export type SignupStep = "asked" | "joined";
+
+/**
+ * The card of a link that no longer works, after the reader used the field
+ * in it. "asked" is the same for every address, so it promises no email.
+ */
+export const DEAD_LINK_AFTER: Record<
+	SignupStep,
+	{ text: string; title: string }
+> = {
+	asked: {
+		title: "You asked for a new link",
+		text: "The link you opened before no longer works. Use the one in the newest email you get from us.",
+	},
+	joined: {
+		title: "You are subscribed",
+		text: "You do not need the link you opened before.",
+	},
+};
+
 /** What the reader is told when the signup did not go through. */
 export function subscribeFailureText(reason: NewsletterFailure): string {
 	switch (reason) {

@@ -31,7 +31,10 @@ import type {
 	MemberNewsletterSaved,
 } from "@updatenight/types/newsletter";
 import { isValidAddress, normalizeAddress } from "./addresses.ts";
-import { requestConfirmation } from "./confirmation-requests.ts";
+import {
+	logConfirmationFailure,
+	requestConfirmation,
+} from "./confirmation-requests.ts";
 import { forYouEnabled } from "./for-you-switch.ts";
 import { reopenMailbox } from "./mailbox-limits.ts";
 import {
@@ -233,9 +236,10 @@ async function confirmIfPending(
 	}
 	try {
 		return await requestConfirmation(row, services, now);
-	} catch {
+	} catch (error) {
 		// Not sent, and the slot was freed: the answer says so with
 		// confirmationSent false, and the member can ask again.
+		logConfirmationFailure(error);
 		return false;
 	}
 }

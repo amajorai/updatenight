@@ -89,31 +89,34 @@ export function PostThreadView({
 			/>
 			{/* From 1280px the insights stand in the right column. */}
 			{insights && <div className="mt-6 xl:hidden">{insights}</div>}
-			<ThreadReplies
-				count={post.replyCount}
-				headingAction={
-					insights ? (
-						<PostActivityButton
-							id={post.id}
-							preview={postExcerpt(post.body, 200)}
-						/>
-					) : undefined
-				}
-				initial={result.replies}
-				onSent={counted}
-				place={{
-					focused: {
-						handle: post.author.handle,
-						id: post.id,
-						isReply: post.type === "reply",
-					},
-					kind: "post",
-				}}
-				returnTo={path}
-				showEmptyHeading={Boolean(insights)}
-				source={{ id: post.id, kind: "post" }}
-				viewer={viewer}
-			/>
+			{/* Nobody can answer a post that waits for review. */}
+			{!post.held && (
+				<ThreadReplies
+					count={post.replyCount}
+					headingAction={
+						insights ? (
+							<PostActivityButton
+								id={post.id}
+								preview={postExcerpt(post.body, 200)}
+							/>
+						) : undefined
+					}
+					initial={result.replies}
+					onSent={counted}
+					place={{
+						focused: {
+							handle: post.author.handle,
+							id: post.id,
+							isReply: post.type === "reply",
+						},
+						kind: "post",
+					}}
+					returnTo={path}
+					showEmptyHeading={Boolean(insights)}
+					source={{ id: post.id, kind: "post" }}
+					viewer={viewer}
+				/>
+			)}
 		</div>
 	);
 }

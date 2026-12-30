@@ -40,4 +40,11 @@ describe("a signed-out visitor comes back to the page they asked for", () => {
 			);
 		}
 	});
+
+	test("the admin area names the page that was asked for", () => {
+		const admin = guards.filter((guard) => guard.file.startsWith("admin"));
+		for (const guard of admin) {
+			expect(guard.query).toContain("adminReturnPath(");
+		}
+	});
 });

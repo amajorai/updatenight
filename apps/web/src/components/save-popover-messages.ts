@@ -11,6 +11,16 @@ export function getSaveButtonLabel(saved: boolean, name?: string): string {
 	return name ? `Save ${name}` : "Save";
 }
 
+export function getSavePopoverTitle(
+	saved: boolean,
+	error: SaveFailure | null
+): string {
+	if (saved) {
+		return "Added to Saved";
+	}
+	return error === "removed" ? "No longer saved" : "Add to Saved";
+}
+
 export function getSavePopoverDescription(
 	saved: boolean,
 	error: SaveFailure | null
@@ -24,6 +34,9 @@ export function getSavePopoverDescription(
 	if (error === "offline") {
 		return "You're offline";
 	}
+	if (error === "removed") {
+		return "It was taken out of Saved";
+	}
 	if (error === "unavailable") {
 		return "Could not save this item";
 	}
@@ -36,6 +49,9 @@ export function getSaveErrorMessage(error: SaveFailure | null): string {
 	}
 	if (error === "offline") {
 		return "This device can not keep the change for later. Sign in once with a connection, then saves made offline are kept and synced.";
+	}
+	if (error === "removed") {
+		return "This happened on another page or device. You can save it again.";
 	}
 	if (error === "unavailable") {
 		return "The save request failed. Close this panel and try again.";

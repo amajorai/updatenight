@@ -3,6 +3,7 @@ import Link from "next/link";
 import { ArticleCard } from "@/src/components/articles/article-card";
 import { HideDeleted } from "@/src/components/community/hide-deleted";
 import { PostBody } from "@/src/components/community/post-body";
+import { HeldNote } from "@/src/components/community/thread/held-note";
 import { RULED } from "@/src/components/gallery/gallery-classes";
 import { TimeAgo } from "@/src/components/time-ago";
 import { postPagePath } from "@/src/lib/articles";
@@ -14,6 +15,7 @@ export function PersonPosts({ posts }: { posts: CommunityPost[] }) {
 			{posts.map((post) => (
 				<HideDeleted key={post.id} postId={post.id}>
 					<li className="px-5 py-4">
+						<HeldNote className="mb-3" post={post} />
 						{post.article ? (
 							<ArticleCard article={post.article} id={post.id} />
 						) : (
@@ -26,11 +28,15 @@ export function PersonPosts({ posts }: { posts: CommunityPost[] }) {
 							<Link className="hover:underline" href={postPagePath(post)}>
 								<TimeAgo className="cursor-pointer" value={post.createdAt} />
 							</Link>
-							<span aria-hidden="true">·</span>
-							<span>
-								{post.likeCount} {post.likeCount === 1 ? "like" : "likes"}
-							</span>
-							{post.replyCount > 0 && (
+							{!post.held && (
+								<>
+									<span aria-hidden="true">·</span>
+									<span>
+										{post.likeCount} {post.likeCount === 1 ? "like" : "likes"}
+									</span>
+								</>
+							)}
+							{!post.held && post.replyCount > 0 && (
 								<>
 									<span aria-hidden="true">·</span>
 									<Link className="hover:underline" href={postPagePath(post)}>

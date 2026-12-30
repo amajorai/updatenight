@@ -4,13 +4,7 @@ import { REFERRAL_YEARLY_REWARD_CAP } from "@updatenight/types/referral";
 import { useTimeZone } from "@updatenight/ui/components/time-zone";
 import { cn } from "@updatenight/ui/lib/utils";
 import { Check, Copy, Gift, Hourglass, Share2, UserPlus } from "lucide-react";
-import {
-	type CSSProperties,
-	type ReactNode,
-	useEffect,
-	useRef,
-	useState,
-} from "react";
+import { type CSSProperties, type ReactNode, useEffect, useState } from "react";
 import {
 	friendNote,
 	inviteShareLinks,
@@ -21,6 +15,7 @@ import {
 } from "@/src/lib/referral/program";
 import "./referral.css";
 import { PAGE_FRAME, PAGE_TOP } from "@/src/components/page-shell";
+import { useCopy } from "@/src/components/share/copy-link";
 
 const DISPLAY_FONT = "[font-family:var(--font-display),var(--font-geist-sans)]";
 const MOON_STEP = 52;
@@ -155,31 +150,7 @@ function Stat({
 
 /** The invite link with its copy button, on the night hero. */
 function CopyInviteLink({ link }: { link: string }) {
-	const [copied, setCopied] = useState(false);
-	const timer = useRef<ReturnType<typeof setTimeout> | null>(null);
-
-	useEffect(
-		() => () => {
-			if (timer.current) {
-				clearTimeout(timer.current);
-			}
-		},
-		[]
-	);
-
-	const copy = async () => {
-		try {
-			await navigator.clipboard.writeText(link);
-		} catch {
-			// No clipboard access: the field is selectable, so the visitor can copy by hand.
-			return;
-		}
-		setCopied(true);
-		if (timer.current) {
-			clearTimeout(timer.current);
-		}
-		timer.current = setTimeout(() => setCopied(false), 2000);
-	};
+	const { copied, copy } = useCopy(link);
 
 	return (
 		<div className="mt-5 flex items-center gap-2 rounded-2xl bg-white/10 p-1.5 ring-1 ring-white/15 sm:mt-6">

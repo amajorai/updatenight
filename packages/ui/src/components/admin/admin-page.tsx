@@ -83,7 +83,7 @@ export function AdminPageHeader({
 /** A short count or status line that sits where the page actions go. */
 export function AdminPageMeta({ children }: { children: ReactNode }) {
 	return (
-		<span className="text-[15px] text-foreground/50 tabular-nums">
+		<span className="text-[15px] text-foreground/60 tabular-nums">
 			{children}
 		</span>
 	);
@@ -111,7 +111,7 @@ export function AdminSection({
 						{title}
 					</h2>
 					{description && (
-						<p className="mt-1 max-w-xl text-foreground/55 text-sm leading-relaxed">
+						<p className="mt-1 max-w-xl text-foreground/60 text-sm leading-relaxed">
 							{description}
 						</p>
 					)}

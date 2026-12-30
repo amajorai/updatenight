@@ -1,7 +1,13 @@
 import { apiDelete, apiGet, apiPatch, apiPost } from "@/src/lib/api";
 import { isOfflineError } from "@/src/lib/api-error";
 
-export type SaveFailure = "limit" | "offline" | "sign-in" | "unavailable";
+/** "removed": the entry was saved, and is taken out of Saved somewhere else. */
+export type SaveFailure =
+	| "limit"
+	| "offline"
+	| "removed"
+	| "sign-in"
+	| "unavailable";
 
 function classifySaveFailure(error: unknown): SaveFailure {
 	if (isOfflineError(error)) {
@@ -47,6 +53,17 @@ export async function fetchSaveStatus(
 			error: classifySaveFailure(error),
 		};
 	}
+}
+
+/**
+ * What is wrong with an entry that this page shows as saved: the person is
+ * signed out, it is no longer saved, or the server could not be asked. Null
+ * when it is still saved.
+ */
+export function savedEntryProblem(
+	status: SaveStatusAnswer
+): SaveFailure | null {
+	return status.error ?? (status.saved ? null : "removed");
 }
 
 export async function toggleSave(data: {

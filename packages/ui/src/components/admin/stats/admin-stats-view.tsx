@@ -12,6 +12,7 @@ import {
 	ChartContainer,
 	ChartTooltip,
 } from "@updatenight/ui/components/chart";
+import { CHART_COLORS } from "@updatenight/ui/lib/chart-colors";
 import { cn } from "@updatenight/ui/lib/utils";
 import { Bar, BarChart, CartesianGrid, XAxis, YAxis } from "recharts";
 
@@ -61,16 +62,31 @@ const KINDS: {
 	label: string;
 	top: string;
 }[] = [
-	{ dot: "bg-sky-500", key: "entry", label: "Entries", top: "Top entries" },
-	{ dot: "bg-emerald-500", key: "post", label: "Posts", top: "Top posts" },
-	{ dot: "bg-amber-400", key: "news", label: "News", top: "Top news" },
+	{
+		dot: "bg-sky-600 dark:bg-sky-500",
+		key: "entry",
+		label: "Entries",
+		top: "Top entries",
+	},
+	{
+		dot: "bg-emerald-700 dark:bg-emerald-500",
+		key: "post",
+		label: "Posts",
+		top: "Top posts",
+	},
+	{
+		dot: "bg-orange-600 dark:bg-amber-400",
+		key: "news",
+		label: "News",
+		top: "Top news",
+	},
 ];
 
 // The same colours as the dots, in both themes.
 const CHART_CONFIG = {
-	entry: { color: "#0ea5e9", label: "Entries" },
-	post: { color: "#10b981", label: "Posts" },
-	news: { color: "#fbbf24", label: "News" },
+	entry: { label: "Entries", theme: CHART_COLORS.blue },
+	post: { label: "Posts", theme: CHART_COLORS.green },
+	news: { label: "News", theme: CHART_COLORS.yellow },
 } satisfies ChartConfig;
 
 const number = new Intl.NumberFormat("en-US");
@@ -144,7 +160,7 @@ function Summary({
 				{dot && <span className={cn("size-2 shrink-0 rounded-full", dot)} />}
 				{label}
 			</span>
-			<span className="mt-1 text-foreground/55 text-sm tabular-nums sm:text-[15px]">
+			<span className="mt-1 text-foreground/60 text-sm tabular-nums sm:text-[15px]">
 				{plural(totals.uniqueViewers, "unique viewer", "unique viewers")}
 			</span>
 			{/* At the bottom, so the figures of a row line up when a line wraps. */}
@@ -201,9 +217,13 @@ function DailyChart({ data }: { data: AdminStatsData }) {
 			)}
 		>
 			<div className="flex flex-wrap gap-x-5 gap-y-1 text-sm">
+				{/* The order says which part is which, without the colours. */}
+				<span className="text-foreground/60">
+					Each bar, from the bottom up:
+				</span>
 				{KINDS.map((kind) => (
 					<span
-						className="flex items-center gap-2 text-foreground/55"
+						className="flex items-center gap-2 text-foreground/60"
 						key={kind.key}
 					>
 						<span className={cn("size-2 rounded-full", kind.dot)} />
@@ -259,7 +279,7 @@ function DailyChart({ data }: { data: AdminStatsData }) {
 					))}
 				</BarChart>
 			</ChartContainer>
-			<p className="text-foreground/55 text-sm tabular-nums">
+			<p className="text-foreground/60 text-sm tabular-nums">
 				Most unique viewers in one day: {n(peakUnique)}
 			</p>
 		</div>
@@ -278,7 +298,7 @@ function TopList({
 		<AdminSection title={title}>
 			<div className={cn("rounded-2xl p-2 sm:p-3", ADMIN_PANEL_FILL)}>
 				{items.length === 0 ? (
-					<p className="px-3 py-3 text-[15px] text-foreground/55 sm:px-4">
+					<p className="px-3 py-3 text-[15px] text-foreground/60 sm:px-4">
 						No views in this range.
 					</p>
 				) : (
@@ -288,7 +308,7 @@ function TopList({
 								className="flex items-start gap-3 rounded-xl px-3 py-3 sm:px-4"
 								key={item.id}
 							>
-								<span className="w-5 shrink-0 pt-px text-[15px] text-foreground/40 tabular-nums">
+								<span className="w-5 shrink-0 pt-px text-[15px] text-foreground/60 tabular-nums">
 									{index + 1}
 								</span>
 								<div className="min-w-0 flex-1">
@@ -298,7 +318,7 @@ function TopList({
 									>
 										{item.title}
 									</Link>
-									<p className="mt-0.5 text-foreground/55 text-sm tabular-nums">
+									<p className="mt-0.5 text-foreground/60 text-sm tabular-nums">
 										<span className="whitespace-nowrap">
 											{plural(
 												item.uniqueViewers,
@@ -314,7 +334,7 @@ function TopList({
 								</div>
 								<span className="shrink-0 pt-px text-right text-[15px] text-foreground tabular-nums">
 									{n(item.views)}
-									<span className="text-foreground/45">
+									<span className="text-foreground/60">
 										{item.views === 1 ? " view" : " views"}
 									</span>
 								</span>

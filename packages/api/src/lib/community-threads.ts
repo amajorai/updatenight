@@ -12,6 +12,7 @@ import {
 	OPEN_POST,
 	type StoredPost,
 } from "./community-reply-groups.ts";
+import { heldForAuthor } from "./held-posts.ts";
 import type { PageQuery } from "./paged-find.ts";
 import { notReported, reportedPostIds } from "./reported-posts.ts";
 
@@ -228,7 +229,8 @@ export interface PostThread {
 /**
  * The page of one post: the chain above it, the post and one page of its
  * direct replies. Null when the post is missing, hidden or not the viewer's
- * to see, or was deleted with no reply left under it.
+ * to see, or was deleted with no reply left under it. The author of a post
+ * that waits for review gets it, marked as held.
  */
 export async function loadPostThread(
 	postId: string,
@@ -239,8 +241,14 @@ export async function loadPostThread(
 		return null;
 	}
 	const { CommunityPost } = await import("@updatenight/db");
-	const post = await CommunityPost.findById(postId).lean<StoredPost | null>();
-	if (!(post && canOpen(post, viewerId))) {
+	const stored = await CommunityPost.findById(postId).lean<StoredPost | null>();
+	if (!stored) {
+		return null;
+	}
+	const post = canOpen(stored, viewerId)
+		? stored
+		: await heldForAuthor(stored, viewerId);
+	if (!post) {
 		return null;
 	}
 	if (post.deletedAt && (post.replyCount ?? 0) === 0) {
@@ -281,6 +289,15 @@ export async function profileReplies(
 		.sort({ createdAt: -1, _id: -1 })
 		.limit(limit)
 		.lean<StoredPost[]>();
+	return underWhatTheyAnswer(replies, viewerId);
+}
+
+/** Replies as a person's page lists them, each with what it answers. */
+export async function underWhatTheyAnswer(
+	replies: StoredPost[],
+	viewerId?: string
+): Promise<ProfileReply[]> {
+	const { CommunityPost } = await import("@updatenight/db");
 	const parentIds = [
 		...new Set(
 			replies.flatMap((reply) =>

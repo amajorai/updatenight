@@ -46,15 +46,21 @@ export const {
 	User,
 } = db;
 
-/** Keeps every message; `fail` makes the next sends throw it. */
+/**
+ * Keeps every message; `fail` makes the next sends throw it, `failNext` only
+ * the next one.
+ */
 export class KeepingProvider implements NewsletterProvider {
 	readonly name = "keeping";
 	readonly messages: NewsletterMessage[] = [];
 	fail: Error | null = null;
+	failNext: Error | null = null;
 
 	send(message: NewsletterMessage): Promise<string> {
-		if (this.fail) {
-			return Promise.reject(this.fail);
+		const failure = this.failNext ?? this.fail;
+		this.failNext = null;
+		if (failure) {
+			return Promise.reject(failure);
 		}
 		this.messages.push(message);
 		return Promise.resolve(`kept-${this.messages.length}`);

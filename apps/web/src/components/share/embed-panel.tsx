@@ -5,6 +5,7 @@ import { Check, Copy } from "lucide-react";
 import { useState } from "react";
 import { embedIframeHtml } from "@/src/lib/share/embed";
 import type { BadgeTheme } from "./badge-svg";
+import { useCopy } from "./copy-link";
 import { EmbedCard } from "./embed-card";
 import type { EmbedEntry } from "./types";
 
@@ -23,18 +24,8 @@ export function EmbedPanel({
 	frameUrl: (theme: BadgeTheme) => string;
 }) {
 	const [theme, setTheme] = useState<BadgeTheme>("light");
-	const [copied, setCopied] = useState(false);
 	const snippet = embedIframeHtml(frameUrl(theme), entry.name);
-
-	const copy = async () => {
-		try {
-			await navigator.clipboard.writeText(snippet);
-		} catch {
-			// The snippet stays on screen to select by hand.
-		}
-		setCopied(true);
-		setTimeout(() => setCopied(false), 1800);
-	};
+	const { copied, copy } = useCopy(snippet);
 
 	return (
 		<section

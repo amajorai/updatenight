@@ -4,7 +4,8 @@
 // visitor on Windows is told. The Cursor tab of the setup window is here too,
 // as the other place that has something to copy for Cursor.
 
-import { mongoJson, WEB } from "./real-site.stack.mjs";
+import { watchCopies } from "./page-clipboard.mjs";
+import { mongoJson } from "./real-site.stack.mjs";
 
 const LIST = "/directory?type=agents";
 const NO_WINDOWS = "There is no Windows command here.";
@@ -58,31 +59,6 @@ function same(what, found, wanted) {
 	if (is !== should) {
 		throw new Error(`${what} is ${is}, not ${should}`);
 	}
-}
-
-/** Keeps what the page puts on the clipboard; call it before the first visit. */
-async function watchCopies({ context, page }) {
-	const engine = context.browser().browserType().name();
-	if (engine === "chromium") {
-		await context.grantPermissions(["clipboard-read", "clipboard-write"], {
-			origin: WEB,
-		});
-	}
-	await page.addInitScript(() => {
-		window.copies = [];
-		// Only a safe address has a clipboard.
-		if (!window.Clipboard) {
-			return;
-		}
-		const write = window.Clipboard.prototype.writeText;
-		window.Clipboard.prototype.writeText = async function (text) {
-			const copy = { text, worked: false };
-			window.copies.push(copy);
-			await write.call(this, text);
-			copy.worked = true;
-		};
-	});
-	return engine;
 }
 
 /** Presses the copy button of one block and compares it with its text. */

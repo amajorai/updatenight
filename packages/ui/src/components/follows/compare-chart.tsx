@@ -105,7 +105,7 @@ export function CompareChart({
 	const typical = linePath(points, (point) => point.typical, x, y);
 	return (
 		<figure className={cn("space-y-2.5", className)}>
-			<div className="space-y-1 text-[12px] text-foreground/50 tabular-nums">
+			<div className="space-y-1 text-[12px] text-foreground/60 tabular-nums">
 				<p aria-hidden="true" className="text-right">
 					{number.format(top)}
 				</p>

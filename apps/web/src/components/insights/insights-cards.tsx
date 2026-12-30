@@ -5,6 +5,10 @@ import type {
 	InsightDay,
 } from "@updatenight/types/account-insights";
 import { InsightChart } from "@updatenight/ui/components/insights/insight-chart";
+import {
+	CHART_COLORS,
+	type ChartColor,
+} from "@updatenight/ui/lib/chart-colors";
 import { cn } from "@updatenight/ui/lib/utils";
 import { useState } from "react";
 import { PANEL, pillClass } from "@/src/components/gallery/gallery-classes";
@@ -13,7 +17,7 @@ import { changeText, count, signed } from "@/src/lib/insight-text";
 type CardKey = "followers" | "interactions" | "viewers" | "views";
 
 interface Card {
-	color: string;
+	color: ChartColor;
 	hint: string;
 	label: string;
 	of: (day: InsightDay) => number;
@@ -22,28 +26,28 @@ interface Card {
 
 const CARDS: Record<CardKey, Card> = {
 	views: {
-		color: "#0ea5e9",
+		color: CHART_COLORS.blue,
 		hint: "Opens of the posts and the profile, once per person, page and day",
 		label: "Views",
 		of: (day) => day.postViews + day.profileViews,
 		value: ({ totals }) => count(totals.views),
 	},
 	viewers: {
-		color: "#8b5cf6",
+		color: CHART_COLORS.violet,
 		hint: "Different people who opened a post or the profile",
 		label: "Viewers",
 		of: (day) => day.viewers,
 		value: ({ totals }) => count(totals.viewers),
 	},
 	followers: {
-		color: "#10b981",
+		color: CHART_COLORS.green,
 		hint: "New followers minus the people who stopped following",
 		label: "Net followers",
 		of: (day) => day.follows - day.unfollows,
 		value: ({ totals }) => signed(totals.netFollowers),
 	},
 	interactions: {
-		color: "#f59e0b",
+		color: CHART_COLORS.amber,
 		hint: "Likes, comments and shares together",
 		label: "Interactions",
 		of: (day) => day.likes + day.replies + day.shares,
@@ -97,7 +101,7 @@ export function InsightCards({ insights }: { insights: AccountInsights }) {
 								{value(insights)}
 							</span>
 							{change && (
-								<span className="mt-2 text-[12.5px] text-foreground/55 tabular-nums">
+								<span className="mt-2 text-[12.5px] text-foreground/60 tabular-nums">
 									{change}
 								</span>
 							)}
@@ -127,10 +131,10 @@ const FOLLOW_LABEL: Record<FollowKey, string> = {
 	unfollows: "Unfollows",
 };
 const FOLLOW_KEYS = Object.keys(FOLLOW_LABEL) as FollowKey[];
-const FOLLOW_COLOR: Record<FollowKey, string> = {
-	follows: "#10b981",
-	overall: "#10b981",
-	unfollows: "#f43f5e",
+const FOLLOW_COLOR: Record<FollowKey, ChartColor> = {
+	follows: CHART_COLORS.green,
+	overall: CHART_COLORS.green,
+	unfollows: CHART_COLORS.rose,
 };
 
 /** Followers at the end of each day, or the follows or unfollows of a day. */

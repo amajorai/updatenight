@@ -29,6 +29,7 @@ import {
 } from "./config.ts";
 import {
 	type ConfirmationServices,
+	logConfirmationFailure,
 	requestConfirmation,
 } from "./confirmation-requests.ts";
 import { forYouEnabled } from "./for-you-switch.ts";
@@ -230,8 +231,7 @@ export async function openConfirmation(
 	const sending = requestConfirmation(row, context.services, context.now, {
 		again,
 	}).catch((error: unknown) => {
-		const kind = error instanceof Error ? error.name : "unknown error";
-		console.warn(`[newsletter] a confirmation email was not sent: ${kind}`);
+		logConfirmationFailure(error);
 		return false;
 	});
 	context.deps.later?.(sending);

@@ -4,7 +4,7 @@
 import assert from "node:assert/strict";
 import { spawnSync } from "node:child_process";
 import path from "node:path";
-import { outbox } from "./feature-newsletter.outside.mjs";
+import { outbox, tries, trouble } from "./feature-newsletter.outside.mjs";
 import { switches as newsletter } from "./feature-newsletter.scenes.mjs";
 import { API, mongo, mongoJson, REPO, WEB } from "./real-site.stack.mjs";
 
@@ -30,6 +30,8 @@ export async function prepare(site) {
 		vera: new Person("Vera Proven", "confirm-vera"),
 		// Has a reader under an address from before.
 		hana: new Person("Hana Moved", "confirm-hana"),
+		// Her digest settings cannot be read at first.
+		nell: new Person("Nell Unread", "confirm-nell"),
 	};
 	for (const person of Object.values(people)) {
 		await person.join();
@@ -151,6 +153,46 @@ export async function signUp(page, address) {
 	await field.first().fill(address);
 	await field.first().press("Enter");
 	await page.getByText("Check your inbox to confirm").first().waitFor();
+}
+
+/** What the field says once the reader asked for the mail. */
+export const askedWords = (page) =>
+	page
+		.getByRole("main")
+		.getByRole("status")
+		.filter({ hasText: "Check your inbox to confirm" })
+		.first()
+		.innerText();
+
+/**
+ * Signs up while the mail service has `kind` of trouble with the first try,
+ * and checks that the second try brought one mail that counts once.
+ */
+export async function signUpInTrouble(page, address, kind) {
+	trouble.set(address, kind);
+	const from = outbox.length;
+	await signUp(page, address);
+	const words = await askedWords(page);
+	await mailTo(address, from, () => true);
+	// The id is written after the service answered.
+	let row;
+	for (let turn = 0; turn < 40; turn += 1) {
+		row = mongoJson(
+			`JSON.stringify(db.newslettersubscribers.findOne({ email: "${address}" }, { _id: 0, confirmProviderIds: 1, confirmSends: 1 }))`
+		);
+		if (row.confirmProviderIds?.length) {
+			break;
+		}
+		await pause(250);
+	}
+	const keys = tries.filter((one) => one.to === address).map((one) => one.key);
+	assert.equal(keys.length, 2, `${kind}: not tried once more, or too often`);
+	assert.ok(keys[0], `${kind}: no key`);
+	assert.equal(keys[0], keys[1], `${kind}: the second try had another key`);
+	assert.equal(mailsTo(address, from).length, 1, `${kind}: not one mail`);
+	assert.equal(row.confirmSends.length, 1, `${kind}: not counted once`);
+	assert.equal(row.confirmProviderIds?.length, 1, `${kind}: no id kept`);
+	return words;
 }
 
 export const subscribed = (page) =>

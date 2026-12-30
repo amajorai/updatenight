@@ -10,11 +10,12 @@ import { BookmarkIcon } from "lucide-react";
 import { useEffect, useRef, useState } from "react";
 import { toast } from "sonner";
 import { forgetKeptPagesAction } from "@/src/actions/kept-pages";
-import type { SaveFailure, SaveStatusAnswer } from "@/src/actions/save-actions";
+import type { SaveFailure } from "@/src/actions/save-actions";
 import {
 	createCollection,
 	fetchSaveStatus,
 	listCollections,
+	savedEntryProblem,
 	toggleSave,
 	updateSaveCollections,
 } from "@/src/actions/save-actions";
@@ -29,6 +30,7 @@ import {
 	getSaveButtonLabel,
 	getSaveErrorMessage,
 	getSavePopoverDescription,
+	getSavePopoverTitle,
 } from "@/src/components/save-popover-messages";
 import {
 	knownSaveStatus,
@@ -38,6 +40,7 @@ import {
 } from "@/src/components/save-popover-status";
 import { useSavedLookup } from "@/src/components/use-saved-lookup";
 import { persistCollectionUpdate } from "@/src/lib/collection-updates";
+import { entrySaves } from "@/src/lib/live-state";
 import { isOfflineNow } from "@/src/lib/offline/online";
 import {
 	type OutboxKind,
@@ -191,32 +194,34 @@ export function SavePopover({
 		setNewFolderError(null);
 	};
 
-	/** Opens the panel of an entry that is saved and loads its folders. */
-	const openSaved = async () => {
-		setOpen(true);
-		const loaded = statusLoaded || knownSaveStatus(entryId, initialSaved);
-		const [statusResult, colsResult] = await Promise.all([
-			loaded
-				? Promise.resolve<SaveStatusAnswer>({ saved, saveId, collectionIds })
-				: fetchSaveStatus(entryId),
+	/**
+	 * Asks the server about a saved entry and loads the folders. This page can
+	 * be old: another device may have removed the entry since. `stillSaved` is
+	 * what to say when it did not.
+	 */
+	const readSaved = async (stillSaved: SaveFailure | null) => {
+		const known = statusLoaded || knownSaveStatus(entryId, initialSaved);
+		const changedAt = entrySaves.touchedAt(entryId);
+		const [status, colsResult] = await Promise.all([
+			fetchSaveStatus(entryId),
 			listCollections(),
 		]);
-		if (statusResult.error && statusResult.error !== "sign-in") {
-			// It stays shown as saved: nothing says that it is not.
-			setOpen(false);
-			toast.error("Could not open your folders. Try again.");
+		showFolders(colsResult.collections);
+		if (entrySaves.touchedAt(entryId) !== changedAt) {
+			// Changed here while the answer was on its way: that is newer.
 			return;
 		}
-		if (!loaded) {
-			setSaved(statusResult.saved);
-			setSaveId(statusResult.saveId);
-			setCollectionIds(statusResult.collectionIds);
-			setStatusLoaded(true);
-			if (!statusResult.saved) {
-				setSaveError("sign-in");
+		if (status.error && status.error !== "sign-in") {
+			// It stays shown as saved: nothing says that it is not.
+			if (!known) {
+				setOpen(false);
+				toast.error("Could not open your folders. Try again.");
 			}
+			return;
 		}
-		showFolders(colsResult.collections);
+		showServerSave(entryId, status);
+		setStatusLoaded(true);
+		setSaveError(savedEntryProblem(status) ?? stillSaved);
 	};
 
 	/** Saves the entry on the server, or keeps the save for later. */
@@ -266,7 +271,8 @@ export function SavePopover({
 			return;
 		}
 		if (saved) {
-			await openSaved();
+			setOpen(true);
+			await readSaved(null);
 			return;
 		}
 		if (isOfflineNow()) {
@@ -334,6 +340,10 @@ export function SavePopover({
 		});
 		setCollectionIds(result.collectionIds);
 		setSaveError(result.error ? "unavailable" : null);
+		if (result.error) {
+			// The entry or the folder may be gone since the panel opened.
+			await readSaved("unavailable");
+		}
 		setCollectionUpdating(false);
 	};
 
@@ -405,7 +415,7 @@ export function SavePopover({
 
 			<PopoverDrawerContent
 				align="start"
-				aria-label={saved ? "Added to Saved" : "Add to Saved"}
+				aria-label={getSavePopoverTitle(saved, saveError)}
 				className="w-64 gap-0 rounded-xl p-0"
 				// On phones the rows bring their own padding and lines.
 				drawerClassName="gap-0 px-2"
@@ -415,7 +425,7 @@ export function SavePopover({
 			>
 				<div className="border-foreground/8 border-b px-3 py-2.5">
 					<p className="font-medium text-foreground text-sm">
-						{saved ? "Added to Saved" : "Add to Saved"}
+						{getSavePopoverTitle(saved, saveError)}
 					</p>
 					<p className="mt-0.5 text-foreground/50 text-xs">
 						{pendingSync
@@ -472,7 +482,12 @@ export function SavePopover({
 					</>
 				)}
 				{!saved && (
-					<NotSaved error={saveError} onLeave={() => setOpen(false)} />
+					<NotSaved
+						error={saveError}
+						onLeave={() => setOpen(false)}
+						onSaveAgain={saveNow}
+						saving={loading}
+					/>
 				)}
 			</PopoverDrawerContent>
 		</PopoverDrawer>

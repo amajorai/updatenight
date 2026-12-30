@@ -55,6 +55,19 @@ describe("getSafeRedirectPath", () => {
 		);
 	});
 
+	// The URL parser resolves dots, also encoded ones, and what is left can
+	// start with two slashes: the address of another site.
+	test("falls back when resolved dots leave a second slash", () => {
+		for (const destination of [
+			"/a/..//evil.example",
+			"/.//evil.example",
+			"/%2e//evil.example",
+			"/admin/%2E%2e//evil.example?tab=1",
+		]) {
+			expect(getSafeRedirectPath(destination)).toBe("/");
+		}
+	});
+
 	test("never returns anything but a path on this site", () => {
 		for (const destination of [
 			"/login?next=https://evil.example",

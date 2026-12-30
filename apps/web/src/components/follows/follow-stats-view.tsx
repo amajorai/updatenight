@@ -41,7 +41,7 @@ export function Figure({
 		<div className="flex min-w-0 flex-col">
 			<span className="font-medium text-[14px] text-foreground">{label}</span>
 			{note && (
-				<span className="mt-0.5 text-[13px] text-foreground/50 tabular-nums">
+				<span className="mt-0.5 text-[13px] text-foreground/60 tabular-nums">
 					{note}
 				</span>
 			)}
@@ -178,7 +178,7 @@ export function FollowStatsView({
 							</>
 						)}
 					</div>
-					<p className="mt-3 text-[13.5px] text-foreground/50">
+					<p className="mt-3 text-[13.5px] text-foreground/60">
 						{started ?? `The last ${stats.days} days.`}
 					</p>
 					{hasFollows && (
@@ -215,7 +215,7 @@ export function FollowStatsView({
 					<ol className={cn(PANEL, "flex flex-col gap-1 p-2 sm:p-3")}>
 						{stats.top.map((item, index) => (
 							<li className="flex items-start gap-3 px-3 py-2.5" key={item.id}>
-								<span className="w-5 shrink-0 text-[14px] text-foreground/40 tabular-nums">
+								<span className="w-5 shrink-0 text-[14px] text-foreground/60 tabular-nums">
 									{index + 1}
 								</span>
 								<span className="min-w-0 flex-1">
@@ -225,7 +225,7 @@ export function FollowStatsView({
 									>
 										{item.title}
 									</Link>
-									<span className="mt-0.5 flex flex-wrap gap-x-3 text-[13px] text-foreground/50 tabular-nums">
+									<span className="mt-0.5 flex flex-wrap gap-x-3 text-[13px] text-foreground/60 tabular-nums">
 										<span>
 											{n(item.uniqueViewers)}{" "}
 											{item.uniqueViewers === 1
@@ -246,7 +246,7 @@ export function FollowStatsView({
 								</span>
 								<span className="shrink-0 text-[14px] text-foreground tabular-nums">
 									{n(item.views)}
-									<span className="text-foreground/45">
+									<span className="text-foreground/60">
 										{item.views === 1 ? " view" : " views"}
 									</span>
 								</span>

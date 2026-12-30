@@ -83,8 +83,20 @@ export class ProviderUnavailableError extends Error {
 }
 
 /**
+ * The provider kept answering "too many requests" and took nothing. It was
+ * waited for and asked again already, so asking at once helps nobody.
+ */
+export class ProviderBusyError extends ProviderUnavailableError {
+	constructor(message: string) {
+		super(message);
+		this.name = "ProviderBusyError";
+	}
+}
+
+/**
  * The request went out and no answer says what the provider did with it: the
- * wait ended on the timeout, or a success came without an email id. The
+ * wait ended on the timeout, a success came without an email id, or the
+ * provider is still working on an earlier request for the same email. The
  * email may be on its way. A try with the same idempotency key is safe; a
  * caller that counts emails must count this one.
  */

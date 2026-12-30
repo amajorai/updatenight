@@ -112,10 +112,9 @@ export function StudioCaption({
 					<a
 						className={buttonVariants({ size: "sm", variant: "secondary" })}
 						href={intent}
-						onClick={() => {
-							if (network === "linkedin") {
-								copy();
-							} else {
+						onClick={async () => {
+							// A copy that works counts the share itself.
+							if (network !== "linkedin" || !(await copy())) {
 								onShared?.(network);
 							}
 						}}

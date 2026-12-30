@@ -1,9 +1,11 @@
 import { Button } from "@updatenight/ui/components/button";
 import Link from "next/link";
+import { useState } from "react";
 import { WAY_BACK_AFTER_NO } from "./leave-messages";
 import { LinkNeeded } from "./link-needed";
 import { NewsletterNotice, NOTICE_LINK } from "./newsletter-notice";
 import { SubscribeField } from "./subscribe-field";
+import { DEAD_LINK_AFTER, type SignupStep } from "./subscribe-messages";
 
 /**
  * What the confirm page shows for each step. It holds no token and calls
@@ -38,21 +40,28 @@ function ConfirmButton({
 }
 
 /**
- * A new signup for a reader whose link no longer works, and under it the
+ * The card of a link that no longer works: a new signup, and under it the
  * way back for the one reader the field does nothing for: an address that
  * said no gets "not valid" or "expired" here as well (leave-messages.ts).
+ * Once the reader used the field, the title and text say so (DEAD_LINK_AFTER)
+ * in place of what was wrong with the link.
  * In the dark the field's own color is the card's, so it takes another one.
  */
-function SubscribeAgain() {
+function DeadLinkNotice({ text, title }: { text: string; title: string }) {
+	const [step, setStep] = useState<SignupStep | null>(null);
+	const words = step ? DEAD_LINK_AFTER[step] : { text, title };
 	return (
-		<div className="space-y-4">
-			<SubscribeField
-				className="mt-0 max-w-none"
-				fieldClassName="dark:bg-muted"
-				source="confirm-page"
-			/>
-			<p className="text-muted-foreground text-sm">{WAY_BACK_AFTER_NO}</p>
-		</div>
+		<NewsletterNotice text={words.text} title={words.title}>
+			<div className="space-y-4">
+				<SubscribeField
+					className="mt-0 max-w-none"
+					fieldClassName="dark:bg-muted"
+					onStep={setStep}
+					source="confirm-page"
+				/>
+				<p className="text-muted-foreground text-sm">{WAY_BACK_AFTER_NO}</p>
+			</div>
+		</NewsletterNotice>
 	);
 }
 
@@ -100,21 +109,17 @@ export function ConfirmView({
 			);
 		case "expired":
 			return (
-				<NewsletterNotice
+				<DeadLinkNotice
 					text="Confirmation links work for a limited time. Enter your address again to ask for a new one."
 					title="This confirmation link has expired"
-				>
-					<SubscribeAgain />
-				</NewsletterNotice>
+				/>
 			);
 		case "invalid":
 			return (
-				<NewsletterNotice
+				<DeadLinkNotice
 					text="Open the link from the email again, or copy the whole address into the browser. You can also ask for a new email."
 					title="This confirmation link is not valid"
-				>
-					<SubscribeAgain />
-				</NewsletterNotice>
+				/>
 			);
 		case "unavailable":
 			return (

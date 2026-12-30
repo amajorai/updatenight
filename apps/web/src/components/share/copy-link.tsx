@@ -3,19 +3,25 @@
 import { cn } from "@updatenight/ui/lib/utils";
 import { Check, Copy, Link2 } from "lucide-react";
 import { useState } from "react";
+import { copyText } from "./copy-text";
 
-/** Copy text and report whether it worked. The address stays on screen either way. */
+const COPIED_MS = 1800;
+
+/**
+ * Copy text and show for a moment that it worked. `copied` stays false when
+ * the browser refuses; copyText then shows the text to select instead.
+ * `onCopy` only runs for a copy that worked.
+ */
 export function useCopy(text: string, onCopy?: () => void) {
 	const [copied, setCopied] = useState(false);
 	const copy = async () => {
-		try {
-			await navigator.clipboard.writeText(text);
-		} catch {
-			// Clipboard can be blocked; the text is still there to select.
+		const worked = await copyText(text);
+		setCopied(worked);
+		if (worked) {
+			onCopy?.();
+			setTimeout(() => setCopied(false), COPIED_MS);
 		}
-		setCopied(true);
-		onCopy?.();
-		setTimeout(() => setCopied(false), 1800);
+		return worked;
 	};
 	return { copied, copy };
 }

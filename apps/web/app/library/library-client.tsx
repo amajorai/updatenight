@@ -1,6 +1,7 @@
 "use client";
 
 import { Button } from "@updatenight/ui/components/button";
+import { useConfirm } from "@updatenight/ui/components/confirm-dialog";
 import { EmptyState } from "@updatenight/ui/components/empty";
 import { Input } from "@updatenight/ui/components/input";
 import { cn } from "@updatenight/ui/lib/utils";
@@ -120,6 +121,7 @@ interface ContentProps {
 
 function LibraryContent({ saves, initialCollections, pages }: ContentProps) {
 	const hasPages = pages.items.length > 0;
+	const { confirm, dialog } = useConfirm();
 	const [collections, setCollections] =
 		useState<CollectionItem[]>(initialCollections);
 	const [activeCollection, setActiveCollection] = useState<string | null>(null);
@@ -134,9 +136,13 @@ function LibraryContent({ saves, initialCollections, pages }: ContentProps) {
 		"limit" | "unavailable" | null
 	>(null);
 
+	// A save can still name a folder that was deleted a moment ago.
+	const unsortedSaves = saves.filter(
+		(s) => !collections.some((col) => s.collectionIds.includes(col._id))
+	);
 	let filteredSaves = saves;
 	if (activeCollection === "__unsorted__") {
-		filteredSaves = saves.filter((s) => s.collectionIds.length === 0);
+		filteredSaves = unsortedSaves;
 	} else if (activeCollection !== null) {
 		filteredSaves = saves.filter((s) =>
 			s.collectionIds.includes(activeCollection)
@@ -168,8 +174,20 @@ function LibraryContent({ saves, initialCollections, pages }: ContentProps) {
 		setCreating(false);
 	};
 
-	const handleDeleteCollection = async (colId: string) => {
+	const handleDeleteCollection = async ({
+		_id: colId,
+		name,
+	}: CollectionItem) => {
 		if (deletingCollectionId) {
+			return;
+		}
+		const confirmed = await confirm({
+			title: "Delete this folder?",
+			description: `"${name}" is deleted for good. Everything in it stays in Saved.`,
+			actionLabel: "Delete folder",
+			destructive: true,
+		});
+		if (!confirmed) {
 			return;
 		}
 		setDeletingCollectionId(colId);
@@ -190,10 +208,6 @@ function LibraryContent({ saves, initialCollections, pages }: ContentProps) {
 			setDeletingCollectionId(null);
 		}
 	};
-
-	const unsortedCount = saves.filter(
-		(s) => s.collectionIds.length === 0
-	).length;
 
 	const discoveryItems = filteredSaves.map(toDiscoveryEntry);
 
@@ -240,7 +254,7 @@ function LibraryContent({ saves, initialCollections, pages }: ContentProps) {
 										aria-label={`Delete ${col.name}`}
 										className="rounded-full text-foreground/60 hover:text-destructive"
 										disabled={deletingCollectionId !== null}
-										onClick={() => handleDeleteCollection(col._id)}
+										onClick={() => handleDeleteCollection(col)}
 										size="icon-xs"
 										variant="ghost"
 									>
@@ -255,7 +269,7 @@ function LibraryContent({ saves, initialCollections, pages }: ContentProps) {
 							</p>
 						)}
 
-						{unsortedCount > 0 && (
+						{unsortedSaves.length > 0 && (
 							<Button
 								aria-pressed={activeCollection === "__unsorted__"}
 								className={chipClass(activeCollection === "__unsorted__")}
@@ -267,7 +281,7 @@ function LibraryContent({ saves, initialCollections, pages }: ContentProps) {
 								variant="ghost"
 							>
 								Unsorted
-								<span className="opacity-60">{unsortedCount}</span>
+								<span className="opacity-60">{unsortedSaves.length}</span>
 							</Button>
 						)}
 
@@ -343,6 +357,7 @@ function LibraryContent({ saves, initialCollections, pages }: ContentProps) {
 							viewMode={viewMode}
 						/>
 					)}
+					{dialog}
 				</>
 			)}
 		</DiscoveryShell>

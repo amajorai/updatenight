@@ -41,7 +41,7 @@ export default function AdminSidebar() {
 				{visibleAdminGroups(mailEnabled, socialsEnabled).map((group) => (
 					<div className="flex flex-col" key={group.label ?? "overview"}>
 						{group.label && (
-							<span className="px-3 pb-1 text-[13px] text-foreground/45">
+							<span className="px-3 pb-1 text-[13px] text-foreground/60">
 								{group.label}
 							</span>
 						)}
@@ -139,7 +139,7 @@ function AdminMoreSheet({ pathname }: { pathname: string }) {
 					>
 						{groups.map((group) => (
 							<section className="pt-4 first:pt-0" key={group.label}>
-								<h3 className="px-3 pb-1 text-[13px] text-foreground/45">
+								<h3 className="px-3 pb-1 text-[13px] text-foreground/60">
 									{group.label}
 								</h3>
 								{group.links.map(({ label, href }) => (

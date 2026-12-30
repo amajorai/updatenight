@@ -92,7 +92,7 @@ export default async function ArticlePage(props: PageProps) {
 					title: article.title,
 				})}
 			/>
-			<ContentViewTracker id={post.id} kind="post" />
+			{!post.held && <ContentViewTracker id={post.id} kind="post" />}
 			<ArticleView
 				article={article}
 				key={post.id}

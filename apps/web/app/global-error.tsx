@@ -1,6 +1,7 @@
 "use client";
 
 import { Button, buttonVariants } from "@updatenight/ui/components/button";
+import { Toaster } from "@updatenight/ui/components/sonner";
 import { GeistSans } from "geist/font/sans";
 import { ErrorId, useErrorReport } from "@/src/components/trace/error-id";
 import { HOME_HREF } from "@/src/lib/nav";
@@ -46,6 +47,8 @@ export default function GlobalError({
 					</div>
 					<ErrorId id={errorId} />
 				</div>
+				{/* Says so when the browser refuses to copy the id. */}
+				<Toaster />
 			</body>
 		</html>
 	);

@@ -95,14 +95,15 @@ export default async function PostPage({
 			`${articlePath(result.post.id)}${sort === "newest" ? "?sort=newest" : ""}`
 		);
 	}
+	// A post that waits for review has no readers, so nothing to count.
+	const held = Boolean(result.post.held);
+	const mine = viewer?.handle && viewer.handle === result.post.author.handle;
 	// The numbers of a post are its author's alone; the API checks it again.
 	const insights =
-		viewer?.handle && viewer.handle === result.post.author.handle ? (
-			<PostInsightsPanel id={result.post.id} />
-		) : undefined;
+		mine && !held ? <PostInsightsPanel id={result.post.id} /> : undefined;
 	return (
 		<NetworkLayout active="home" wideRail={insights}>
-			<ContentViewTracker id={result.post.id} kind="post" />
+			{!held && <ContentViewTracker id={result.post.id} kind="post" />}
 			<PostThreadView
 				insights={insights}
 				key={result.post.id}

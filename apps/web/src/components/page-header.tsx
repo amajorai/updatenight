@@ -64,7 +64,7 @@ export function PageHeader({
 					{eyebrow && (
 						<p
 							className={cn(
-								"font-medium text-foreground/45 text-xs uppercase tracking-wider",
+								"font-medium text-foreground/60 text-xs uppercase tracking-wider",
 								centered ? "mb-5" : "mb-1"
 							)}
 						>

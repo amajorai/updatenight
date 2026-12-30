@@ -96,6 +96,9 @@ const communityPostSchema = new Schema(
 		viewCount: { type: Number, default: 0 },
 		uniqueViewCount: { type: Number, default: 0 },
 		deletedAt: { type: Date, default: null },
+		// Since when the alerts about this post wait for the automatic check.
+		// Left out once they went out or were dropped (alerts/waiting-alerts.ts).
+		alertsWaitSince: { type: Date, default: undefined },
 		migratedFrom: { type: migratedFromSchema, default: undefined },
 		status: {
 			type: String,
@@ -115,6 +118,7 @@ communityPostSchema.index({
 });
 // A person's own posts, newest first: their page and their posting streak.
 communityPostSchema.index({ authorId: 1, createdAt: -1 });
+communityPostSchema.index({ alertsWaitSince: 1 }, { sparse: true });
 communityPostSchema.index({ rootId: 1, createdAt: 1 });
 communityPostSchema.index({ replyToId: 1, createdAt: 1 });
 communityPostSchema.index({

@@ -13,12 +13,18 @@ import {
 	OPEN_POST,
 	profileReplies,
 	THREAD_STARTS,
+	underWhatTheyAnswer,
 } from "../lib/community-threads.ts";
+import { heldPostsOf } from "../lib/held-posts.ts";
 import { postingStreak } from "../lib/posting-streak.ts";
 import { requireUserMiddleware } from "../middleware/guards.ts";
 import type { AppEnv } from "../types.ts";
 import { publicProjects } from "./community-project-verified.ts";
-import { publicPost, publicProfile } from "./community-public-shapes.ts";
+import {
+	type PublicPost,
+	publicPost,
+	publicProfile,
+} from "./community-public-shapes.ts";
 import { LISTED } from "./community-visibility.ts";
 
 // Own profile and public people pages. Mounted at "/" by community.ts.
@@ -156,6 +162,41 @@ const PROFILE_POSTS = 20;
 const PROFILE_ARTICLES = 20;
 const PROFILE_REPLIES = 20;
 
+/** Two lists of a person's work as one, newest first. */
+function merged<T>(
+	shown: T[],
+	held: T[],
+	postOf: (item: T) => PublicPost
+): T[] {
+	const at = (item: T) => new Date(postOf(item).createdAt).getTime();
+	return held.length > 0
+		? [...shown, ...held].sort((a, b) => at(b) - at(a))
+		: shown;
+}
+
+/**
+ * The author's own posts that wait for review, by tab. They come on top of
+ * how many a tab shows, so an older one is never left out.
+ */
+async function heldWork(userId: string) {
+	const held = await heldPostsOf(userId);
+	const isReply = (post: { type: string }) => post.type === "reply";
+	const posts = held
+		.filter((post) => !isReply(post))
+		.map((post) => publicPost(post, userId));
+	return {
+		articles: posts.filter((post) => post.article),
+		posts,
+		replies: await underWhatTheyAnswer(held.filter(isReply), userId),
+	};
+}
+
+const NOTHING_HELD: Awaited<ReturnType<typeof heldWork>> = {
+	articles: [],
+	posts: [],
+	replies: [],
+};
+
 /** The account picture of a profile's owner, null when there is none. */
 async function profileImage(userId: string): Promise<string | null> {
 	if (!isObjectId(userId)) {
@@ -171,7 +212,8 @@ async function profileImage(userId: string): Promise<string | null> {
 /**
  * A person's page. Everyone sees a public profile and its listed work. The
  * owner also sees their own page while it is hidden, with all their
- * published work (hiding a profile hides that work from everyone else).
+ * published work (hiding a profile hides that work from everyone else) and
+ * their posts that wait for review, marked as held.
  */
 community.get("/people/:handle", async (c) => {
 	const handle = c.req.param("handle").toLowerCase();
@@ -197,7 +239,7 @@ community.get("/people/:handle", async (c) => {
 		...OPEN_POST,
 		deletedAt: null,
 	};
-	const [projects, posts, replies, articles, counts, image, streak] =
+	const [projects, posts, replies, articles, counts, image, streak, held] =
 		await Promise.all([
 			ShowcaseProject.find(projectFilter)
 				.sort({ createdAt: -1 })
@@ -216,24 +258,29 @@ community.get("/people/:handle", async (c) => {
 			]),
 			profileImage(profile.userId),
 			postingStreak(postFilter),
+			own ? heldWork(profile.userId) : NOTHING_HELD,
 		]);
 	if (own) {
 		c.header("Cache-Control", "private, no-store");
 	}
 	return c.json({
-		articles: articles.items,
+		articles: merged(articles.items, held.articles, (post) => post),
 		counts: {
-			articles: articles.total,
-			posts: counts[1] ?? posts.length,
+			articles: articles.total + held.articles.length,
+			posts: (counts[1] ?? posts.length) + held.posts.length,
 			projects: counts[0] ?? projects.length,
-			replies: counts[2] ?? replies.length,
+			replies: (counts[2] ?? replies.length) + held.replies.length,
 		},
 		image,
 		own,
 		profile: own ? ownProfile(profile) : publicProfile(profile),
 		projects: await publicProjects(projects),
-		posts: posts.map((post) => publicPost(post, viewerId)),
-		replies,
+		posts: merged(
+			posts.map((post) => publicPost(post, viewerId)),
+			held.posts,
+			(post) => post
+		),
+		replies: merged(replies, held.replies, ({ reply }) => reply),
 		streak,
 	});
 });

@@ -10,6 +10,7 @@ import { alertNewDigests } from "./events.ts";
 import { alertNewJobs } from "./job-alerts.ts";
 import { checkPhoneReceipts } from "./phone-deliver.ts";
 import { setTelegramWebhook } from "./telegram.ts";
+import { startWaitingAlerts } from "./waiting-alerts.ts";
 
 const DIGEST_CHECK_MS = 5 * 60 * 1000;
 
@@ -56,7 +57,7 @@ export function telegramWebhookTarget(
  * our webhook when TELEGRAM_SET_WEBHOOK=1, and checks for newly sent digests
  * and new jobs every few minutes, so a restart loses none of them. While
  * both of those channels and the job mails are off it only says what mail
- * will not go out.
+ * will not go out, and sends the reply mails that waited for the post check.
  */
 export async function startAlertsInServer(
 	source: Record<string, string | undefined> = process.env
@@ -65,6 +66,7 @@ export async function startAlertsInServer(
 	if (warning) {
 		console.warn(warning);
 	}
+	startWaitingAlerts();
 	if (!(alertsOn(source) || jobMailsOn(source))) {
 		return;
 	}

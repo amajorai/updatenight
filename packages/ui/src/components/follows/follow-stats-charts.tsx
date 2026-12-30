@@ -5,6 +5,7 @@ import {
 	ChartContainer,
 	ChartTooltip,
 } from "@updatenight/ui/components/chart";
+import { CHART_COLORS } from "@updatenight/ui/lib/chart-colors";
 import {
 	Bar,
 	BarChart,
@@ -26,8 +27,8 @@ export interface FollowChartDay {
 }
 
 const CHART_CONFIG = {
-	followers: { color: "#10b981", label: "Followers" },
-	views: { color: "#0ea5e9", label: "Views" },
+	followers: { label: "Followers", theme: CHART_COLORS.green },
+	views: { label: "Views", theme: CHART_COLORS.blue },
 } satisfies ChartConfig;
 
 const number = new Intl.NumberFormat("en-US");

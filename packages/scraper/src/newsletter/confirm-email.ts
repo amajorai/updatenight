@@ -31,7 +31,14 @@ import {
 	unsubscribePageUrl,
 } from "./links.ts";
 import { unsubscribeHeaders } from "./list-headers.ts";
-import type { NewsletterMessage, NewsletterProvider } from "./provider.ts";
+import {
+	type NewsletterMessage,
+	type NewsletterProvider,
+	ProviderAnswerLostError,
+	ProviderBusyError,
+	ProviderDuplicateError,
+	ProviderUnavailableError,
+} from "./provider.ts";
 
 export const CONFIRM_SUBJECT = "Confirm your Update Night subscription";
 
@@ -131,10 +138,52 @@ export async function confirmationMessage(
 	};
 }
 
-/** Hands the confirmation email of one reader to the provider. */
+/**
+ * Whether one more try may help: the connection dropped, no answer came, or
+ * the provider failed. Not when it refused, and not when it is busy.
+ */
+function mayTryAgain(error: unknown): error is ProviderUnavailableError {
+	return (
+		error instanceof ProviderUnavailableError &&
+		!(error instanceof ProviderBusyError)
+	);
+}
+
+/**
+ * Hands the confirmation email of one reader to the provider, and once more
+ * when the first try got no answer it can use. Both tries are the same
+ * message with the same idempotency key, so a provider that took the first
+ * answers its id and delivers nothing twice (provider-usesend.ts).
+ *
+ * Throws ProviderAnswerLostError whenever one of the tries may have been
+ * taken, so the caller counts the email.
+ */
 export async function sendConfirmation(
 	provider: NewsletterProvider,
 	input: ConfirmationInput
 ): Promise<string> {
-	return provider.send(await confirmationMessage(input));
+	const message = await confirmationMessage(input);
+	let first: ProviderUnavailableError;
+	try {
+		return await provider.send(message);
+	} catch (error) {
+		if (!mayTryAgain(error)) {
+			throw error;
+		}
+		first = error;
+	}
+	console.warn(
+		`[newsletter] a confirmation email failed, trying once more: ${first.name}`
+	);
+	try {
+		return await provider.send(message);
+	} catch (error) {
+		if (first instanceof ProviderAnswerLostError) {
+			throw first;
+		}
+		if (error instanceof ProviderDuplicateError) {
+			throw new ProviderAnswerLostError("The first try was taken");
+		}
+		throw error;
+	}
 }

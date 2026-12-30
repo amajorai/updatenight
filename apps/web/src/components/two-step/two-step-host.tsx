@@ -23,7 +23,7 @@ import {
 } from "@/src/lib/two-step/confirm";
 import { SignInAgainButton } from "./sign-in-again-button";
 import { TwoStepConfirmForm } from "./two-step-confirm-form";
-import { TWO_STEP_HREF, twoStepHref } from "./two-step-paths";
+import { twoStepHref } from "./two-step-paths";
 
 function wordsOf({ action, code }: TwoStepRefusal): {
 	description: string;
@@ -66,16 +66,14 @@ function AskBody({ ask }: { ask: TwoStepAsk }) {
 		);
 	}
 	const className = buttonVariants({ className: "w-full", size: "lg" });
+	// Back to this page afterwards. The dialog only opens in a browser.
+	const here = window.location.pathname + window.location.search;
 	return code === TWO_STEP_SETUP ? (
-		<Link
-			className={className}
-			// Back to this page afterwards. The dialog only opens in a browser.
-			href={twoStepHref(window.location.pathname + window.location.search)}
-		>
+		<Link className={className} href={twoStepHref(here)}>
 			Set it up
 		</Link>
 	) : (
-		<SignInAgainButton className={className} returnPath={TWO_STEP_HREF} />
+		<SignInAgainButton className={className} returnPath={here} />
 	);
 }
 

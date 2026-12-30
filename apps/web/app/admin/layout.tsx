@@ -2,11 +2,14 @@ import { ADMIN_ROOT_CLASS } from "@updatenight/ui/components/admin/admin-page";
 import { buttonVariants } from "@updatenight/ui/components/button";
 import { EmptyState } from "@updatenight/ui/components/empty";
 import type { Metadata } from "next";
+import { headers } from "next/headers";
 import Link from "next/link";
 import { redirect } from "next/navigation";
 import { AdminMobileNav } from "@/src/components/admin-sidebar";
 import { PageShell } from "@/src/components/page-shell";
 import { TwoStepHost } from "@/src/components/two-step/two-step-host";
+import { ADMIN_ADDRESS_HEADER } from "@/src/lib/admin-address";
+import { adminReturnPath } from "@/src/lib/auth-return-path";
 import { NO_INDEX } from "@/src/lib/site";
 import { canAccessAdmin } from "./access";
 import { WebAdminKitProvider } from "./admin-kit-provider";
@@ -24,7 +27,9 @@ export default async function AdminLayout({
 	const session = await adminSession();
 
 	if (!session?.user) {
-		redirect("/login?redirect=%2Fadmin");
+		// A layout does not know its address; proxy.ts passes it on.
+		const asked = (await headers()).get(ADMIN_ADDRESS_HEADER);
+		redirect(`/login?redirect=${encodeURIComponent(adminReturnPath(asked))}`);
 	}
 
 	const role = session.user.role ?? "user";

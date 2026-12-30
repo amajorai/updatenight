@@ -66,7 +66,8 @@ adminReports.get(
 		const { status } = c.req.valid("query");
 		const { Report } = await import("@updatenight/db");
 		const rows = await Report.find({ status })
-			.sort({ createdAt: -1 })
+			// A post held again after an edit has its old report, changed now.
+			.sort(status === "open" ? { updatedAt: -1 } : { createdAt: -1 })
 			.limit(MAX_REPORTS)
 			.lean<StoredReport[]>();
 		const groups = groupReports(rows, status).slice(0, MAX_GROUPS);

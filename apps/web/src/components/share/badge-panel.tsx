@@ -10,6 +10,7 @@ import {
 	type BadgeTheme,
 	badgeDataUri,
 } from "./badge-svg";
+import { useCopy } from "./copy-link";
 
 function Segmented<T extends string>({
 	label,
@@ -78,7 +79,6 @@ export function BadgePanel({
 	const [size, setSize] = useState<BadgeSize>("regular");
 	const [showCount, setShowCount] = useState(count !== undefined);
 	const [format, setFormat] = useState<"html" | "markdown">("html");
-	const [copied, setCopied] = useState(false);
 
 	const withCount = showCount && count !== undefined;
 	const src = badgeUrl({ theme, size, count: withCount });
@@ -92,16 +92,7 @@ export function BadgePanel({
 		label: countLabel,
 	});
 	const { width, height } = BADGE_SIZES[size];
-
-	const copy = async () => {
-		try {
-			await navigator.clipboard.writeText(snippet);
-		} catch {
-			// The snippet stays on screen to select by hand.
-		}
-		setCopied(true);
-		setTimeout(() => setCopied(false), 1800);
-	};
+	const { copied, copy } = useCopy(snippet);
 
 	return (
 		<section

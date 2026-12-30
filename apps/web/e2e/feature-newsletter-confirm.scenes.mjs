@@ -1,12 +1,15 @@
 // What came after the newsletter's sign-up (#282): a reader who joined signed
 // out connects the digest to their account, links that are old, used or
 // changed, one reader per account in the database, and the script that links
-// the readers from before. feature-newsletter.scenes.mjs has the rest.
+// the readers from before. And the sign-up that said "Check your inbox" with
+// no mail (#377): settings that cannot be read, and a mail service that drops
+// the first try. feature-newsletter.scenes.mjs has the rest.
 
 import assert from "node:assert/strict";
 import { outbox } from "./feature-newsletter.outside.mjs";
 import { switches as newsletter } from "./feature-newsletter.scenes.mjs";
 import {
+	askedWords,
 	askFromAccount,
 	changedTokens,
 	confirmPage,
@@ -23,6 +26,7 @@ import {
 	runScript,
 	signInAs,
 	signUp,
+	signUpInTrouble,
 	subscribed,
 	tokenIn,
 } from "./feature-newsletter-confirm.steps.mjs";
@@ -193,9 +197,16 @@ export const scenes = [
 			assert.equal(reader(late).status, "pending", "an old link confirmed");
 			const from = outbox.length;
 			await signUp(page, late);
+			// The card no longer talks about the old link, until the field is back.
+			const main = page.getByRole("main");
+			const expired = main.getByText("This confirmation link has expired");
+			await main.getByText("You asked for a new link").waitFor();
+			assert.equal(await expired.count(), 0, "the card still says expired");
 			await shot("3-asked-again");
 			const mail = await mailTo(late, from, isConfirm);
 			const token = tokenIn(mail);
+			await main.getByRole("button", { name: "Try again" }).click();
+			await expired.waitFor();
 
 			// Changed: every part of it is signed.
 			const changed = changedTokens(token, used.readerId);
@@ -284,6 +295,115 @@ export const scenes = [
 			await open("/newsletter");
 			await subscribed(page);
 			await shot("1-still-hers");
+		},
+	},
+	{
+		// The made-up answer of the settings; the worker would ask past it.
+		context: { serviceWorkers: "block" },
+		expected: ["/api/newsletter/me answered 503"],
+		name: "no-settings",
+		play: async ({ context, open, page, shot, site }) => {
+			const { ids, people } = site["newsletter-confirm"];
+			const { nell } = people;
+			forget(nell.email);
+			await signInAs(context, nell);
+			const settings = /\/api\/newsletter\/me(\?|$)/;
+			await page.route(settings, (route) =>
+				route.fulfill({
+					body: JSON.stringify({ error: "made-up", reason: "unavailable" }),
+					contentType: "application/json",
+					status: 503,
+				})
+			);
+			const asked = [];
+			page.on("request", (request) => {
+				if (
+					request.url().includes("/api/newsletter/") &&
+					["POST", "PUT"].includes(request.method())
+				) {
+					asked.push(`${request.method()} ${new URL(request.url()).pathname}`);
+				}
+			});
+			const from = outbox.length;
+			await open("/newsletter");
+			const main = page.getByRole("main");
+			const field = main.getByRole("textbox", { name: "Email" }).first();
+			assert.equal(await field.inputValue(), nell.email);
+			await main
+				.getByRole("button", { name: "Get the digest" })
+				.first()
+				.click();
+			const alert = main.getByRole("alert").filter({
+				hasText:
+					"We could not read your digest settings, so nothing has changed.",
+			});
+			await alert.waitFor();
+			await shot("1-not-read");
+			assert.equal(
+				await main.getByText("Check your inbox").count(),
+				0,
+				"it promises a mail"
+			);
+
+			// Another try that fails says the same and still asks for nothing.
+			await Promise.all([
+				page.waitForResponse(settings),
+				alert.getByRole("button", { name: "Try again" }).click(),
+			]);
+			await alert.waitFor();
+			await pause(500);
+			assert.deepEqual(asked, [], "it signed up without the settings");
+			assert.equal(reader(nell.email), undefined, "a reader was made");
+
+			// The settings are back: the same button signs her up.
+			await page.unroute(settings);
+			await alert.getByRole("button", { name: "Try again" }).click();
+			await subscribed(page);
+			await main.getByText("You're in.").first().waitFor();
+			await shot("2-tried-again");
+			assert.deepEqual(asked, ["PUT /api/newsletter/me"]);
+			assert.equal(reader(nell.email).status, "active");
+			assert.equal(reader(nell.email).userId, ids[nell.email]);
+			assert.equal(mailsTo(nell.email, from).length, 0);
+			await page.reload();
+			await subscribed(page);
+		},
+	},
+	{
+		name: "dropped",
+		play: async ({ open, page, shot, view }) => {
+			const down = `confirm.down.${view.name}@example.com`;
+			const lost = `confirm.lost.${view.name}@example.com`;
+			const listed = `confirm.listed.${view.name}@example.com`;
+			forget(down, lost, listed);
+
+			// The first try fails, or its answer is lost: one more, one mail.
+			await open("/newsletter");
+			const words = await signUpInTrouble(page, down, "down");
+			await shot("1-second-try");
+			await open("/newsletter");
+			assert.equal(await signUpInTrouble(page, lost, "lost"), words);
+
+			// Somebody who is on the list reads the same and gets no mail.
+			mongo(
+				`db.newslettersubscribers.insertOne({ email: "${listed}", status: "active", source: "site", weekly: true, daily: false, confirmedAt: new Date(), createdAt: new Date(), updatedAt: new Date() })`
+			);
+			const from = outbox.length;
+			await open("/newsletter");
+			await signUp(page, listed);
+			assert.equal(await askedWords(page), words, "it tells who is listed");
+			await shot("2-on-the-list");
+			const said = [];
+			// The hour of sign-ups is counted again from here.
+			mongo("db.public_write_budgets.deleteMany({})");
+			for (const email of [listed, down]) {
+				const answer = await post("/subscribe", JSON.stringify({ email }));
+				said.push([answer.status, await answer.text()]);
+			}
+			assert.deepEqual(said[0], said[1], "the answer tells who is listed");
+			await pause(1000);
+			assert.equal(mailsTo(listed, from).length, 0);
+			assert.equal(mailsTo(down, from).length, 0, "a mail too many");
 		},
 	},
 	{

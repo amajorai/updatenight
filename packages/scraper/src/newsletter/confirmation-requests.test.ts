@@ -168,6 +168,19 @@ describe("the cap on confirmation emails per address", () => {
 		}
 	);
 
+	integration(
+		"a dropped connection is tried once more, and the email counts once",
+		async () => {
+			const email = address();
+			provider.failNext = new ProviderUnavailableError("dropped");
+			await subscribe(email);
+			expect(provider.messages).toHaveLength(1);
+			const row = await rowOf(email);
+			expect(row?.confirmSends).toEqual([NOW]);
+			expect(row?.confirmProviderIds).toEqual(["kept-1"]);
+		}
+	);
+
 	integration("an email whose answer was lost counts as sent", async () => {
 		const email = address();
 		provider.fail = new ProviderAnswerLostError("no answer");
@@ -194,11 +207,11 @@ describe("the cap on confirmation emails per address", () => {
 		async () => {
 			// The real provider, with a transport that takes the mail and
 			// never answers, then with one whose network call fails.
-			let asked = 0;
+			const keys: string[] = [];
 			const silent = new UseSendNewsletterProvider({
 				apiKey: "us_test_key",
-				post: () => {
-					asked++;
+				post: (_url, init) => {
+					keys.push(init.headers["Idempotency-Key"] ?? "");
 					return new Promise<never>(() => undefined);
 				},
 				timeoutMs: 300,
@@ -206,7 +219,9 @@ describe("the cap on confirmation emails per address", () => {
 			const taken = address();
 			await subscribeReader({ email: taken }, { ...deps(), provider: silent });
 			await later.settle();
-			expect(asked).toBe(1);
+			// Asked twice for one email: the key is the same.
+			expect(keys).toHaveLength(2);
+			expect(new Set(keys).size).toBe(1);
 			expect((await rowOf(taken))?.confirmSends).toEqual([NOW]);
 			// A minute later the provider works again: nothing more is sent.
 			await subscribe(taken, at(MINUTE));

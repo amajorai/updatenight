@@ -1,4 +1,5 @@
 import { beforeEach, describe, expect, it, mock } from "bun:test";
+import { AUTO_CHECK_REPORTER } from "@updatenight/db/report-kinds";
 import type { Doc } from "@updatenight/db/testing/memory-mongo";
 import { memoryModel } from "../../test-fixtures/memory-model.ts";
 import {
@@ -7,6 +8,7 @@ import {
 	roleGuards,
 	type Viewer,
 } from "../../test-fixtures/test-app.ts";
+import type { StoredPost } from "../lib/community-reply-groups.ts";
 
 // What the automatic check holds: the post hides, the review shows it, and
 // the admin shows it again or keeps it hidden.
@@ -38,11 +40,13 @@ mock.module("@updatenight/db", () => ({
 
 const { admin: adminRoutes } = await import("./admin.ts");
 const { postCheckStore } = await import("../lib/post-check/store.ts");
+const { heldForAuthor, heldPostsOf } = await import("../lib/held-posts.ts");
 const app = appWithViewer("/admin", adminRoutes, () => admin);
 
 const row = (id: string, more: Doc = {}): Doc => ({
 	_id: id,
 	authorHandle: "ada",
+	authorId: "ada",
 	authorName: "Ada",
 	body: "Win a phone",
 	deletedAt: null,
@@ -91,6 +95,55 @@ describe("a post held by the automatic check", () => {
 				preview: { body: "Win a phone", status: "hidden" },
 				targetId: REPLY_ID,
 			},
+		]);
+	});
+
+	it("is named as the reply it is, and says when its author deleted it", async () => {
+		await holdReply();
+		const preview = async () => {
+			const list = await app.request("/admin/reports?status=open");
+			const [group] = (await list.json()) as { preview: Doc }[];
+			return group?.preview;
+		};
+		(reply() as Doc).type = "reply";
+		expect(await preview()).toMatchObject({ reply: true, status: "hidden" });
+		expect(await preview()).not.toHaveProperty("deleted");
+		Object.assign(reply() as Doc, { body: "", deletedAt: new Date() });
+		expect(await preview()).toMatchObject({ deleted: true, reply: true });
+	});
+
+	it("comes first again, with the new time, when it is held once more", async () => {
+		const day = (n: number) => new Date(Date.UTC(2026, 5, n));
+		reports.push(
+			{
+				_id: "old",
+				createdAt: day(1),
+				reason: "spam",
+				reporterId: AUTO_CHECK_REPORTER,
+				status: "open",
+				targetId: REPLY_ID,
+				targetType: "post",
+				updatedAt: day(9),
+			},
+			{
+				_id: "newer",
+				createdAt: day(5),
+				reason: "spam",
+				reporterId: "cy",
+				status: "open",
+				targetId: POST_ID,
+				targetType: "post",
+				updatedAt: day(5),
+			}
+		);
+		const list = await app.request("/admin/reports?status=open");
+		expect(await list.json()).toMatchObject([
+			{
+				firstReportedAt: day(1).toISOString(),
+				lastReportedAt: day(9).toISOString(),
+				targetId: REPLY_ID,
+			},
+			{ lastReportedAt: day(5).toISOString(), targetId: POST_ID },
 		]);
 	});
 
@@ -145,6 +198,35 @@ describe("a post held by the automatic check", () => {
 		});
 		await act("dismiss");
 		expect(reply()?.status).toBe("hidden");
+	});
+});
+
+describe("the author of a held post", () => {
+	const mine = () => reply() as unknown as StoredPost;
+	const held = { _id: REPLY_ID, held: { reason: "spam" } };
+
+	it("gets it with the reason, and nobody else does", async () => {
+		await holdReply();
+		expect(await heldForAuthor(mine(), "ada")).toMatchObject(held);
+		expect(await heldForAuthor(mine(), "cy")).toBeNull();
+		expect(await heldForAuthor(mine())).toBeNull();
+		expect(await heldPostsOf("ada")).toMatchObject([held]);
+		expect(await heldPostsOf("cy")).toEqual([]);
+	});
+
+	it("does not get it once an admin decided", async () => {
+		await holdReply();
+		await act("resolve");
+		expect(await heldForAuthor(mine(), "ada")).toBeNull();
+		expect(await heldPostsOf("ada")).toEqual([]);
+	});
+
+	it("does not get one that is deleted, or hidden for another reason", async () => {
+		await holdReply();
+		(reply() as Doc).deletedAt = new Date();
+		expect(await heldForAuthor(mine(), "ada")).toBeNull();
+		Object.assign(parent() as Doc, { status: "hidden" });
+		expect(await heldPostsOf("ada")).toEqual([]);
 	});
 });
 
