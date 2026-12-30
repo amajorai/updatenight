@@ -266,13 +266,10 @@ export async function listFollowers(
 	};
 }
 
-/**
- * The people and publishers a user follows that still have a public page,
- * newest first.
- */
-export async function followedBy(userId: string): Promise<FollowListItem[]> {
-	const { Brand, BuilderProfile, Follow } = await connectedDb();
-	const follows = (await Follow.find({ followerId: userId })
+/** Everything a user follows as it is stored, newest first. */
+export async function followedTargets(userId: string) {
+	const { Follow } = await connectedDb();
+	return (await Follow.find({ followerId: userId })
 		.sort({ createdAt: -1, _id: -1 })
 		.limit(FOLLOWING_CAP)
 		.select("targetKind targetId createdAt")
@@ -281,6 +278,15 @@ export async function followedBy(userId: string): Promise<FollowListItem[]> {
 		targetId: string;
 		targetKind: FollowTargetKind;
 	}[];
+}
+
+/**
+ * The people and publishers a user follows that still have a public page,
+ * newest first.
+ */
+export async function followedBy(userId: string): Promise<FollowListItem[]> {
+	const { Brand, BuilderProfile } = await connectedDb();
+	const follows = await followedTargets(userId);
 	const ids = (kind: FollowTargetKind) =>
 		follows.filter((f) => f.targetKind === kind).map((f) => f.targetId);
 	const [profiles, brands] = await Promise.all([

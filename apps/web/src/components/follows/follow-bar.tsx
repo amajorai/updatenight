@@ -5,7 +5,7 @@ import { cn } from "@updatenight/ui/lib/utils";
 import { BarChart3, Check, Plus } from "lucide-react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { toast } from "sonner";
 import { loginHref } from "@/src/components/community/thread/thread-model";
 import {
@@ -31,20 +31,21 @@ const COUNT_LINK =
 	"text-foreground/55 tabular-nums underline-offset-4 outline-none transition-colors hover:text-foreground hover:underline focus-visible:underline";
 
 /**
- * The Follow button of a person's or publisher's page with its follower
- * (and, for a person, following) counts. A visitor is sent to sign in. The
- * owner sees a Stats link in place of the button.
+ * One follow, for every Follow button: its state as the viewer sees it, and
+ * the press that changes it at once and puts it back when the server says
+ * no. A visitor is sent to sign in.
  */
-export function FollowBar({
-	className,
+export function useFollow({
 	initial,
+	known = false,
 	kind,
 	signedInHint,
 	targetKey,
 }: {
-	className?: string;
-	/** The state the page was rendered with, null when it could not load. */
+	/** The state to start from, null when it is not known yet. */
 	initial: FollowState | null;
+	/** `initial` is the viewer's own state: do not read it again. */
+	known?: boolean;
 	kind: FollowTargetKind;
 	signedInHint: boolean;
 	/** The handle of a person, the slug of a publisher. */
@@ -54,15 +55,21 @@ export function FollowBar({
 	const { signedIn } = useViewer(signedInHint);
 	const [state, setState] = useState<FollowState | null>(initial);
 	const [busy, setBusy] = useState(false);
+	// A read that started before a press says nothing about after it.
+	const presses = useRef(0);
 	const path = followApiPath(kind, targetKey);
 
 	// The page may be cached without the viewer, so the viewer's own state
 	// (followed, own) is read from the browser once the session is known.
 	useEffect(() => {
+		if (known) {
+			return;
+		}
 		let live = true;
+		const at = presses.current;
 		apiGet<FollowState>(path)
 			.then((next) => {
-				if (live) {
+				if (live && presses.current === at) {
 					setState(next);
 				}
 			})
@@ -72,11 +79,7 @@ export function FollowBar({
 		return () => {
 			live = false;
 		};
-	}, [path, signedIn]);
-
-	if (!state) {
-		return null;
-	}
+	}, [known, path, signedIn]);
 
 	async function toggle() {
 		if (!state || busy) {
@@ -88,6 +91,7 @@ export function FollowBar({
 			return;
 		}
 		const before = state;
+		presses.current += 1;
 		const want = !before.followed;
 		setState(optimisticFollow(before, want));
 		setBusy(true);
@@ -113,6 +117,40 @@ export function FollowBar({
 		} finally {
 			setBusy(false);
 		}
+	}
+
+	return { busy, state, toggle };
+}
+
+/**
+ * The Follow button of a person's or publisher's page with its follower
+ * (and, for a person, following) counts. A visitor is sent to sign in. The
+ * owner sees a Stats link in place of the button.
+ */
+export function FollowBar({
+	className,
+	initial,
+	kind,
+	signedInHint,
+	targetKey,
+}: {
+	className?: string;
+	/** The state the page was rendered with, null when it could not load. */
+	initial: FollowState | null;
+	kind: FollowTargetKind;
+	signedInHint: boolean;
+	/** The handle of a person, the slug of a publisher. */
+	targetKey: string;
+}) {
+	const { busy, state, toggle } = useFollow({
+		initial,
+		kind,
+		signedInHint,
+		targetKey,
+	});
+
+	if (!state) {
+		return null;
 	}
 
 	return (

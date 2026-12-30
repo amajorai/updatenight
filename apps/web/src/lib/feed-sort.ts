@@ -1,7 +1,22 @@
 import type { SelfLibraryState } from "@/src/lib/self-library";
 
 /** The tabs of the home feed. */
-export type FeedSort = "recent" | "for-you" | "trending";
+export type FeedSort = "recent" | "for-you" | "trending" | "following";
+
+/** Whether a tab's value is one of the home feed. */
+export function isFeedSort(value: string): value is FeedSort {
+	return (
+		value === "recent" ||
+		value === "for-you" ||
+		value === "trending" ||
+		value === "following"
+	);
+}
+
+/** Whether a tab lists the posts and news; the others read their own rows. */
+export function listsPosts(sort: FeedSort): boolean {
+	return sort === "recent" || sort === "for-you";
+}
 
 /**
  * The cookie that says this browser has set what For you follows. The server
@@ -28,6 +43,12 @@ const TRENDING_TAB = {
 	href: "/?sort=trending",
 	label: "Trending",
 	value: "trending",
+};
+
+const FOLLOWING_TAB = {
+	href: "/?sort=following",
+	label: "Following",
+	value: "following",
 };
 
 /** Whether the person has set what For you follows: picks, or a finished onboarding. */
@@ -60,24 +81,34 @@ export function feedSort(
 	if (param === "trending") {
 		return trending ? "trending" : "for-you";
 	}
-	if (param === "recent" || param === "for-you") {
+	if (param !== undefined && isFeedSort(param)) {
 		return param;
 	}
 	return forYouSet ? "for-you" : "recent";
 }
 
-/** The order the posts API sorts by for a tab: For you reads the busiest. */
+/** The order the posts API sorts by for a tab: For you and Trending read the busiest. */
 export function postsSort(sort: FeedSort): "recent" | "trending" {
-	return sort === "recent" ? "recent" : "trending";
+	return sort === "recent" || sort === "following" ? "recent" : "trending";
 }
 
 /**
- * The tabs in their order: For you first once it is set, Trending second.
- * Trending is left out while the API has too little to rank.
+ * The tabs in their order: For you first once it is set, then Following and
+ * Trending. Following is for a signed-in reader, and Trending is left out
+ * while the API has too little to rank.
  */
-export function feedTabs(forYouSet: boolean, trending: boolean) {
-	const tabs = forYouSet
-		? [FOR_YOU_TAB, TRENDING_TAB, RECENT_TAB]
-		: [RECENT_TAB, TRENDING_TAB, FOR_YOU_TAB];
-	return trending ? tabs : tabs.filter((tab) => tab !== TRENDING_TAB);
+export function feedTabs(
+	forYouSet: boolean,
+	trending: boolean,
+	following: boolean
+) {
+	const [first, last] = forYouSet
+		? [FOR_YOU_TAB, RECENT_TAB]
+		: [RECENT_TAB, FOR_YOU_TAB];
+	return [
+		first,
+		...(following ? [FOLLOWING_TAB] : []),
+		...(trending ? [TRENDING_TAB] : []),
+		last,
+	];
 }

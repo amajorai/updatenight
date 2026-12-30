@@ -3,6 +3,8 @@ import {
 	feedSort,
 	feedTabs,
 	hasSetForYou,
+	isFeedSort,
+	listsPosts,
 	postsSort,
 	trendingShown,
 } from "./feed-sort";
@@ -42,6 +44,8 @@ describe("feedSort", () => {
 		expect(feedSort("recent", true, true)).toBe("recent");
 		expect(feedSort("trending", false, true)).toBe("trending");
 		expect(feedSort("for-you", false, true)).toBe("for-you");
+		expect(feedSort("following", false, false)).toBe("following");
+		expect(feedSort("following", true, true)).toBe("following");
 		expect(feedSort("other", false, true)).toBe("recent");
 	});
 
@@ -54,12 +58,12 @@ describe("feedSort", () => {
 
 describe("feedTabs", () => {
 	test("puts For you first once it is set, Trending always second", () => {
-		expect(labels(feedTabs(false, true))).toEqual([
+		expect(labels(feedTabs(false, true, false))).toEqual([
 			"Recent",
 			"Trending",
 			"For you",
 		]);
-		expect(labels(feedTabs(true, true))).toEqual([
+		expect(labels(feedTabs(true, true, false))).toEqual([
 			"For you",
 			"Trending",
 			"Recent",
@@ -67,13 +71,31 @@ describe("feedTabs", () => {
 	});
 
 	test("leaves Trending out while there is too little to rank", () => {
-		expect(labels(feedTabs(false, false))).toEqual(["Recent", "For you"]);
-		expect(labels(feedTabs(true, false))).toEqual(["For you", "Recent"]);
+		expect(labels(feedTabs(false, false, false))).toEqual([
+			"Recent",
+			"For you",
+		]);
+		expect(labels(feedTabs(true, false, false))).toEqual(["For you", "Recent"]);
+	});
+
+	test("shows Following after the first tab to a signed-in reader", () => {
+		expect(labels(feedTabs(false, true, true))).toEqual([
+			"Recent",
+			"Following",
+			"Trending",
+			"For you",
+		]);
+		expect(labels(feedTabs(true, false, true))).toEqual([
+			"For you",
+			"Following",
+			"Recent",
+		]);
 	});
 
 	test("keeps the old values of Recent and For you", () => {
-		expect(feedTabs(true, true).map((tab) => tab.value)).toEqual([
+		expect(feedTabs(true, true, true).map((tab) => tab.value)).toEqual([
 			"for-you",
+			"following",
 			"trending",
 			"recent",
 		]);
@@ -95,5 +117,27 @@ describe("postsSort", () => {
 		expect(postsSort("recent")).toBe("recent");
 		expect(postsSort("for-you")).toBe("trending");
 		expect(postsSort("trending")).toBe("trending");
+	});
+
+	test("asks for the newest posts behind Following", () => {
+		expect(postsSort("following")).toBe("recent");
+	});
+});
+
+describe("isFeedSort", () => {
+	test("knows the tabs and nothing else", () => {
+		expect(
+			["recent", "for-you", "trending", "following"].every(isFeedSort)
+		).toBe(true);
+		expect(isFeedSort("other")).toBe(false);
+	});
+});
+
+describe("listsPosts", () => {
+	test("is false for the tabs that read their own rows", () => {
+		expect(listsPosts("recent")).toBe(true);
+		expect(listsPosts("for-you")).toBe(true);
+		expect(listsPosts("trending")).toBe(false);
+		expect(listsPosts("following")).toBe(false);
 	});
 });

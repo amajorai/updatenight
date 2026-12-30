@@ -39,6 +39,11 @@ export interface FollowListItem {
 	summary: string;
 }
 
+/** A person or publisher to follow, with how many follow it already. */
+export interface FollowSuggestion extends Omit<FollowListItem, "since"> {
+	followers: number;
+}
+
 /** A page of a followers or following list. */
 export interface FollowListResult {
 	/**

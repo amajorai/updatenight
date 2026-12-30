@@ -13,7 +13,7 @@ import { cn } from "@updatenight/ui/lib/utils";
 import { BarChart3, ChevronRight, Heart } from "lucide-react";
 import Link from "next/link";
 import { useState } from "react";
-import { FollowButton } from "@/src/components/follows/follow-button";
+import { FollowToggle } from "@/src/components/follows/follow-toggle";
 import {
 	pillClass,
 	QUIET_LINK,
@@ -50,10 +50,16 @@ function Liker({ person }: { person: PostActivityPerson }) {
 				</span>
 			</Link>
 			{!person.own && (
-				<FollowButton
-					followed={person.followed}
-					handle={person.handle}
+				<FollowToggle
+					initial={{
+						followed: person.followed,
+						followers: 0,
+						following: null,
+						own: person.own,
+					}}
+					kind="person"
 					name={person.name}
+					targetKey={person.handle}
 				/>
 			)}
 		</li>

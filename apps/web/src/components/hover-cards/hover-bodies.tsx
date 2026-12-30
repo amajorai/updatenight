@@ -8,6 +8,7 @@ import { ArrowUpRight, Link2, MapPin, Newspaper, Star } from "lucide-react";
 import dynamic from "next/dynamic";
 import Link from "next/link";
 import { type ReactNode, useState } from "react";
+import { FollowToggle } from "@/src/components/follows/follow-toggle";
 import type { NewsStory } from "@/src/components/news/news-card";
 import {
 	outletName,
@@ -28,6 +29,12 @@ import {
 /** The round button at the top right of a card, as X has "Follow". */
 const OPEN =
 	"inline-flex h-8 shrink-0 items-center gap-1 rounded-full bg-foreground px-3.5 font-medium text-[13px] text-background outline-none transition-opacity hover:opacity-85 focus-visible:ring-2 focus-visible:ring-ring";
+
+/** The same button in the quiet colour, beside Follow. */
+const VIEW = cn(
+	OPEN,
+	"bg-frame text-foreground hover:bg-frame-hover hover:opacity-100"
+);
 
 /** A small soft label, such as a kind or a skill. */
 const CHIP =
@@ -175,9 +182,16 @@ function PersonBody({ path }: { path: string }) {
 					className="size-14 text-[20px]"
 					name={profile.displayName}
 				/>
-				<Link className={OPEN} href={`/people/${profile.handle}`}>
-					View profile
-				</Link>
+				<div className="flex items-center gap-1.5">
+					<FollowToggle
+						kind="person"
+						name={profile.displayName}
+						targetKey={profile.handle}
+					/>
+					<Link className={VIEW} href={`/people/${profile.handle}`}>
+						View profile
+					</Link>
+				</div>
 			</div>
 			<p className="mt-3 truncate font-semibold text-[16px] leading-tight">
 				{profile.displayName}
@@ -258,9 +272,16 @@ function PublisherBody({ path }: { path: string }) {
 						{brand.name.charAt(0).toUpperCase()}
 					</span>
 				)}
-				<Link className={OPEN} href={publisherHref(brand.slug)}>
-					View page
-				</Link>
+				<div className="flex items-center gap-1.5">
+					<FollowToggle
+						kind="publisher"
+						name={brand.name}
+						targetKey={brand.slug}
+					/>
+					<Link className={VIEW} href={publisherHref(brand.slug)}>
+						View page
+					</Link>
+				</div>
 			</div>
 			<p className="mt-3 flex min-w-0 items-center gap-1 font-semibold text-[16px] leading-tight">
 				<span className="truncate">{brand.name}</span>

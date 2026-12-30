@@ -37,6 +37,9 @@ export function SlidingTabs({
 	const placed = useRef(false);
 	// The tabs in their order: the pill moves when they swap places too.
 	const order = tabs.map((tab) => tab.value).join(" ");
+	// Four tabs or more sit closer on a phone, and scroll where they still
+	// do not fit.
+	const many = tabs.length > 3;
 
 	// biome-ignore lint/correctness/useExhaustiveDependencies: the pill moves when the chosen tab or the order of the tabs changes
 	useLayoutEffect(() => {
@@ -83,7 +86,10 @@ export function SlidingTabs({
 	return (
 		<nav
 			aria-label={label}
-			className="relative inline-flex items-center gap-1 rounded-full bg-frame p-1"
+			className={cn(
+				"relative inline-flex items-center gap-1 rounded-full bg-frame p-1",
+				many && "max-w-full overflow-x-auto [scrollbar-width:none]"
+			)}
 			ref={bar}
 		>
 			<span
@@ -98,7 +104,8 @@ export function SlidingTabs({
 					<Link
 						aria-current={on ? "page" : undefined}
 						className={cn(
-							"un-tab relative z-[1] inline-flex h-8 items-center rounded-full px-3.5 font-medium text-[14px] outline-none focus-visible:ring-2 focus-visible:ring-ring",
+							"un-tab relative z-[1] inline-flex h-8 shrink-0 items-center rounded-full font-medium text-[14px] outline-none focus-visible:ring-2 focus-visible:ring-ring",
+							many ? "px-2.5 sm:px-3.5" : "px-3.5",
 							on
 								? "text-background"
 								: "text-foreground/65 hover:text-foreground"

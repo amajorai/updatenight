@@ -4,6 +4,8 @@ import { isObjectId } from "@updatenight/db/object-id";
 import { Hono } from "hono";
 import { z } from "zod";
 import { connectedDb } from "../lib/connected-db.ts";
+import { followSuggestions } from "../lib/follow-suggestions.ts";
+import { followingPage, readCursor } from "../lib/following-feed.ts";
 import { forYouPage, type SignalRef } from "../lib/for-you-data.ts";
 import { reportedPostIds } from "../lib/reported-posts.ts";
 import {
@@ -171,6 +173,51 @@ feed.get(
 		);
 	}
 );
+
+/** Following: what the people and publishers a person follows put out. */
+feed.get(
+	"/following",
+	zValidator(
+		"query",
+		z.object({
+			after: z
+				.string()
+				.optional()
+				.transform((value, context) => {
+					const cursor = value === undefined ? null : readCursor(value);
+					if (value !== undefined && !cursor) {
+						context.addIssue({ code: "custom", message: "Invalid cursor." });
+					}
+					return cursor;
+				}),
+			limit: z.coerce.number().int().min(1).max(30).default(20),
+		})
+	),
+	async (c) => {
+		const user = c.get("user");
+		if (!user) {
+			return c.json({ error: "Unauthorized" }, 401);
+		}
+		const { after, limit } = c.req.valid("query");
+		return c.json(
+			await followingPage({
+				cursor: after,
+				hidden: await reportedPostIds(user.id),
+				limit,
+				userId: user.id,
+			})
+		);
+	}
+);
+
+/** Whom to follow, for a Following tab with nothing in it yet. */
+feed.get("/following/suggestions", async (c) => {
+	const user = c.get("user");
+	if (!user) {
+		return c.json({ error: "Unauthorized" }, 401);
+	}
+	return c.json({ items: await followSuggestions(user.id) });
+});
 
 const me = new Hono<AppEnv>();
 me.use("*", requireUserMiddleware());

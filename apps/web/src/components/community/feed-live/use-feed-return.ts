@@ -6,6 +6,7 @@ import type { NewsStory } from "@/src/components/news/news-card";
 import { FEED_NEWS_PAGE, FEED_POSTS_PAGE } from "@/src/lib/feed-mix";
 import type { FeedSort } from "@/src/lib/feed-sort";
 import { feedPart, keepFeedPart, returnToFeed } from "@/src/lib/feed-spot";
+import type { FollowingKept } from "../following-feed";
 import type { ForYouPage } from "../for-you-data";
 import type { TrendingKept } from "../trending-feed";
 
@@ -39,12 +40,13 @@ interface ServerFirst {
 /**
  * Back to the feed: the rows that were loaded and the spot, as they were.
  * `start` is where the feed starts: what Back kept, else the server's first
- * page. `trending` and `forYou` are what those tabs had, used once.
+ * page. `trending`, `following` and `forYou` are what those tabs had, used once.
  */
 export function useFeedReturn(first: ServerFirst) {
 	const [back] = useState(returnToFeed);
 	const [kept] = useState(() => feedPart<FeedKept>(back, "feed"));
 	const trending = useRef(feedPart<TrendingKept>(back, "trending"));
+	const following = useRef(feedPart<FollowingKept>(back, "following"));
 	const forYou = useRef(feedPart<ForYouPage>(back, "forYou"));
 	const seen = useRef(first);
 	const [start] = useState<FeedKept>(
@@ -60,6 +62,7 @@ export function useFeedReturn(first: ServerFirst) {
 	// What Back brought is used once; a tab opened again later starts fresh.
 	useEffect(() => {
 		trending.current = undefined;
+		following.current = undefined;
 		forYou.current = undefined;
 	}, []);
 
@@ -75,6 +78,7 @@ export function useFeedReturn(first: ServerFirst) {
 
 	return {
 		back,
+		following: following.current,
 		forYou: forYou.current,
 		keepsRows,
 		restored: Boolean(kept),
