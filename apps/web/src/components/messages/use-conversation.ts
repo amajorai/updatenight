@@ -1,6 +1,6 @@
 "use client";
 
-import type { ConversationDetail, SentMessage } from "@updatenight/types";
+import type { ConversationDetail, DirectMessageItem } from "@updatenight/types";
 import { useRouter } from "next/navigation";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { toast } from "sonner";
@@ -10,10 +10,9 @@ import { useLiveState } from "@/src/lib/live-state";
 import {
 	BOX_PATHS,
 	conversationApiPath,
-	isRefused,
 	mergeMessages,
 	messageError,
-	sendProblem,
+	notListed,
 	stillUnsent,
 	type UnsentMessage,
 } from "@/src/lib/messages";
@@ -23,12 +22,21 @@ import {
 	messageDrafts,
 	readConversation,
 	refreshMessageSettings,
+	sentMessages,
 	unsentMessages,
 } from "./message-state";
+import {
+	dropUnsent,
+	forgetSends,
+	forgetSent,
+	queueMessage,
+	settleSent,
+} from "./send-queue";
 import { usePoll } from "./use-poll";
 import { refreshUnread } from "./use-unread-messages";
 
 const EVERY_MS = 8000;
+const NO_MESSAGES: DirectMessageItem[] = [];
 const NONE: UnsentMessage[] = [];
 
 /** Without what the viewer deleted here: a late answer can still hold it. */
@@ -44,19 +52,24 @@ export function useConversation(initial: ConversationDetail) {
 	const { id } = initial;
 	const path = conversationApiPath(id);
 	const router = useRouter();
+	// What the server gave. The messages just sent from here are added below.
 	const [shown, setShown] = useState(() => withoutDeleted(initial));
 	const [gone, setGone] = useState(false);
 	const [working, setWorking] = useState(false);
 	const [loadingOlder, setLoadingOlder] = useState(false);
-	const unsent = stillUnsent(
-		useLiveState(unsentMessages, id) ?? NONE,
-		shown.messages
-	);
+	const justSent = useLiveState(sentMessages, id) ?? NO_MESSAGES;
+	const kept = useLiveState(unsentMessages, id) ?? NONE;
+	const messages = mergeMessages(shown.messages, notListed(justSent, shown));
+	const unsent = stillUnsent(kept, messages);
 	// The last message a check has answered. A message sent from here does not
 	// count: the other person may have written one just before it.
 	const checkedTo = useRef(initial.messages.at(-1)?.sentAt);
 	const readTo = useRef<string | null>(null);
-	const lastSend = useRef<Promise<void>>(Promise.resolve());
+
+	// biome-ignore lint/correctness/useExhaustiveDependencies: a check can bring a message before its own answer does
+	useEffect(() => {
+		settleSent(id, shown);
+	}, [id, justSent, kept, shown]);
 
 	const refresh = useCallback(async () => {
 		const after = checkedTo.current;
@@ -107,69 +120,32 @@ export function useConversation(initial: ConversationDetail) {
 		await markRead();
 	}, EVERY_MS);
 
-	function keepUnsent(change: (items: UnsentMessage[]) => UnsentMessage[]) {
-		unsentMessages.sync(id, change(unsentMessages.get(id) ?? NONE));
-	}
-
-	async function post({ body, clientId }: UnsentMessage) {
-		try {
-			const { message } = await apiPost<SentMessage>(`${path}/messages`, {
-				body,
-				clientId,
-			});
-			setShown((now) => ({
-				...now,
-				messages: mergeMessages(now.messages, [message]),
-			}));
-			keepUnsent((items) => items.filter((item) => item.clientId !== clientId));
-		} catch (error) {
-			const problem = sendProblem(error);
-			keepUnsent((items) =>
-				items.map((item) =>
-					item.clientId === clientId ? { ...item, problem } : item
-				)
-			);
-			if (isRefused(error)) {
-				// What the viewer may do changed: show it at the foot.
-				refresh().catch(() => undefined);
-			}
+	async function sendInTurn(item: UnsentMessage) {
+		if (await queueMessage(id, item)) {
+			// What the viewer may do changed: show it at the foot.
+			refresh().catch(() => undefined);
 		}
-	}
-
-	/** Sends one message after the other, so they arrive in this order. */
-	function queue(item: UnsentMessage) {
-		lastSend.current = lastSend.current.then(() => post(item));
 	}
 
 	function send(body: string) {
-		const item = { body, clientId: crypto.randomUUID(), problem: null };
-		keepUnsent((items) => [...items, item]);
-		queue(item);
+		sendInTurn({ body, clientId: crypto.randomUUID(), problem: null });
 	}
 
 	function sendAgain(item: UnsentMessage) {
-		const again = { ...item, problem: null };
-		keepUnsent((items) =>
-			items.map((other) => (other.clientId === item.clientId ? again : other))
-		);
-		queue(again);
+		sendInTurn({ ...item, problem: null });
 	}
 
 	function discard(item: UnsentMessage) {
-		keepUnsent((items) =>
-			items.filter((other) => other.clientId !== item.clientId)
-		);
+		dropUnsent(id, item.clientId);
 	}
 
 	async function loadOlder(beforeShown: () => void) {
+		// Without one, the viewer deleted all that was loaded: start at the end.
 		const first = shown.messages[0];
-		if (!first) {
-			return;
-		}
 		setLoadingOlder(true);
 		try {
 			const older = await apiGet<ConversationDetail>(
-				`${path}?before=${encodeURIComponent(first.id)}`
+				first ? `${path}?before=${encodeURIComponent(first.id)}` : path
 			);
 			beforeShown();
 			setShown((now) =>
@@ -254,7 +230,7 @@ export function useConversation(initial: ConversationDetail) {
 		if (done) {
 			dropConversation(id);
 			messageDrafts.sync(id, "");
-			unsentMessages.sync(id, NONE);
+			forgetSends(id);
 			refreshUnread().catch(() => undefined);
 			toast.success("Conversation deleted");
 			router.replace(BOX_PATHS[shown.request ? "requests" : "messages"]);
@@ -268,6 +244,7 @@ export function useConversation(initial: ConversationDetail) {
 		);
 		if (done) {
 			deletedMessages.set(messageId, "deleted");
+			forgetSent(id, messageId);
 			setShown(withoutDeleted);
 		}
 	}
@@ -283,7 +260,7 @@ export function useConversation(initial: ConversationDetail) {
 		removeMessage,
 		send,
 		sendAgain,
-		shown,
+		shown: { ...shown, messages },
 		unblock,
 		unsent,
 		working,

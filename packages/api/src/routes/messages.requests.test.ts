@@ -103,6 +103,23 @@ describe("a first message from somebody the receiver does not follow", () => {
 		expect(world.db.DirectMessage.rows).toHaveLength(1);
 	});
 
+	it("answers a retry with the message, and another text with a refusal", async () => {
+		const first = await start(ADA, "bob", "Hello", 5);
+		const again = await start(ADA, "bob", "Hello", 5);
+		expect([first.status, again.status]).toEqual([201, 200]);
+		const sent = (await first.json()) as SentMessage;
+		expect(await again.json()).toEqual(sent);
+
+		expect((await start(ADA, "bob", "Hello again", 6)).status).toBe(409);
+		// The web app reads here that the first one did arrive.
+		expect((await contact(ADA, "bob")).conversationId).toBe(
+			sent.conversationId
+		);
+		expect((await detail(ADA, sent.conversationId)).messages).toEqual([
+			sent.message,
+		]);
+	});
+
 	it("holds one message even when many are sent at once", async () => {
 		const answers = await Promise.all(
 			Array.from({ length: 8 }, () => start(ADA, "bob"))

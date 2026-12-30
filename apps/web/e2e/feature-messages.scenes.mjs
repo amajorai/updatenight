@@ -13,6 +13,7 @@ import {
 	write,
 } from "./feature-messages.people.mjs";
 import { scenes as safety } from "./feature-messages.safety.mjs";
+import { scenes as sending } from "./feature-messages.sending.mjs";
 import {
 	at,
 	clearOfAsk,
@@ -244,4 +245,5 @@ export const scenes = [
 		},
 	},
 	...safety,
+	...sending,
 ];

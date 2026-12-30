@@ -92,7 +92,7 @@ export function ConversationView({ initial }: { initial: ConversationDetail }) {
 			/>
 			{/* Below lg the last message ends above the Ask button. */}
 			<div className="flex flex-col justify-end max-lg:flex-1 max-lg:pb-12 lg:min-h-[50dvh]">
-				{shown.hasOlder && messages.length > 0 && (
+				{shown.hasOlder && (
 					<button
 						className={`${SECONDARY_ACTION} mb-6 self-center`}
 						disabled={chat.loadingOlder}
@@ -102,7 +102,7 @@ export function ConversationView({ initial }: { initial: ConversationDetail }) {
 						{chat.loadingOlder ? "Loading…" : "Load earlier messages"}
 					</button>
 				)}
-				{messages.length + unsent.length === 0 && (
+				{!shown.hasOlder && messages.length + unsent.length === 0 && (
 					<p className="mb-6 text-center text-[14px] text-foreground/60">
 						No messages here.
 					</p>

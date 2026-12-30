@@ -1,4 +1,5 @@
 import type {
+	ConversationDetail,
 	ConversationList,
 	DirectMessageItem,
 	MessageBox,
@@ -17,6 +18,11 @@ export function conversationPath(id: string): string {
 
 export function conversationApiPath(id: string): string {
 	return `/api/messages/conversations/${encodeURIComponent(id)}`;
+}
+
+/** What the Message button of a profile asks: is there a conversation. */
+export function contactApiPath(handle: string): string {
+	return `/api/messages/with/${encodeURIComponent(handle)}`;
 }
 
 export function listApiPath(box: MessageBox, before?: string | null): string {
@@ -72,6 +78,21 @@ export function mergeMessages(
 	}
 	return [...known, ...added].sort(
 		(a, b) => a.sentAt.localeCompare(b.sentAt) || a.id.localeCompare(b.id)
+	);
+}
+
+/**
+ * The messages sent from here that the server's list does not hold yet. A
+ * list that starts after one of them has left it behind on an older page.
+ */
+export function notListed(
+	sent: DirectMessageItem[],
+	{ hasOlder, messages }: Pick<ConversationDetail, "hasOlder" | "messages">
+): DirectMessageItem[] {
+	const ids = new Set(messages.map((message) => message.id));
+	const from = hasOlder ? (messages[0]?.sentAt ?? "") : "";
+	return sent.filter(
+		(message) => !ids.has(message.id) && message.sentAt >= from
 	);
 }
 

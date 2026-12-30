@@ -1,10 +1,6 @@
 "use client";
 
-import {
-	MESSAGE_MAX_LENGTH,
-	type MessageContact,
-	type SentMessage,
-} from "@updatenight/types";
+import { MESSAGE_MAX_LENGTH, type MessageContact } from "@updatenight/types";
 import { Button } from "@updatenight/ui/components/button";
 import {
 	Credenza,
@@ -21,12 +17,14 @@ import { type FormEvent, useEffect, useState } from "react";
 import { toast } from "sonner";
 import { loginHref } from "@/src/components/community/thread/thread-model";
 import { SECONDARY_ACTION } from "@/src/components/gallery/gallery-classes";
-import { apiGet, apiPost } from "@/src/lib/api";
-import { ApiError } from "@/src/lib/api-error";
-import { conversationPath, messageError } from "@/src/lib/messages";
+import { apiGet } from "@/src/lib/api";
+import {
+	contactApiPath,
+	conversationPath,
+	messageError,
+} from "@/src/lib/messages";
 import { useViewer } from "@/src/lib/use-viewer";
-
-const REFUSED = "You can't message this person right now.";
+import { REFUSED, sendFirstMessage } from "./first-message";
 
 /** The first message to somebody, in a dialog on their profile. */
 function FirstMessageDialog({
@@ -55,25 +53,16 @@ function FirstMessageDialog({
 		const id = clientId ?? crypto.randomUUID();
 		setClientId(id);
 		setSending(true);
-		try {
-			const sent = await apiPost<SentMessage>("/api/messages/conversations", {
-				body,
-				clientId: id,
-				handle,
-			});
-			// It stays open until the conversation is there. Closed first, a phone's
-			// sheet takes its Back step off the history, and that Back can undo the
-			// page change.
-			router.push(conversationPath(sent.conversationId));
-		} catch (error) {
-			const refused =
-				error instanceof ApiError &&
-				(error.status === 403 || error.status === 404);
-			toast.error(
-				refused ? REFUSED : messageError(error, "Not sent. Try again.")
-			);
+		const result = await sendFirstMessage(handle, { body, clientId: id });
+		if ("problem" in result) {
+			toast.error(result.problem);
 			setSending(false);
+			return;
 		}
+		// It stays open until the conversation is there. Closed first, a phone's
+		// sheet takes its Back step off the history, and that Back can undo the
+		// page change.
+		router.push(conversationPath(result.conversationId));
 	}
 
 	return (
@@ -97,6 +86,7 @@ function FirstMessageDialog({
 								setClientId(null);
 							}}
 							placeholder="Write a message"
+							readOnly={sending}
 							value={body}
 						/>
 						<span className="mt-1 block text-right text-[12.5px] text-foreground/60 tabular-nums">
@@ -140,7 +130,7 @@ export function MessageButton({
 	const [contact, setContact] = useState<MessageContact | null>(null);
 	const [asking, setAsking] = useState(false);
 	const [open, setOpen] = useState(false);
-	const path = `/api/messages/with/${encodeURIComponent(handle)}`;
+	const path = contactApiPath(handle);
 
 	useEffect(() => {
 		if (!signedIn) {

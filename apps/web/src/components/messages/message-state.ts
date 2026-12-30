@@ -1,6 +1,7 @@
 import {
 	type ConversationList,
 	type ConversationSummary,
+	type DirectMessageItem,
 	MESSAGE_BOXES,
 	type MessageSettings,
 } from "@updatenight/types";
@@ -28,6 +29,12 @@ export const messageDrafts = createLiveState<string>();
  * still there to try again after a look at another page.
  */
 export const unsentMessages = createLiveState<UnsentMessage[]>();
+
+/**
+ * Messages that were sent from here, by conversation, until the list the
+ * server gives holds them: they stay in sight when the page opens again.
+ */
+export const sentMessages = createLiveState<DirectMessageItem[]>();
 
 /** Who may write to the viewer, and who they blocked, under "me". */
 export const messageSettings = createLiveState<MessageSettings>();

@@ -10,6 +10,7 @@ import {
 	mergeList,
 	mergeMessages,
 	messageError,
+	notListed,
 	sendProblem,
 	splitLinks,
 	stillUnsent,
@@ -80,6 +81,27 @@ describe("messages of two answers", () => {
 	test("nothing new keeps the same list", () => {
 		const known = [first, second];
 		expect(mergeMessages(known, [second])).toBe(known);
+	});
+});
+
+describe("messages the server's list does not hold yet", () => {
+	const first = message("a", "2026-01-01T10:00:00.000Z", true);
+	const second = message("b", "2026-01-01T10:01:00.000Z");
+	const third = message("c", "2026-01-01T10:02:00.000Z", true);
+
+	test("one that is in the list is not added again", () => {
+		expect(
+			notListed([first, third], { hasOlder: false, messages: [first, second] })
+		).toEqual([third]);
+	});
+
+	test("one from before the first loaded message is on an older page", () => {
+		expect(
+			notListed([first, third], { hasOlder: true, messages: [second] })
+		).toEqual([third]);
+		expect(notListed([first], { hasOlder: true, messages: [] })).toEqual([
+			first,
+		]);
 	});
 });
 
