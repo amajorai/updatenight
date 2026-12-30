@@ -41,10 +41,8 @@ export const AGENTS: Record<string, readonly InstallMethod[]> = {
 		["winget", "GitHub.Copilot"],
 		["npm", "@github/copilot"],
 	],
-	"cursor-cli": [
-		["bash", "x.ai/cli/unified/install.sh"],
-		["powershell", "x.ai/cli/unified/install.ps1"],
-	],
+	// Its Windows command has a query in the address, which no template takes.
+	"cursor-cli": [["bash", "cursor.com/install"]],
 	"grok-build": [
 		["bash", "x.ai/cli/unified/install.sh"],
 		["powershell", "x.ai/cli/unified/install.ps1"],

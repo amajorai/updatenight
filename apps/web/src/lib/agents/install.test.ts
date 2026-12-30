@@ -132,6 +132,13 @@ describe("the agents of the directory", () => {
 		}
 	});
 
+	it("never share a command: two agents with one installer is a mistake", () => {
+		const commands = AGENT_SLUGS.flatMap((slug) =>
+			agentInstallOptions(slug).map((option) => option.text)
+		);
+		expect(new Set(commands).size).toBe(commands.length);
+	});
+
 	it("leave out unknown entries and names every object has", () => {
 		for (const slug of ["claude-code", "constructor", "__proto__", ""]) {
 			expect(isAgentSlug(slug)).toBe(false);
