@@ -1,7 +1,9 @@
 import { describe, expect, test } from "bun:test";
 import { SPONSORSHIP_TIERS } from "./constants.ts";
+import { DEAL_SLOTS } from "./deals.ts";
 import {
 	firstOpenKind,
+	needsEntry,
 	placesLeft,
 	SPONSOR_FAQ,
 	SPONSOR_PLANS,
@@ -11,6 +13,21 @@ import {
 
 // A made-up count such as "10,000+".
 const ROUNDED_COUNT = /\d[\d,]*\+/;
+
+describe("the placements that show an entry", () => {
+	test("are the category place and the featured listing", () => {
+		expect(Object.keys(SPONSORSHIP_TIERS).filter(needsEntry)).toEqual([
+			"starter",
+			"spotlight",
+		]);
+	});
+
+	test("are never a deal slot or a name that is not a placement", () => {
+		for (const slot of [...DEAL_SLOTS, "toString", "", null, undefined, 1]) {
+			expect(needsEntry(slot)).toBe(false);
+		}
+	});
+});
 
 describe("the plans on the advertise pages", () => {
 	test("are the three on sale, cheapest first, at the decided prices", () => {

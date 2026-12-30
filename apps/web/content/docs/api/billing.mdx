@@ -144,6 +144,8 @@ The sponsor placements are sold unless `ADS_ENABLED` turns them off for the API 
 
 `GET /api/entries?kind=tool` returns the running category sponsors of that kind in a separate `sponsored` array on the first page. Each has `sponsored: true` and `sponsorLabel: "Sponsored"`. The organic `items` and their order are not changed by it. The web directory shows them above the first page of that kind.
 
+`GET /api/sponsorships/onboard?token=...` tells the form what its link is for: `{ "slot": "starter", "kind": "tool", "entry": null }`. `entry` is the linked entry (`id`, `kind`, `name`, `slug`) while it is published. A category sponsor and a featured listing show nothing until an entry is linked. Errors: `400` without a token, `404` for an unknown token, and `409` when the sponsorship has ended.
+
 `POST /api/sponsorships/onboard` saves the form a sponsor fills in after checkout (fields left empty are ignored) and sends a notice to the team inbox through useSend (`USESEND_API_KEY`, `USESEND_URL`, `EMAIL_FROM`), so the sponsorship is reviewed within 24 hours. A mail that fails is logged and the form still answers `{ "ok": true }`.
 
 ## Polar webhook

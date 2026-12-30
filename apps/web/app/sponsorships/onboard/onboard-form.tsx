@@ -1,5 +1,6 @@
 "use client";
 
+import { needsEntry } from "@updatenight/config/sponsor-plans";
 import { Button } from "@updatenight/ui/components/button";
 import {
 	Card,
@@ -10,17 +11,27 @@ import {
 } from "@updatenight/ui/components/card";
 import { Input } from "@updatenight/ui/components/input";
 import { Label } from "@updatenight/ui/components/label";
+import { Skeleton } from "@updatenight/ui/components/skeleton";
 import { Textarea } from "@updatenight/ui/components/textarea";
 import { useSearchParams } from "next/navigation";
-import { useState } from "react";
+import { type ReactNode, useCallback, useEffect, useState } from "react";
 import { toast } from "sonner";
 import { PageHeader } from "@/src/components/page-header";
 import { PageShell } from "@/src/components/page-shell";
+import { apiBase } from "@/src/lib/api-base";
 import {
 	apiErrorText,
 	RefusedError,
 	refusedText,
 } from "@/src/lib/sponsor-checkout";
+import {
+	loadSetup,
+	type SetupLoad,
+	type SponsorSetup,
+	type ToolChoice,
+	toolMissing,
+} from "./setup";
+import { TOOL_FIELD_ID, ToolField } from "./tool-field";
 
 export interface FormState {
 	adCopy: string;
@@ -40,10 +51,120 @@ export function filledFields(form: FormState): Partial<FormState> {
 	);
 }
 
-export function OnboardForm() {
-	const searchParams = useSearchParams();
-	const token = searchParams.get("token") ?? "";
+/** What the page says instead of the form. */
+function Notice({ children, title }: { children: ReactNode; title: string }) {
+	return (
+		<PageShell className="max-w-lg" width="narrow">
+			<Card>
+				<CardHeader>
+					<CardTitle>{title}</CardTitle>
+					<CardDescription>{children}</CardDescription>
+				</CardHeader>
+			</Card>
+		</PageShell>
+	);
+}
 
+function LoadingForm() {
+	return (
+		<PageShell className="max-w-lg" width="narrow">
+			<div className="mb-6">
+				<PageHeader title="Sponsorship setup" />
+			</div>
+			<Card>
+				<CardContent className="space-y-4 pt-6" role="status">
+					<span className="sr-only">Loading</span>
+					<Skeleton className="h-14" />
+					<Skeleton className="h-14" />
+					<Skeleton className="h-14" />
+					<Skeleton className="h-14" />
+				</CardContent>
+			</Card>
+		</PageShell>
+	);
+}
+
+export function OnboardForm() {
+	const token = useSearchParams().get("token") ?? "";
+	const [load, setLoad] = useState<SetupLoad>({ state: "loading" });
+
+	const readSetup = useCallback(
+		async (signal?: AbortSignal) => {
+			setLoad({ state: "loading" });
+			const next = await loadSetup({ base: apiBase(), signal, token });
+			if (!signal?.aborted) {
+				setLoad(next);
+			}
+		},
+		[token]
+	);
+
+	useEffect(() => {
+		if (!token) {
+			return;
+		}
+		const controller = new AbortController();
+		readSetup(controller.signal);
+		return () => controller.abort();
+	}, [readSetup, token]);
+
+	if (!token) {
+		return (
+			<Notice title="Invalid link">
+				This setup link is missing its token. Open the page checkout sent you to
+				after paying.
+			</Notice>
+		);
+	}
+	if (load.state === "loading") {
+		return <LoadingForm />;
+	}
+	if (load.state === "unknown") {
+		return (
+			<Notice title="Invalid link">
+				We do not know this setup link. Open the page checkout sent you to after
+				paying, or write to hello@updatenight.com.
+			</Notice>
+		);
+	}
+	if (load.state === "ended") {
+		return (
+			<Notice title="This sponsorship has ended">
+				Its details can no longer be changed. Questions go to
+				hello@updatenight.com.
+			</Notice>
+		);
+	}
+	if (load.state === "failed") {
+		return (
+			<PageShell className="max-w-lg" width="narrow">
+				<Card>
+					<CardHeader>
+						<CardTitle>The form could not be loaded</CardTitle>
+						<CardDescription>
+							Your sponsorship is safe. Try again in a moment.
+						</CardDescription>
+					</CardHeader>
+					<CardContent>
+						<Button onClick={() => readSetup()} size="sm" type="button">
+							Try again
+						</Button>
+					</CardContent>
+				</Card>
+			</PageShell>
+		);
+	}
+	return <SetupForm key={token} setup={load.setup} token={token} />;
+}
+
+/** The form itself, once it is known what was bought. */
+export function SetupForm({
+	setup,
+	token,
+}: {
+	setup: SponsorSetup;
+	token: string;
+}) {
 	const [form, setForm] = useState<FormState>({
 		companyName: "",
 		websiteUrl: "",
@@ -55,6 +176,10 @@ export function OnboardForm() {
 	const [submitting, setSubmitting] = useState(false);
 	const [done, setDone] = useState(false);
 	const [submitError, setSubmitError] = useState<string | null>(null);
+	const [tool, setTool] = useState<ToolChoice | null>(setup.entry);
+	const [notListed, setNotListed] = useState(false);
+	const [toolError, setToolError] = useState<string | null>(null);
+	const asksTool = needsEntry(setup.slot);
 
 	function handleChange(
 		e: React.ChangeEvent<HTMLInputElement | HTMLTextAreaElement>
@@ -66,10 +191,9 @@ export function OnboardForm() {
 	async function handleSubmit(e: React.FormEvent) {
 		e.preventDefault();
 		setSubmitError(null);
-		if (!token) {
-			const message = "Invalid or missing onboarding token.";
-			setSubmitError(message);
-			toast.error(message);
+		if (toolMissing(setup, tool, notListed)) {
+			setToolError("Pick your tool from the list.");
+			document.getElementById(TOOL_FIELD_ID)?.focus();
 			return;
 		}
 		setSubmitting(true);
@@ -79,7 +203,11 @@ export function OnboardForm() {
 				{
 					method: "POST",
 					headers: { "Content-Type": "application/json" },
-					body: JSON.stringify({ token, ...filledFields(form) }),
+					body: JSON.stringify({
+						token,
+						...filledFields(form),
+						...(asksTool && tool ? { entryId: tool.id } : {}),
+					}),
 				}
 			);
 			if (!res.ok) {
@@ -97,35 +225,13 @@ export function OnboardForm() {
 		}
 	}
 
-	if (!token) {
-		return (
-			<PageShell className="max-w-lg" width="narrow">
-				<Card>
-					<CardHeader>
-						<CardTitle>Invalid link</CardTitle>
-						<CardDescription>
-							This setup link is missing its token. Open the page checkout sent
-							you to after paying.
-						</CardDescription>
-					</CardHeader>
-				</Card>
-			</PageShell>
-		);
-	}
-
 	if (done) {
 		return (
-			<PageShell className="max-w-lg" width="narrow">
-				<Card>
-					<CardHeader>
-						<CardTitle>Thanks, we have your details</CardTitle>
-						<CardDescription>
-							We review every sponsorship within 24 hours. Questions go to
-							hello@updatenight.com.
-						</CardDescription>
-					</CardHeader>
-				</Card>
-			</PageShell>
+			<Notice title="Thanks, we have your details">
+				{asksTool && !tool
+					? "Your place shows nothing until you pick your tool. Once it is on Update Night, open this link again and pick it. Questions go to hello@updatenight.com."
+					: "We review every sponsorship within 24 hours. Questions go to hello@updatenight.com."}
+			</Notice>
 		);
 	}
 
@@ -138,6 +244,23 @@ export function OnboardForm() {
 			<Card>
 				<CardContent className="pt-6">
 					<form className="space-y-4" onSubmit={handleSubmit}>
+						{asksTool && (
+							<ToolField
+								error={toolError}
+								notListed={notListed}
+								onNotListed={(next) => {
+									setNotListed(next);
+									setToolError(null);
+								}}
+								onPick={(next) => {
+									setTool(next);
+									setToolError(null);
+								}}
+								setup={setup}
+								tool={tool}
+							/>
+						)}
+
 						<div className="space-y-1.5">
 							<Label
 								className="font-medium text-foreground text-sm"

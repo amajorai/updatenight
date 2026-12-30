@@ -325,10 +325,22 @@ async function handleBillingApi(request, response, url) {
 }
 
 async function handleSponsorshipOnboardingApi(request, response, url) {
-	if (
-		request.method !== "POST" ||
-		url.pathname !== "/api/sponsorships/onboard"
-	) {
+	if (url.pathname !== "/api/sponsorships/onboard") {
+		return false;
+	}
+	if (request.method === "GET") {
+		if (url.searchParams.get("token") === "valid-onboarding-token") {
+			sendJson(request, response, {
+				entry: null,
+				kind: "tool",
+				slot: "starter",
+			});
+		} else {
+			sendJson(request, response, { error: "Invalid token" }, 404);
+		}
+		return true;
+	}
+	if (request.method !== "POST") {
 		return false;
 	}
 	const payload = await readJson(request);

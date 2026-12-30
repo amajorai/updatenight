@@ -55,6 +55,7 @@ import { seo } from "./routes/seo.ts";
 import { share } from "./routes/share.ts";
 import { signInProviders } from "./routes/sign-in-providers.ts";
 import { socialLinks } from "./routes/social-links.ts";
+import { sponsorshipSetup } from "./routes/sponsorship-setup.ts";
 import { sponsorships } from "./routes/sponsorships.ts";
 import { stacks } from "./routes/stacks.ts";
 import { todos } from "./routes/todos.ts";
@@ -151,6 +152,7 @@ app.route("/billing", billing);
 app.route("/ingest", ingest);
 app.route("/cron", cron);
 app.route("/sponsorships", sponsorships);
+app.route("/sponsorships", sponsorshipSetup);
 app.route("/stacks", stacks);
 // Public todo lists of members, with their optional GitHub import.
 app.route("/todos", todos);

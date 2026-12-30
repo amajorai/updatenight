@@ -1,10 +1,14 @@
 import type { ColumnDef } from "@tanstack/react-table";
+import { needsEntry } from "@updatenight/config/sponsor-plans";
 import { LocalTime } from "@updatenight/ui/components/time-zone";
+import { cn } from "@updatenight/ui/lib/utils";
 
 export interface SponsorshipRow {
 	_id: string;
 	companyName?: string;
 	endsAt?: string;
+	/** The entry the place shows. */
+	entryId?: string | null;
 	polarOrderId?: string;
 	polarSubscriptionId?: string;
 	slot: string;
@@ -31,6 +35,18 @@ export const SPONSORSHIP_SLOTS = [
 		badge: "bg-emerald-500/15 text-emerald-400",
 	},
 ] as const;
+
+const NO_TOOL_YET = "No tool yet";
+
+/** Says when a place that runs shows nothing, because no tool is linked. */
+export function toolLabel(
+	row: Pick<SponsorshipRow, "entryId" | "slot" | "status">
+): string {
+	if (row.entryId) {
+		return "Linked";
+	}
+	return row.status === "active" && needsEntry(row.slot) ? NO_TOOL_YET : "None";
+}
 
 function DateCell({ value }: { value: unknown }) {
 	return (
@@ -87,6 +103,27 @@ export const SPONSORSHIP_COLUMNS: ColumnDef<SponsorshipRow>[] = [
 		header: "Website",
 		size: 200,
 		meta: { cell: { variant: "url" } },
+	},
+	{
+		id: "tool",
+		accessorFn: toolLabel,
+		header: "Tool",
+		size: 110,
+		cell: ({ getValue }) => {
+			const label = getValue() as string;
+			return (
+				<span
+					className={cn(
+						"block truncate px-2 text-xs",
+						label === NO_TOOL_YET
+							? "font-medium text-destructive"
+							: "text-muted-foreground"
+					)}
+				>
+					{label}
+				</span>
+			);
+		},
 	},
 	{
 		accessorKey: "startsAt",

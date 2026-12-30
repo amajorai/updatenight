@@ -23,6 +23,15 @@ export function isSponsorKind(value: unknown): value is SponsorKind {
 	return typeof value === "string" && Object.hasOwn(SPONSOR_KIND_LABELS, value);
 }
 
+/** Whether a placement shows an entry, so it is empty until one is linked. */
+export function needsEntry(slot: unknown): boolean {
+	return (
+		typeof slot === "string" &&
+		Object.hasOwn(SPONSORSHIP_TIERS, slot) &&
+		SPONSORSHIP_TIERS[slot as SponsorshipSlot].showsEntry
+	);
+}
+
 export interface SponsorPlan {
 	features: string[];
 	maxSlots: number | null;

@@ -146,7 +146,9 @@ export const FLAGS = {
 } as const;
 
 // The slot keys are stored on sponsorships and in Polar metadata, so they stay
-// as they are. Names and prices are what the site shows and sells.
+// as they are. Names and prices are what the site shows and sells. With
+// showsEntry the place is an entry of the catalog, so it shows nothing until
+// the sponsor says which one.
 export const SPONSORSHIP_TIERS = {
 	starter: {
 		slot: "starter",
@@ -154,6 +156,7 @@ export const SPONSORSHIP_TIERS = {
 		// Slots are counted per kind of entry (tool, skill and so on).
 		maxSlots: 5,
 		perKind: true,
+		showsEntry: true,
 		monthlyPrice: 199,
 		recurring: true,
 		hidden: false,
@@ -164,6 +167,7 @@ export const SPONSORSHIP_TIERS = {
 		name: "Newsletter sponsor",
 		maxSlots: 3,
 		perKind: false,
+		showsEntry: false,
 		monthlyPrice: 349,
 		recurring: true,
 		hidden: true,
@@ -173,6 +177,7 @@ export const SPONSORSHIP_TIERS = {
 		name: "Homepage sponsor",
 		maxSlots: 1,
 		perKind: false,
+		showsEntry: false,
 		monthlyPrice: 499,
 		recurring: true,
 		hidden: false,
@@ -182,6 +187,7 @@ export const SPONSORSHIP_TIERS = {
 		name: "Featured listing",
 		maxSlots: null,
 		perKind: false,
+		showsEntry: true,
 		price: 99,
 		recurring: false,
 		durationDays: 30,

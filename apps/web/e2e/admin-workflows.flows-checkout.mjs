@@ -68,21 +68,8 @@ export function registerCheckoutFlows() {
 			await page.goto(`${webUrl}/sponsorships/onboard?token=invalid-token`, {
 				waitUntil: "domcontentloaded",
 			});
-			await page.waitForLoadState("networkidle");
-			await page.getByRole("heading", { name: "Sponsorship setup" }).waitFor();
-			await page.getByPlaceholder("Acme Inc.").fill("E2E Sponsor");
-			await page
-				.getByRole("textbox", { name: "Website URL *", exact: true })
-				.fill("https://sponsor.example.test");
-			await page.getByRole("button", { name: "Submit" }).click();
-			await waitForMockState("the invalid onboarding token request", () =>
-				state.apiCalls.includes("POST /api/sponsorships/onboard")
-			);
-			await page
-				.getByRole("alert")
-				.getByText("Onboarding token is invalid.", { exact: true })
-				.waitFor();
-			assert.equal(state.sponsorshipOnboardings.length, 0);
+			await page.getByText("We do not know this setup link.").waitFor();
+			assert.equal(await page.getByPlaceholder("Acme Inc.").count(), 0);
 
 			await page.goto(
 				`${webUrl}/sponsorships/onboard?token=valid-onboarding-token`,
@@ -104,6 +91,20 @@ export function registerCheckoutFlows() {
 			await adCopy.fill("S".repeat(160));
 			assert.equal((await adCopy.inputValue()).length, 150);
 			await page.getByText("150/150 characters", { exact: true }).waitFor();
+
+			// The place shows a tool, so the form is not sent without one.
+			await page.getByRole("button", { name: "Submit" }).click();
+			await page
+				.getByRole("alert")
+				.getByText("Pick your tool from the list.", { exact: true })
+				.waitFor();
+			assert.equal(state.sponsorshipOnboardings.length, 0);
+			await page
+				.getByRole("combobox", { name: "Your tool on Update Night" })
+				.fill("Regression");
+			await page
+				.getByRole("option", { name: "Regression Search Tool" })
+				.click();
 			await page.getByRole("button", { name: "Submit" }).click();
 			await waitForMockState(
 				"the sponsorship onboarding data to persist",
@@ -115,6 +116,7 @@ export function registerCheckoutFlows() {
 				companyName: "E2E Sponsor",
 				ctaText: "Try the demo",
 				ctaUrl: "https://sponsor.example.test/demo",
+				entryId: "search-entry-1",
 				logoUrl: "https://sponsor.example.test/logo.png",
 				token: "valid-onboarding-token",
 				websiteUrl: "https://sponsor.example.test",
