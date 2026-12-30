@@ -13,7 +13,9 @@ run-name: "Try ${{ inputs.name }} | ${{ inputs.parts }}"
 # browser to the parts. It opens the pages in Chromium and in WebKit, the
 # engine of Safari.
 # The whole site, with a real API and database and made-up people: add site. It
-# opens every page and keeps the pictures for a week. For a commit as it is on
+# opens every page and keeps the pictures for a week. To use the newest
+# features there the way a person does, with buttons and forms: add features
+# (apps/web/e2e/features.browser.mjs). For a commit as it is on
 # master, give the patch without a blob: -f patch=<full commit> -f parts=site.
 on:
   workflow_dispatch:
@@ -27,19 +29,20 @@ on:
         default: a change
         type: string
       parts:
-        description: Which checks, any of types tests lint browser site
+        description: Which checks, any of types tests lint browser site features
         default: types tests lint
         type: string
 
 permissions:
   contents: read
 
+# A part nobody asked for takes no runner: the queue is short.
 jobs:
   check:
     name: ${{ matrix.name }}
-    # Not latest: Playwright 1.60 has no browsers for Ubuntu 26.04.
+    if: contains(inputs.parts, 'types') || contains(inputs.parts, 'tests') || contains(inputs.parts, 'lint')
     runs-on: ubuntu-24.04
-    timeout-minutes: ${{ matrix.minutes || 20 }}
+    timeout-minutes: 20
     strategy:
       fail-fast: false
       matrix:
@@ -60,21 +63,7 @@ jobs:
           - name: Lint, line limit and version pins
             part: lint
             run: bun run check && bun run check:lines && bun test scripts/bun-version-pins.test.ts scripts/ops-scripts.test.ts
-          - name: Left menu and mentions in Chromium
-            part: browser
-            run: bun x playwright install --with-deps chromium && SKIP_ENV_VALIDATION=1 node --test --test-force-exit --test-concurrency=1 apps/web/e2e/rail-room.browser.mjs apps/web/e2e/mentions.browser.mjs
-          - name: Left menu and mentions in WebKit
-            part: browser
-            run: bun x playwright install --with-deps webkit && SKIP_ENV_VALIDATION=1 WEB_E2E_BROWSER=webkit node --test --test-force-exit --test-concurrency=1 apps/web/e2e/rail-room.browser.mjs apps/web/e2e/mentions.browser.mjs
-          - name: Whole site in Chromium
-            part: site
-            minutes: 45
-            run: bun x playwright install --with-deps chromium && node --test --test-force-exit apps/web/e2e/real-site.browser.mjs
-          - name: Whole site in WebKit
-            part: site
-            minutes: 45
-            run: bun x playwright install --with-deps webkit && WEB_E2E_BROWSER=webkit node --test --test-force-exit apps/web/e2e/real-site.browser.mjs
-    steps:
+    steps: &steps
       - name: Read the change's address
         id: change
         env:
@@ -105,10 +94,59 @@ jobs:
         if: contains(inputs.parts, matrix.part)
         run: ${{ matrix.run }}
       - name: Keep the pictures
-        if: always() && matrix.part == 'site' && contains(inputs.parts, 'site')
+        if: always() && contains('site features', matrix.part) && contains(inputs.parts, matrix.part)
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
           name: ${{ matrix.name }}
           path: screenshots/site
           retention-days: 7
           if-no-files-found: ignore
+  # Not latest: Playwright 1.60 has no browsers for Ubuntu 26.04.
+  browser:
+    name: ${{ matrix.name }}
+    if: contains(inputs.parts, 'browser')
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - name: Left menu and mentions in Chromium
+            part: browser
+            run: bun x playwright install --with-deps chromium && SKIP_ENV_VALIDATION=1 node --test --test-force-exit --test-concurrency=1 apps/web/e2e/rail-room.browser.mjs apps/web/e2e/mentions.browser.mjs
+          - name: Left menu and mentions in WebKit
+            part: browser
+            run: bun x playwright install --with-deps webkit && SKIP_ENV_VALIDATION=1 WEB_E2E_BROWSER=webkit node --test --test-force-exit --test-concurrency=1 apps/web/e2e/rail-room.browser.mjs apps/web/e2e/mentions.browser.mjs
+    steps: *steps
+  site:
+    name: ${{ matrix.name }}
+    if: contains(inputs.parts, 'site')
+    runs-on: ubuntu-24.04
+    timeout-minutes: 45
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - name: Whole site in Chromium
+            part: site
+            run: bun x playwright install --with-deps chromium && node --test --test-force-exit apps/web/e2e/real-site.browser.mjs
+          - name: Whole site in WebKit
+            part: site
+            run: bun x playwright install --with-deps webkit && WEB_E2E_BROWSER=webkit node --test --test-force-exit apps/web/e2e/real-site.browser.mjs
+    steps: *steps
+  features:
+    name: ${{ matrix.name }}
+    if: contains(inputs.parts, 'features')
+    runs-on: ubuntu-24.04
+    timeout-minutes: 45
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - name: Newest features in Chromium
+            part: features
+            run: bun x playwright install --with-deps chromium && node --test --test-force-exit apps/web/e2e/features.browser.mjs
+          - name: Newest features in WebKit
+            part: features
+            run: bun x playwright install --with-deps webkit && WEB_E2E_BROWSER=webkit node --test --test-force-exit apps/web/e2e/features.browser.mjs
+    steps: *steps
