@@ -48,6 +48,9 @@ COPY --from=builder /app/apps/web/.next/standalone ./
 COPY --from=builder /app/apps/web/.next/static ./apps/web/.next/static
 COPY --from=builder /app/apps/web/public ./apps/web/public
 RUN chown -R node:node /app
+# Fails the build when the API reference pages were not traced into this image:
+# their Markdown answers 500 without them (#463).
+RUN test -f apps/web/content/docs/api/reference/entries.mdx
 # Fails the build when Next.js could not resize a picture in this image, so a
 # deploy never goes back to full size pictures unseen.
 RUN node -e 'const from = require("node:fs").realpathSync("apps/web/node_modules/next/package.json"); const sharp = require("node:module").createRequire(from)("sharp"); sharp({ create: { width: 64, height: 64, channels: 3, background: "#fff" } }).resize(32).webp().toBuffer().then((out) => console.log("sharp resizes pictures:", out.length, "bytes"));'

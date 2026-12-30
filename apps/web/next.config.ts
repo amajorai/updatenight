@@ -104,8 +104,13 @@ const nextConfig: NextConfig = {
 		"@takumi-rs/core",
 		"takumi-js",
 	],
+	// The Markdown of an API reference page is made from its .mdx file, read from
+	// disk while the site runs (src/docs/lib/source.ts), so the files go along (#463).
 	outputFileTracingIncludes: {
 		"/og/**": ["../../node_modules/.bun/@takumi-rs+core*/**"],
+		"/api/docs/mcp": ["./content/docs/api/reference/**/*.mdx"],
+		"/docs/llms-full.txt": ["./content/docs/api/reference/**/*.mdx"],
+		"/llms.mdx/docs/**": ["./content/docs/api/reference/**/*.mdx"],
 	},
 	transpilePackages: [
 		"@updatenight/ui",
