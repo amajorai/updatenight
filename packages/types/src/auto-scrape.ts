@@ -39,6 +39,11 @@ export interface AutoScrapeCandidate {
 
 /** One automatic run, with the counts of each step that got that far. */
 export interface AutoScrapeRun {
+	/** Articles of our own: asked for, but the AI or a source broke. */
+	articlesFailed?: number;
+	/** Articles the AI wrote that did not pass the checks. */
+	articlesRefused?: number;
+	articlesWritten?: number;
 	completedAt?: string;
 	createdAt?: string;
 	entriesWritten?: number;

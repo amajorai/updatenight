@@ -40,6 +40,7 @@ export async function runAutoScrapeCommand(
 		["triage", ai.triage],
 		["extract", ai.extract],
 		["news", ai.news],
+		["articles", stats.compiled],
 	];
 	for (const [label, values] of steps) {
 		if (values) {

@@ -50,6 +50,9 @@ export function runView(job: Loose): AutoScrapeRun {
 		qualifiedTools: count(stats.trending?.qualified),
 		newsWritten: count(stats.ai?.news?.written),
 		entriesWritten: count(stats.ai?.extract?.written),
+		articlesWritten: count(stats.compiled?.compiled),
+		articlesRefused: count(stats.compiled?.refused),
+		articlesFailed: count(stats.compiled?.failed),
 	};
 }
 

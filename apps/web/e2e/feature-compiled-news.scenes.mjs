@@ -218,8 +218,8 @@ export async function prepare() {
 	// What goes wrong here belongs to these scenes, not to the other features.
 	try {
 		const ids = addStories();
-		await withoutTraces(ids, compileNews);
-		const result = readResult(ids);
+		const printed = await withoutTraces(ids, compileNews);
+		const result = { ...readResult(ids), printed };
 		sendIssue();
 		// The home page keeps the issues it reads now for five minutes.
 		await fetch(`${WEB}/`).catch(() => null);
@@ -323,18 +323,26 @@ async function checkArticle(page) {
 	const read = page.getByRole("link", { name: `Read on ${hostOf(url)}` });
 	assert.equal(await read.getAttribute("href"), refOf(url));
 	assert.equal(await page.getByText("Also covered by").count(), 0);
+	const data = await page
+		.locator('script[type="application/ld+json"]')
+		.allTextContents();
+	const [article] = JSON.parse(data.find((it) => it.includes("NewsArticle")));
+	assert.equal(article.author.name, "Update Night");
+	const from = SOURCES.map((source) => source.url);
+	assert.deepEqual(article.isBasedOn, from);
 	return region;
 }
 
 /** What the job must have done with each story. */
-function checkJob({ counts, status, stories }) {
+function checkJob({ counts, printed, status, stories }) {
 	assert.equal(status, "done");
-	const { asked: questions, compiled, linked, refused, skipped } = counts ?? {};
+	const { linked, skipped, ...rest } = counts ?? {};
 	assert.deepEqual(
-		{ compiled, questions, refused },
-		{ compiled: 1, questions: 4, refused: 1 },
+		rest,
+		{ asked: 4, compiled: 1, failed: 2, refused: 1 },
 		`the job says ${JSON.stringify(counts)}`
 	);
+	assert.match(printed, /^articles: .*compiled 1, failed 2, refused 1/m);
 	assert.ok(linked >= 6 && skipped >= 1, JSON.stringify(counts));
 	assert.equal(stories.good.compiled?.sources.length, SOURCES.length);
 	for (const key of WITHOUT) {
@@ -474,6 +482,17 @@ export const scenes = [
 				);
 				await shot(`${8 + at}-no-article-${key}`);
 			}
+		},
+	},
+	{
+		as: "root",
+		name: "scrape-page",
+		play: async ({ open, page, shot }) => {
+			await open("/admin/scrape");
+			const run = page.getByText("articles: 1 written, 1 refused, 2 failed");
+			await run.waitFor();
+			await toMiddle(run);
+			await shot("13-scrape-page");
 		},
 	},
 ];

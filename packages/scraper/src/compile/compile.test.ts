@@ -50,6 +50,7 @@ describe("compileArticles", () => {
 		expect(await compileArticles(deps, 4)).toEqual({
 			asked: 1,
 			compiled: 1,
+			failed: 0,
 			refused: 0,
 			skipped: 0,
 		});
@@ -277,7 +278,10 @@ describe("compileArticles", () => {
 		});
 		limited.News.seed(story());
 		limited.News.seed(story());
-		expect((await compileArticles(limited.deps, 4)).asked).toBe(1);
+		expect(await compileArticles(limited.deps, 4)).toMatchObject({
+			asked: 1,
+			failed: 1,
+		});
 
 		const answers = [
 			() => {
@@ -291,6 +295,7 @@ describe("compileArticles", () => {
 		expect(await compileArticles(broken.deps, 4)).toMatchObject({
 			asked: 2,
 			compiled: 1,
+			failed: 1,
 		});
 	});
 });

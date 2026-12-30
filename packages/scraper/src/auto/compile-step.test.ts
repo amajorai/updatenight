@@ -42,6 +42,7 @@ describe("compileStep", () => {
 		expect(result).toEqual({
 			asked: 1,
 			compiled: 1,
+			failed: 0,
 			linked: 0,
 			refused: 0,
 			skipped: 0,

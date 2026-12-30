@@ -34,6 +34,7 @@ export function compileStep(
 		},
 		write,
 		pipeline.log,
-		(result) => result.linked + result.asked + result.skipped > 0
+		(result) =>
+			result.linked + result.asked + result.skipped + result.failed > 0
 	);
 }

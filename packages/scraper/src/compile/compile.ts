@@ -32,6 +32,8 @@ export interface CompileResult {
 	/** Questions asked to the AI. */
 	asked: number;
 	compiled: number;
+	/** Stories that broke on the way: a source, the AI or the database. */
+	failed: number;
 	/** Answers that broke a rule, by story. */
 	refused: number;
 	/** Stories without enough to compile, or that are not one event. */
@@ -168,6 +170,7 @@ export async function compileArticles(
 	const result: CompileResult = {
 		asked: 0,
 		compiled: 0,
+		failed: 0,
 		refused: 0,
 		skipped: 0,
 	};
@@ -193,6 +196,7 @@ export async function compileArticles(
 				result[outcome]++;
 			}
 		} catch (error) {
+			result.failed++;
 			deps.log(`compile: ${String(story._id)} failed: ${errorMessage(error)}`);
 			if (deps.ai.limitRetryAt(error)) {
 				break;

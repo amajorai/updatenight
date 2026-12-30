@@ -115,6 +115,7 @@ export default async function NewsStoryPage({
 		<NetworkLayout active="home">
 			<JsonLd
 				data={newsItemJsonLd({
+					compiledFrom: story.compiled?.sources.map((source) => source.url),
 					images: storyImageUrls(media),
 					outletName: outletName(story),
 					path,

@@ -79,6 +79,24 @@ describe("NewsArticle structured data", () => {
 		expect(Object.keys(json)).not.toContain("image");
 	});
 
+	test("names Update Night for an article compiled here, with its sources", () => {
+		const other = "https://press.example/trace-act";
+		const data = newsArticleJsonLd({
+			...STORY,
+			compiledFrom: [STORY.sourceUrl, other, other, "javascript:alert(1)"],
+		});
+		const updateNight = {
+			"@type": "Organization",
+			"@id": `${SITE_URL}/#organization`,
+			name: "Update Night",
+			url: SITE_URL,
+		};
+		expect(data.author).toEqual(updateNight);
+		expect(data.sourceOrganization).toEqual(updateNight);
+		expect(data.publisher).toMatchObject(updateNight);
+		expect(data.isBasedOn).toEqual([STORY.sourceUrl, other]);
+	});
+
 	test("names no author when the outlet is not known", () => {
 		const data = newsArticleJsonLd({ ...STORY, outletName: " " });
 		expect(data.author).toBeUndefined();

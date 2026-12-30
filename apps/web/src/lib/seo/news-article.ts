@@ -9,6 +9,8 @@ export const NEWS_HEADLINE_MAX = 110;
 const HTTP_URL = /^https?:\/\//i;
 
 export interface NewsArticleInput {
+	/** Set when Update Night wrote the article: every story it is written from. */
+	compiledFrom?: readonly string[];
 	/** Every picture of the story, first one first (absolute URLs). */
 	images: readonly string[];
 	/** Name of the outlet that published the story. */
@@ -58,8 +60,9 @@ function originOf(url: string): string | undefined {
 /**
  * NewsArticle structured data of a news item page, from the story's own
  * fields only: headline, dates, pictures when it has any, the outlet as the
- * author and source organization, and Update Night as the publisher. Fields
- * the story lacks are left out rather than made up.
+ * author and source organization, and Update Night as the publisher. An
+ * article compiled here names Update Night as the author and lists all its
+ * sources. Fields the story lacks are left out rather than made up.
  */
 export function newsArticleJsonLd(input: NewsArticleInput) {
 	const url = absoluteUrl(input.path);
@@ -82,6 +85,17 @@ export function newsArticleJsonLd(input: NewsArticleInput) {
 				url: originOf(input.sourceUrl),
 			}
 		: undefined;
+	const updateNight = {
+		"@type": "Organization",
+		"@id": `${SITE_URL}/#organization`,
+		name: SITE_NAME,
+		url: SITE_URL,
+	};
+	const compiledFrom = [
+		...new Set(input.compiledFrom?.filter((source) => HTTP_URL.test(source))),
+	];
+	const writer = compiledFrom.length > 0 ? updateNight : outlet;
+	const source = HTTP_URL.test(input.sourceUrl) ? input.sourceUrl : undefined;
 	return {
 		"@context": "https://schema.org",
 		"@type": "NewsArticle",
@@ -92,16 +106,13 @@ export function newsArticleJsonLd(input: NewsArticleInput) {
 		datePublished,
 		dateModified,
 		image: images.length > 0 ? images : undefined,
-		author: outlet,
-		sourceOrganization: outlet,
+		author: writer,
+		sourceOrganization: writer,
 		publisher: {
-			"@type": "Organization",
-			"@id": `${SITE_URL}/#organization`,
-			name: SITE_NAME,
-			url: SITE_URL,
+			...updateNight,
 			logo: { "@type": "ImageObject", url: absoluteUrl(SITE_LOGO) },
 		},
-		isBasedOn: HTTP_URL.test(input.sourceUrl) ? input.sourceUrl : undefined,
+		isBasedOn: compiledFrom.length > 0 ? compiledFrom : source,
 	};
 }
 

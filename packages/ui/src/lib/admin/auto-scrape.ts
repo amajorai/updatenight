@@ -46,6 +46,19 @@ export function signalLabel(candidate: AutoScrapeCandidate): string {
 		: `${candidate.signal.toLocaleString("en-US")} stars`;
 }
 
+/** "articles: 1 written, 2 refused, 0 failed", or "" when that step did not run. */
+function articlesSummary(run: AutoScrapeRun): string {
+	const counts: [number | undefined, string][] = [
+		[run.articlesWritten, "written"],
+		[run.articlesRefused, "refused"],
+		[run.articlesFailed, "failed"],
+	];
+	const shown = counts.flatMap(([amount, what]) =>
+		amount === undefined ? [] : [`${amount} ${what}`]
+	);
+	return shown.length > 0 ? `articles: ${shown.join(", ")}` : "";
+}
+
 /** One line on what a run did, step by step, as far as it got. */
 export function runSummary(run: AutoScrapeRun): string {
 	const parts: string[] = [];
@@ -64,6 +77,10 @@ export function runSummary(run: AutoScrapeRun): string {
 	}
 	if (run.entriesWritten !== undefined) {
 		parts.push(`${run.entriesWritten} entries written`);
+	}
+	const articles = articlesSummary(run);
+	if (articles) {
+		parts.push(articles);
 	}
 	return parts.join(" · ") || "Starting";
 }
