@@ -1,6 +1,7 @@
 "use client";
 
 import type { PublicBuilderProfile } from "@updatenight/types";
+import { COMMUNITY_MAX_SKILLS } from "@updatenight/types/community-limits";
 import { Input } from "@updatenight/ui/components/input";
 import {
 	NativeSelect,
@@ -14,7 +15,12 @@ import { toast } from "sonner";
 import { PRIMARY_ACTION } from "@/src/components/gallery/gallery-classes";
 import { apiPut } from "@/src/lib/api";
 import { problemText } from "@/src/lib/api-error";
-import { commaList, formText } from "@/src/lib/form-values";
+import {
+	commaList,
+	formText,
+	listHint,
+	listProblem,
+} from "@/src/lib/form-values";
 import type { ProfileInput } from "@/src/lib/person-page";
 import { MapPlaceField } from "./map/map-place-field";
 import { FieldLabel } from "./portfolio-project-fields";
@@ -28,6 +34,8 @@ const MARKED_FIELD =
 
 const MARKED_INPUT =
 	"min-w-0 flex-1 bg-transparent text-base outline-none placeholder:text-muted-foreground md:text-sm";
+
+const SKILLS = { max: COMMUNITY_MAX_SKILLS, noun: "skill" } as const;
 
 /** What the form holds now, as the profile route takes it. */
 export function readProfileForm(formData: FormData): ProfileInput {
@@ -72,6 +80,11 @@ export function ProfileForm({
 			return;
 		}
 		const payload = readProfileForm(new FormData(event.currentTarget));
+		const wrongSkills = listProblem(payload.skills, SKILLS);
+		if (wrongSkills) {
+			toast.error(wrongSkills);
+			return;
+		}
 
 		setSaving(true);
 		try {
@@ -192,14 +205,17 @@ export function ProfileForm({
 			<div>
 				<FieldLabel htmlFor="profile-skills">Skills</FieldLabel>
 				<Input
+					aria-describedby="profile-skills-hint"
 					defaultValue={profile?.skills.join(", ") ?? ""}
 					id="profile-skills"
-					maxLength={360}
 					name="skills"
 					placeholder="TypeScript, product design, AI"
 				/>
-				<p className="mt-1.5 text-[12px] text-foreground/60">
-					Use commas between skills.
+				<p
+					className="mt-1.5 text-[12px] text-foreground/60"
+					id="profile-skills-hint"
+				>
+					{listHint(SKILLS)}
 				</p>
 			</div>
 			<div className="flex flex-col gap-3 rounded-2xl bg-input/50 p-4 sm:flex-row sm:items-center sm:justify-between">

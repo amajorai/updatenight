@@ -9,6 +9,7 @@
  * post-mention.
  */
 
+import { COMMUNITY_MAX_TAGS } from "@updatenight/types/community-limits";
 import { escapeText, isWordChar, PUNCTUATION_RE } from "./post-escape";
 import {
 	isMention,
@@ -51,7 +52,7 @@ export type BlockToken =
 	| { kind: "numbers"; items: InlineToken[][]; start: number };
 
 /** How many tags a post can carry (the API allows this many). */
-export const MAX_POST_TAGS = 8;
+export const MAX_POST_TAGS = COMMUNITY_MAX_TAGS;
 
 const URL_AT_START_RE = /^https?:\/\/[^\s<>]+/;
 const URL_TAIL_RE = /[.,;:!?)\]*_~'"]+$/;

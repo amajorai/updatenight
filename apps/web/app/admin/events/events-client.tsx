@@ -13,6 +13,7 @@ import { LocalTime, useTimeZone } from "@updatenight/ui/components/time-zone";
 import { CalendarPlus, Pencil, RotateCcw, X } from "lucide-react";
 import { useState } from "react";
 import { toast } from "sonner";
+import { listProblem } from "@/src/lib/form-values";
 import { guardActions } from "@/src/lib/two-step/confirm";
 import {
 	type AdminEventRow,
@@ -26,6 +27,7 @@ import {
 	type EventFormValues,
 	eventInput,
 	eventToForm,
+	TOPICS,
 } from "./events-helpers";
 
 // The API may ask for a second step before it does these.
@@ -63,6 +65,11 @@ export function AdminEventsClient({
 		const data = eventInput(values, formZone);
 		if (!data) {
 			setError("Enter a valid start and end time.");
+			return;
+		}
+		const wrongTopics = listProblem(data.tags, TOPICS);
+		if (wrongTopics) {
+			setError(wrongTopics);
 			return;
 		}
 		setSaving(true);

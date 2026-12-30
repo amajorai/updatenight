@@ -9,12 +9,15 @@ import {
 	REPLY_SORTS,
 	REPLY_TARGET_TYPES,
 } from "@updatenight/types";
+import {
+	COMMUNITY_MAX_SKILLS,
+	COMMUNITY_MAX_TAGS,
+	COMMUNITY_TAG_LENGTH,
+} from "@updatenight/types/community-limits";
 import { mapPlaceOf } from "@updatenight/types/map-places";
 import { MAX_LINKED_ACCOUNTS } from "@updatenight/types/social-links";
 import { z } from "zod";
 
-const MAX_TAGS = 8;
-const MAX_SKILLS = 12;
 const MAX_URL_LENGTH = 2048;
 
 const webUrlSchema = z
@@ -43,7 +46,8 @@ const handleSchema = z
 	.max(24)
 	.regex(/^[a-z0-9](?:[a-z0-9_-]*[a-z0-9])$/);
 
-const tagListSchema = z.array(z.string().trim().min(1).max(32)).max(MAX_TAGS);
+const listedWordSchema = z.string().trim().min(1).max(COMMUNITY_TAG_LENGTH);
+const tagListSchema = z.array(listedWordSchema).max(COMMUNITY_MAX_TAGS);
 const eachTagOnce = (tags: string[]) => [
 	...new Set(tags.map((tag) => tag.toLowerCase())),
 ];
@@ -61,8 +65,8 @@ const profileFieldsSchema = z.object({
 	onMap: z.boolean().default(false),
 	openToWork: z.boolean().default(false),
 	skills: z
-		.array(z.string().trim().min(1).max(32))
-		.max(MAX_SKILLS)
+		.array(listedWordSchema)
+		.max(COMMUNITY_MAX_SKILLS)
 		.default([])
 		.transform((skills) => [
 			...new Set(skills.map((skill) => skill.toLowerCase())),

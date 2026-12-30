@@ -19,6 +19,9 @@
     "./catalog-store": {
       "default": "./src/catalog-store.ts"
     },
+    "./community-limits": {
+      "default": "./src/community-limits.ts"
+    },
     "./component-library": {
       "default": "./src/component-library.ts"
     },

@@ -7,6 +7,7 @@ import {
 	it,
 	setSystemTime,
 } from "bun:test";
+import { sameText } from "../lib/keyword-search.ts";
 import {
 	calls,
 	findLog,
@@ -179,6 +180,18 @@ describe("likes", () => {
 	});
 });
 
+/** The filter GET /projects hands to the database for a query string. */
+async function projectFilter(query: string) {
+	results["ShowcaseProject.find"] = [];
+	results["ShowcaseProject.countDocuments"] = 0;
+	const response = await send("GET", `/projects?${query}`);
+	expect(response.status).toBe(200);
+	const [filter] = calls["ShowcaseProject.find"]?.at(-1) as [
+		{ $or: Record<string, RegExp>[]; category: RegExp },
+	];
+	return filter;
+}
+
 describe("projects", () => {
 	it("searches the text of the user literally, not as a pattern", async () => {
 		results["ShowcaseProject.find"] = [];
@@ -189,15 +202,47 @@ describe("projects", () => {
 		];
 
 		expect(filter).toMatchObject({
-			category: "tools",
 			ownerPublic: true,
 			status: "published",
 			type: "tool",
 		});
+		expect(filter.category).toEqual(sameText("tools"));
 		const pattern = filter.$or[0]?.title as RegExp;
 		expect(pattern.test("xa.b(cx")).toBe(true);
 		expect(pattern.test("aXb(c")).toBe(false);
 		expect(pattern.flags).toBe("i");
+	});
+
+	it("takes a category in any case, as a whole and literally", async () => {
+		const lower = (await projectFilter("category=productivity")).category;
+		expect(lower.test("Productivity")).toBe(true);
+		expect(lower.test("Productivity tools")).toBe(false);
+		expect(lower.test("My productivity")).toBe(false);
+
+		const odd = encodeURIComponent("C++ (beta)");
+		const literal = (await projectFilter(`category=${odd}`)).category;
+		expect(literal.test("c++ (Beta)")).toBe(true);
+		const any = (await projectFilter("category=.*")).category;
+		expect(any.test("Productivity")).toBe(false);
+	});
+
+	it("finds the projects of a builder by name and by handle", async () => {
+		const project = { ownerHandle: "ada-builds", ownerName: "Ada Lovelace" };
+		const finds = async (q: string) => {
+			const { $or } = await projectFilter(`q=${encodeURIComponent(q)}`);
+			return $or.some((clause) =>
+				Object.entries(clause).some(([field, pattern]) =>
+					pattern.test(project[field as keyof typeof project] ?? "")
+				)
+			);
+		};
+
+		expect(await finds("lovelace")).toBe(true);
+		expect(await finds("ADA-b")).toBe(true);
+		expect(await finds("@ada-builds")).toBe(true);
+		expect(await finds("@lovelace")).toBe(false);
+		expect(await finds("@")).toBe(false);
+		expect(await finds("grace")).toBe(false);
 	});
 
 	it("shows a public project without the owner account id", async () => {

@@ -10,7 +10,7 @@ import {
 	projectQuerySchema,
 	talentQuerySchema,
 } from "../lib/community-schemas.ts";
-import { anyFieldContains } from "../lib/keyword-search.ts";
+import { anyFieldContains, sameText } from "../lib/keyword-search.ts";
 import { findPage } from "../lib/paged-find.ts";
 import { requireUserMiddleware } from "../middleware/guards.ts";
 import type { AppEnv } from "../types.ts";
@@ -25,6 +25,22 @@ import { overWriteBudget, TOO_MANY_WRITES } from "./community-write-budget.ts";
 // Showcase project and talent directory routes. Mounted at "/" by community.ts.
 const community = new Hono<AppEnv>();
 
+/** Projects whose own text or whose builder matches `q`; "@ada" is a handle. */
+function projectSearch(q: string): Record<string, RegExp>[] {
+	const clauses = anyFieldContains(q, [
+		"title",
+		"tagline",
+		"description",
+		"tags",
+		"ownerName",
+		"ownerHandle",
+	]);
+	const handle = q.startsWith("@") ? q.slice(1) : "";
+	return handle
+		? [...clauses, ...anyFieldContains(handle, ["ownerHandle"])]
+		: clauses;
+}
+
 community.get(
 	"/projects",
 	zValidator("query", projectQuerySchema),
@@ -33,18 +49,13 @@ community.get(
 		const { ShowcaseProject } = await import("@updatenight/db");
 		const filter: Record<string, unknown> = { ...LISTED };
 		if (category) {
-			filter.category = category;
+			filter.category = sameText(category);
 		}
 		if (type) {
 			filter.type = type;
 		}
 		if (q) {
-			filter.$or = anyFieldContains(q, [
-				"title",
-				"tagline",
-				"description",
-				"tags",
-			]);
+			filter.$or = projectSearch(q);
 		}
 
 		const found = await findPage<ShowcaseProjectRecord>(

@@ -1,6 +1,7 @@
 "use client";
 
 import type { BuildEventType } from "@updatenight/types";
+import { COMMUNITY_MAX_TAGS } from "@updatenight/types/community-limits";
 import { Button } from "@updatenight/ui/components/button";
 import { Input } from "@updatenight/ui/components/input";
 import {
@@ -27,7 +28,12 @@ import {
 import { apiPost } from "@/src/lib/api";
 import { ApiError, problemText } from "@/src/lib/api-error";
 import { authClient } from "@/src/lib/auth-client";
-import { commaList, formText } from "@/src/lib/form-values";
+import {
+	commaList,
+	formText,
+	listHint,
+	listProblem,
+} from "@/src/lib/form-values";
 
 interface EventPayload {
 	description: string;
@@ -48,6 +54,9 @@ function eventType(value: string): BuildEventType {
 	}
 	return "challenge";
 }
+
+/** What the topics field of an event takes. */
+const TOPICS = { max: COMMUNITY_MAX_TAGS, noun: "topic" } as const;
 
 /** What is wrong with the times, in the words of the API. */
 function timeProblem({ endsAt, startsAt }: EventPayload): string | null {
@@ -156,6 +165,11 @@ export function EventComposer() {
 		const wrongTime = timeProblem(payload);
 		if (wrongTime) {
 			toast.error(wrongTime);
+			return;
+		}
+		const wrongTopics = listProblem(payload.tags, TOPICS);
+		if (wrongTopics) {
+			toast.error(wrongTopics);
 			return;
 		}
 
@@ -389,11 +403,17 @@ export function EventComposer() {
 								Topics
 							</label>
 							<Input
+								aria-describedby="event-tags-hint"
 								id="event-tags"
-								maxLength={260}
 								name="tags"
 								placeholder="AI, mobile, open source"
 							/>
+							<p
+								className="mt-1.5 text-[12px] text-foreground/60"
+								id="event-tags-hint"
+							>
+								{listHint(TOPICS)}
+							</p>
 						</div>
 						<div className="flex justify-end">
 							<button

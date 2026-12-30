@@ -1,3 +1,4 @@
+import { COMMUNITY_MAX_TAGS } from "@updatenight/types/community-limits";
 import {
 	isoToZonedInput,
 	zonedInputToIso,
@@ -16,6 +17,9 @@ export interface EventFormValues {
 	title: string;
 	type: AdminEventType;
 }
+
+/** What the topics field of an event takes. */
+export const TOPICS = { max: COMMUNITY_MAX_TAGS, noun: "topic" } as const;
 
 export const EMPTY_FORM: EventFormValues = {
 	description: "",

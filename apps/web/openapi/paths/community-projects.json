@@ -4,7 +4,7 @@
       "operationId": "listProjects",
       "tags": ["Community"],
       "summary": "List projects",
-      "description": "Returns published projects of public profiles, newest first. `q` matches title, tagline, description and tags.",
+      "description": "Returns published projects of public profiles, newest first. `q` matches title, tagline, description, tags and the builder's name and handle.",
       "security": [],
       "parameters": [
         {
@@ -32,7 +32,7 @@
           "name": "category",
           "in": "query",
           "required": false,
-          "description": "Only projects of this category.",
+          "description": "Only projects of this category. Capital letters make no difference.",
           "schema": {
             "type": "string",
             "maxLength": 48

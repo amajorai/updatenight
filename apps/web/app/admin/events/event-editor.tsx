@@ -14,8 +14,9 @@ import {
 } from "@updatenight/ui/components/time-zone";
 import { moveZonedInput, zonedInputToIso } from "@updatenight/ui/lib/time-zone";
 import { type FormEvent, useState } from "react";
+import { listHint } from "@/src/lib/form-values";
 import type { AdminEventType } from "./actions";
-import type { EventFormValues } from "./events-helpers";
+import { type EventFormValues, TOPICS } from "./events-helpers";
 
 export interface EventEditorProps {
 	initial: EventFormValues;
@@ -214,11 +215,15 @@ export function EventEditor({
 					Topics <span className="text-foreground/60">(comma-separated)</span>
 				</label>
 				<Input
+					aria-describedby="event-tags-hint"
 					id="event-tags"
 					onChange={(event) => set("tags", event.target.value)}
 					placeholder="AI, mobile, open source"
 					value={values.tags}
 				/>
+				<p className="text-foreground/60 text-xs" id="event-tags-hint">
+					{listHint(TOPICS)}
+				</p>
 			</div>
 			<CredenzaFooter className="flex-row justify-end pt-2">
 				<Button onClick={onCancel} type="button" variant="secondary">

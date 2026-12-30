@@ -1,5 +1,10 @@
 import { describe, expect, it } from "bun:test";
 import {
+	COMMUNITY_MAX_SKILLS,
+	COMMUNITY_MAX_TAGS,
+	COMMUNITY_TAG_LENGTH,
+} from "@updatenight/types/community-limits";
+import {
 	adminEventPatchSchema,
 	eventInputSchema,
 	postInputSchema,
@@ -50,6 +55,37 @@ describe("community input schemas", () => {
 				publicProfileInputSchema.safeParse({ ...base, mapPlace, onMap: true })
 					.success
 			).toBe(false);
+		}
+	});
+
+	it("takes as many tags and skills, and as long, as the forms say", () => {
+		const words = (count: number) =>
+			Array.from({ length: count }, (_, index) => `word ${index}`);
+		const long = (length: number) => ["a".repeat(length)];
+		const project = (tags: string[]) =>
+			projectInputSchema.safeParse({
+				category: "Developer tools",
+				description: "A small example project.",
+				tagline: "A tool for building faster.",
+				tags,
+				title: "Build Kit",
+				type: "tool",
+			}).success;
+		const profile = (skills: string[]) =>
+			publicProfileInputSchema.safeParse({
+				accountType: "builder",
+				displayName: "Ada",
+				handle: "ada",
+				skills,
+			}).success;
+
+		expect(project(words(COMMUNITY_MAX_TAGS))).toBe(true);
+		expect(project(words(COMMUNITY_MAX_TAGS + 1))).toBe(false);
+		expect(profile(words(COMMUNITY_MAX_SKILLS))).toBe(true);
+		expect(profile(words(COMMUNITY_MAX_SKILLS + 1))).toBe(false);
+		for (const takes of [project, profile]) {
+			expect(takes(long(COMMUNITY_TAG_LENGTH))).toBe(true);
+			expect(takes(long(COMMUNITY_TAG_LENGTH + 1))).toBe(false);
 		}
 	});
 

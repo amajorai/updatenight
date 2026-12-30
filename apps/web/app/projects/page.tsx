@@ -227,7 +227,9 @@ export default async function ProjectsPage({
 
 				<div className="mt-4 flex flex-wrap gap-1.5">
 					{categories.map((category) => {
-						const isActive = (params.category ?? "") === category.value;
+						const isActive =
+							(params.category ?? "").trim().toLowerCase() ===
+							category.value.toLowerCase();
 						return (
 							<Link
 								aria-current={isActive ? "page" : undefined}

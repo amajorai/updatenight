@@ -1,6 +1,7 @@
 "use client";
 
 import type { BuildCoverStyle, BuildProjectType } from "@updatenight/types";
+import { COMMUNITY_MAX_TAGS } from "@updatenight/types/community-limits";
 import { Input } from "@updatenight/ui/components/input";
 import {
 	NativeSelect,
@@ -8,7 +9,10 @@ import {
 } from "@updatenight/ui/components/native-select";
 import { Textarea } from "@updatenight/ui/components/textarea";
 import type { ReactNode } from "react";
-import { commaList, formText } from "@/src/lib/form-values";
+import { commaList, formText, listHint } from "@/src/lib/form-values";
+
+/** What the tags field of a project takes. */
+export const PROJECT_TAGS = { max: COMMUNITY_MAX_TAGS, noun: "tag" } as const;
 
 interface ProjectPayload {
 	category: string;
@@ -113,11 +117,17 @@ export function ProjectFormFields() {
 			<div>
 				<FieldLabel htmlFor="project-tags">Tags</FieldLabel>
 				<Input
+					aria-describedby="project-tags-hint"
 					id="project-tags"
-					maxLength={260}
 					name="tags"
 					placeholder="AI, iOS, open source"
 				/>
+				<p
+					className="mt-1.5 text-[12px] text-foreground/60"
+					id="project-tags-hint"
+				>
+					{listHint(PROJECT_TAGS)}
+				</p>
 			</div>
 			<div>
 				<FieldLabel htmlFor="project-demo-url">Live project link</FieldLabel>

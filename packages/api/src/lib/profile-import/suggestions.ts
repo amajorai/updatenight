@@ -1,3 +1,8 @@
+import {
+	COMMUNITY_MAX_SKILLS,
+	COMMUNITY_MAX_TAGS,
+	COMMUNITY_TAG_LENGTH,
+} from "@updatenight/types/community-limits";
 import type {
 	ImportedField,
 	ProfileImportField,
@@ -20,8 +25,11 @@ export const PROJECT_LIMITS = {
 	tagline: 180,
 	title: 100,
 } as const;
-const MAX_LIST = { skills: 12, tags: 8 } as const;
-const MAX_LIST_ITEM = 32;
+const MAX_LIST = {
+	skills: COMMUNITY_MAX_SKILLS,
+	tags: COMMUNITY_MAX_TAGS,
+} as const;
+const MAX_LIST_ITEM = COMMUNITY_TAG_LENGTH;
 
 const SPACES = /\s+/g;
 /** Control and direction marks, which could hide or reorder text. */

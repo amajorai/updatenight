@@ -66,6 +66,11 @@ export function escapeRegex(text: string): string {
 	return text.replace(REGEX_SPECIAL, "\\$&");
 }
 
+/** A pattern that matches exactly `text` and nothing around it, in any case. */
+export function sameText(text: string): RegExp {
+	return new RegExp(`^${escapeRegex(text)}$`, "i");
+}
+
 /**
  * The `$or` clauses that match `text` literally, in any case, anywhere in
  * one of `fields`.

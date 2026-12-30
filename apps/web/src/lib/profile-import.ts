@@ -2,6 +2,7 @@ import type {
 	BuilderPortfolioResult,
 	PublicBuilderProfile,
 } from "@updatenight/types";
+import { COMMUNITY_MAX_SKILLS } from "@updatenight/types/community-limits";
 import {
 	IMPORT_MAX_LINKS,
 	IMPORT_MAX_PROJECTS,
@@ -64,8 +65,6 @@ export const FIELD_NAMES: Record<ProfileImportField, string> = {
 	websiteUrl: "Website",
 };
 
-/** The most skills a profile holds (community-schemas.ts of the API). */
-const MAX_SKILLS = 12;
 const HANDLE = /^[a-z0-9][a-z0-9_-]{1,22}[a-z0-9]$/i;
 const BETWEEN_LINKS = /[\s,]+/;
 const END_SLASHES = /\/+$/;
@@ -111,7 +110,7 @@ function joinSkills(saved: readonly string[], more: readonly string[]) {
 			all.set(key, skill);
 		}
 	}
-	return [...all.values()].slice(0, MAX_SKILLS);
+	return [...all.values()].slice(0, COMMUNITY_MAX_SKILLS);
 }
 
 /** Whether the profile already says this, so there is nothing to suggest. */

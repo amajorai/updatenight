@@ -7,7 +7,12 @@ import { toast } from "sonner";
 import { PRIMARY_ACTION } from "@/src/components/gallery/gallery-classes";
 import { apiPost } from "@/src/lib/api";
 import { ApiError, problemText } from "@/src/lib/api-error";
-import { ProjectFormFields, readProjectForm } from "./portfolio-project-fields";
+import { listProblem } from "@/src/lib/form-values";
+import {
+	PROJECT_TAGS,
+	ProjectFormFields,
+	readProjectForm,
+} from "./portfolio-project-fields";
 
 /** Adds a project to the owner's page. It needs a public profile. */
 export function ProjectForm({ onAdded }: { onAdded: () => void }) {
@@ -20,6 +25,11 @@ export function ProjectForm({ onAdded }: { onAdded: () => void }) {
 		}
 		const form = event.currentTarget;
 		const payload = readProjectForm(new FormData(form));
+		const wrongTags = listProblem(payload.tags, PROJECT_TAGS);
+		if (wrongTags) {
+			toast.error(wrongTags);
+			return;
+		}
 
 		setSaving(true);
 		try {
