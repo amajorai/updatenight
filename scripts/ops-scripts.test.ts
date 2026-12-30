@@ -19,6 +19,7 @@ import { fileURLToPath } from "node:url";
 const root = fileURLToPath(new URL("../", import.meta.url));
 const INGEST = join(root, "packages/scraper/job/run.sh");
 const LOGS = join(root, "scripts/ops/container-logs.sh");
+const BACKUPS = join(root, "scripts/ops/backup-check.sh");
 const linux = test.skipIf(process.platform !== "linux");
 
 const FAKE_DOCKER = `#!/bin/bash
@@ -191,4 +192,83 @@ linux("a log read refuses what Docker would read as the whole log", () => {
 	const { calls, code } = run(LOGS, ["server"]);
 	expect(code).toBe(1);
 	expect(calls.some((call) => call.startsWith("logs "))).toBe(false);
+});
+
+const BACKUP_NIGHT = `2026-12-29T19:00:01+00:00 start: 185G free
+2026-12-29T19:00:04+00:00 ok updatenight-mongo 11M
+2026-12-29T19:00:17+00:00 ok updatenight-pg/updatenight 69M, 2 tables
+2026-12-29T19:00:18+00:00 done: 82M in /backups/2026-12-29, fail=0
+`;
+const OFFSITE_NIGHT = `2026-12-29T19:20:01+00:00 start: /backups/2026-12-29
+2026-12-29T19:20:05+00:00 ok updatenight-mongo.mongo.archive.gz.gpg 11217311 bytes
+2026-12-29T19:20:13+00:00 ok updatenight-pg.updatenight.pgdump.gpg 72201400 bytes
+2026-12-29T19:20:14+00:00 done: day=2026-12-29 objects=11 bytes=85131756 fail=0
+`;
+
+function backups(
+	backup: string,
+	offsite = OFFSITE_NIGHT,
+	now = "2026-12-30T01:30:00Z"
+): { code: number; output: string } {
+	writeFileSync(join(dir, "backup.log"), backup);
+	writeFileSync(join(dir, "offsite.log"), offsite);
+	const { code, output } = run(BACKUPS, [], {
+		BACKUP_LOG: join(dir, "backup.log"),
+		OFFSITE_LOG: join(dir, "offsite.log"),
+		BACKUP_NOW: String(Date.parse(now) / 1000),
+	});
+	return { code, output };
+}
+
+linux("a good night of backups is OK", () => {
+	const { code, output } = backups(BACKUP_NIGHT);
+	expect(output).toEndWith("\nOK\n");
+	expect(code).toBe(0);
+});
+
+linux("a night without a backup is a problem", () => {
+	const { code, output } = backups(
+		BACKUP_NIGHT,
+		OFFSITE_NIGHT,
+		"2026-12-31T01:30:00Z"
+	);
+	expect(output).toContain("PROBLEM backup: no run ended");
+	expect(output).toContain("PROBLEM off-site copy: no run ended");
+	expect(code).toBe(1);
+});
+
+linux("a failed or skipped backup is a problem until a good run", () => {
+	const skipped =
+		"2026-12-29T19:00:01+00:00 skip: only 12G free on / (minimum 30G)\n";
+	const failed = BACKUP_NIGHT.replace(
+		"ok updatenight-mongo 11M",
+		"FAIL updatenight-mongo"
+	).replace("fail=0", "fail=1");
+	for (const log of [skipped, failed]) {
+		const { code, output } = backups(log);
+		expect(output).toContain("PROBLEM backup: the last run failed");
+		expect(code).toBe(1);
+	}
+	expect(backups(failed).output).toContain("FAIL updatenight-mongo");
+	const again = BACKUP_NIGHT.replaceAll("T19:", "T21:");
+	expect(backups(failed + again).code).toBe(0);
+	expect(backups(again + skipped.replace("T19:", "T22:")).code).toBe(1);
+});
+
+linux("a database that is not in the backup is a problem", () => {
+	const log = BACKUP_NIGHT.replace("updatenight-pg/updatenight", "other");
+	const { code, output } = backups(log);
+	expect(output).toContain(
+		"PROBLEM backup: updatenight-pg/updatenight is missing"
+	);
+	expect(code).toBe(1);
+});
+
+linux("an off-site copy that did not start is a problem", () => {
+	const { code, output } = backups(
+		BACKUP_NIGHT,
+		"2026-12-29T19:20:01+00:00 FAIL no dump folder /backups/2026-12-29\n"
+	);
+	expect(output).toContain("PROBLEM off-site copy: the last run failed");
+	expect(code).toBe(1);
 });
