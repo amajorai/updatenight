@@ -11,6 +11,7 @@ import {
 	STEP_TITLE,
 } from "@/src/components/onboarding/step-classes";
 import { PAGE_TOP } from "@/src/components/page-shell";
+import { GRID_TILES, gridSlots } from "@/src/lib/onboarding-grid";
 import {
 	IMPORT_STEP_COPY,
 	type OnboardingImporter,
@@ -36,35 +37,6 @@ import {
 export interface OnboardingPool {
 	items: OnboardingCandidate[];
 	step: OnboardingStepId;
-}
-
-/** Calm 3x4 grid on desktop (2x6 on phones); server sends extra items for swaps. */
-const GRID_TILES = 12;
-
-/**
- * The tiles of a step: the first ones of the pool, each removed tile replaced
- * in its own place by the next one that waits, so nothing jumps around.
- */
-function gridSlots(
-	pool: OnboardingCandidate[],
-	dropped: Set<string>
-): OnboardingCandidate[] {
-	const first = pool.slice(0, GRID_TILES);
-	const waiting = pool
-		.slice(GRID_TILES)
-		.filter((item) => !dropped.has(candidateKey(item)));
-	const slots: OnboardingCandidate[] = [];
-	for (const item of first) {
-		if (!dropped.has(candidateKey(item))) {
-			slots.push(item);
-			continue;
-		}
-		const next = waiting.shift();
-		if (next) {
-			slots.push(next);
-		}
-	}
-	return slots;
 }
 
 /**
@@ -99,19 +71,19 @@ export function OnboardingFlow({
 	];
 	const copy = STEP_COPY[current.step];
 
-	// A logo that does not load takes its tile out, as a removed one would,
-	// without counting against the entry on the account.
+	// A logo that does not load gives its tile to the next one that waits, as a
+	// removed one would, without counting against the entry on the account.
 	const [broken, setBroken] = useState<Set<string>>(new Set());
-	const dropped = useMemo(
-		() => new Set([...library.dropped, ...broken]),
-		[library.dropped, broken]
-	);
+	const dropped = useMemo(() => new Set(library.dropped), [library.dropped]);
 	const picked = useMemo(
 		() => new Set(library.picks.map(candidateKey)),
 		[library.picks]
 	);
 	const pool = current.items;
-	const slots = useMemo(() => gridSlots(pool, dropped), [pool, dropped]);
+	const slots = useMemo(
+		() => gridSlots(pool, dropped, broken),
+		[pool, dropped, broken]
+	);
 
 	// After a swap the focus goes to the tile that came in, in the same place.
 	useEffect(() => {
@@ -133,6 +105,7 @@ export function OnboardingFlow({
 				(item) =>
 					!(
 						dropped.has(candidateKey(item)) ||
+						broken.has(candidateKey(item)) ||
 						slots.some((shown) => candidateKey(shown) === candidateKey(item))
 					)
 			);
@@ -221,6 +194,7 @@ export function OnboardingFlow({
 								const key = candidateKey(candidate);
 								return (
 									<PickTile
+										broken={broken.has(key)}
 										candidate={candidate}
 										fresh={fresh.has(key)}
 										key={key}

@@ -110,6 +110,11 @@
 .un-tabs-pill[data-snap] {
 	transition: none;
 }
+/* Until the pill is measured, the chosen tab wears its colour itself: its
+   words are the colour of the page and could not be read without it. */
+.un-tabs-pill[data-snap] ~ .un-tab[aria-current="page"] {
+	background: var(--foreground);
+}
 .un-tab {
 	transition: color var(--motion-open) var(--motion-ease);
 }

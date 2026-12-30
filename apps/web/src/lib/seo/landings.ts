@@ -150,11 +150,24 @@ export function landingEntryPath(kind: LandingKind, slug: string): string {
 	return `${LANDING_LIST_PATHS[kind]}/${encodeURIComponent(slug)}`;
 }
 
+/**
+ * "AI Agents tools". A category that already ends in the first words of the
+ * kind does not say them twice: "Developer Tools", "MCP servers".
+ */
 export function categoryLandingTitle(data: {
 	category: LandingCategory;
 	kind: LandingKind;
 }): string {
-	return `${data.category.name} ${LANDING_LABELS[data.kind].plural}`;
+	const { name } = data.category;
+	const words = LANDING_LABELS[data.kind].plural.split(" ");
+	const spoken = ` ${name.toLowerCase()}`;
+	for (let count = words.length; count > 0; count--) {
+		const shared = words.slice(0, count).join(" ").toLowerCase();
+		if (spoken.endsWith(` ${shared}`)) {
+			return [name, ...words.slice(count)].join(" ");
+		}
+	}
+	return [name, ...words].join(" ");
 }
 
 /** Metadata of a category landing; noindex while it is thin. */

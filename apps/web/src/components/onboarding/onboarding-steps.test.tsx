@@ -30,9 +30,10 @@ function actions(last: boolean, disabled = false) {
 	);
 }
 
-function tile(picked: boolean) {
+function tile(picked: boolean, broken = false) {
 	return renderToStaticMarkup(
 		<PickTile
+			broken={broken}
 			candidate={CANDIDATE}
 			fresh={false}
 			onBroken={noop}
@@ -92,6 +93,12 @@ describe("an onboarding tile", () => {
 	test("says whether it is picked", () => {
 		expect(tile(true)).toContain('aria-pressed="true"');
 		expect(tile(false)).toContain('aria-pressed="false"');
+	});
+
+	test("shows the first letter when its logo does not load", () => {
+		expect(tile(false)).toContain("<img");
+		expect(tile(false, true)).not.toContain("<img");
+		expect(tile(false, true)).toContain(">M</span>");
 	});
 
 	test("offers the swap only while it is not picked", () => {

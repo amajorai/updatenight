@@ -7,6 +7,8 @@ import path from "node:path";
 import { WEB } from "./real-site.stack.mjs";
 
 const SETTLE_MS = 900;
+/** A page that still shows only loading bars after this long is stuck. */
+const LOADING_MS = 15_000;
 const LINKS_PER_KIND = 6;
 const ID_PART = /[\da-f]{24}|[\da-f-]{36}|\d+/g;
 /** Words that only a mistake puts on a page. */
@@ -64,6 +66,41 @@ function faults() {
 	};
 }
 
+/** Runs in the page: it is there, with nothing loading where a person looks. */
+function loaded() {
+	if (!document.body || document.readyState !== "complete") {
+		return false;
+	}
+	return ![
+		...document.querySelectorAll(
+			'[style*="--skullet-base"]:not([aria-hidden="true"]), .animate-spin'
+		),
+	].some((sign) => {
+		const { bottom, height, top } = sign.getBoundingClientRect();
+		return (
+			height > 0 &&
+			bottom > 0 &&
+			top < window.innerHeight &&
+			sign.checkVisibility({ checkOpacity: true, checkVisibilityCSS: true })
+		);
+	});
+}
+
+/** Waits until the page shows its content, and says so when it never does. */
+async function settle(page, problems) {
+	const end = Date.now() + LOADING_MS;
+	// Twice in a row: a page that sends the person on is empty in between.
+	for (let good = 0; good < 2; ) {
+		await page.waitForTimeout(SETTLE_MS / 2);
+		// Fails while the browser is between two pages.
+		good = (await page.evaluate(loaded).catch(() => false)) ? good + 1 : 0;
+		if (good === 0 && Date.now() > end) {
+			problems.add(`still loading after ${LOADING_MS / 1000} seconds`);
+			return;
+		}
+	}
+}
+
 /** What the page did wrong, by itself, while it was open. */
 function listen(page) {
 	const problems = new Set();
@@ -117,7 +154,7 @@ export async function lookAt(context, address, { links, shot }) {
 			waitUntil: "load",
 		});
 		status = answer?.status() ?? 0;
-		await page.waitForTimeout(SETTLE_MS);
+		await settle(page, problems);
 		found = await page.evaluate(faults);
 		if (status >= 400) {
 			problems.add(`the page answered ${status}`);

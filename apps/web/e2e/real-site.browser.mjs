@@ -235,6 +235,40 @@ describe(`the real site in ${ENGINE}`, () => {
 		await context.close();
 	});
 
+	it("shows the chosen tab before its scripts have loaded", TIME, async () => {
+		const context = await windowFor(null, VIEWS[0]);
+		await context.route("**/_next/static/**/*.js*", (route) => route.abort());
+		const page = await context.newPage();
+		await page.goto(`${WEB}/?sort=recent`, { waitUntil: "load" });
+		const tab = page
+			.getByRole("navigation", { name: "Sort the feed" })
+			.locator('[aria-current="page"]');
+		await tab.waitFor();
+		const [behind, words, pill] = await tab.evaluate((chosen) => [
+			getComputedStyle(chosen).backgroundColor,
+			getComputedStyle(chosen).color,
+			getComputedStyle(chosen.parentElement.querySelector(".un-tabs-pill"))
+				.opacity,
+		]);
+		assert.equal(pill, "0", "the scripts ran, so this test proves nothing");
+		assert.notEqual(behind, "rgba(0, 0, 0, 0)", "nothing behind the words");
+		assert.notEqual(behind, words, "the words have the colour behind them");
+		await context.close();
+	});
+
+	it("opens the chat from the AI chat link", TIME, async () => {
+		const context = await windowFor(site.people.ada, VIEWS[1]);
+		const page = await context.newPage();
+		await page.goto(`${WEB}/ai`, { waitUntil: "load" });
+		const chat = page.getByRole("dialog", { name: "Ask Update Night" });
+		await chat.getByPlaceholder("Ask Update Night").waitFor();
+		// An open chat on a phone hides the page behind it from screen readers.
+		await page
+			.getByRole("navigation", { includeHidden: true, name: "Sort the feed" })
+			.waitFor({ state: "attached" });
+		await context.close();
+	});
+
 	it("covers no Send button on a phone", TIME, async () => {
 		const context = await windowFor(site.people.ada, VIEWS[1]);
 		const page = await context.newPage();

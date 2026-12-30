@@ -22,11 +22,14 @@ export function PickLogo({
 	bleed = false,
 	candidate,
 	className,
+	letter,
 	onBroken,
 }: {
 	bleed?: boolean;
 	candidate: Pick<OnboardingCandidate, "logo">;
 	className?: string;
+	/** Stands in for a logo that did not load. */
+	letter?: string;
 	/** The logo did not load. */
 	onBroken?: () => void;
 }) {
@@ -47,21 +50,25 @@ export function PickLogo({
 				className
 			)}
 		>
-			{/* biome-ignore lint/performance/noImgElement lint/a11y/noNoninteractiveElementInteractions: a small logo from the maker's or GitHub's host; onError only reports a logo that did not load */}
-			<img
-				alt=""
-				className={cn(
-					"size-full",
-					avatar || bleed ? "object-cover" : "object-contain p-[14%]"
-				)}
-				decoding="async"
-				height={56}
-				loading="lazy"
-				onError={onBroken}
-				ref={image}
-				src={candidate.logo}
-				width={56}
-			/>
+			{letter ? (
+				<span className="font-medium text-[17px] text-black/60">{letter}</span>
+			) : (
+				/* biome-ignore lint/performance/noImgElement lint/a11y/noNoninteractiveElementInteractions: a small logo from the maker's or GitHub's host; onError only reports a logo that did not load */
+				<img
+					alt=""
+					className={cn(
+						"size-full",
+						avatar || bleed ? "object-cover" : "object-contain p-[14%]"
+					)}
+					decoding="async"
+					height={56}
+					loading="lazy"
+					onError={onBroken}
+					ref={image}
+					src={candidate.logo}
+					width={56}
+				/>
+			)}
 		</span>
 	);
 }
@@ -72,6 +79,7 @@ export function PickLogo({
  * keyboard focus or touch, swaps the tile for another.
  */
 export function PickTile({
+	broken = false,
 	candidate,
 	fresh,
 	onBroken,
@@ -80,6 +88,8 @@ export function PickTile({
 	picked,
 	slot,
 }: {
+	/** Its logo did not load and no other tile waits: show its first letter. */
+	broken?: boolean;
 	candidate: OnboardingCandidate;
 	/** The tile just came in for a removed one: rise in. */
 	fresh: boolean;
@@ -111,6 +121,7 @@ export function PickTile({
 				<PickLogo
 					candidate={candidate}
 					className="size-11 ring-0 sm:size-12 dark:ring-0"
+					letter={broken ? candidate.name.charAt(0).toUpperCase() : undefined}
 					onBroken={onBroken}
 				/>
 				<span className="w-full truncate font-medium text-[14px] leading-snug tracking-[-0.01em]">
