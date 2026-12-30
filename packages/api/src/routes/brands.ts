@@ -16,6 +16,7 @@ import {
 	publishedStoryCount,
 	unlinkStoriesOf,
 } from "../lib/outlet-brands.ts";
+import { isClaimed } from "../lib/publisher-teams.ts";
 import {
 	deleteR2ObjectQuietly,
 	newImageKey,
@@ -198,7 +199,7 @@ brands.post("/:slug/claim", requireUserMiddleware(), async (c) => {
 	if (!brand) {
 		return c.json({ error: "Not found" }, 404);
 	}
-	if ((brand as { orgId?: string }).orgId) {
+	if (await isClaimed(brand as { orgId?: string })) {
 		return c.json({ error: "This publisher has already been claimed." }, 409);
 	}
 	const existing = await BrandClaim.findOne({

@@ -38,6 +38,13 @@ const database = {
 			updated[name] = [...(updated[name] ?? []), { filter, update }];
 			return Promise.resolve({ modifiedCount: 1 });
 		},
+		updateMany: (filter: Row, update: Row) => {
+			if (stubs.updateManyFails) {
+				return Promise.reject(new Error("the database is away"));
+			}
+			updated[name] = [...(updated[name] ?? []), { filter, update }];
+			return Promise.resolve({ modifiedCount: 1 });
+		},
 		deleteMany: (filter: Row) => {
 			deleted[name] = [...(deleted[name] ?? []), filter];
 			return Promise.resolve({ deletedCount: 1 });
@@ -107,6 +114,10 @@ let authOptions: AuthOptions | undefined;
 export interface OrganizationOptions {
 	allowUserToCreateOrganization: (user: Row) => Promise<boolean>;
 	organizationHooks: {
+		afterDeleteOrganization: (input: {
+			organization: Row & { id: string };
+			user: Row;
+		}) => Promise<void>;
 		beforeCreateOrganization: (input: {
 			organization: Row;
 			user: Row;
@@ -222,11 +233,13 @@ export const stubs: {
 	found: Record<string, Row[]>;
 	polarCustomers: Row[];
 	storedSubscription: Row | null;
+	updateManyFails: boolean;
 } = {
 	currentSession: null,
 	found: {},
 	polarCustomers: [],
 	storedSubscription: null,
+	updateManyFails: false,
 };
 
 // The Polar client of the plugin is made once, when the module is imported.
@@ -296,6 +309,7 @@ beforeEach(() => {
 	deleted = {};
 	stubs.found = {};
 	stubs.storedSubscription = null;
+	stubs.updateManyFails = false;
 	stubs.currentSession = null;
 	stubs.polarCustomers = [];
 	for (const key of ENV_KEYS) {

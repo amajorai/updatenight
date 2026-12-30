@@ -118,6 +118,8 @@ communityPostSchema.index({
 });
 // A person's own posts, newest first: their page and their posting streak.
 communityPostSchema.index({ authorId: 1, createdAt: -1 });
+// The posts one person liked, last changed first: the signals of For You.
+communityPostSchema.index({ likedBy: 1, updatedAt: -1 });
 communityPostSchema.index({ alertsWaitSince: 1 }, { sparse: true });
 communityPostSchema.index({ rootId: 1, createdAt: 1 });
 communityPostSchema.index({ replyToId: 1, createdAt: 1 });

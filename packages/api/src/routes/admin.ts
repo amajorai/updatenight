@@ -18,6 +18,7 @@ import {
 	eventInputSchema,
 } from "../lib/community-schemas.ts";
 import { notifyEntriesPublished } from "../lib/indexnow-publish.ts";
+import { givePublisher } from "../lib/publisher-teams.ts";
 import { requireRoleMiddleware } from "../middleware/guards.ts";
 import type { AppEnv } from "../types.ts";
 import { adminAutoScrape } from "./admin-auto-scrape.ts";
@@ -1256,7 +1257,7 @@ admin.get("/brand-claims", async (c) => {
 });
 
 admin.post("/brand-claims/:id/approve", async (c) => {
-	const { BrandClaim, Brand } = await import("@updatenight/db");
+	const { BrandClaim } = await import("@updatenight/db");
 	const id = c.req.param("id");
 	const claim = await BrandClaim.findById(id);
 	if (!claim) {
@@ -1274,12 +1275,7 @@ admin.post("/brand-claims/:id/approve", async (c) => {
 	}
 	// A conditional ownership write prevents historical competing claims from
 	// transferring a publisher that has already been assigned.
-	const brand = await Brand.findOneAndUpdate(
-		{ _id: claim.brandId, orgId: null },
-		{ orgId: claim.orgId, verified: true },
-		{ new: true }
-	);
-	if (!brand) {
+	if (!(await givePublisher(claim.brandId, claim.orgId))) {
 		return c.json({ error: "Publisher is missing or already claimed" }, 409);
 	}
 	await BrandClaim.findOneAndUpdate(

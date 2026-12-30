@@ -1,4 +1,4 @@
-import { describe, expect, it } from "bun:test";
+import { describe, expect, it, spyOn } from "bun:test";
 import {
 	configure,
 	findSubscription,
@@ -10,6 +10,7 @@ import {
 	sendOrganizationInvitation,
 	stubs,
 	toZodSchema,
+	updated,
 } from "./index.fixtures.ts";
 
 // Organizations and account fields: who may create an organization, the
@@ -128,6 +129,47 @@ describe("how many publishers an account may own", () => {
 		owns(1);
 		for (const role of ["owner", "ADMIN", "", undefined]) {
 			expect((await refusal({ ...user, role })).statusCode).toBe(403);
+		}
+	});
+});
+
+describe("deleting a team", () => {
+	const afterDelete = () =>
+		configure().organization.organizationHooks.afterDeleteOrganization({
+			organization: { id: "team-1", name: "A Major" },
+			user: { id: "user-1" },
+		});
+
+	it("frees the publishers of that team and closes its open claims", async () => {
+		await afterDelete();
+
+		expect(updated).toEqual({
+			brandclaims: [
+				{
+					filter: { orgId: "team-1", status: "pending" },
+					update: { $set: { status: "rejected", updatedAt: NOW } },
+				},
+			],
+			brands: [
+				{
+					filter: { orgId: "team-1" },
+					update: {
+						$set: { updatedAt: NOW, verified: false },
+						$unset: { orgId: 1, verifiedBy: 1, verifiedDomain: 1 },
+					},
+				},
+			],
+		});
+	});
+
+	it("does not fail the removal that is already done", async () => {
+		const logged = spyOn(console, "error").mockImplementation(() => undefined);
+		try {
+			stubs.updateManyFails = true;
+			await afterDelete();
+			expect(logged).toHaveBeenCalledTimes(1);
+		} finally {
+			logged.mockRestore();
 		}
 	});
 });

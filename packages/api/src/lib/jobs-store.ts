@@ -1,23 +1,15 @@
 import type { JobMatch } from "@updatenight/types/jobs";
-import type { Document, Filter } from "mongodb";
 import { connectedDb } from "./connected-db.ts";
 import { type MatchCandidate, matchJob } from "./job-match.ts";
 import { verifiedPosterJobs } from "./job-posters.ts";
 import { type JobRow, publicJob } from "./jobs.ts";
-import { storedIds } from "./stored-ids.ts";
+import { storedIds, teamsById } from "./stored-ids.ts";
 
 /**
  * Jobs against the database: which jobs list (open, in date, from a team
  * that still has a verified domain), who may post, the team as a job shows
  * it, and the matches of a person who is open to work.
  */
-
-/** The filter of the teams with these ids, whichever shape they are in. */
-function teamsById(ids: readonly string[]): Filter<Document> {
-	// `_id` may hold the string or the ObjectId, wider than the driver's type.
-	const byStoredId: Document = { _id: { $in: storedIds(ids) } };
-	return { $or: [{ id: { $in: [...ids] } }, byStoredId] };
-}
 
 /** A team's id as the app passes it around. */
 function teamIdOf(team: { _id?: unknown; id?: unknown }): string {

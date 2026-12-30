@@ -58,25 +58,34 @@ export interface PostContent {
 	type: CommunityPostType;
 }
 
-/** `article` marks the post of an article, which is edited on its own page. */
-export type OwnPost = PostContent & { article?: true; id: string };
+/**
+ * `article` marks the post of an article, which is edited on its own page;
+ * `hidden` one that moderators hid or that waits for review.
+ */
+export type OwnPost = PostContent & {
+	article?: true;
+	hidden?: true;
+	id: string;
+};
 
 const OWN_POST_FIELDS = {
 	_id: 1,
 	article: 1,
 	body: 1,
+	status: 1,
 	tags: 1,
 	type: 1,
 } as const;
 
 type OwnPostFields = Pick<
 	CommunityPostRecord,
-	"_id" | "article" | "body" | "tags" | "type"
+	"_id" | "article" | "body" | "status" | "tags" | "type"
 >;
 
 function ownPost(post: OwnPostFields): OwnPost {
 	return {
 		...(post.article ? { article: true as const } : {}),
+		...(post.status === "published" ? {} : { hidden: true as const }),
 		id: post._id.toString(),
 		body: post.body,
 		tags: [...post.tags],
@@ -298,7 +307,8 @@ export function editedPostContent(
 /**
  * Sets the content of one of the user's posts, but only while it still reads
  * `expected`, so an edit or an undo never overwrites a change made since.
- * Returns false when the post is not theirs, is gone or has changed.
+ * As in editOwnPost, an article or a post that is not published stays as it
+ * is. Returns false when nothing was changed.
  */
 export async function replaceOwnPostContent(
 	userId: string,
@@ -315,6 +325,8 @@ export async function replaceOwnPostContent(
 			_id: postId,
 			authorId: userId,
 			...THREAD_STARTS,
+			article: null,
+			status: "published",
 			body: expected.body,
 			tags: expected.tags,
 			type: expected.type,

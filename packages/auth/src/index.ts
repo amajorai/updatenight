@@ -1,12 +1,11 @@
 import { expo } from "@better-auth/expo";
 import { isDeviceClient } from "@updatenight/config/device-clients";
-import type { SubscriptionAccess } from "@updatenight/config/subscription";
 
 type Role = "user" | "editor" | "admin";
 
 import { checkout, polar, portal } from "@polar-sh/better-auth";
 import type { Polar } from "@polar-sh/sdk";
-import { client, Subscription } from "@updatenight/db";
+import { client } from "@updatenight/db";
 import { env } from "@updatenight/env/server";
 import { betterAuth } from "better-auth";
 import { mongodbAdapter } from "better-auth/adapters/mongodb";
@@ -29,13 +28,8 @@ import { removeDirectMessages } from "./message-removal";
 import { passwordResetOptions } from "./password-reset";
 import { planCheckoutProducts } from "./plan-products";
 import { syncPolarCustomer } from "./polar-customer";
-import {
-	assertPublisherLimit,
-	countOwnedPublishers,
-	mayCreatePublisher,
-	type PublisherDatabase,
-	type PublisherOwner,
-} from "./publisher-limit";
+import { publisherHooks } from "./publisher-hooks";
+import { mayCreatePublisher, type PublisherOwner } from "./publisher-limit";
 import { clientIpOptions, rateLimitOptions } from "./rate-limit";
 import { recordSignupReferral, requestHeadersOf } from "./referral-signup";
 import {
@@ -374,27 +368,11 @@ export function createAuth() {
 				},
 				// Organizations are publishers. Every signed-in account may
 				// create them, up to the limit of its plan (publisher-limit.ts),
-				// which the hook below checks so the refusal can say the limit
-				// in plain words.
+				// which the hooks below (publisher-hooks.ts) check so the refusal
+				// can say the limit in plain words.
 				allowUserToCreateOrganization: async (user) =>
 					mayCreatePublisher(user as PublisherOwner),
-				organizationHooks: {
-					beforeCreateOrganization: async ({ user }) => {
-						await assertPublisherLimit(user as PublisherOwner, {
-							// The plan as it is right now: an ended, canceled or
-							// unknown plan is free.
-							findSubscription: async (userId) =>
-								(await Subscription.findOne({
-									userId,
-								}).lean()) as SubscriptionAccess | null,
-							countOwnedPublishers: (owner) =>
-								countOwnedPublishers(
-									client.db() as unknown as PublisherDatabase,
-									owner
-								),
-						});
-					},
-				},
+				organizationHooks: publisherHooks,
 				// Up to 20 members per org on the team plan
 				membershipLimit: 20,
 				// 7-day invitation expiry

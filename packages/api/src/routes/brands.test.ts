@@ -51,6 +51,11 @@ const findMember = mock(
 	async (_filter: { organizationId: string; userId: string }) =>
 		currentMembership
 );
+// Whether the team that a claimed publisher names is still there.
+let teamExists = true;
+const findTeam = mock(async (_filter: Record<string, unknown>) =>
+	teamExists ? { _id: "existing-org" } : null
+);
 
 mock.module("../middleware/guards.ts", () => roleGuards(() => currentUser));
 mock.module("@updatenight/db", () => ({
@@ -58,7 +63,13 @@ mock.module("@updatenight/db", () => ({
 	BrandClaim: { create: createClaim, findOne: findPendingClaim },
 	Entry: { countDocuments: countPublishedEntries, find: findBrandEntries },
 	News: { countDocuments: countPublishedStories },
-	client: { db: () => ({ collection: () => ({ findOne: findMember }) }) },
+	client: {
+		db: () => ({
+			collection: (name: string) => ({
+				findOne: name === "organization" ? findTeam : findMember,
+			}),
+		}),
+	},
 	connectMongo,
 }));
 
@@ -73,6 +84,7 @@ beforeEach(() => {
 	currentBrand = { _id: "brand-1", slug: "vector-atlas", name: "Vector Atlas" };
 	pendingClaim = null;
 	currentMembership = { role: "owner" };
+	teamExists = true;
 	findMember.mockClear();
 	connectMongo.mockClear();
 	findBrand.mockClear();
@@ -162,6 +174,23 @@ describe("publisher directory workflows", () => {
 		});
 		expect(claimed.status).toBe(409);
 		expect(createClaim).not.toHaveBeenCalled();
+	});
+
+	it("takes a claim for a publisher whose team was deleted", async () => {
+		currentBrand = {
+			_id: "brand-1",
+			slug: "vector-atlas",
+			orgId: "deleted-org",
+		};
+		teamExists = false;
+		const response = await brands.request("/vector-atlas/claim", {
+			method: "POST",
+			headers: { "Content-Type": "application/json" },
+			body: JSON.stringify({ orgId: "org-1" }),
+		});
+
+		expect(response.status).toBe(201);
+		expect(createClaim).toHaveBeenCalledTimes(1);
 	});
 
 	it("refuses a claim for an organization the user does not manage", async () => {

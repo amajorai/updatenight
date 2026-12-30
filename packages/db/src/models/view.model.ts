@@ -20,6 +20,8 @@ viewSchema.index({ entryId: 1, createdAt: -1 });
 viewSchema.index({ entryId: 1, userId: 1, createdAt: -1 });
 // Dedup check per ip hash
 viewSchema.index({ entryId: 1, ipHash: 1, createdAt: -1 });
+// What one person viewed, newest first: the signals of For You
+viewSchema.index({ userId: 1, createdAt: -1 });
 
 const View = mongoose.models.View ?? mongoose.model("View", viewSchema);
 

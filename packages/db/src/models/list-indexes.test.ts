@@ -6,6 +6,7 @@ import { News } from "./news.model";
 import { SharedStack } from "./shared-stack.model";
 import { TodoGithub } from "./todo-github.model";
 import { TodoItem } from "./todo-item.model";
+import { View } from "./view.model";
 
 const keysOf = (model: typeof Entry) =>
 	model.schema.indexes().map(([keys]) => JSON.stringify(keys));
@@ -36,6 +37,15 @@ describe("indexes behind the public list queries", () => {
 	it("covers one person's posts, newest first", () => {
 		expect(keysOf(CommunityPost)).toContain(
 			JSON.stringify({ authorId: 1, createdAt: -1 })
+		);
+	});
+
+	it("covers what one person viewed and liked, for the For You feed", () => {
+		expect(keysOf(View)).toContain(
+			JSON.stringify({ userId: 1, createdAt: -1 })
+		);
+		expect(keysOf(CommunityPost)).toContain(
+			JSON.stringify({ likedBy: 1, updatedAt: -1 })
 		);
 	});
 

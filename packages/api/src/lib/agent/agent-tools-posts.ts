@@ -28,6 +28,8 @@ import { AgentToolRefusal, clip, writeTool } from "./agent-tools.ts";
 
 const NO_PROFILE =
 	"Set up your public builder profile at /portfolio before posting.";
+const NOT_PUBLISHED =
+	"That post is hidden or waiting for review, so it cannot be changed right now.";
 // How many of the member's newest posts a "find" looks through.
 const FIND_WINDOW = 50;
 const SPACES = /\s+/;
@@ -143,6 +145,16 @@ async function targetPost(
 	return post;
 }
 
+/** Why an edit or its undo left the post alone; `changed` when it is open. */
+async function leftAlone(
+	userId: string,
+	postId: string,
+	changed: string
+): Promise<AgentToolRefusal> {
+	const post = await findOwnPost(userId, postId);
+	return new AgentToolRefusal(post?.hidden ? NOT_PUBLISHED : changed);
+}
+
 export const postUpdateTool = writeTool({
 	name: "postUpdate",
 	kind: "create",
@@ -229,6 +241,9 @@ export const editPostTool = writeTool({
 				"That is an article. Open it and choose Edit article in its menu."
 			);
 		}
+		if (post.hidden) {
+			throw new AgentToolRefusal(NOT_PUBLISHED);
+		}
 		const before = { body: post.body, tags: post.tags, type: post.type };
 		const after = editedPostContent(before, input);
 		if (sameContent(before, after)) {
@@ -249,7 +264,9 @@ export const editPostTool = writeTool({
 			args.after
 		);
 		if (!changed) {
-			throw new AgentToolRefusal(
+			throw await leftAlone(
+				userId,
+				args.postId,
 				"The post changed or is gone since I asked, so I left it alone."
 			);
 		}
@@ -268,7 +285,9 @@ export const editPostTool = writeTool({
 			payload.before
 		);
 		if (!restored) {
-			throw new AgentToolRefusal(
+			throw await leftAlone(
+				userId,
+				payload.postId,
 				"The post changed or is gone since, so I left it as it is."
 			);
 		}
