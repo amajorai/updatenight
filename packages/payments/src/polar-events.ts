@@ -7,6 +7,8 @@ export interface WebhookData {
 	current_period_end?: string;
 	customer?: { email?: string; external_id?: string };
 	customer_external_id?: string;
+	/** The Polar customer an order or subscription hangs on. */
+	customer_id?: string;
 	id?: string;
 	metadata?: {
 		type?: string;

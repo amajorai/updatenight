@@ -8,6 +8,7 @@ import {
 	type WebhookData,
 } from "./polar-events.ts";
 import { paidTierOfProduct } from "./polar-products.ts";
+import { endReplacedSubscriptions } from "./replaced-subscriptions.ts";
 import {
 	endSubscriptionPlan,
 	rowForPaidOrder,
@@ -154,6 +155,7 @@ export function isLifetimeOrder(data: WebhookData): boolean {
 // Grants the Lifetime plan for a paid order of the lifetime product. Applying
 // the same order again writes the same row and sends no second email. An order
 // that was refunded since gives nothing, although its old event says paid.
+// Last, a subscription the buyer still has stops renewing at Polar.
 export async function handleLifetimePaid(data: WebhookData): Promise<void> {
 	const userId = getExternalUserId(data);
 	if (!(userId && data.id && isPaidOrder(data))) {
@@ -179,6 +181,7 @@ export async function handleLifetimePaid(data: WebhookData): Promise<void> {
 	if (!(before?.tier === "lifetime" && before.polarId === data.id)) {
 		await maybeSendFoundingThankYou(userId);
 	}
+	await endReplacedSubscriptions({ customerId: data.customer_id, userId });
 }
 
 // The plan an order gives as a one-time purchase. The orders of a subscription

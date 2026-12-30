@@ -22,8 +22,19 @@ export const PERIOD_END = "2026-11-10T00:00:00.000Z";
 export type Row = Record<string, unknown>;
 
 export const revoke = mock(async (_request: { id: string }) => ({}));
+// The subscriptions Polar holds for the buyer. The SDK returns pages that are
+// read with `for await`; an array serves.
+export const polarSubscriptions: Row[] = [];
+export const listSubscriptions = mock((_request: Row) =>
+	Promise.resolve([{ result: { items: polarSubscriptions } }])
+);
+export const updateSubscription = mock(async (_request: Row) => ({}));
 class TestPolar {
-	subscriptions = { revoke };
+	subscriptions = {
+		list: listSubscriptions,
+		revoke,
+		update: updateSubscription,
+	};
 }
 
 export const buyer: Row = {
@@ -88,6 +99,9 @@ export function resetSubscriptions() {
 	planWrites.length = 0;
 	accountReads.length = 0;
 	revoke.mockClear();
+	polarSubscriptions.length = 0;
+	listSubscriptions.mockClear();
+	updateSubscription.mockClear();
 	sendFoundingThankYou.mockClear();
 }
 

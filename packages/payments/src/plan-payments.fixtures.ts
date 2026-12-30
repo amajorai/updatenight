@@ -91,6 +91,8 @@ class TestPolar {
 		create: discountCreate,
 		update: discountUpdate,
 	};
+	// The buyer has no other subscription at Polar.
+	subscriptions = { list: async () => [{ result: { items: [] } }] };
 	constructor(options: Record<string, unknown>) {
 		polarOptions.push(options);
 	}

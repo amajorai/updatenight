@@ -202,6 +202,7 @@ export async function handleWebhook(req: Request): Promise<void> {
 		createdAt?: Date | null;
 		currentPeriodEnd?: Date | null;
 		customer?: { email?: string; externalId?: string | null };
+		customerId?: string | null;
 		productId?: string | null;
 		totalAmount?: number | null;
 	};
@@ -212,6 +213,7 @@ export async function handleWebhook(req: Request): Promise<void> {
 			? { email: incoming.customer.email, external_id: externalId }
 			: undefined,
 		customer_external_id: externalId,
+		customer_id: incoming.customerId ?? undefined,
 		product_id: incoming.productId ?? undefined,
 		current_period_end: incoming.currentPeriodEnd?.toISOString(),
 		created_at: incoming.createdAt?.toISOString(),

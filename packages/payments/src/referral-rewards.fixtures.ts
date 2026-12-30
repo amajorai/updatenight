@@ -149,6 +149,7 @@ class TestPolar {
 		create: () => Promise.resolve({ id: "unused" }),
 		update: () => Promise.resolve({ id: "unused" }),
 	};
+	subscriptions = { list: async () => [{ result: { items: [] } }] };
 }
 
 const referralRules = await import("@updatenight/db/referrals");

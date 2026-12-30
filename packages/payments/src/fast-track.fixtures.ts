@@ -32,6 +32,7 @@ export const discountList = mock(async () => ({ result: { items: [] } }));
 class TestPolar {
 	checkouts = { create: checkoutCreate };
 	discounts = { list: discountList };
+	subscriptions = { list: async () => [{ result: { items: [] } }] };
 }
 
 export const waitingRequest: Record<string, unknown> = {
