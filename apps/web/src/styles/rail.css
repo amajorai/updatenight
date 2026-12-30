@@ -31,13 +31,13 @@
 	.rail-room,
 	.rail-balance {
 		--rail-open: 0;
-		/* The open rail is 10.5rem of words wider: the longest row fits, and a
+		/* The open rail is 11rem of words wider: the longest row fits, and a
 		   long account name ends in an ellipsis. */
 		--rail-width: calc(
 			var(--rail-pad, 1rem) +
 			4rem +
 			var(--rail-open) *
-			10.5rem
+			11rem
 		);
 		flex: none;
 		/* Closing waits a moment, so a pointer that slips off does not snap it shut. */

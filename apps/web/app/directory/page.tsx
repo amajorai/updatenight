@@ -121,6 +121,16 @@ function listNoun(type: DirectoryType, view: ComponentsView): string {
 	return type.label.toLowerCase();
 }
 
+/** "12 entries", and for a list of one "1 entry", "1 library", "1 tool". */
+function countOf(total: number, noun: string): string {
+	if (total !== 1) {
+		return `${total.toLocaleString("en-US")} ${noun}`;
+	}
+	return noun.endsWith("ies")
+		? `1 ${noun.slice(0, -3)}y`
+		: `1 ${noun.slice(0, -1)}`;
+}
+
 async function fetchDirectory(input: {
 	category?: string;
 	landing: boolean;
@@ -274,7 +284,7 @@ export default async function DirectoryPage({
 	const EntryCard = directoryCard(type.id);
 	const noun = listNoun(type, view);
 	const shown = data.items.length + data.components.length;
-	const countLine = `${data.total.toLocaleString("en-US")} ${noun}`;
+	const countLine = countOf(data.total, noun);
 
 	return (
 		<div className={`${PAGE_FRAME} ${PAGE_TOP} pb-20`}>

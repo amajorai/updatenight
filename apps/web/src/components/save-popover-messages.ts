@@ -13,14 +13,10 @@ export function getSaveButtonLabel(saved: boolean, name?: string): string {
 
 export function getSavePopoverDescription(
 	saved: boolean,
-	isPro: boolean,
 	error: SaveFailure | null
 ): string {
 	if (saved) {
-		if (isPro) {
-			return "Organise into folders";
-		}
-		return "Upgrade to organise into folders";
+		return "Organise into folders";
 	}
 	if (error === "limit") {
 		return "Save limit reached";

@@ -56,7 +56,10 @@ integration(
 		expect(await View.countDocuments({ entryId: id })).toBe(1);
 		expect((await Entry.findById(id)).viewCount).toBe(1);
 		expect(await recordPublicView(id, "different-viewer")).toBe(true);
-		expect((await Entry.findById(id)).viewCount).toBe(2);
+		const viewed = await Entry.findById(id);
+		expect(viewed.viewCount).toBe(2);
+		// A look is not an update of the entry.
+		expect(viewed.updatedAt).toEqual(entry.updatedAt);
 		await Entry.updateOne({ _id: id }, { $set: { status: "draft" } });
 		expect(await recordPublicView(id, "draft-viewer")).toBe(false);
 		expect(

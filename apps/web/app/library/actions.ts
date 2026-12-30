@@ -2,6 +2,7 @@
 
 import {
 	type ActionResult,
+	errorMessage,
 	forgetKeptPages,
 	runAction,
 	sendJson,
@@ -9,9 +10,13 @@ import {
 import { serverFetch } from "@/src/lib/server-api";
 import type { CollectionItem } from "./types";
 
+/** Makes a folder. "limit": the plan has no folder left. */
 export async function createCollectionAction(
 	name: string
-): Promise<CollectionItem | null> {
+): Promise<
+	| { collection: CollectionItem; error?: undefined }
+	| { collection?: undefined; error: "limit" | "unavailable" }
+> {
 	try {
 		const col = await sendJson<{ _id: string; name: string }>(
 			"/api/library/collections",
@@ -19,9 +24,13 @@ export async function createCollectionAction(
 			{ name }
 		);
 		forgetKeptPages();
-		return { _id: col._id, name: col.name };
-	} catch {
-		return null;
+		return { collection: { _id: col._id, name: col.name } };
+	} catch (error) {
+		return {
+			error: errorMessage(error, "").includes("API error 402")
+				? "limit"
+				: "unavailable",
+		};
 	}
 }
 

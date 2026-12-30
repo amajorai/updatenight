@@ -160,6 +160,13 @@ describe("the follow and reply mails", () => {
 		expect(follow.html).toContain("See your followers");
 	});
 
+	test("says that the quote is the reply, not the reader's post", async () => {
+		const titled = await renderReply({ ...SAMPLE_REPLY, postTitle: "Logs" });
+		expect(titled.text).toContain('Their reply to your post "Logs"');
+		const reply = await renderReply({ ...SAMPLE_REPLY, postTitle: undefined });
+		expect(reply.text).toContain("Their reply to your post");
+	});
+
 	test("a reply without words, such as a picture, has no empty quote", async () => {
 		const reply = await renderReply({ ...SAMPLE_REPLY, replyText: "  " });
 		expect(reply.text).toContain("Grace Lin replied");
@@ -174,6 +181,15 @@ describe("the follow and reply mails", () => {
 			manageUrl: "https://updatenight.com/account",
 		});
 		expect(withLink.html).toContain("Turn these off");
+	});
+
+	test("a long address breaks instead of making the mail wider", async () => {
+		const address = `https://example.com/${"long-".repeat(30)}`;
+		const reply = await renderReply({ ...SAMPLE_REPLY, replyText: address });
+		const before = reply.html.slice(0, reply.html.lastIndexOf(address));
+		expect(before.slice(before.lastIndexOf("<p"))).toContain(
+			"word-break:break-word"
+		);
 	});
 
 	test("a long reply is cut at a word", () => {

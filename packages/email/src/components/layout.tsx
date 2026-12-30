@@ -374,13 +374,16 @@ const styles = {
 		lineHeight: "1.1",
 		letterSpacing: "-0.01em",
 		color: light.heading,
+		wordBreak: "break-word",
 	},
+	// A long address in what somebody wrote never makes a mail wider than a phone.
 	text: {
 		margin: "0 0 16px",
 		fontFamily: SANS,
 		fontSize: "16px",
 		lineHeight: "26px",
 		color: light.text,
+		wordBreak: "break-word",
 	},
 	note: {
 		margin: "0 0 10px",
@@ -388,6 +391,7 @@ const styles = {
 		fontSize: "14px",
 		lineHeight: "21px",
 		color: light.muted,
+		wordBreak: "break-word",
 	},
 	buttonRow: {
 		margin: "24px 0 28px",

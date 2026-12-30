@@ -12,6 +12,7 @@ import {
 // the admin shows it again or keeps it hidden.
 const POST_ID = "66db0000000000000000bb01";
 const REPLY_ID = "66db0000000000000000bb02";
+const ANSWER_ID = "66db0000000000000000bb06";
 
 const admin: Viewer = {
 	email: "admin@example.test",
@@ -106,6 +107,23 @@ describe("a post held by the automatic check", () => {
 		expect((await act("resolve")).status).toBe(200);
 		expect(reply()?.status).toBe("hidden");
 		expect(parent()?.replyCount).toBe(0);
+	});
+
+	it("leaves every count above it with the replies under it, and comes back", async () => {
+		// My launch > "Nice" > the held reply > two answers, one of them deeper.
+		posts.push(
+			row(ANSWER_ID, { body: "Nice", replyCount: 3, replyToId: POST_ID })
+		);
+		Object.assign(parent() as Doc, { replyCount: 4 });
+		Object.assign(reply() as Doc, { replyCount: 2, replyToId: ANSWER_ID });
+		const counts = () =>
+			[POST_ID, ANSWER_ID, REPLY_ID].map(
+				(id) => posts.find((post) => post._id === id)?.replyCount
+			);
+		await holdReply();
+		expect(counts()).toEqual([1, 0, 2]);
+		await act("dismiss");
+		expect(counts()).toEqual([4, 3, 2]);
 	});
 
 	it("is left alone when its words changed meanwhile", async () => {

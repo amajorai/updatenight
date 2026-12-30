@@ -20,6 +20,12 @@ describe("plainPostText", () => {
 		expect(plainPostText("https://a.test/a_b_c")).toBe("https://a.test/a_b_c");
 	});
 
+	it("keeps the name of a mention, not where it leads", () => {
+		expect(plainPostText("Hi [@Ada \\*L\\*](user://ada_l-1), **look**")).toBe(
+			"Hi @Ada *L*, look"
+		);
+	});
+
 	it("keeps escaped marks and names with underscores", () => {
 		expect(plainPostText("2 \\* 3 is snake_case_name")).toBe(
 			"2 * 3 is snake_case_name"

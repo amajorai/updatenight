@@ -41,12 +41,12 @@ function Figure({
 	return (
 		<div className="flex min-w-0 flex-col">
 			<span className="font-medium text-[15px] text-foreground">{label}</span>
-			<span className="mt-1 text-foreground/55 text-sm tabular-nums sm:text-[15px]">
+			<span className="mt-1 text-balance text-foreground/60 text-sm tabular-nums sm:text-[15px]">
 				{note}
 			</span>
 			<span className="mt-auto pt-4 text-[34px] text-foreground tabular-nums leading-none tracking-[-0.03em] sm:text-[40px]">
 				{formatScore(score)}
-				<span className="ml-1.5 text-base text-foreground/45 tracking-normal">
+				<span className="ml-1.5 text-base text-foreground/60 tracking-normal">
 					of {scale}
 				</span>
 			</span>
@@ -146,12 +146,12 @@ export function DomainRatingView({ data }: { data: DomainRatingOverview }) {
 							{history.length > 1 ? (
 								<RatingChart history={history} scale={scale} />
 							) : (
-								<p className="text-[15px] text-foreground/55">
+								<p className="text-[15px] text-foreground/60">
 									One score so far. The chart starts with the second.
 								</p>
 							)}
 						</AdminPanel>
-						<p className="text-foreground/55 text-sm">
+						<p className="text-foreground/60 text-sm">
 							{mailOn
 								? "The team gets an email when a score beats the all-time high."
 								: "The email about a new all-time high is off on this server."}

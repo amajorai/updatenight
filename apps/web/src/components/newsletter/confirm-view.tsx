@@ -41,11 +41,16 @@ function ConfirmButton({
  * A new signup for a reader whose link no longer works, and under it the
  * way back for the one reader the field does nothing for: an address that
  * said no gets "not valid" or "expired" here as well (leave-messages.ts).
+ * In the dark the field's own color is the card's, so it takes another one.
  */
 function SubscribeAgain() {
 	return (
 		<div className="space-y-4">
-			<SubscribeField className="mt-0 max-w-none" source="confirm-page" />
+			<SubscribeField
+				className="mt-0 max-w-none"
+				fieldClassName="dark:bg-muted"
+				source="confirm-page"
+			/>
 			<p className="text-muted-foreground text-sm">{WAY_BACK_AFTER_NO}</p>
 		</div>
 	);

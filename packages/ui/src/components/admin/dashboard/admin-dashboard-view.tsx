@@ -72,6 +72,7 @@ const SOURCE_LABEL: Record<string, string> = {
 	bulk: "Bulk run",
 	discord: "Discord",
 	github: "GitHub",
+	reference: "Links in posts",
 	telegram: "Telegram",
 	url: "Single link",
 };

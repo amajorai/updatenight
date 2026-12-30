@@ -49,7 +49,7 @@ function SourceTile({ story }: { story: NewsStory }) {
 				size={48}
 				story={story}
 			/>
-			<span className="line-clamp-2 font-display text-2xl text-frame-ink/80 leading-none">
+			<span className="line-clamp-2 font-display text-2xl text-frame-ink/80 leading-tight">
 				{outletName(story)}
 			</span>
 		</div>
@@ -107,8 +107,28 @@ function StoryMeta({
 				/>
 				<TimeAgo value={story.postedAt} />
 				{curatedOrigin(story.origin) && <OriginMark origin={story.origin} />}
-				{story.compiled && <CompiledMark compiled={story.compiled} />}
 			</MetaParts>
+		</p>
+	);
+}
+
+/**
+ * Says that AI compiled the story's article. A line of its own: beside the
+ * outlet and the time a narrow card would cut the words short.
+ */
+function StoryMark({
+	className,
+	story,
+}: {
+	className?: string;
+	story: NewsStory;
+}) {
+	if (!story.compiled) {
+		return null;
+	}
+	return (
+		<p className={cn("flex text-[12.5px] text-foreground/55", className)}>
+			<CompiledMark compiled={story.compiled} />
 		</p>
 	);
 }
@@ -152,6 +172,7 @@ export function NewsCard({
 					{story.summary}
 				</p>
 			)}
+			<StoryMark className="mt-2 px-0.5" story={story} />
 			<NewsRowActions id={story._id} />
 		</article>
 	);
@@ -201,6 +222,7 @@ export function NewsLead({
 					</p>
 				)}
 				<StoryMeta className="mt-6" story={story} />
+				<StoryMark className="mt-1.5" story={story} />
 				<NewsRowActions id={story._id} />
 			</div>
 		</article>

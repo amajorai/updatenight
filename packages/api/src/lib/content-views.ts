@@ -1,4 +1,9 @@
-import { entryIdSchema, recordViewOf, viewIncrement } from "./public-writes.ts";
+import {
+	entryIdSchema,
+	recordViewOf,
+	VIEW_WRITE,
+	viewIncrement,
+} from "./public-writes.ts";
 import { statsDayOf } from "./view-stats.ts";
 import { hash } from "./write-budgets.ts";
 
@@ -72,8 +77,12 @@ export async function recordContentView(
 			: News.exists(story);
 	const add = (unique: boolean) =>
 		kind === "post"
-			? CommunityPost.updateOne(openPost(targetId), viewIncrement(unique))
-			: News.updateOne(story, viewIncrement(unique));
+			? CommunityPost.updateOne(
+					openPost(targetId),
+					viewIncrement(unique),
+					VIEW_WRITE
+				)
+			: News.updateOne(story, viewIncrement(unique), VIEW_WRITE);
 	const key = `${kind}:${targetId.toLowerCase()}`;
 	const today = hash(`${key}:${identity}:${statsDayOf(Date.now())}`);
 	const keyOf = (hourKey: string) => (kind === "post" ? today : hourKey);

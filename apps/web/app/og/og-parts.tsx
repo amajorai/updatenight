@@ -42,6 +42,7 @@ export function Sky({
 	glowAt = 50,
 	hue,
 	padding = "56px 72px 48px",
+	stars = STARS,
 }: {
 	art?: ReactNode;
 	children: ReactNode;
@@ -49,6 +50,8 @@ export function Sky({
 	glowAt?: number;
 	hue: number;
 	padding?: string;
+	/** The stars as a picture address, for a card that keeps them off its words. */
+	stars?: string;
 }) {
 	return (
 		<div
@@ -78,7 +81,7 @@ export function Sky({
 			<img
 				alt=""
 				height={OG_SIZE.height}
-				src={STARS}
+				src={stars}
 				style={FILL}
 				width={OG_SIZE.width}
 			/>

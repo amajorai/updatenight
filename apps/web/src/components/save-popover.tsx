@@ -1,18 +1,16 @@
 "use client";
 
-import { Button, buttonVariants } from "@updatenight/ui/components/button";
 import {
 	PopoverDrawer,
 	PopoverDrawerContent,
 	PopoverDrawerTrigger,
 } from "@updatenight/ui/components/popover-drawer";
 import { cn } from "@updatenight/ui/lib/utils";
-import { BookmarkIcon, FolderPlusIcon, SparklesIcon } from "lucide-react";
-import Link from "next/link";
+import { BookmarkIcon } from "lucide-react";
 import { useEffect, useRef, useState } from "react";
 import { toast } from "sonner";
 import { forgetKeptPagesAction } from "@/src/actions/kept-pages";
-import type { SaveFailure } from "@/src/actions/save-actions";
+import type { SaveFailure, SaveStatusAnswer } from "@/src/actions/save-actions";
 import {
 	createCollection,
 	fetchSaveStatus,
@@ -22,6 +20,8 @@ import {
 } from "@/src/actions/save-actions";
 import {
 	type CollectionItem,
+	NewFolderButton,
+	NotSaved,
 	RemoveFromSaved,
 	SaveFolderList,
 } from "@/src/components/save-popover-folders";
@@ -55,7 +55,6 @@ interface SavePopoverProps {
 	initialCollectionIds?: string[];
 	initialSaved?: boolean;
 	initialSaveId?: string | null;
-	isPro?: boolean;
 	/** What is saved, for the button's label: "Save Decepticon". */
 	name?: string;
 	/** "row" stands in the action row of a feed row, like the heart there. */
@@ -80,7 +79,6 @@ export function SavePopover({
 	initialSaveId,
 	initialCollectionIds,
 	className,
-	isPro = false,
 	name,
 	size = "sm",
 }: SavePopoverProps) {
@@ -98,7 +96,9 @@ export function SavePopover({
 		initialSaveId,
 	});
 	useSavedLookup(entryId, initialSaved);
-	const [collections, setCollections] = useState<CollectionItem[]>([]);
+	// Null until they are read.
+	const [collections, setCollections] = useState<CollectionItem[] | null>(null);
+	const [foldersFailed, setFoldersFailed] = useState(false);
 	const [statusLoaded, setStatusLoaded] = useState(() =>
 		knownSaveStatus(entryId, initialSaved)
 	);
@@ -108,6 +108,9 @@ export function SavePopover({
 	const [newFolderMode, setNewFolderMode] = useState(false);
 	const [newFolderName, setNewFolderName] = useState("");
 	const [creatingFolder, setCreatingFolder] = useState(false);
+	const [newFolderError, setNewFolderError] = useState<SaveFailure | null>(
+		null
+	);
 	const newFolderInputRef = useRef<HTMLInputElement>(null);
 	// A save or unsave of this entry that waits in the outbox for a connection.
 	const [pendingSync, setPendingSync] = useState<OutboxKind | null>(null);
@@ -138,7 +141,7 @@ export function SavePopover({
 				// It was sent (or given up on): show what the server holds now.
 				hadPending.current = false;
 				const status = await fetchSaveStatus(entryId);
-				if (alive) {
+				if (alive && !status.error) {
 					showServerSave(entryId, status);
 					setStatusLoaded(true);
 				}
@@ -174,16 +177,36 @@ export function SavePopover({
 		return true;
 	};
 
+	/** Shows the folders that were read; ones read before stay on a failure. */
+	const showFolders = (read: CollectionItem[] | null) => {
+		setFoldersFailed(read === null);
+		if (read) {
+			setCollections(read);
+		}
+	};
+
+	const leaveNewFolder = () => {
+		setNewFolderMode(false);
+		setNewFolderName("");
+		setNewFolderError(null);
+	};
+
 	/** Opens the panel of an entry that is saved and loads its folders. */
 	const openSaved = async () => {
 		setOpen(true);
 		const loaded = statusLoaded || knownSaveStatus(entryId, initialSaved);
 		const [statusResult, colsResult] = await Promise.all([
 			loaded
-				? Promise.resolve({ saved, saveId, collectionIds })
+				? Promise.resolve<SaveStatusAnswer>({ saved, saveId, collectionIds })
 				: fetchSaveStatus(entryId),
 			listCollections(),
 		]);
+		if (statusResult.error && statusResult.error !== "sign-in") {
+			// It stays shown as saved: nothing says that it is not.
+			setOpen(false);
+			toast.error("Could not open your folders. Try again.");
+			return;
+		}
 		if (!loaded) {
 			setSaved(statusResult.saved);
 			setSaveId(statusResult.saveId);
@@ -193,7 +216,7 @@ export function SavePopover({
 				setSaveError("sign-in");
 			}
 		}
-		setCollections(colsResult.collections);
+		showFolders(colsResult.collections);
 	};
 
 	/** Saves the entry on the server, or keeps the save for later. */
@@ -214,7 +237,7 @@ export function SavePopover({
 			setCollectionIds(saveResult.collectionIds);
 			setSaveError(saveResult.error ?? null);
 			setStatusLoaded(saveResult.saved);
-			setCollections(colsResult.collections);
+			showFolders(colsResult.collections);
 			if (saveResult.saved) {
 				// Keep the page of the new save ready for offline.
 				warmSavedItemsWhenIdle(true);
@@ -232,8 +255,7 @@ export function SavePopover({
 		if (!next) {
 			setOpen(false);
 			setSaveError(null);
-			setNewFolderMode(false);
-			setNewFolderName("");
+			leaveNewFolder();
 			return;
 		}
 
@@ -263,7 +285,14 @@ export function SavePopover({
 			}
 			return;
 		}
-		const prevSaveId = saveId;
+		const before = { collectionIds, saveId };
+		/** The save is still there, in the same folders. */
+		const putBack = () => {
+			setSaved(true);
+			setSaveId(before.saveId);
+			setCollectionIds(before.collectionIds);
+			toast.error("Could not remove it from Saved. Try again.");
+		};
 		setSaved(false);
 		setSaveId(null);
 		setCollectionIds([]);
@@ -272,23 +301,19 @@ export function SavePopover({
 			const result = await toggleSave({
 				entryId,
 				action: "unsave",
-				saveId: prevSaveId ?? undefined,
+				saveId: before.saveId ?? undefined,
 			});
 			if (result.error === "offline" && (await saveForLater("unsave"))) {
 				// The request found no connection: the unsave waits in the outbox.
 				return;
 			}
 			if (result.error) {
-				setSaved(true);
-				setSaveId(prevSaveId);
-				setSaveError(result.error);
-				setOpen(true);
+				putBack();
 				return;
 			}
 			forgetKeptPagesAction().catch(() => undefined);
 		} catch {
-			setSaved(true);
-			setSaveId(prevSaveId);
+			putBack();
 		}
 	};
 
@@ -312,13 +337,20 @@ export function SavePopover({
 		setCollectionUpdating(false);
 	};
 
+	/** The folders of the save, without ones deleted since the page loaded. */
+	const heldFolders = () =>
+		collections
+			? collectionIds.filter((id) => collections.some((col) => col._id === id))
+			: collectionIds;
+
 	const handleToggleCollection = async (colId: string) => {
 		if (!(saved && saveId) || collectionUpdating) {
 			return;
 		}
-		const next = collectionIds.includes(colId)
-			? collectionIds.filter((id) => id !== colId)
-			: [...collectionIds, colId];
+		const held = heldFolders();
+		const next = held.includes(colId)
+			? held.filter((id) => id !== colId)
+			: [...held, colId];
 		await persistCollectionIds(next);
 	};
 
@@ -328,16 +360,16 @@ export function SavePopover({
 			return;
 		}
 		setCreatingFolder(true);
-		const result = await createCollection({ name: folderName });
-		if (result.collection) {
-			setCollections((prev) => [result.collection as CollectionItem, ...prev]);
-			if (saved && saveId) {
-				const next = [...collectionIds, result.collection._id];
-				await persistCollectionIds(next);
-			}
+		setNewFolderError(null);
+		const { collection, error } = await createCollection({ name: folderName });
+		if (collection) {
+			setCollections((prev) => [collection, ...(prev ?? [])]);
+			await persistCollectionIds([...heldFolders(), collection._id]);
+			leaveNewFolder();
+		} else {
+			// The name stays, to try again.
+			setNewFolderError(error ?? "unavailable");
 		}
-		setNewFolderName("");
-		setNewFolderMode(false);
 		setCreatingFolder(false);
 	};
 
@@ -374,7 +406,7 @@ export function SavePopover({
 			<PopoverDrawerContent
 				align="start"
 				aria-label={saved ? "Added to Saved" : "Add to Saved"}
-				className="w-64 rounded-xl p-0"
+				className="w-64 gap-0 rounded-xl p-0"
 				// On phones the rows bring their own padding and lines.
 				drawerClassName="gap-0 px-2"
 				onClick={(e) => e.stopPropagation()}
@@ -388,7 +420,7 @@ export function SavePopover({
 					<p className="mt-0.5 text-foreground/50 text-xs">
 						{pendingSync
 							? WILL_SYNC_NOTICE
-							: getSavePopoverDescription(saved, isPro, saveError)}
+							: getSavePopoverDescription(saved, saveError)}
 					</p>
 				</div>
 
@@ -407,88 +439,40 @@ export function SavePopover({
 								{getSaveErrorMessage(saveError)}
 							</p>
 						)}
-						<div className="border-foreground/8 border-t px-2 py-1.5">
+						<div className="border-foreground/8 border-t px-1 py-1.5">
 							<RemoveFromSaved onClick={handleUnsave} />
 						</div>
 					</>
 				)}
-				{saved && isPro && !limited && (
+				{saved && !limited && (
 					<>
 						<SaveFolderList
 							collectionIds={collectionIds}
 							collections={collections}
 							collectionUpdating={collectionUpdating}
 							creatingFolder={creatingFolder}
+							failed={foldersFailed}
 							handleCreateFolder={handleCreateFolder}
 							handleToggleCollection={handleToggleCollection}
+							newFolderError={newFolderError}
 							newFolderInputRef={newFolderInputRef}
 							newFolderMode={newFolderMode}
 							newFolderName={newFolderName}
-							saved={saved}
+							onLeaveNewFolder={leaveNewFolder}
 							saveError={saveError}
-							setNewFolderMode={setNewFolderMode}
 							setNewFolderName={setNewFolderName}
 						/>
 
-						<div className="border-foreground/8 border-t px-2 py-1.5">
+						<div className="border-foreground/8 border-t px-1 py-1.5">
 							{!newFolderMode && (
-								<Button
-									className="flex h-auto w-full items-center justify-start gap-2 rounded px-2 py-1.5 text-left text-foreground/60 text-xs hover:text-foreground/80"
-									onClick={() => setNewFolderMode(true)}
-									variant="ghost"
-								>
-									<FolderPlusIcon className="size-3.5 shrink-0" />
-									New folder
-								</Button>
+								<NewFolderButton onClick={() => setNewFolderMode(true)} />
 							)}
 							<RemoveFromSaved onClick={handleUnsave} />
 						</div>
 					</>
 				)}
-				{saved && !(isPro || limited) && (
-					<>
-						<div className="px-3 py-3">
-							<div className="mb-3 flex items-start gap-2 rounded-lg border border-border bg-muted/50 px-3 py-2.5">
-								<SparklesIcon className="mt-0.5 size-3.5 shrink-0 text-primary" />
-								<p className="text-foreground/60 text-xs leading-relaxed">
-									Organise your saves into folders. Your existing folder data is
-									preserved. Upgrade to access it.
-								</p>
-							</div>
-							<Link
-								className={cn(
-									buttonVariants({ variant: "default", size: "sm" }),
-									"w-full"
-								)}
-								href="/pricing"
-								onClick={() => setOpen(false)}
-							>
-								Upgrade to Pro
-							</Link>
-						</div>
-						<div className="border-foreground/8 border-t px-2 py-1.5">
-							<RemoveFromSaved onClick={handleUnsave} />
-						</div>
-					</>
-				)}
 				{!saved && (
-					<div className="px-3 py-3">
-						<p className="mb-3 text-foreground/60 text-xs leading-relaxed">
-							{getSaveErrorMessage(saveError)}
-						</p>
-						{!["offline", "unavailable"].includes(saveError ?? "") && (
-							<Link
-								className={cn(
-									buttonVariants({ variant: "default", size: "sm" }),
-									"w-full"
-								)}
-								href={saveError === "limit" ? "/pricing" : "/login"}
-								onClick={() => setOpen(false)}
-							>
-								{saveError === "limit" ? "Upgrade plan" : "Sign in"}
-							</Link>
-						)}
-					</div>
+					<NotSaved error={saveError} onLeave={() => setOpen(false)} />
 				)}
 			</PopoverDrawerContent>
 		</PopoverDrawer>

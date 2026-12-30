@@ -17,11 +17,17 @@ function classifySaveFailure(error: unknown): SaveFailure {
 	return "unavailable";
 }
 
-export async function fetchSaveStatus(entryId: string): Promise<{
+/** How the server holds an entry; with `error`, it could not be asked. */
+export interface SaveStatusAnswer {
+	collectionIds: string[];
+	error?: SaveFailure;
 	saved: boolean;
 	saveId: string | null;
-	collectionIds: string[];
-}> {
+}
+
+export async function fetchSaveStatus(
+	entryId: string
+): Promise<SaveStatusAnswer> {
 	try {
 		const status = await apiGet<{
 			saved: boolean;
@@ -33,8 +39,13 @@ export async function fetchSaveStatus(entryId: string): Promise<{
 			saveId: status.saveId ?? null,
 			collectionIds: status.collectionIds ?? [],
 		};
-	} catch {
-		return { saved: false, saveId: null, collectionIds: [] };
+	} catch (error) {
+		return {
+			saved: false,
+			saveId: null,
+			collectionIds: [],
+			error: classifySaveFailure(error),
+		};
 	}
 }
 
@@ -43,12 +54,7 @@ export async function toggleSave(data: {
 	action: "save" | "unsave";
 	saveId?: string;
 	collectionIds?: string[];
-}): Promise<{
-	saved: boolean;
-	saveId: string | null;
-	collectionIds: string[];
-	error?: SaveFailure;
-}> {
+}): Promise<SaveStatusAnswer> {
 	try {
 		if (data.action === "save") {
 			const save = await apiPost<{ _id?: string; collectionIds?: string[] }>(
@@ -93,8 +99,9 @@ export async function updateSaveCollections(data: {
 	}
 }
 
+/** The folders of the person, or null when they could not be read. */
 export async function listCollections(): Promise<{
-	collections: { _id: string; name: string }[];
+	collections: { _id: string; name: string }[] | null;
 }> {
 	try {
 		const data = await apiGet<{ _id: string; name: string }[]>(
@@ -102,21 +109,23 @@ export async function listCollections(): Promise<{
 		);
 		return { collections: data };
 	} catch {
-		return { collections: [] };
+		return { collections: null };
 	}
 }
 
-export async function createCollection(data: {
-	name: string;
-}): Promise<{ collection: { _id: string; name: string } | null }> {
+/** Makes a folder. `error` is "limit" when the plan has no folder left. */
+export async function createCollection(data: { name: string }): Promise<{
+	collection: { _id: string; name: string } | null;
+	error?: SaveFailure;
+}> {
 	try {
 		const col = await apiPost<{ _id: string; name: string }>(
 			"/api/library/collections",
 			{ name: data.name }
 		);
 		return { collection: col };
-	} catch {
-		return { collection: null };
+	} catch (error) {
+		return { collection: null, error: classifySaveFailure(error) };
 	}
 }
 

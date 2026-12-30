@@ -137,3 +137,19 @@ export function installOption(
 		via,
 	};
 }
+
+/** The ways that do nothing on Windows; Homebrew runs on macOS and Linux. */
+const NOT_ON_WINDOWS: ReadonlySet<InstallVia> = new Set([
+	"bash",
+	"brew",
+	"cask",
+	"sh",
+]);
+
+/** True when none of an agent's ways to install it is one for Windows. */
+export function lacksWindows(options: readonly InstallOption[]): boolean {
+	return (
+		options.length > 0 &&
+		options.every((option) => NOT_ON_WINDOWS.has(option.via))
+	);
+}

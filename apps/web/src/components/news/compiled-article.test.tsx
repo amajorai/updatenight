@@ -94,6 +94,14 @@ describe("a story with a compiled article in a list", () => {
 			expect(html).not.toContain("https://acme.dev/blog/rocket-3?ref");
 		});
 
+		test(`${name}: the mark is not on the line of the outlet and the time`, () => {
+			const html = renderToStaticMarkup(
+				place({ ...STORY, compiled: { sources: COMPILED.sources } })
+			);
+			const between = html.slice(html.indexOf("<time"), html.indexOf(LABEL));
+			expect(between).toContain("</p>");
+		});
+
 		test(`${name}: a plain story has no mark and opens its source`, () => {
 			const html = renderToStaticMarkup(place(STORY));
 			expect(html).not.toContain("Compiled by AI");

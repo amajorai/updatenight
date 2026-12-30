@@ -74,7 +74,7 @@ export default function Footer({
 								for builders.
 							</span>
 						</p>
-						<p className="mt-4 max-w-sm text-[14.5px] text-foreground/55 leading-relaxed">
+						<p className="mt-4 max-w-sm text-balance text-[14.5px] text-foreground/60 leading-relaxed">
 							Show what you're building. See what others ship.
 						</p>
 						{newsletter && <FooterDigest />}

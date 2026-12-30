@@ -8,22 +8,35 @@ export function svgUri(svg: string): string {
 	return `data:image/svg+xml;base64,${Buffer.from(svg).toString("base64")}`;
 }
 
-/** A field of stars. `floor` is the lowest row, in percent of the height. */
+/** A part of the picture: left, top, width and height. */
+export type Box = [x: number, y: number, width: number, height: number];
+
+/**
+ * A field of stars. `floor` is the lowest row, in percent of the height. No
+ * star stands in a box of `clear`: between letters it reads as a stray dot.
+ */
 export function starsSvg(
 	seed: number,
 	width = 1200,
 	height = 630,
 	floor = 62,
-	count = 80
+	count = 80,
+	clear: Box[] = []
 ): string {
 	const r = seeded(seed);
 	const dots = Array.from({ length: count }, () => {
-		const cx = (r() * width).toFixed(1);
-		const cy = ((r() * floor * height) / 100).toFixed(1);
+		const x = r() * width;
+		const y = (r() * floor * height) / 100;
 		const big = r() < 0.12;
 		const radius = big ? 2.2 : 0.8 + r() * 0.9;
 		const opacity = big ? 0.95 : 0.35 + r() * 0.5;
-		return `<circle cx="${cx}" cy="${cy}" r="${radius.toFixed(2)}" fill="#fff" opacity="${opacity.toFixed(2)}"/>`;
+		const hidden = clear.some(
+			([left, top, w, h]) =>
+				x >= left && x <= left + w && y >= top && y <= top + h
+		);
+		return hidden
+			? ""
+			: `<circle cx="${x.toFixed(1)}" cy="${y.toFixed(1)}" r="${radius.toFixed(2)}" fill="#fff" opacity="${opacity.toFixed(2)}"/>`;
 	});
 	return `<svg xmlns="http://www.w3.org/2000/svg" width="${width}" height="${height}" viewBox="0 0 ${width} ${height}">${dots.join("")}</svg>`;
 }

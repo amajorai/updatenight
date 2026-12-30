@@ -84,7 +84,7 @@ export function PageHeader({
 					{subtitle && (
 						<p
 							className={cn(
-								"max-w-xl text-foreground/55 leading-relaxed",
+								"max-w-xl text-pretty text-foreground/60 leading-relaxed",
 								centered
 									? "mx-auto mt-5 text-[15px] sm:text-base"
 									: "mt-3 text-[15px]"

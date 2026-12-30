@@ -8,6 +8,16 @@ export const WELCOME_COOKIE = "un_welcome_closed";
 /** Closed stays closed: a year, renewed each time it is closed again. */
 export const WELCOME_MAX_AGE = 60 * 60 * 24 * 365;
 
+/**
+ * The same cookie, as the page itself writes it the moment the banner is
+ * closed. The answer of the server can come late or never (a slow line, a
+ * reload right after the click), and until then only this one remembers it.
+ */
+export function welcomeClosedCookie(protocol: string): string {
+	const secure = protocol === "https:" ? "; Secure" : "";
+	return `${WELCOME_COOKIE}=1; Max-Age=${WELCOME_MAX_AGE}; Path=/; SameSite=Lax${secure}`;
+}
+
 /** The address the banner tells that it was closed. */
 export const WELCOME_CLOSE_PATH = "/api/welcome";
 

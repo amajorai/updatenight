@@ -18,7 +18,7 @@ function SourceTile({ story }: { story: IssueNewsPick }) {
 				size={48}
 				story={story}
 			/>
-			<span className="line-clamp-2 font-display text-2xl text-frame-ink/80 leading-none">
+			<span className="line-clamp-2 font-display text-2xl text-frame-ink/80 leading-tight">
 				{outletName(story)}
 			</span>
 		</div>

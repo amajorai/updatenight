@@ -170,23 +170,24 @@ describe("save status and folders", () => {
 		});
 	});
 
-	it("shows an entry as not saved when its status can not be read", async () => {
+	it("says why the status of an entry can not be read", async () => {
 		apiGet.mockRejectedValueOnce(new Error("API error 500"));
 
 		expect(await fetchSaveStatus("entry-1")).toEqual({
 			saved: false,
 			saveId: null,
 			collectionIds: [],
+			error: "unavailable",
 		});
 	});
 
-	it("folder list, create and delete fall back to empty results on failure", async () => {
+	it("folder list, create and delete say when they failed", async () => {
 		apiGet.mockResolvedValueOnce([{ _id: "f1", name: "Reading" }]);
 		expect(await listCollections()).toEqual({
 			collections: [{ _id: "f1", name: "Reading" }],
 		});
 		apiGet.mockRejectedValueOnce(new Error("API error 500"));
-		expect(await listCollections()).toEqual({ collections: [] });
+		expect(await listCollections()).toEqual({ collections: null });
 
 		apiPost.mockResolvedValueOnce({ _id: "f2", name: "Later" });
 		expect(await createCollection({ name: "Later" })).toEqual({
@@ -198,6 +199,12 @@ describe("save status and folders", () => {
 		apiPost.mockRejectedValueOnce(new Error("API error 402"));
 		expect(await createCollection({ name: "Later" })).toEqual({
 			collection: null,
+			error: "limit",
+		});
+		apiPost.mockRejectedValueOnce(new Error("API error 500"));
+		expect(await createCollection({ name: "Later" })).toEqual({
+			collection: null,
+			error: "unavailable",
 		});
 
 		expect(await deleteCollection({ collectionId: "f/2" })).toEqual({

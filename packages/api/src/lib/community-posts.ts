@@ -19,6 +19,8 @@ import {
 } from "./community-schemas.ts";
 import { THREAD_STARTS, threadItemOf } from "./community-threads.ts";
 import { claimPhotos, newPostId } from "./post-photos.ts";
+import { plainPostText } from "./social-links/text.ts";
+import { countUpTheThread } from "./thread-counts.ts";
 
 /**
  * The writes of a member's own community posts, shared by the feed route
@@ -231,7 +233,8 @@ export async function createCommunityPost(
 		actorId: userId,
 		actorName: profile.displayName,
 		postId: id,
-		text: input.body,
+		// A mail or a phone shows words, not the marks of the composer.
+		text: plainPostText(input.body),
 	};
 	// The alerts go out after the answer; they never fail the post.
 	fireAlert(
@@ -323,37 +326,6 @@ type ThreadLinks = Pick<
 	CommunityPostRecord,
 	"_id" | "deletedAt" | "replyToId" | "status"
 >;
-
-/** The most posts a reply's count change walks up through. */
-const MAX_COUNT_WALK = 200;
-
-/**
- * Adds `change` to the reply count of the post a reply answers and of every
- * post above it, so each count holds all the replies under its post, at any
- * depth. Stops at a post that is not published: it is already off the
- * counts above it.
- */
-async function countUpTheThread(
-	parentId: string | null | undefined,
-	change: 1 | -1
-) {
-	const { CommunityPost } = await import("@updatenight/db");
-	let nextId = parentId ?? null;
-	for (
-		let step = 0;
-		nextId && isObjectId(nextId) && step < MAX_COUNT_WALK;
-		step += 1
-	) {
-		const parent = await CommunityPost.findOneAndUpdate(
-			{ _id: nextId },
-			{ $inc: { replyCount: change } },
-			{ new: true }
-		)
-			.select("_id replyToId status")
-			.lean<Pick<ThreadLinks, "_id" | "replyToId" | "status"> | null>();
-		nextId = parent?.status === "published" ? (parent.replyToId ?? null) : null;
-	}
-}
 
 /** True while the post is there and its author has not deleted it. */
 async function isOpenPost(postId: string): Promise<boolean> {

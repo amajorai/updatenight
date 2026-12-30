@@ -148,8 +148,8 @@ const en = {
 	reply: {
 		subject: (name: string) => `${name} replied to your post`,
 		heading: (name: string) => `${name} replied`,
-		onPost: (title: string) => `On your post "${title}":`,
-		onYourPost: "On your post:",
+		onPost: (title: string) => `Their reply to your post "${title}"`,
+		onYourPost: "Their reply to your post",
 		button: "Open the thread",
 		reason:
 			"You got this because someone replied to your post on Update Night.",

@@ -225,10 +225,15 @@ export async function openConfirmation(
 		return;
 	}
 	// A provider failure (down, quota, key) frees the place again, so the
-	// reader can ask once more; nothing about the error is passed on.
+	// reader can ask once more; nothing about the error is passed on. The log
+	// gets its kind only, as its text can hold the address.
 	const sending = requestConfirmation(row, context.services, context.now, {
 		again,
-	}).catch(() => false);
+	}).catch((error: unknown) => {
+		const kind = error instanceof Error ? error.name : "unknown error";
+		console.warn(`[newsletter] a confirmation email was not sent: ${kind}`);
+		return false;
+	});
 	context.deps.later?.(sending);
 }
 

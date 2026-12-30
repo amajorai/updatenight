@@ -328,7 +328,12 @@ export const scenes = [
 			from = outbox.length;
 			await reply(`And now? ${stamp}`);
 			await pause(2000);
-			assert.equal(outbox.length, from, "a mail went out while off");
+			// Other features write to the same outbox at the same time.
+			const late = outbox
+				.slice(from)
+				.filter((one) => JSON.stringify(one.to).includes(ada.email))
+				.filter((one) => one.subject.includes("replied to your post"));
+			assert.equal(late.length, 0, "a mail went out while off");
 
 			await ada.call("PUT", "/alerts/email/types", { types: { reply: true } });
 			from = outbox.length;

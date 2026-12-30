@@ -26,7 +26,7 @@ export function BarePageHeader({
 					{title}
 				</h2>
 				{subtitle && (
-					<p className="mt-2 text-[15px] text-foreground/55 leading-relaxed">
+					<p className="mt-2 text-balance text-[15px] text-foreground/60 leading-relaxed">
 						{subtitle}
 					</p>
 				)}

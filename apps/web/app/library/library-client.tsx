@@ -4,7 +4,7 @@ import { Button } from "@updatenight/ui/components/button";
 import { EmptyState } from "@updatenight/ui/components/empty";
 import { Input } from "@updatenight/ui/components/input";
 import { cn } from "@updatenight/ui/lib/utils";
-import { Bookmark, Folder, FolderPlus, Sparkles, X } from "lucide-react";
+import { Bookmark, Folder, FolderPlus, X } from "lucide-react";
 import Link from "next/link";
 import { useState } from "react";
 import {
@@ -18,6 +18,7 @@ import {
 } from "@/src/components/gallery/gallery-classes";
 import { PageHeader } from "@/src/components/page-header";
 import { PageShell } from "@/src/components/page-shell";
+import { NewFolderProblem } from "@/src/components/save-popover-folders";
 import { entryGithub, entryOwnLogo } from "@/src/lib/catalog-entry";
 import { placeName } from "@/src/lib/names";
 import { createCollectionAction, deleteCollectionAction } from "./actions";
@@ -56,7 +57,6 @@ function chipClass(on: boolean): string {
 interface Props {
 	authenticated: boolean;
 	initialCollections: CollectionItem[];
-	isPro: boolean;
 	pages: LibraryPages;
 	saves: SavedEntry[];
 }
@@ -114,17 +114,11 @@ function LibraryEmpty({
 
 interface ContentProps {
 	initialCollections: CollectionItem[];
-	isPro: boolean;
 	pages: LibraryPages;
 	saves: SavedEntry[];
 }
 
-function LibraryContent({
-	saves,
-	initialCollections,
-	isPro,
-	pages,
-}: ContentProps) {
+function LibraryContent({ saves, initialCollections, pages }: ContentProps) {
 	const hasPages = pages.items.length > 0;
 	const [collections, setCollections] =
 		useState<CollectionItem[]>(initialCollections);
@@ -136,32 +130,41 @@ function LibraryContent({
 	const [newFolderMode, setNewFolderMode] = useState(false);
 	const [newFolderName, setNewFolderName] = useState("");
 	const [creating, setCreating] = useState(false);
+	const [createError, setCreateError] = useState<
+		"limit" | "unavailable" | null
+	>(null);
 
 	let filteredSaves = saves;
-	if (isPro) {
-		if (activeCollection === null) {
-			filteredSaves = saves;
-		} else if (activeCollection === "__unsorted__") {
-			filteredSaves = saves.filter((s) => s.collectionIds.length === 0);
-		} else {
-			filteredSaves = saves.filter((s) =>
-				s.collectionIds.includes(activeCollection)
-			);
-		}
+	if (activeCollection === "__unsorted__") {
+		filteredSaves = saves.filter((s) => s.collectionIds.length === 0);
+	} else if (activeCollection !== null) {
+		filteredSaves = saves.filter((s) =>
+			s.collectionIds.includes(activeCollection)
+		);
 	}
+
+	const leaveNewFolder = () => {
+		setNewFolderName("");
+		setNewFolderMode(false);
+		setCreateError(null);
+	};
 
 	const handleCreateFolder = async () => {
 		const name = newFolderName.trim();
-		if (!name) {
+		if (!name || creating) {
 			return;
 		}
 		setCreating(true);
-		const col = await createCollectionAction(name);
-		if (col) {
-			setCollections((prev) => [col, ...prev]);
+		setCreateError(null);
+		const result = await createCollectionAction(name).catch(() => null);
+		if (result?.collection) {
+			const { collection } = result;
+			setCollections((prev) => [collection, ...prev]);
+			leaveNewFolder();
+		} else {
+			// The name stays, to try again.
+			setCreateError(result?.error ?? "unavailable");
 		}
-		setNewFolderName("");
-		setNewFolderMode(false);
 		setCreating(false);
 	};
 
@@ -202,148 +205,131 @@ function LibraryContent({
 
 					{hasPages ? <LibraryPagesSection initial={pages} /> : null}
 
-					{isPro ? (
-						<div className="mb-6 flex flex-wrap items-center gap-1.5">
-							<Button
-								aria-pressed={activeCollection === null}
-								className={chipClass(activeCollection === null)}
-								onClick={() => setActiveCollection(null)}
-								variant="ghost"
-							>
-								All
-								<span className="opacity-60">{saves.length}</span>
-							</Button>
+					<div className="mb-6 flex flex-wrap items-center gap-1.5">
+						<Button
+							aria-pressed={activeCollection === null}
+							className={chipClass(activeCollection === null)}
+							onClick={() => setActiveCollection(null)}
+							variant="ghost"
+						>
+							All
+							<span className="opacity-60">{saves.length}</span>
+						</Button>
 
-							{collections.map((col) => {
-								const count = saves.filter((s) =>
-									s.collectionIds.includes(col._id)
-								).length;
-								return (
-									<div
-										className="inline-flex items-center gap-0.5"
-										key={col._id}
-									>
-										<Button
-											aria-pressed={activeCollection === col._id}
-											className={chipClass(activeCollection === col._id)}
-											onClick={() =>
-												setActiveCollection(
-													activeCollection === col._id ? null : col._id
-												)
-											}
-											variant="ghost"
-										>
-											<Folder className="size-3 shrink-0" />
-											{col.name}
-											<span className="opacity-60">{count}</span>
-										</Button>
-										<Button
-											aria-label={`Delete ${col.name}`}
-											className="rounded-full text-foreground/30 hover:text-red-400"
-											disabled={deletingCollectionId !== null}
-											onClick={() => handleDeleteCollection(col._id)}
-											size="icon-xs"
-											variant="ghost"
-										>
-											<X className="size-3" />
-										</Button>
-									</div>
-								);
-							})}
-							{collectionError && (
-								<p className="basis-full text-destructive text-xs" role="alert">
-									{collectionError}
-								</p>
-							)}
-
-							{unsortedCount > 0 && (
-								<Button
-									aria-pressed={activeCollection === "__unsorted__"}
-									className={chipClass(activeCollection === "__unsorted__")}
-									onClick={() =>
-										setActiveCollection(
-											activeCollection === "__unsorted__"
-												? null
-												: "__unsorted__"
-										)
-									}
-									variant="ghost"
-								>
-									Unsorted
-									<span className="opacity-60">{unsortedCount}</span>
-								</Button>
-							)}
-
-							{newFolderMode ? (
-								<div className="flex items-center gap-1">
-									<Input
-										autoFocus
-										className="h-9 rounded-full border-0 bg-frame px-4 text-[13.5px] placeholder:text-foreground/40"
-										disabled={creating}
-										maxLength={100}
-										onChange={(e) => setNewFolderName(e.target.value)}
-										onKeyDown={(e) => {
-											if (
-												e.key === "Enter" &&
-												!(e.nativeEvent.isComposing || e.keyCode === 229)
-											) {
-												handleCreateFolder();
-											}
-											if (e.key === "Escape") {
-												setNewFolderMode(false);
-												setNewFolderName("");
-											}
-										}}
-										placeholder="Folder name"
-										value={newFolderName}
-									/>
+						{collections.map((col) => {
+							const count = saves.filter((s) =>
+								s.collectionIds.includes(col._id)
+							).length;
+							return (
+								<div className="inline-flex items-center gap-0.5" key={col._id}>
 									<Button
-										aria-label="Create folder"
-										className="text-foreground/50 hover:text-foreground/80"
-										disabled={creating || !newFolderName.trim()}
-										onClick={handleCreateFolder}
-										size="icon-xs"
+										aria-pressed={activeCollection === col._id}
+										className={chipClass(activeCollection === col._id)}
+										onClick={() =>
+											setActiveCollection(
+												activeCollection === col._id ? null : col._id
+											)
+										}
 										variant="ghost"
 									>
-										<FolderPlus className="size-3.5" />
+										<Folder className="size-3 shrink-0" />
+										{col.name}
+										<span className="opacity-60">{count}</span>
 									</Button>
 									<Button
-										aria-label="Cancel folder creation"
-										className="text-foreground/50 hover:text-foreground/80"
-										onClick={() => {
-											setNewFolderMode(false);
-											setNewFolderName("");
-										}}
+										aria-label={`Delete ${col.name}`}
+										className="rounded-full text-foreground/60 hover:text-destructive"
+										disabled={deletingCollectionId !== null}
+										onClick={() => handleDeleteCollection(col._id)}
 										size="icon-xs"
 										variant="ghost"
 									>
-										<X className="size-3.5" />
+										<X className="size-3" />
 									</Button>
 								</div>
-							) : (
+							);
+						})}
+						{collectionError && (
+							<p className="basis-full text-destructive text-xs" role="alert">
+								{collectionError}
+							</p>
+						)}
+
+						{unsortedCount > 0 && (
+							<Button
+								aria-pressed={activeCollection === "__unsorted__"}
+								className={chipClass(activeCollection === "__unsorted__")}
+								onClick={() =>
+									setActiveCollection(
+										activeCollection === "__unsorted__" ? null : "__unsorted__"
+									)
+								}
+								variant="ghost"
+							>
+								Unsorted
+								<span className="opacity-60">{unsortedCount}</span>
+							</Button>
+						)}
+
+						{newFolderMode ? (
+							<div className="flex items-center gap-1">
+								<Input
+									aria-label="Folder name"
+									autoFocus
+									className="h-9 rounded-full border-0 bg-frame px-4 text-[13.5px] placeholder:text-foreground/40"
+									disabled={creating}
+									maxLength={100}
+									onChange={(e) => setNewFolderName(e.target.value)}
+									onKeyDown={(e) => {
+										if (
+											e.key === "Enter" &&
+											!(e.nativeEvent.isComposing || e.keyCode === 229)
+										) {
+											handleCreateFolder();
+										}
+										if (e.key === "Escape") {
+											leaveNewFolder();
+										}
+									}}
+									placeholder="Folder name"
+									value={newFolderName}
+								/>
 								<Button
-									className={chipClass(false)}
-									onClick={() => setNewFolderMode(true)}
+									aria-label="Create folder"
+									className="text-foreground/50 hover:text-foreground/80"
+									disabled={creating || !newFolderName.trim()}
+									onClick={handleCreateFolder}
+									size="icon-xs"
 									variant="ghost"
 								>
-									<FolderPlus className="size-3" />
-									New folder
+									<FolderPlus className="size-3.5" />
 								</Button>
-							)}
-						</div>
-					) : (
-						<div className="mb-8 flex items-center justify-between gap-4 rounded-2xl bg-frame px-5 py-4">
-							<div className="flex items-center gap-2.5">
-								<Sparkles className="size-4 shrink-0 text-foreground/50" />
-								<p className="text-[14px] text-foreground/70">
-									Organise your saves into folders with a Pro plan.
-								</p>
+								<Button
+									aria-label="Cancel folder creation"
+									className="text-foreground/50 hover:text-foreground/80"
+									onClick={leaveNewFolder}
+									size="icon-xs"
+									variant="ghost"
+								>
+									<X className="size-3.5" />
+								</Button>
 							</div>
-							<Link className={PRIMARY_ACTION} href="/pricing">
-								Upgrade
-							</Link>
-						</div>
-					)}
+						) : (
+							<Button
+								className={chipClass(false)}
+								onClick={() => setNewFolderMode(true)}
+								variant="ghost"
+							>
+								<FolderPlus className="size-3" />
+								New folder
+							</Button>
+						)}
+						{createError && (
+							<div className="basis-full">
+								<NewFolderProblem limit={createError === "limit"} />
+							</div>
+						)}
+					</div>
 
 					{discoveryItems.length === 0 ? (
 						<LibraryEmpty
@@ -367,7 +353,6 @@ export function LibraryClient({
 	authenticated,
 	saves,
 	initialCollections,
-	isPro,
 	pages,
 }: Props) {
 	if (!authenticated) {
@@ -376,7 +361,6 @@ export function LibraryClient({
 	return (
 		<LibraryContent
 			initialCollections={initialCollections}
-			isPro={isPro}
 			pages={pages}
 			saves={saves}
 		/>

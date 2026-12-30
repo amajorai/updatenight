@@ -15,7 +15,7 @@ import { requestCompose } from "@/src/lib/compose-events";
 import {
 	WELCOME_CLOSE_PATH,
 	WELCOME_COOKIE,
-	WELCOME_MAX_AGE,
+	welcomeClosedCookie,
 } from "@/src/lib/welcome";
 import { setWelcomeVisible } from "@/src/lib/welcome-visible";
 
@@ -68,10 +68,13 @@ export function WelcomeBanner({
 
 	function close() {
 		setOpen(false);
+		// Written here first, so a reload right after the click finds it.
+		// biome-ignore lint/suspicious/noDocumentCookie: the Cookie Store API is not in every browser yet
+		document.cookie = welcomeClosedCookie(window.location.protocol);
+		// The server sets it again (Safari keeps a cookie written by a page for a
+		// week only) and marks the account of a signed-in visitor.
 		fetch(WELCOME_CLOSE_PATH, { keepalive: true, method: "POST" }).catch(() => {
-			// Without a connection the browser remembers it by itself.
-			// biome-ignore lint/suspicious/noDocumentCookie: the Cookie Store API is not in every browser yet
-			document.cookie = `${WELCOME_COOKIE}=1; Max-Age=${WELCOME_MAX_AGE}; Path=/; SameSite=Lax`;
+			// Without a connection the cookie above is enough for this browser.
 		});
 	}
 
@@ -124,7 +127,7 @@ function WelcomeHeader({ signedIn }: { signedIn: boolean }) {
 					for builders.
 				</span>
 			</h2>
-			<p className="mt-2.5 max-w-[26rem] text-[15px] text-foreground/60 leading-relaxed">
+			<p className="mt-2.5 max-w-[26rem] text-balance text-[15px] text-foreground/60 leading-relaxed">
 				Show what you're building. See what others ship.
 			</p>
 			<div className="mt-4 flex flex-wrap items-center gap-2">

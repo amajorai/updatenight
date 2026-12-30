@@ -36,6 +36,7 @@ import {
 } from "@updatenight/ui/components/tabs";
 import { Check } from "lucide-react";
 import { useId } from "react";
+import { useFailedPictures } from "@/src/components/use-failed-pictures";
 import { componentMediaUrl } from "@/src/lib/component-media";
 
 interface ComponentPreviewProps {
@@ -229,6 +230,7 @@ export function ComponentPreview({
 	className,
 }: ComponentPreviewProps) {
 	const idPrefix = useId().replaceAll(":", "");
+	const { usable, watch } = useFailedPictures();
 	const shouldAutoPlay = autoPlay ?? !(detail || compact);
 	const sizeClass = getMediaSize(detail, compact);
 	if (preview?.type === "demo") {
@@ -241,15 +243,15 @@ export function ComponentPreview({
 		);
 	}
 
-	const previewUrl = previewMediaUrl(preview);
-	const safeFallbackImage = safeMediaUrl(fallbackImage);
+	const previewUrl = usable(previewMediaUrl(preview));
+	const safeFallbackImage = usable(safeMediaUrl(fallbackImage));
 	const mediaUrl = previewUrl ?? safeFallbackImage;
 	if (!mediaUrl) {
 		return (
 			<div
-				className={`flex ${sizeClass} items-center justify-center rounded-xl bg-frame px-5 text-center font-display text-2xl text-frame-ink/75 leading-none ${className ?? ""}`}
+				className={`flex w-full ${sizeClass} items-center justify-center rounded-xl bg-frame px-5 text-center font-display text-2xl text-frame-ink/75 leading-none ${className ?? ""}`}
 			>
-				{/* No preview yet: the name stands in for the picture. */}
+				{/* No preview, or its file is gone: the name stands in for the picture. */}
 				{name}
 			</div>
 		);
@@ -275,11 +277,11 @@ export function ComponentPreview({
 		preview?.type === "image" && previewUrl
 			? safeBackground(preview.background)
 			: undefined;
-	if (background) {
+	if (background && previewUrl) {
 		// A photo of the live demo: show all of it on its own colour, uncropped.
 		return (
 			<div
-				className={`flex items-center justify-center overflow-hidden ${compact ? "" : "rounded-xl p-4"} ${sizeClass} ${className ?? ""}`}
+				className={`flex w-full items-center justify-center overflow-hidden ${compact ? "" : "rounded-xl p-4"} ${sizeClass} ${className ?? ""}`}
 				style={{ backgroundColor: background }}
 			>
 				{/* biome-ignore lint/performance/noImgElement: captured previews are served from the asset bucket */}
@@ -288,7 +290,7 @@ export function ComponentPreview({
 					alt={`${name} component preview`}
 					className="max-h-full max-w-full object-contain"
 					loading="lazy"
-					src={previewUrl}
+					{...watch(previewUrl)}
 				/>
 			</div>
 		);
@@ -301,7 +303,7 @@ export function ComponentPreview({
 			alt={`${name} component preview`}
 			className={`w-full rounded-xl bg-background object-cover ${getPictureSize(detail, compact)} ${className ?? ""}`}
 			loading="lazy"
-			src={mediaUrl}
+			{...watch(mediaUrl)}
 		/>
 	);
 }

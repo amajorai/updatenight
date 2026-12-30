@@ -48,24 +48,15 @@ interface ApiCollection {
 	name: string;
 }
 
-interface ApiSubscription {
-	status?: string;
-	tier?: string;
-}
-
 async function fetchLibraryData(): Promise<{
 	saves: SavedEntry[];
 	collections: CollectionItem[];
-	isPro: boolean;
 }> {
 	try {
-		const [rawSaves, rawCollections, sub] = await Promise.all([
+		const [rawSaves, rawCollections] = await Promise.all([
 			serverFetch<ApiSave[]>("/api/library"),
 			serverFetch<ApiCollection[]>("/api/library/collections"),
-			serverFetch<ApiSubscription>("/api/billing/subscription"),
 		]);
-
-		const isPro = sub?.status === "active" && sub?.tier !== "free";
 
 		const saves: SavedEntry[] = rawSaves
 			.filter((s) => s.entryId)
@@ -101,9 +92,9 @@ async function fetchLibraryData(): Promise<{
 			name: c.name,
 		}));
 
-		return { saves, collections, isPro };
+		return { saves, collections };
 	} catch {
-		return { saves: [], collections: [], isPro: false };
+		return { saves: [], collections: [] };
 	}
 }
 
@@ -125,14 +116,13 @@ export default async function LibraryPage() {
 			<LibraryClient
 				authenticated={false}
 				initialCollections={[]}
-				isPro={false}
 				pages={NO_PAGES}
 				saves={[]}
 			/>
 		);
 	}
 
-	const [{ saves, collections, isPro }, pages] = await Promise.all([
+	const [{ saves, collections }, pages] = await Promise.all([
 		fetchLibraryData(),
 		fetchSavedPages(),
 	]);
@@ -141,7 +131,6 @@ export default async function LibraryPage() {
 		<LibraryClient
 			authenticated={true}
 			initialCollections={collections}
-			isPro={isPro}
 			pages={pages}
 			saves={saves}
 		/>

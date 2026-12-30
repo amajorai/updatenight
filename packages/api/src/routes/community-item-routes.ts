@@ -10,6 +10,7 @@ import {
 	repliesPage,
 	threadItemOf,
 } from "../lib/community-threads.ts";
+import { forgetLiveCounts } from "../lib/live-counts-cache.ts";
 import { requireUserMiddleware } from "../middleware/guards.ts";
 import type { AppEnv } from "../types.ts";
 import { overWriteBudget, TOO_MANY_WRITES } from "./community-write-budget.ts";
@@ -187,6 +188,7 @@ items.post("/items/:type/:id/like", requireUserMiddleware(), async (c) => {
 	})
 		.select("likedBy")
 		.lean<Pick<Reactions, "likedBy"> | null>();
+	forgetLiveCounts(`${item.type}:${item.id}`);
 	return c.json({
 		liked: !wasLiked,
 		likeCount: updated?.likedBy.length ?? 0,

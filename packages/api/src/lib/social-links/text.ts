@@ -7,10 +7,12 @@ const LINE_BREAK = /\r\n?|\n/;
 const QUOTE = /^\s{0,3}>\s?/;
 const BULLET = /^\s{0,3}[-*]\s+/;
 const BLANK_LINES = /\n{3,}/g;
-// An escape, a [label](link), a bare address, then bold, strike and the two
-// italics: the marks the composer writes (apps/web/src/lib/post-markdown.ts).
+// An escape, a [label](link) or [@mention](user://handle), a bare address, then
+// bold, strike and the two italics: the marks the composer writes
+// (apps/web/src/lib/post-markdown.ts, post-mention.ts).
 const INLINE =
-	/\\([!-/:-@[-`{-~])|\[([^\]\n]*)\]\((https?:\/\/[^\s)]+)\)|https?:\/\/[^\s<>]+|\*\*(?=\S)((?:\\.|[^\\])*?[^\s\\])\*\*|~~(?=\S)((?:\\.|[^\\])*?[^\s\\])~~|\*(?=[^\s*])((?:\\.|[^\\])*?[^\s*\\])\*|(?<![\p{L}\p{N}_])_(?=[^\s_])((?:\\.|[^\\])*?[^\s_\\])_(?![\p{L}\p{N}_])/gu;
+	/\\([!-/:-@[-`{-~])|\[([^\]\n]*)\]\((https?:\/\/[^\s)]+|user:\/\/[\w-]+)\)|https?:\/\/[^\s<>]+|\*\*(?=\S)((?:\\.|[^\\])*?[^\s\\])\*\*|~~(?=\S)((?:\\.|[^\\])*?[^\s\\])~~|\*(?=[^\s*])((?:\\.|[^\\])*?[^\s*\\])\*|(?<![\p{L}\p{N}_])_(?=[^\s_])((?:\\.|[^\\])*?[^\s_\\])_(?![\p{L}\p{N}_])/gu;
+const MENTION_SCHEME = "user://";
 const URL_TAIL = /[.,;:!?)\]*_~'"]+$/;
 const LINKS = /https?:\/\/[^\s<>]+/g;
 const SPACE = /^\s+$/;
@@ -31,6 +33,9 @@ function plainInline(source: string): string {
 			}
 			if (href !== undefined) {
 				const words = plainInline(label).trim();
+				if (href.startsWith(MENTION_SCHEME)) {
+					return words;
+				}
 				return !words || words === href ? href : `${words} (${href})`;
 			}
 			const inner = bold ?? strike ?? star ?? under;

@@ -34,8 +34,7 @@ it("creates a folder and returns only its id and name", async () => {
 	});
 
 	expect(await createCollectionAction("Later")).toEqual({
-		_id: "folder-b",
-		name: "Later",
+		collection: { _id: "folder-b", name: "Later" },
 	});
 	expect(serverFetch).toHaveBeenCalledWith("/api/library/collections", {
 		method: "POST",
@@ -44,8 +43,12 @@ it("creates a folder and returns only its id and name", async () => {
 	});
 });
 
-it("returns no folder when the API refuses it", async () => {
+it("tells the folder limit of a plan from a folder that failed", async () => {
 	serverFetch.mockRejectedValueOnce(new Error("API error 402"));
+	expect(await createCollectionAction("Later")).toEqual({ error: "limit" });
 
-	expect(await createCollectionAction("Later")).toBeNull();
+	serverFetch.mockRejectedValueOnce(new Error("API error 503"));
+	expect(await createCollectionAction("Later")).toEqual({
+		error: "unavailable",
+	});
 });

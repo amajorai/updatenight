@@ -88,7 +88,7 @@ function NavLink({
 }
 
 const SHEET_ROW =
-	"flex min-h-12 w-full items-baseline justify-between gap-4 rounded-2xl px-3 py-2.5 text-left text-[17px] text-foreground tracking-[-0.01em] outline-none transition-colors focus-visible:ring-2 focus-visible:ring-ring active:bg-frame aria-[current=page]:bg-frame aria-[current=page]:font-semibold";
+	"flex min-h-12 w-full items-center justify-between gap-4 rounded-2xl px-3 py-2.5 text-left text-[17px] text-foreground tracking-[-0.01em] outline-none transition-colors focus-visible:ring-2 focus-visible:ring-ring active:bg-frame aria-[current=page]:bg-frame aria-[current=page]:font-semibold dark:active:bg-foreground/[0.08] dark:aria-[current=page]:bg-foreground/[0.08]";
 const SHEET_ROW_NOTE =
 	"min-w-0 truncate font-normal text-[13.5px] text-foreground/45 tracking-normal";
 
@@ -116,7 +116,7 @@ function SheetLinks({
 					href={item.href}
 					key={item.href}
 				>
-					<span className="flex shrink-0 items-center gap-2 self-center">
+					<span className="flex shrink-0 items-center gap-2">
 						{item.label}
 						{(counts?.[item.href] ?? 0) > 0 && (
 							<StackCountChip count={counts?.[item.href] ?? 0} />

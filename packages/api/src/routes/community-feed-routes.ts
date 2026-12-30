@@ -24,6 +24,7 @@ import {
 	THREAD_STARTS,
 } from "../lib/community-threads.ts";
 import { noteFreshLike } from "../lib/insight-visits.ts";
+import { forgetLiveCounts } from "../lib/live-counts-cache.ts";
 import { NEW_POSTS_MAX_AGE, newPostsSince } from "../lib/new-posts.ts";
 import { pageSkip } from "../lib/paged-find.ts";
 import { notReported, reportedPostIds } from "../lib/reported-posts.ts";
@@ -124,6 +125,11 @@ community.post(
 		try {
 			const { crossPostTo, draftKey, ...input } = c.req.valid("json");
 			const created = await createCommunityPost(user.id, input);
+			if (input.target) {
+				forgetLiveCounts(`${input.target.itemType}:${input.target.itemId}`);
+			} else if (input.replyToId) {
+				forgetLiveCounts(`post:${input.replyToId}`);
+			}
 			// Only a post that went through takes its draft with it.
 			const removed =
 				draftKey === undefined || (await removePostedDraft(user.id, draftKey));
@@ -186,6 +192,7 @@ community.post("/feed/:postId/like", requireUserMiddleware(), async (c) => {
 	})
 		.select("likedBy")
 		.lean<Pick<CommunityPostRecord, "likedBy"> | null>();
+	forgetLiveCounts(`post:${postId}`);
 	noteFreshLike(wasLiked, { postId, userId: user.id });
 	return c.json({
 		liked: !wasLiked,

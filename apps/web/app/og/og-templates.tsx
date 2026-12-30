@@ -1,5 +1,6 @@
 import { SITE_HOST } from "@/src/lib/site";
 import { LOGO_DATA_URI } from "./logo";
+import { starsSvg, svgUri } from "./og-art";
 import {
 	AccentText,
 	BrandRow,
@@ -31,6 +32,14 @@ const KIND_LABELS: Record<string, string> = {
 	project: "Project",
 };
 
+/** The night sky of the site card, with no star behind its words. */
+const SITE_STARS = svgUri(
+	starsSvg(1212, 1200, 630, 62, 80, [
+		[64, 48, 530, 52],
+		[64, 180, 840, 230],
+	])
+);
+
 /** The site card: home, pricing, about and any page with no card of its own. */
 export function OgSite({
 	subtitle,
@@ -40,7 +49,7 @@ export function OgSite({
 	title?: string;
 }) {
 	return (
-		<Sky glowAt={32} hue={351.9}>
+		<Sky glowAt={32} hue={351.9} stars={SITE_STARS}>
 			<Clock right={96} size={170} top={70} />
 			<div style={{ display: "flex", alignItems: "center", gap: 16 }}>
 				{/* biome-ignore lint/performance/noImgElement: takumi renders to a static image, not the DOM */}

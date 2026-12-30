@@ -1,20 +1,15 @@
 "use client";
 
-import { QueryClientProvider } from "@tanstack/react-query";
 import { TimeZoneProvider } from "@updatenight/ui/components/time-zone";
 import { TooltipProvider } from "@updatenight/ui/components/tooltip";
-import { createQueryClient } from "@updatenight/ui/lib/query-client";
 import { ThemeProvider } from "next-themes";
 import { NuqsAdapter } from "nuqs/adapters/next/app";
 import type { ReactNode } from "react";
 import { CatalogCartProvider } from "@/src/components/catalog-cart-provider";
 import { OfflineRuntime } from "@/src/components/offline/offline-runtime";
+import { QueryProvider } from "@/src/components/query-provider";
 import { ThemeCookieSync } from "@/src/components/theme-cookie-sync";
 import { ClientErrorListener } from "@/src/components/trace/client-error-listener";
-
-// Offline first: the service worker answers the first request from its stored
-// copy, retries wait until the connection is back.
-const queryClient = createQueryClient({ offlineFirst: true });
 
 export function Providers({
 	children,
@@ -29,7 +24,7 @@ export function Providers({
 }) {
 	return (
 		<NuqsAdapter>
-			<QueryClientProvider client={queryClient}>
+			<QueryProvider>
 				<ThemeProvider
 					attribute="class"
 					defaultTheme="dark"
@@ -45,7 +40,7 @@ export function Providers({
 						</CatalogCartProvider>
 					</TimeZoneProvider>
 				</ThemeProvider>
-			</QueryClientProvider>
+			</QueryProvider>
 		</NuqsAdapter>
 	);
 }

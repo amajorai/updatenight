@@ -16,8 +16,9 @@ import {
 	timeDay,
 } from "./rating-format";
 
+/** The blue of our charts; darker in light, where it is too pale on a panel. */
 const CONFIG = {
-	score: { label: "Score", color: "#0ea5e9" },
+	score: { label: "Score", theme: { dark: "#0ea5e9", light: "#0284c7" } },
 } satisfies ChartConfig;
 
 /** Up to this many days each one gets a dot. */
@@ -60,7 +61,7 @@ export function RatingChart({
 	const caption = `${formatScore(first.score)} on ${formatDay(first.day)}, ${formatScore(last.score)} on ${formatDay(last.day)}.`;
 	return (
 		<figure className="flex flex-col gap-3">
-			<figcaption className="text-[14px] text-foreground/55 tabular-nums">
+			<figcaption className="text-[14px] text-foreground/60 tabular-nums">
 				{caption}
 			</figcaption>
 			<ChartContainer

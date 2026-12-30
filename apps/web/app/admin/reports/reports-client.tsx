@@ -3,6 +3,7 @@
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import type { CatalogEntryKind } from "@updatenight/types";
 import {
+	ADMIN_PANEL_FILL,
 	AdminPageHeader as PageHeader,
 	AdminPageMeta as PageMeta,
 } from "@updatenight/ui/components/admin/admin-page";
@@ -151,10 +152,13 @@ function MessageContext({ row }: { row: ReportGroupRow }) {
 	);
 }
 
+/** The soft fill of admin panels; the soft buttons on it take the page colour. */
+const CARD = `flex flex-col gap-3 rounded-2xl p-4 ${ADMIN_PANEL_FILL}`;
+
 /** The shape of one report, for the skeleton. */
 function ReportSample() {
 	return (
-		<div className="flex flex-col gap-3 rounded-2xl border border-border p-4">
+		<div className={CARD}>
 			<div className="flex items-center gap-2">
 				<div className="h-5 w-14 rounded-full bg-muted" />
 				<p className="font-medium text-sm">2 reports</p>
@@ -190,7 +194,7 @@ function ReportCard({
 			row.targetType === "todo");
 	const external = row.targetType === "news";
 	return (
-		<li className="flex flex-col gap-3 rounded-2xl border border-border p-4">
+		<li className={CARD}>
 			<div className="flex flex-wrap items-center gap-2">
 				<Badge
 					className={`border-transparent ${TYPE_COLORS[row.targetType]}`}
@@ -201,7 +205,11 @@ function ReportCard({
 				<span className="font-medium text-sm">
 					{row.count} {row.count === 1 ? "report" : "reports"}
 				</span>
-				{held && <Badge variant="secondary">Held by the automatic check</Badge>}
+				{held && (
+					<Badge className="bg-background" variant="secondary">
+						Held by the automatic check
+					</Badge>
+				)}
 				{Object.entries(row.reasons).map(([reason, count]) => (
 					<Badge key={reason} variant="outline">
 						{reasonLabel(reason)}

@@ -7,12 +7,14 @@ import {
 	it,
 	setSystemTime,
 } from "bun:test";
+import { MAX_COUNT_KEYS, parseCountKeys } from "../lib/live-counts.ts";
 import {
 	clearLiveCountsCache,
+	countsKeeper,
+	forgetLiveCounts,
+	keptCounts,
 	LIVE_COUNTS_CACHE_MS,
-	MAX_COUNT_KEYS,
-	parseCountKeys,
-} from "../lib/live-counts.ts";
+} from "../lib/live-counts-cache.ts";
 import {
 	calls,
 	id,
@@ -21,6 +23,8 @@ import {
 	resetCommunityFixtures,
 	results,
 	send,
+	session,
+	signedIn,
 } from "./community-public.fixtures.ts";
 
 const STORY = "66db00000000000000000101";
@@ -99,6 +103,39 @@ describe("the live counts of the rows on screen", () => {
 		const later = await (await send("GET", ASK)).json();
 		expect(later.items[`post:${POST_ID}`].likeCount).toBe(13);
 		expect(calls["CommunityPost.find"]).toHaveLength(2);
+	});
+
+	it("counts a like at once for whoever loads the page again", async () => {
+		session.viewer = signedIn;
+		await send("GET", ASK);
+
+		results["CommunityPost.findOne"] = { likedBy: [] };
+		results["CommunityPost.findOneAndUpdate"] = { likedBy: ["user-1"] };
+		await send("POST", `/feed/${POST_ID}/like`);
+		results["CommunityPost.find"] = [
+			{ _id: id(POST_ID), likeCount: 13, replyCount: 3 },
+		];
+		results["News.exists"] = { _id: id(STORY) };
+		results["ItemReaction.findOneAndUpdate"] = { likedBy: ["user-1"] };
+		await send("POST", `/items/news/${STORY}/like`);
+		results["ItemReaction.find"] = [
+			{ itemId: STORY, itemType: "news", likeCount: 6 },
+		];
+
+		const { items } = await (await send("GET", ASK)).json();
+		expect(items[`post:${POST_ID}`].likeCount).toBe(13);
+		expect(items[`news:${STORY}`].likeCount).toBe(6);
+	});
+
+	it("does not keep counts that were read before a like", () => {
+		const key = `post:${POST_ID}`;
+		const keep = countsKeeper();
+		forgetLiveCounts(key);
+		keep([[key, { likeCount: 12, replyCount: 3 }]]);
+		expect(keptCounts(key)).toBeUndefined();
+
+		countsKeeper()([[key, { likeCount: 13, replyCount: 3 }]]);
+		expect(keptCounts(key)?.likeCount).toBe(13);
 	});
 
 	it("touches no database for ids that name nothing", async () => {

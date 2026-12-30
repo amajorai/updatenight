@@ -341,6 +341,31 @@ export async function trendingRows(now = new Date()): Promise<Ranked<Row>[]> {
 	return rows;
 }
 
+/**
+ * The rows without the posts that were hidden, deleted or made private since
+ * the list was ranked: those go at once, not when it is ranked again.
+ */
+async function withoutGonePosts(rows: Ranked<Row>[]): Promise<Ranked<Row>[]> {
+	const ids = rows
+		.filter((row) => row.type === "post")
+		.map((row) => String(row.payload._id));
+	if (ids.length === 0) {
+		return rows;
+	}
+	const { CommunityPost } = await import("@updatenight/db");
+	const posts = await CommunityPost.find({
+		...LISTED,
+		...THREAD_STARTS,
+		_id: { $in: ids },
+	})
+		.select("_id")
+		.lean<Pick<CommunityPostRecord, "_id">[]>();
+	const listed = new Set(posts.map((post) => post._id.toString()));
+	return rows.filter(
+		(row) => row.type !== "post" || listed.has(String(row.payload._id))
+	);
+}
+
 export type TrendingItem =
 	| { entry: Row; kind: "entry" }
 	| { kind: "news"; story: Row }
@@ -364,7 +389,9 @@ export async function trendingPage(input: {
 	ready: boolean;
 }> {
 	const hidden = new Set((input.hidden ?? []).map((id) => `post:${id}`));
-	const rows = (await trendingRows()).filter((row) => !hidden.has(row.key));
+	const rows = await withoutGonePosts(
+		(await trendingRows()).filter((row) => !hidden.has(row.key))
+	);
 	const start = (input.page - 1) * input.limit;
 	const items = rows
 		.slice(start, start + input.limit)

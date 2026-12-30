@@ -1,3 +1,4 @@
+import { ShotTile } from "@/src/components/library-shot-tile";
 import type { LibraryPreviewShot } from "@/src/lib/catalog-entry";
 import { componentMediaUrl } from "@/src/lib/component-media";
 
@@ -10,30 +11,6 @@ export function usableLibraryShots(
 	return (shots ?? []).filter(
 		(shot) =>
 			HEX_COLOUR.test(shot.background) && Boolean(componentMediaUrl(shot.url))
-	);
-}
-
-function ShotTile({
-	className,
-	shot,
-}: {
-	className?: string;
-	shot: LibraryPreviewShot;
-}) {
-	return (
-		<div
-			className={`flex min-h-0 min-w-0 items-center justify-center overflow-hidden p-1.5 ${className ?? ""}`}
-			style={{ backgroundColor: shot.background }}
-		>
-			{/* biome-ignore lint/performance/noImgElement: captured previews are served from the asset bucket */}
-			{/* biome-ignore lint/correctness/useImageSize: sized by the tile */}
-			<img
-				alt={`${shot.name} component preview`}
-				className="max-h-full max-w-full object-contain"
-				loading="lazy"
-				src={shot.url}
-			/>
-		</div>
 	);
 }
 

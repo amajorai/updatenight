@@ -7,6 +7,7 @@ import { LocalTime } from "@updatenight/ui/components/time-zone";
 import { toValidDate } from "@updatenight/ui/lib/time-zone";
 import { ArrowUpRight } from "lucide-react";
 import type * as React from "react";
+import { entryLogoSrc } from "../lib/entry-logo";
 import { cn } from "../lib/utils";
 import { EntryBadge } from "./entry-badge";
 import {
@@ -24,6 +25,8 @@ export interface EntryCardEntry {
 	componentLibrarySlug?: string;
 	componentSlug?: string;
 	featured?: boolean;
+	/** The entry's repository. Its owner's avatar stands in for a logo. */
+	github?: { repo: { owner: string } };
 	kind: CatalogEntryKind;
 	/** The entry's own logo, drawn when its publisher has none. */
 	logo?: string;
@@ -410,7 +413,10 @@ export function EntryCard({
 			<div className="px-0.5 pt-3">
 				<div className="flex items-center gap-3">
 					<EntryLogoTile
-						entryLogo={entry.logo}
+						entryLogo={entryLogoSrc({
+							entryLogo: entry.logo,
+							githubOwner: entry.github?.repo.owner,
+						})}
 						imageSrc={entry.ogImage}
 						logo={publisher?.logo}
 						name={entry.name}

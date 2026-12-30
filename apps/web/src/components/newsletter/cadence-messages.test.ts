@@ -67,7 +67,7 @@ describe("saveNote, an account whose address is not verified", () => {
 		const note = saveNote(asked, { addressVerified: false, before: null });
 		expect(note).toEqual({
 			kept: true,
-			text: "If this address is not on the list yet, we sent it a confirmation email. Verify your account's email address to manage the digest here.",
+			text: "Check your inbox, and open the link while you are signed in here. No email? Verify your account's email address to manage the digest.",
 		});
 		expect(note.text).not.toContain("We sent you");
 	});

@@ -98,7 +98,11 @@ export function DirectoryFilters({
 						Search the directory
 					</label>
 					<input
-						className="h-full min-w-0 flex-1 bg-transparent text-[14px] outline-none placeholder:text-foreground/40"
+						className={cn(
+							"h-full min-w-0 flex-1 bg-transparent text-[14px] outline-none placeholder:text-foreground/40",
+							// The cross of the browser would stand next to ours.
+							q && "[&::-webkit-search-cancel-button]:hidden"
+						)}
 						defaultValue={q}
 						id="directory-q"
 						name="q"

@@ -15,8 +15,10 @@ import { resubscribed } from "./subscription-status";
  * - Without a row and `confirmationSent` true: the account's address is not
  *   verified, so the server asked the owner of the address as the signup
  *   form does. The answer is the same whether or not an email went out (the
- *   address may be a reader already, may have said no, or may be at its
- *   limit of confirmation emails), so the line must not promise one.
+ *   address may belong to another account's reader, may have said no, or may
+ *   be at its limit of confirmation emails), so the line must not promise
+ *   one. A reader who gets the digest already gets an email too, and its
+ *   link connects the digest when it is opened signed in (#282).
  * - Without a row and `confirmationSent` false: nothing was changed. That
  *   is an account without a verified address that asked for anything but
  *   the weekly digest, or a verified one whose address is on a row of
@@ -46,7 +48,7 @@ const SAVED_AGAIN = "Saved. You are subscribed again.";
 const CONFIRMATION_SENT =
 	"We sent you a confirmation email. Open it to start getting the digest.";
 const OWNER_ASKED =
-	"If this address is not on the list yet, we sent it a confirmation email. Verify your account's email address to manage the digest here.";
+	"Check your inbox, and open the link while you are signed in here. No email? Verify your account's email address to manage the digest.";
 const VERIFY_FIRST =
 	"Verify your account's email address first. Nothing was changed.";
 const NOT_THIS_ACCOUNT =

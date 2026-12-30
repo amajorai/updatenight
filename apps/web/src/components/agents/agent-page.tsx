@@ -19,7 +19,7 @@ import { agentInstallOptions } from "@/src/lib/agents/registry";
 import { directoryHref } from "@/src/lib/directory";
 import type { EntryDetail } from "@/src/lib/fetch-entry-detail";
 import { outboundRel } from "@/src/lib/seo/links";
-import { INSTALL_NOTE, InstallOptions } from "./install-options";
+import { InstallOptions, installNote } from "./install-options";
 
 const SECTIONS = [
 	["overview", "Overview"],
@@ -128,6 +128,7 @@ export function AgentPage({
 	entry: EntryDetail;
 }) {
 	const body = entry.body ?? {};
+	const options = agentInstallOptions(entry.slug);
 	return (
 		<div className={`${PAGE_FRAME} ${PAGE_TOP} pb-20`}>
 			<EntryHeader
@@ -147,12 +148,12 @@ export function AgentPage({
 			<section aria-label="Install" className={`mb-10 ${PANEL}`}>
 				<h2 className={SECTION_TITLE}>Install {entry.name}</h2>
 				<p className="mt-1.5 mb-5 max-w-xl text-[14px] text-foreground/60 leading-relaxed">
-					{INSTALL_NOTE}
+					{installNote(options)}
 				</p>
 				<InstallOptions
 					blockClassName="bg-background"
 					name={entry.name}
-					options={agentInstallOptions(entry.slug)}
+					options={options}
 				/>
 			</section>
 

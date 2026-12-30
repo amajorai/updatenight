@@ -343,6 +343,8 @@ export async function recordViewOf(
 export const viewIncrement = (unique: boolean) => ({
 	$inc: { viewCount: 1, ...(unique ? { uniqueViewCount: 1 } : {}) },
 });
+/** Someone looking at a page does not change its "Updated" date. */
+export const VIEW_WRITE = { timestamps: false };
 export async function recordPublicView(
 	entryId: string,
 	identity: string,
@@ -363,7 +365,8 @@ export async function recordPublicView(
 					ipHash: identity,
 					dedupKey,
 				}),
-			count: (unique) => Entry.updateOne(published, viewIncrement(unique)),
+			count: (unique) =>
+				Entry.updateOne(published, viewIncrement(unique), VIEW_WRITE),
 		},
 		identity
 	);

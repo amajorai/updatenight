@@ -51,7 +51,7 @@ export const light = {
 	heading: "#181409",
 	text: "#3A362C",
 	muted: "#6B665A",
-	faint: "#857F72",
+	faint: "#736D61",
 	border: "#E7E4DD",
 	surface: "#F5F4F1",
 } as const;

@@ -4,6 +4,7 @@ import {
 	accountClosedWelcome,
 	showWelcomeBanner,
 	WELCOME_ACCOUNT_PATH,
+	welcomeClosedCookie,
 } from "./welcome";
 import { closeWelcomeForAccount } from "./welcome-account";
 
@@ -44,6 +45,19 @@ describe("whether the home page shows the welcome banner", () => {
 				user: { welcomeClosedAt: "2026-12-07T08:00:00.000Z" },
 			})
 		).toBe(true);
+	});
+});
+
+describe("the cookie the page writes on a close", () => {
+	it("stays for a year on every page", () => {
+		expect(welcomeClosedCookie("http:")).toBe(
+			"un_welcome_closed=1; Max-Age=31536000; Path=/; SameSite=Lax"
+		);
+	});
+
+	it("is secure on https only: Safari drops a secure one on http", () => {
+		expect(welcomeClosedCookie("https:")).toEndWith("; Secure");
+		expect(welcomeClosedCookie("http:")).not.toContain("Secure");
 	});
 });
 

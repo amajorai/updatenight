@@ -12,7 +12,7 @@ import { Download } from "lucide-react";
 import { useState } from "react";
 import { pillClass } from "@/src/components/gallery/gallery-classes";
 import type { InstallOption } from "@/src/lib/agents/install";
-import { INSTALL_NOTE, InstallOptions } from "./install-options";
+import { InstallOptions, installNote } from "./install-options";
 
 /**
  * "Install" on an agent's card: opens the ways to install it, as a dialog, or
@@ -49,9 +49,13 @@ export function InstallButton({
 						<CredenzaTitle className="pr-10 text-[20px] tracking-[-0.015em]">
 							Install {name}
 						</CredenzaTitle>
-						<CredenzaDescription>{INSTALL_NOTE}</CredenzaDescription>
+						<CredenzaDescription>{installNote(options)}</CredenzaDescription>
 					</CredenzaHeader>
-					<InstallOptions name={name} options={options} />
+					<InstallOptions
+						blockClassName="dark:bg-background"
+						name={name}
+						options={options}
+					/>
 				</CredenzaContent>
 			</Credenza>
 		</>
