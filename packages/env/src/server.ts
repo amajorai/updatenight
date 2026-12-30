@@ -29,6 +29,11 @@ export const env = createEnv({
 		// hosting domain such as vercel.app, which browsers refuse as a cookie
 		// domain.
 		AUTH_COOKIE_DOMAIN: z.string().optional(),
+		// Shared with the web server, which signs the address of the visitor it
+		// calls the API for (packages/config/src/visitor-address.ts). Optional:
+		// limits per visitor work as before until both servers have the same
+		// value.
+		VISITOR_ADDRESS_SECRET: z.string().min(32).optional(),
 
 		// OAuth providers — optional; each provider requires both values
 		GITHUB_CLIENT_ID: z.string().min(1).optional(),

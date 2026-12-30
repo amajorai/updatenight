@@ -1,4 +1,10 @@
 import { beforeEach, describe, expect, it, mock } from "bun:test";
+import { savedEnv, setEnv } from "@updatenight/config/testing/saved-env";
+import {
+	signVisitorAddress,
+	VISITOR_ADDRESS_HEADER,
+	VISITOR_ADDRESS_SECRET_ENV,
+} from "@updatenight/config/visitor-address";
 
 const referralRules = await import("@updatenight/db/referrals");
 const { memoryReferralStore } = await import(
@@ -161,6 +167,35 @@ describe("attribution at sign-up", () => {
 			status: "rejected",
 			rejectedReason: "self_referral_device",
 		});
+	});
+
+	it("takes the address the web server signed over the one a request names", async () => {
+		const env = savedEnv(VISITOR_ADDRESS_SECRET_ENV);
+		setEnv(
+			VISITOR_ADDRESS_SECRET_ENV,
+			"test-only-visitor-address-secret-000000"
+		);
+		try {
+			store.signals.set(REFERRER, [
+				{
+					at: new Date(NOW.getTime() - 3_600_000),
+					signal: { ip: "198.51.100.4", userAgent: "Browser A" },
+				},
+			]);
+			const signed = signVisitorAddress(
+				new Headers({ "cf-connecting-ip": "198.51.100.4" })
+			);
+			await recordSignupReferral(
+				NEW_USER,
+				signupHeaders(`un_ref=${CODE}`, {
+					[VISITOR_ADDRESS_HEADER]: signed ?? "",
+				}),
+				NOW
+			);
+			expect(store.referrals[0]?.rejectedReason).toBe("self_referral_device");
+		} finally {
+			env.restore();
+		}
 	});
 
 	it("stores a hash of the address and not the address", async () => {

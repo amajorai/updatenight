@@ -8,6 +8,7 @@ import {
 } from "@/src/lib/offline/page-policy";
 import { applyReferralQuery } from "@/src/lib/referral/visit";
 import { frameHeadersFor } from "@/src/lib/share/frame-policy";
+import { passVisitorAddress } from "@/src/lib/visitor-address";
 
 /**
  * Marks the pages that the service worker may keep on a device, and sets the
@@ -18,10 +19,14 @@ import { frameHeadersFor } from "@/src/lib/share/frame-policy";
  * The docs are pages of this app (/docs): a docs page asked for as Markdown
  * serves its Markdown copy (src/docs/lib/markdown-proxy.ts). The admin area is
  * told its own address, to come back to after a sign-in
- * (src/lib/admin-address.ts).
+ * (src/lib/admin-address.ts). An API request on its way to the API server gets
+ * the visitor's signed address (src/lib/visitor-address.ts).
  */
 export async function proxy(request: NextRequest) {
-	const response = docsMarkdownRewrite(request) ?? passAdminAddress(request);
+	const response =
+		docsMarkdownRewrite(request) ??
+		passVisitorAddress(request) ??
+		passAdminAddress(request);
 	const { pathname, search } = request.nextUrl;
 	if (request.method === "GET" && isOfflinePage(pathname, search)) {
 		response.headers.set(OFFLINE_MARKER_HEADER, OFFLINE_MARKER_VALUE);

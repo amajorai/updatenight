@@ -10,9 +10,9 @@ export const hash = (value: string) =>
 	createHash("sha256").update(value).digest("hex");
 // Who a request is counted for on a route the browser calls directly: the
 // account when signed in, otherwise the address our own proxy saw
-// (client-address.ts), which the caller cannot write. Not for a route the
-// web server calls on behalf of a visitor: all of its calls come from one
-// address and would share one budget.
+// (client-address.ts), which the caller cannot write. For a route the web
+// server calls on behalf of a visitor use publicWriteIdentity: while the web
+// server does not sign, all of its calls would share one budget here.
 export function visitorIdentity(
 	headers: Headers,
 	userId?: string | null

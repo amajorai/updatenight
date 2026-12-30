@@ -20,10 +20,18 @@
  * is 65,536 networks of the /64 size. clientNetwork names that /48, so a
  * budget that must hold against such a caller can count it as well.
  *
+ * A request the web server makes for a visitor carries that visitor's
+ * address, signed (@updatenight/config/visitor-address). It comes before
+ * the address of the web server itself.
+ *
  * This is only right while the server cannot be reached past the proxy. A
  * caller who can connect to it directly can write every header.
  */
-const MAX_ADDRESS_LENGTH = 200;
+import {
+	proxyAddress,
+	signedVisitorAddress,
+} from "@updatenight/config/visitor-address";
+
 /** Requests without any address header share this one name, and one budget. */
 const UNKNOWN_ADDRESS = "unknown";
 
@@ -129,7 +137,7 @@ function networkOf(groups: number[], count: number): string {
  * What an address is counted as: the /64 of an IPv6 address, the IPv4
  * address inside a wrapped one, and every other text as it is.
  */
-function countedAs(address: string): string {
+export function countedAs(address: string): string {
 	if (!address.includes(":")) {
 		return address;
 	}
@@ -140,14 +148,14 @@ function countedAs(address: string): string {
 	return wrappedIpv4(groups) ?? networkOf(groups, NETWORK_GROUPS);
 }
 
-/** The address the proxy saw, from the headers a caller cannot write. */
+/**
+ * The visitor's address the web server signed, else the address the proxy
+ * saw. A caller can write neither.
+ */
 function seenAddress(headers: Headers): string {
-	const address =
-		headers.get("cf-connecting-ip")?.trim() ||
-		headers.get("x-forwarded-for")?.split(",").at(-1)?.trim() ||
-		headers.get("x-real-ip")?.trim() ||
-		UNKNOWN_ADDRESS;
-	return address.slice(0, MAX_ADDRESS_LENGTH);
+	return (
+		signedVisitorAddress(headers) ?? proxyAddress(headers) ?? UNKNOWN_ADDRESS
+	);
 }
 
 export function clientAddress(headers: Headers): string {

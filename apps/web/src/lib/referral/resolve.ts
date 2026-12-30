@@ -1,3 +1,7 @@
+import {
+	signVisitorAddress,
+	VISITOR_ADDRESS_HEADER,
+} from "@updatenight/config/visitor-address";
 import { normalizeReferralCode } from "@updatenight/types/referral";
 
 // A visit never waits longer than this for the answer.
@@ -7,6 +11,20 @@ const RESOLVE_TIMEOUT_MS = 1500;
 export function forwardedAddress(headers: Headers): string | null {
 	const address = headers.get("x-forwarded-for") ?? headers.get("x-real-ip");
 	return address ? address.slice(0, 200) : null;
+}
+
+/** The address as the API counts it: as it came, and signed (when set up). */
+function addressHeaders(visitor: Headers): Record<string, string> {
+	const headers: Record<string, string> = {};
+	const address = forwardedAddress(visitor);
+	if (address) {
+		headers["x-forwarded-for"] = address;
+	}
+	const signed = signVisitorAddress(visitor);
+	if (signed) {
+		headers[VISITOR_ADDRESS_HEADER] = signed;
+	}
+	return headers;
 }
 
 /**
@@ -25,11 +43,10 @@ export async function resolveReferralCode(
 	if (!(code && server)) {
 		return false;
 	}
-	const address = forwardedAddress(headers);
 	try {
 		const response = await fetcher(`${server}/api/referrals/resolve/${code}`, {
 			cache: "no-store",
-			headers: address ? { "x-forwarded-for": address } : {},
+			headers: addressHeaders(headers),
 			signal: AbortSignal.timeout(RESOLVE_TIMEOUT_MS),
 		});
 		if (!response.ok) {

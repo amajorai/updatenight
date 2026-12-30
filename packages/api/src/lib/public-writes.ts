@@ -3,6 +3,7 @@ import { isDuplicateKeyError } from "@updatenight/db/duplicate-key";
 import { UPDATE_REQUEST_REASONS } from "@updatenight/types";
 import { TOOL_REQUEST_KINDS } from "@updatenight/types/tool-request";
 import { z } from "zod";
+import { callerAddress } from "./caller-address.ts";
 import { urlKey } from "./tool-request-dedupe.ts";
 import { requestDraft } from "./tool-request-state.ts";
 import {
@@ -44,17 +45,28 @@ export const toolRequestInput = z.object({
 	name: z.string().trim().max(80).optional(),
 	kind: z.enum(TOOL_REQUEST_KINDS).optional(),
 });
+// Who a public write is counted for: the account when signed in, otherwise
+// the visitor's address (caller-address.ts), also on a route the web server
+// calls on behalf of a visitor.
 export function publicWriteIdentity(
 	headers: Headers,
 	userId?: string | null
 ): string {
-	// Forwarded addresses are only a fairness hint. Global budgets remain effective
-	// even when a caller rotates or forges these headers.
 	return hash(
 		userId
 			? `user:${userId}`
-			: `ip:${(headers.get("x-forwarded-for")?.split(",")[0] ?? headers.get("x-real-ip") ?? "unknown").trim().slice(0, 200)}`
+			: `ip:${callerAddress(headers, () => forwardedHint(headers))}`
 	);
+}
+// The address a request without a signature names. Only a fairness hint: the
+// global budgets hold whatever it says. Used while the web server does not
+// sign (VISITOR_ADDRESS_SECRET), so its visitors never share one budget.
+function forwardedHint(headers: Headers): string {
+	const address =
+		headers.get("x-forwarded-for")?.split(",")[0] ??
+		headers.get("x-real-ip") ??
+		"unknown";
+	return address.trim().slice(0, 200);
 }
 export type SearchLimitReason =
 	| "anonymous_limit"

@@ -1,4 +1,5 @@
 import { createHash } from "node:crypto";
+import { callerAddress } from "@updatenight/api/caller-address";
 import type { Context, MiddlewareHandler } from "hono";
 
 /**
@@ -8,10 +9,11 @@ import type { Context, MiddlewareHandler } from "hono";
  * starts every window afresh, which only ever lets a caller in, never locks
  * one out.
  *
- * Callers are told apart by address. Cloudflare sets CF-Connecting-IP on
- * every request it passes on, so that header comes first; the forwarded
- * headers follow for a server reached without Cloudflare. A caller who forges
- * them gets a fresh window per forged value, so the map of windows is bounded
+ * Callers are told apart by address: the visitor's, when the web server
+ * signed it (@updatenight/api/caller-address). Cloudflare sets
+ * CF-Connecting-IP on every request it passes on, so that header comes next;
+ * the forwarded headers follow for a server reached without Cloudflare. A
+ * caller can hold many addresses, so the map of windows is bounded
  * (`maxKeys`): when it is full, every unknown caller shares one window, which
  * keeps memory flat under any flood.
  */
@@ -83,15 +85,20 @@ export function createWindowLimiter({
 
 const MAX_ADDRESS_LENGTH = 200;
 
-/** A hash of the caller's address, never the address itself. */
-export function callerKey(headers: Headers): string {
+/** The address of a request while the web server does not sign. */
+function unsignedAddress(headers: Headers): string {
 	const address =
 		headers.get("cf-connecting-ip") ??
 		headers.get("x-forwarded-for")?.split(",")[0] ??
 		headers.get("x-real-ip") ??
 		"unknown";
+	return address.trim().slice(0, MAX_ADDRESS_LENGTH);
+}
+
+/** A hash of the caller's address, never the address itself. */
+export function callerKey(headers: Headers): string {
 	return createHash("sha256")
-		.update(address.trim().slice(0, MAX_ADDRESS_LENGTH))
+		.update(callerAddress(headers, () => unsignedAddress(headers)))
 		.digest("hex");
 }
 

@@ -1,4 +1,10 @@
 import { describe, expect, test } from "bun:test";
+import { savedEnv, setEnv } from "@updatenight/config/testing/saved-env";
+import {
+	signVisitorAddress,
+	VISITOR_ADDRESS_HEADER,
+	VISITOR_ADDRESS_SECRET_ENV,
+} from "@updatenight/config/visitor-address";
 import { Hono } from "hono";
 import { callerKey, createWindowLimiter, rateLimit } from "./rate-limit.ts";
 
@@ -89,6 +95,30 @@ describe("callerKey", () => {
 		expect(cloudflare).toBe(
 			callerKey(new Headers({ "x-forwarded-for": "203.0.113.9, 10.0.0.1" }))
 		);
+	});
+
+	test("tells visitors behind the web server apart by their signed address", () => {
+		const env = savedEnv(VISITOR_ADDRESS_SECRET_ENV);
+		setEnv(
+			VISITOR_ADDRESS_SECRET_ENV,
+			"test-only-visitor-address-secret-000000"
+		);
+		const visitor = (address: string) =>
+			new Headers({ "cf-connecting-ip": address });
+		const relayed = (address: string) => {
+			const headers = visitor("192.0.2.10");
+			headers.set(
+				VISITOR_ADDRESS_HEADER,
+				signVisitorAddress(visitor(address)) ?? ""
+			);
+			return callerKey(headers);
+		};
+		try {
+			expect(relayed("203.0.113.9")).toBe(callerKey(visitor("203.0.113.9")));
+			expect(relayed("203.0.113.9")).not.toBe(relayed("198.51.100.1"));
+		} finally {
+			env.restore();
+		}
 	});
 });
 

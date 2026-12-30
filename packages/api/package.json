@@ -13,6 +13,9 @@
     "./quota": {
       "default": "./src/lib/quota.ts"
     },
+    "./caller-address": {
+      "default": "./src/lib/caller-address.ts"
+    },
     "./capabilities": {
       "default": "./src/lib/capabilities.ts"
     },

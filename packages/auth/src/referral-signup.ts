@@ -5,6 +5,7 @@
 // code on the server, and every rule (first touch, no self-referral) is
 // applied there. The new user is the one the auth layer just created.
 
+import { signedVisitorAddress } from "@updatenight/config/visitor-address";
 import { REFERRAL_COOKIE } from "@updatenight/types";
 
 // A Cookie header longer than this is not searched.
@@ -63,7 +64,9 @@ export async function recordSignupReferral(
 		now,
 		hashSecret: process.env.BETTER_AUTH_SECRET,
 		signal: {
-			ip: requestAddress(headers),
+			// A sign-up on the site carries the address the web server signed.
+			// It is compared with the referrer's device; no limit counts by it.
+			ip: signedVisitorAddress(headers) ?? requestAddress(headers),
 			userAgent: headers.get("user-agent"),
 		},
 	});

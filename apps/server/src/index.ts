@@ -18,6 +18,7 @@ import {
 	startSecurityFeedInServer,
 	startTodoGithubInServer,
 } from "@updatenight/api";
+import { noteWebServer } from "@updatenight/api/caller-address";
 import { auth } from "@updatenight/auth";
 import { legacyApexCookieClears } from "@updatenight/auth/cookie-domain";
 import { configuredExtensionOrigins } from "@updatenight/config/security";
@@ -131,6 +132,13 @@ server.onError((err, c) => handleServerError(err, c));
 
 // First: every request, /ping included, gets its id and the build header.
 server.use(requestId());
+
+// Learns from each signed request that the web server signs, so limits per
+// visitor stop trusting unsigned forwarded addresses (caller-address.ts).
+server.use(async (c, next) => {
+	noteWebServer(c.req.raw.headers);
+	await next();
+});
 
 server.get("/ping", (c) => c.text("pong"));
 

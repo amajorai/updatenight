@@ -1,3 +1,8 @@
+import {
+	signVisitorAddress,
+	VISITOR_ADDRESS_HEADER,
+} from "@updatenight/config/visitor-address";
+
 /**
  * The JSON of a small POST body, or undefined when it is not JSON. Another
  * type is refused: a page of another site can send plain text here with no
@@ -18,7 +23,8 @@ export async function jsonOf(request: Request): Promise<unknown> {
  * Sends one count (a view or a share) to the API for the visitor who asked.
  * The API tells visitors apart by their account, else by their network
  * address. Without the address it would only see this Next server, and every
- * anonymous visitor would collapse into one. It also gets the browser's name,
+ * anonymous visitor would collapse into one; the signed one is the address
+ * the API can trust. It also gets the browser's name,
  * by which it leaves out bots. A failed count is dropped: the
  * page works whether or not it is counted.
  */
@@ -39,6 +45,10 @@ export async function postForVisitor(
 		visitor.get("x-forwarded-for") ?? visitor.get("x-real-ip") ?? "";
 	if (address) {
 		headers.set("x-forwarded-for", address);
+	}
+	const signed = signVisitorAddress(visitor);
+	if (signed) {
+		headers.set(VISITOR_ADDRESS_HEADER, signed);
 	}
 	if (body !== undefined) {
 		headers.set("content-type", "application/json");
