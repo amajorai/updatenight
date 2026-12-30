@@ -19,6 +19,7 @@ import {
 	renameConversation,
 } from "./agent-api";
 import { pill } from "./approve-card";
+import { ShowMore } from "./show-more";
 
 export const CONVERSATIONS_QUERY_KEY = ["agent-conversations"] as const;
 const MAX_TITLE_LENGTH = 80;
@@ -216,7 +217,8 @@ export function HistoryList({
 		);
 	}
 
-	if (query.isError) {
+	// Only without any chats: a failed "Show more" keeps the ones there are.
+	if (!query.data) {
 		return (
 			<div className="flex flex-1 flex-col items-center justify-center gap-3 px-6 text-center">
 				<p className="text-[14px] text-muted-foreground">
@@ -260,22 +262,7 @@ export function HistoryList({
 					/>
 				))}
 			</ul>
-			{query.hasNextPage ? (
-				<div className="flex justify-center pt-3">
-					<button
-						className={cn(
-							pill,
-							"h-9 bg-muted text-foreground hover:bg-muted/70"
-						)}
-						disabled={query.isFetchingNextPage}
-						onClick={() => query.fetchNextPage()}
-						type="button"
-					>
-						{query.isFetchingNextPage ? <Spinner /> : null}
-						Show more
-					</button>
-				</div>
-			) : null}
+			<ShowMore failed="Couldn't load more chats." query={query} />
 		</div>
 	);
 }

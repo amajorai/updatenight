@@ -29,6 +29,8 @@ import { useRef, useState } from "react";
 import { toast } from "sonner";
 import { apiBase } from "@/src/lib/api-base";
 import { authClient } from "@/src/lib/auth-client";
+import { connectionMessage } from "@/src/lib/offline/online";
+import { answered } from "@/src/lib/reach";
 import type { FullOrg } from "./org-settings-types";
 
 export function GeneralTab({
@@ -60,10 +62,12 @@ export function GeneralTab({
 			return;
 		}
 		setNameSaving(true);
-		const { error } = await authClient.organization.update({
-			organizationId: org.id,
-			data: { name: name.trim() },
-		});
+		const { error } = await answered(
+			authClient.organization.update({
+				organizationId: org.id,
+				data: { name: name.trim() },
+			})
+		);
 		setNameSaving(false);
 		if (error) {
 			toast.error("Failed to update name", { description: error.message });
@@ -92,7 +96,7 @@ export function GeneralTab({
 					error?: string;
 				};
 				toast.error("Upload failed", {
-					description: body.error ?? "Unknown error",
+					description: body.error ?? "Please try again.",
 				});
 				return;
 			}
@@ -100,9 +104,9 @@ export function GeneralTab({
 			setLocalLogo(data.logo ?? null);
 			onOrgUpdated({ logo: data.logo ?? null });
 			toast.success("Logo updated");
-		} catch (err) {
+		} catch {
 			toast.error("Upload failed", {
-				description: err instanceof Error ? err.message : "Network error",
+				description: connectionMessage("Please try again."),
 			});
 		} finally {
 			setLogoUploading(false);
@@ -120,14 +124,18 @@ export function GeneralTab({
 				credentials: "include",
 			});
 			if (!res.ok) {
-				toast.error("Remove failed");
+				toast.error("Remove failed", {
+					description: "Please try again.",
+				});
 				return;
 			}
 			setLocalLogo(null);
 			onOrgUpdated({ logo: null });
 			toast.success("Logo removed");
 		} catch {
-			toast.error("Remove failed");
+			toast.error("Remove failed", {
+				description: connectionMessage("Please try again."),
+			});
 		} finally {
 			setLogoUploading(false);
 		}
@@ -138,16 +146,16 @@ export function GeneralTab({
 			return;
 		}
 		setDeleting(true);
-		const { error } = await authClient.organization.delete({
-			organizationId: org.id,
-		});
+		const { error } = await answered(
+			authClient.organization.delete({ organizationId: org.id })
+		);
 		setDeleting(false);
 		if (error) {
 			toast.error("Failed to delete", { description: error.message });
 			return;
 		}
 		toast.success("Publisher team deleted");
-		await authClient.organization.setActive({ organizationId: null });
+		await answered(authClient.organization.setActive({ organizationId: null }));
 		router.push("/");
 	}
 

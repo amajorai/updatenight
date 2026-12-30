@@ -30,7 +30,9 @@ async function apiFetch<T>(path: string, init?: RequestInit): Promise<T> {
 	}
 	const requestId = noteResponse(res);
 	if (!res.ok) {
-		throw new ApiError(res.status, path, undefined, requestId);
+		// The API says why; a proxy in front of it may answer with a page.
+		const body: unknown = await res.json().catch(() => undefined);
+		throw new ApiError(res.status, path, body, requestId);
 	}
 	if (res.status === NO_CONTENT) {
 		return undefined as T;

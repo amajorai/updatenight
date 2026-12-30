@@ -26,6 +26,7 @@ import {
 	dealFormBody,
 	dealFormProblems,
 	initialDealForm,
+	isApiAway,
 	moveDealForm,
 	refusalMessage,
 	slotPriceLabel,
@@ -199,6 +200,10 @@ export function DealSubmitForm() {
 		postJson("/api/deals/submit/context", { token })
 			.then((result) => {
 				if (stale) {
+					return;
+				}
+				if (isApiAway(result.status)) {
+					setLoaded({ state: "refused", reason: "unavailable" });
 					return;
 				}
 				if (!result.ok) {

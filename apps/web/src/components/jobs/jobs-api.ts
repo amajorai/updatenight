@@ -2,6 +2,7 @@ import type { PublicJob } from "@updatenight/types/jobs";
 import { apiBase } from "@/src/lib/api-base";
 import type { JobDraft } from "@/src/lib/job-draft";
 import type { PostingTeam } from "@/src/lib/jobs";
+import { reach } from "@/src/lib/reach";
 
 /** A job as its own team sees it, closed ones too. */
 export type TeamJob = PublicJob & { status: "closed" | "open" };
@@ -27,7 +28,7 @@ export class JobError extends Error {
 }
 
 async function call<T>(path: string, init?: RequestInit): Promise<T> {
-	const res = await fetch(`${apiBase()}/api/${path}`, {
+	const res = await reach(`${apiBase()}/api/${path}`, {
 		credentials: "include",
 		...init,
 		...(init?.body ? { headers: { "Content-Type": "application/json" } } : {}),

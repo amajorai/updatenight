@@ -28,7 +28,10 @@ import { Check } from "lucide-react";
 import { useState } from "react";
 import { toast } from "sonner";
 import { apiBase } from "@/src/lib/api-base";
-import { requestSponsorCheckout } from "@/src/lib/sponsor-checkout";
+import {
+	refusedText,
+	requestSponsorCheckout,
+} from "@/src/lib/sponsor-checkout";
 import type { SlotsResponse } from "@/src/types/sponsorship";
 
 interface AdvertiseClientProps {
@@ -53,7 +56,7 @@ export function AdvertiseClient({ slots }: AdvertiseClientProps) {
 				slot: plan.slot,
 			});
 		} catch (err) {
-			toast.error(err instanceof Error ? err.message : "Checkout failed");
+			toast.error(refusedText(err, "Checkout failed. Please try again."));
 			setLoading(null);
 		}
 	}

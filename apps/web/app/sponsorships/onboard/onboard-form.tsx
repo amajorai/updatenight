@@ -16,7 +16,11 @@ import { useState } from "react";
 import { toast } from "sonner";
 import { PageHeader } from "@/src/components/page-header";
 import { PageShell } from "@/src/components/page-shell";
-import { apiErrorText } from "@/src/lib/sponsor-checkout";
+import {
+	apiErrorText,
+	RefusedError,
+	refusedText,
+} from "@/src/lib/sponsor-checkout";
 
 export interface FormState {
 	adCopy: string;
@@ -79,12 +83,13 @@ export function OnboardForm() {
 				}
 			);
 			if (!res.ok) {
-				throw new Error(await apiErrorText(res, "Submission failed"));
+				throw new RefusedError(
+					await apiErrorText(res, "Submission failed. Please try again.")
+				);
 			}
 			setDone(true);
 		} catch (err) {
-			const message =
-				err instanceof Error ? err.message : "Something went wrong";
+			const message = refusedText(err, "Submission failed. Please try again.");
 			setSubmitError(message);
 			toast.error(message);
 		} finally {

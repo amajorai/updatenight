@@ -26,6 +26,7 @@ import { useState } from "react";
 import { toast } from "sonner";
 import { authClient } from "@/src/lib/auth-client";
 import { pendingInvitations } from "@/src/lib/pending-invitations";
+import { answered } from "@/src/lib/reach";
 import type { FullOrg, OrgInvitation, OrgMember } from "./org-settings-types";
 
 function RoleBadge({ role }: { role: string }) {
@@ -61,11 +62,13 @@ export function MembersTab({
 		memberId: string,
 		role: "owner" | "admin" | "member"
 	) {
-		const { error } = await authClient.organization.updateMemberRole({
-			organizationId: org.id,
-			memberId,
-			role,
-		});
+		const { error } = await answered(
+			authClient.organization.updateMemberRole({
+				organizationId: org.id,
+				memberId,
+				role,
+			})
+		);
 		if (error) {
 			toast.error("Failed to update role", { description: error.message });
 			return;
@@ -85,14 +88,18 @@ export function MembersTab({
 					organizationId: org.id,
 				});
 
-		const { error } = await action;
+		const { error } = await answered<{
+			error: { message?: string } | null;
+		}>(action);
 		if (error) {
 			toast.error("Failed to remove member", { description: error.message });
 			return;
 		}
 
 		if (isSelf) {
-			await authClient.organization.setActive({ organizationId: null });
+			await answered(
+				authClient.organization.setActive({ organizationId: null })
+			);
 			router.push("/");
 			return;
 		}
@@ -215,11 +222,13 @@ export function InvitationsTab({
 			return;
 		}
 		setInviting(true);
-		const { data, error } = await authClient.organization.inviteMember({
-			organizationId: org.id,
-			email: email.trim(),
-			role,
-		});
+		const { data, error } = await answered(
+			authClient.organization.inviteMember({
+				organizationId: org.id,
+				email: email.trim(),
+				role,
+			})
+		);
 		setInviting(false);
 		if (error) {
 			toast.error("Failed to invite", { description: error.message });
@@ -233,9 +242,9 @@ export function InvitationsTab({
 	}
 
 	async function handleCancel(invitationId: string) {
-		const { error } = await authClient.organization.cancelInvitation({
-			invitationId,
-		});
+		const { error } = await answered(
+			authClient.organization.cancelInvitation({ invitationId })
+		);
 		if (error) {
 			toast.error("Failed to cancel invite", { description: error.message });
 			return;

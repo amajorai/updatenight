@@ -3,6 +3,7 @@ import { ArrowRight, Layers } from "lucide-react";
 import type { Metadata } from "next";
 import Link from "next/link";
 import { EmptyState } from "@/src/components/community/empty-state";
+import { ErrorState } from "@/src/components/error-state";
 import {
 	SECONDARY_ACTION,
 	SECTION_TITLE,
@@ -30,6 +31,8 @@ export async function generateMetadata(): Promise<Metadata> {
 // One column on phones that never grows past the screen, two from 640px.
 const CARD_GRID = "grid grid-cols-1 gap-4 sm:grid-cols-2";
 
+const NO_STACKS: StackDirectory = { community: [], known: [] };
+
 /** A page cursor from the address, only when it is a real time. */
 function cursorFrom(value: string | string[] | undefined): string | undefined {
 	if (typeof value !== "string") {
@@ -39,12 +42,13 @@ function cursorFrom(value: string | string[] | undefined): string | undefined {
 	return Number.isNaN(time.getTime()) ? undefined : time.toISOString();
 }
 
-async function getDirectory(before?: string): Promise<StackDirectory> {
+/** The stacks, or null when the API could not answer. */
+async function getDirectory(before?: string): Promise<StackDirectory | null> {
 	const query = before ? `?before=${encodeURIComponent(before)}` : "";
 	try {
 		return await serverFetch<StackDirectory>(`/api/stacks${query}`);
 	} catch {
-		return { community: [], known: [] };
+		return null;
 	}
 }
 
@@ -54,11 +58,13 @@ export default async function StacksPage({
 	searchParams: Promise<{ before?: string | string[] }>;
 }) {
 	const before = cursorFrom((await searchParams).before);
-	const { community, known, nextBefore } = await getDirectory(before);
+	const directory = await getDirectory(before);
+	const { community, known, nextBefore } = directory ?? NO_STACKS;
 	// No empty panel under the known stacks: the community part shows once
 	// somebody lists a stack (or as the empty state when there is nothing).
 	const showCommunity =
-		community.length > 0 || Boolean(before) || known.length === 0;
+		directory !== null &&
+		(community.length > 0 || Boolean(before) || known.length === 0);
 
 	return (
 		<NetworkLayout active="stacks" rightRail={<StacksRail />}>
@@ -66,6 +72,15 @@ export default async function StacksPage({
 				current="all"
 				subtitle="What well-known builders use, and the stacks people here share. Add a whole stack to yours in one go."
 			/>
+
+			{directory === null && (
+				<div className="mt-10">
+					<ErrorState
+						description="We could not load the stacks right now. Try again in a moment."
+						title="The stacks did not load"
+					/>
+				</div>
+			)}
 
 			{known.length > 0 && (
 				<section aria-labelledby="known-stacks" className="mt-10">

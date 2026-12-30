@@ -1,4 +1,5 @@
 import { apiBase } from "@/src/lib/api-base";
+import { reach } from "@/src/lib/reach";
 
 /** A domain a team or a person proves they run, as the API hands it to them. */
 export interface OrgDomain {
@@ -24,7 +25,7 @@ export interface OrgDomain {
 
 /** Calls the API as the signed-in person; throws its words when it refuses. */
 export async function callApi<T>(path: string, init?: RequestInit): Promise<T> {
-	const res = await fetch(`${apiBase()}${path}`, {
+	const res = await reach(`${apiBase()}${path}`, {
 		credentials: "include",
 		...init,
 	});

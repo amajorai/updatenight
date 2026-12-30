@@ -7,6 +7,7 @@ import { toast } from "sonner";
 import { usePageRestored } from "@/src/hooks/use-page-restored";
 import { authClient } from "@/src/lib/auth-client";
 import { authRequestError, PROVIDER_PARAM } from "@/src/lib/auth-errors";
+import { connectionMessage } from "@/src/lib/offline/online";
 import { requireConnection } from "@/src/lib/offline/use-online";
 
 /** "Continue with GitHub" on the login and signup pages. */
@@ -65,8 +66,9 @@ export function GitHubSignInButton({
 					},
 				}
 			);
-		} catch (error) {
-			showError(error instanceof Error ? error.message : errorMessage);
+		} catch {
+			// It never got an answer, so the reason is the browser's own text.
+			showError(connectionMessage(errorMessage));
 		}
 	};
 

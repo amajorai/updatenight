@@ -238,6 +238,16 @@ export function slotPriceLabel(offer: DealSlotOffer): string {
 	return `$${offer.priceUsd} per ${offer.per}`;
 }
 
+const TOO_MANY_REQUESTS = 429;
+
+/**
+ * Whether the API could not answer now, which says nothing about the link:
+ * it is down, it broke, or it got too many requests.
+ */
+export function isApiAway(status: number): boolean {
+	return status >= 500 || status === TOO_MANY_REQUESTS;
+}
+
 /** What a refused link shows, by the reason the server gives. */
 export function refusalMessage(reason: string | undefined): {
 	text: string;

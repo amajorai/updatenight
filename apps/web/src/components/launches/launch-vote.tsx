@@ -8,6 +8,7 @@ import { POST_ACTION } from "@/src/components/community/thread/post-actions";
 import { loginHref } from "@/src/components/community/thread/thread-model";
 import { LikeHeart } from "@/src/components/motion/like-heart";
 import { RollingCount } from "@/src/components/motion/rolling-count";
+import { problemText } from "@/src/lib/api-error";
 import { launchVotes, useLiveState } from "@/src/lib/live-state";
 import {
 	type LikeState,
@@ -43,7 +44,7 @@ export function LaunchVote({
 		try {
 			await sendLike(`/api/launches/${id}/like`, vote, pressed.liked, setVote);
 		} catch (error) {
-			toast.error(error instanceof Error ? error.message : "Could not vote.");
+			toast.error(problemText(error, "Could not count your vote. Try again."));
 		}
 	}
 

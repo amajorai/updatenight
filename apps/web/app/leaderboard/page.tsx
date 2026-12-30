@@ -12,6 +12,7 @@ import {
 } from "@/src/components/gallery/gallery-classes";
 import { NetworkLayout } from "@/src/components/network-layout";
 import { PageHeader } from "@/src/components/page-header";
+import { isNotFoundError } from "@/src/lib/api-error";
 import { placeName } from "@/src/lib/names";
 import { serverFetch } from "@/src/lib/server-api";
 import { NO_INDEX } from "@/src/lib/site";
@@ -42,13 +43,17 @@ const PERIOD_WORDS = {
 	week: "this week",
 } as const;
 
+/** The board, or null while there is none; other failures go on. */
 async function getBoard(query: URLSearchParams): Promise<Leaderboard | null> {
 	try {
 		return await serverFetch<Leaderboard>(
 			`/api/usage/leaderboard?${query.toString()}`
 		);
-	} catch {
-		return null;
+	} catch (error) {
+		if (isNotFoundError(error)) {
+			return null;
+		}
+		throw error;
 	}
 }
 

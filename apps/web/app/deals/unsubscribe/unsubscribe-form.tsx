@@ -12,6 +12,7 @@ import { useSearchParams } from "next/navigation";
 import { type ReactNode, useEffect, useState } from "react";
 import { PageShell } from "@/src/components/page-shell";
 import { NoticeSkeleton } from "@/src/components/skeletons/notice-skeleton";
+import { isApiAway } from "@/src/lib/deal-owner-form";
 
 const API = process.env.NEXT_PUBLIC_SERVER_URL;
 
@@ -80,7 +81,7 @@ export function UnsubscribeForm() {
 				if (stale) {
 					return;
 				}
-				if (response.status === 503) {
+				if (isApiAway(response.status)) {
 					setLoaded({ state: "unavailable" });
 					return;
 				}

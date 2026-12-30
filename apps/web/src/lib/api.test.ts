@@ -1,7 +1,7 @@
 import { afterAll, afterEach, describe, expect, test } from "bun:test";
 import { savedEnv, setEnv } from "@updatenight/config/testing/saved-env";
 import { fakeFetch } from "../testing/fake-fetch";
-import { isOfflineError } from "./api-error";
+import { apiErrorText, isOfflineError } from "./api-error";
 import { resetOnlineForTest } from "./offline/online";
 
 const SERVER = "https://api.example.test";
@@ -41,6 +41,21 @@ describe("browser API client", () => {
 		expect(calls).toHaveLength(1);
 		expect(calls[0]?.url).toBe(`${SERVER}/api/news`);
 		expect(calls[0]?.init?.credentials).toBe("include");
+	});
+
+	test("a refusal keeps the reason the API gave", async () => {
+		answer(() =>
+			Response.json({ error: "That handle is already taken." }, { status: 409 })
+		);
+		const taken = await apiPut("/api/profile", {}).catch((error) => error);
+		expect(taken.status).toBe(409);
+		expect(apiErrorText(taken)).toBe("That handle is already taken.");
+
+		// A proxy in front of the API answers with a page, not with JSON.
+		answer(() => new Response("<h1>Bad gateway</h1>", { status: 502 }));
+		const down = await apiGet("/api/news").catch((error) => error);
+		expect(down.status).toBe(502);
+		expect(apiErrorText(down)).toBeNull();
 	});
 
 	test("changes send JSON with their method, and no body when there is none", async () => {

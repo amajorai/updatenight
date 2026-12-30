@@ -26,20 +26,28 @@ import {
 } from "@/src/components/gallery/gallery-classes";
 import { NetworkLayout } from "@/src/components/network-layout";
 import { PageShare } from "@/src/components/share/page-share";
+import { isNotFoundError } from "@/src/lib/api-error";
 import { projectHasContent } from "@/src/lib/community-sections";
 import { isCommunitySectionOpen } from "@/src/lib/community-sections-data";
 import { serverFetch } from "@/src/lib/server-api";
 import { projectShareSubject } from "@/src/lib/share/subjects";
 import { NO_INDEX } from "@/src/lib/site";
 
+/**
+ * The project, or null when there is none. Any other failure goes on to the
+ * error screen: a project the API could not read is not a missing one.
+ */
 const getProject = cache(
 	async (projectId: string): Promise<ShowcaseProject | null> => {
 		try {
 			return await serverFetch<ShowcaseProject>(
 				`/api/community/projects/${projectId}`
 			);
-		} catch {
-			return null;
+		} catch (error) {
+			if (isNotFoundError(error)) {
+				return null;
+			}
+			throw error;
 		}
 	}
 );

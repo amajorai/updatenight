@@ -3,6 +3,7 @@
 import type { UnreadMessages } from "@updatenight/types";
 import { useCallback } from "react";
 import { apiGet } from "@/src/lib/api";
+import { askOnce } from "@/src/lib/ask-again";
 import { createLiveState, useLiveState } from "@/src/lib/live-state";
 import { usePoll } from "./use-poll";
 
@@ -15,7 +16,6 @@ const unread = createLiveState<UnreadMessages>();
 // Whether the API has direct messages on; asked once per page load.
 let on: boolean | null = null;
 let askedAt = 0;
-let pending: Promise<void> | null = null;
 
 async function load(): Promise<void> {
 	on ??=
@@ -27,12 +27,11 @@ async function load(): Promise<void> {
 	askedAt = Date.now();
 }
 
+const asking = askOnce(load);
+
 /** Asks again how much is unread: after reading, deleting or accepting. */
 export function refreshUnread(): Promise<void> {
-	pending ??= load().finally(() => {
-		pending = null;
-	});
-	return pending;
+	return asking.after();
 }
 
 /**
@@ -44,7 +43,7 @@ export function useUnreadCounts(): UnreadMessages | null {
 	const check = useCallback(async () => {
 		const known = on === false || unread.get("me") !== undefined;
 		if (!known || Date.now() - askedAt > FRESH_MS) {
-			await refreshUnread();
+			await asking.join();
 		}
 	}, []);
 	usePoll(check, EVERY_MS);

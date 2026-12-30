@@ -8,6 +8,7 @@ import {
 	dealFormBody,
 	dealFormProblems,
 	initialDealForm,
+	isApiAway,
 	isWorldwideCampaign,
 	refusalMessage,
 	slotPriceLabel,
@@ -276,5 +277,10 @@ describe("copy helpers", () => {
 		expect(refusalMessage("unavailable").title).toContain("not available");
 		expect(refusalMessage("invalid")).toEqual(refusalMessage(undefined));
 		expect(refusalMessage("bad_signature")).toEqual(refusalMessage("invalid"));
+	});
+
+	test("an API that is away says nothing about the link", () => {
+		expect([429, 500, 502, 503].every(isApiAway)).toBe(true);
+		expect([400, 401, 404, 410].some(isApiAway)).toBe(false);
 	});
 });

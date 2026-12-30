@@ -128,6 +128,9 @@ export default async function NewsPage({
 					)}
 					<InfiniteList
 						className="grid grid-cols-1 gap-x-5 gap-y-9 sm:grid-cols-2 lg:grid-cols-3"
+						// A new list for every filter: pages loaded for one never stay
+						// under another.
+						key={[category, origin, page].join("|")}
 						loadPage={loadNewsPage.bind(null, BUILD_ID, category, origin)}
 						nextHref={newsHref(category, page + 1, origin)}
 						noun="news"

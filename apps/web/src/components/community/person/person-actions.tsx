@@ -10,6 +10,7 @@ import {
 	SECONDARY_ACTION,
 } from "@/src/components/gallery/gallery-classes";
 import { apiPut } from "@/src/lib/api";
+import { problemText } from "@/src/lib/api-error";
 import { profileInput } from "@/src/lib/person-page";
 import { usePersonState } from "./use-person-state";
 
@@ -85,7 +86,7 @@ export function MakePublicButton({
 			router.refresh();
 		} catch (error) {
 			toast.error(
-				error instanceof Error ? error.message : "Could not save profile."
+				problemText(error, "Could not make your profile public. Try again.")
 			);
 		} finally {
 			setSaving(false);

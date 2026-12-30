@@ -208,6 +208,7 @@ export function ForYouFeed({
 	const [mounted, setMounted] = useState(Boolean(initial));
 	const [page, setPage] = useState<ForYouPage | null>(initial ?? null);
 	const [loadingMore, setLoadingMore] = useState(false);
+	const [moreFailed, setMoreFailed] = useState(false);
 	// The rows, for the card actions, which read them after a render.
 	const shown = useRef<ForYouItem[]>([]);
 	shown.current = page?.items ?? [];
@@ -296,6 +297,7 @@ export function ForYouFeed({
 			return;
 		}
 		setLoadingMore(true);
+		setMoreFailed(false);
 		try {
 			const next = await loadPage(
 				selfLibraryNow(),
@@ -311,7 +313,7 @@ export function ForYouFeed({
 				};
 			});
 		} catch {
-			setPage((current) => (current ? { ...current, more: false } : current));
+			setMoreFailed(true);
 		} finally {
 			setLoadingMore(false);
 		}
@@ -338,6 +340,10 @@ export function ForYouFeed({
 		return null;
 	}
 	const items = page?.items ?? [];
+	let moreLabel = moreFailed ? "Try again" : "More for you";
+	if (loadingMore) {
+		moreLabel = "Finding more…";
+	}
 	return (
 		<div className="mb-2">
 			{library.picks.length > 0 ? (
@@ -352,14 +358,19 @@ export function ForYouFeed({
 				<ForYouRows authenticated={authenticated} items={items} />
 			)}
 			{page?.more && (
-				<div className="flex justify-center px-2 pt-1 pb-3">
+				<div className="flex flex-col items-center gap-2 px-2 pt-1 pb-3">
+					{moreFailed && (
+						<p className="text-[13.5px] text-foreground/60" role="alert">
+							Could not load more for you.
+						</p>
+					)}
 					<button
 						className="inline-flex h-9 items-center rounded-full bg-frame px-4 font-medium text-[13.5px] text-foreground outline-none transition-opacity hover:opacity-80 focus-visible:ring-2 focus-visible:ring-ring disabled:opacity-50"
 						disabled={loadingMore}
 						onClick={loadMore}
 						type="button"
 					>
-						{loadingMore ? "Finding more…" : "More for you"}
+						{moreLabel}
 					</button>
 				</div>
 			)}

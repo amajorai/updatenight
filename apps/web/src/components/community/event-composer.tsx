@@ -15,7 +15,7 @@ import {
 import { zonedInputToIso } from "@updatenight/ui/lib/time-zone";
 import { CalendarPlus, X } from "lucide-react";
 import Link from "next/link";
-import { useRouter } from "next/navigation";
+import { useRouter, useSearchParams } from "next/navigation";
 import type { FormEvent } from "react";
 import { useEffect, useState } from "react";
 import { toast } from "sonner";
@@ -25,6 +25,7 @@ import {
 	PRIMARY_ACTION,
 } from "@/src/components/gallery/gallery-classes";
 import { apiPost } from "@/src/lib/api";
+import { ApiError, problemText } from "@/src/lib/api-error";
 import { authClient } from "@/src/lib/auth-client";
 import { commaList, formText } from "@/src/lib/form-values";
 
@@ -46,6 +47,16 @@ function eventType(value: string): BuildEventType {
 		return value;
 	}
 	return "challenge";
+}
+
+/** What is wrong with the times, in the words of the API. */
+function timeProblem({ endsAt, startsAt }: EventPayload): string | null {
+	if (new Date(startsAt) < new Date()) {
+		return "Start time must be in the future.";
+	}
+	return new Date(endsAt) > new Date(startsAt)
+		? null
+		: "End time must be after start time.";
 }
 
 function readEventForm(
@@ -73,15 +84,30 @@ function readEventForm(
 	};
 }
 
-export function EventComposer({
-	initiallyOpen = false,
-}: {
-	initiallyOpen?: boolean;
-}) {
+const HOST_PATH = "/events?host=true";
+const SIGN_IN_TO_HOST = `/login?redirect=${encodeURIComponent(HOST_PATH)}`;
+
+/** Takes `host` out of the address, so a link to it opens the form again. */
+function leaveHosting() {
+	const url = new URL(window.location.href);
+	if (url.searchParams.has("host")) {
+		url.searchParams.delete("host");
+		window.history.replaceState(null, "", url);
+	}
+}
+
+/** The button and the form to list an event; /events?host=true opens it. */
+export function EventComposer() {
 	const router = useRouter();
-	const { data: session } = authClient.useSession();
+	const hosting = useSearchParams().get("host") === "true";
+	const {
+		data: session,
+		error: unchecked,
+		isPending,
+	} = authClient.useSession();
+	const signedOut = !(isPending || unchecked || session?.user);
 	const [mounted, setMounted] = useState(false);
-	const [open, setOpen] = useState(initiallyOpen);
+	const [open, setOpen] = useState(hosting);
 	const [mode, setMode] = useState<"online" | "in-person">("online");
 	const [saving, setSaving] = useState(false);
 	const [startsAt, setStartsAt] = useState("");
@@ -92,10 +118,26 @@ export function EventComposer({
 		setMounted(true);
 	}, []);
 
+	useEffect(() => {
+		if (!hosting) {
+			return;
+		}
+		if (signedOut) {
+			router.replace(SIGN_IN_TO_HOST);
+			return;
+		}
+		setOpen(true);
+	}, [hosting, router, signedOut]);
+
+	function close() {
+		setOpen(false);
+		leaveHosting();
+	}
+
 	async function submitEvent(event: FormEvent<HTMLFormElement>) {
 		event.preventDefault();
 		if (!authenticated) {
-			router.push(`/login?redirect=${encodeURIComponent("/events")}`);
+			router.push(SIGN_IN_TO_HOST);
 			return;
 		}
 		if (saving) {
@@ -111,22 +153,25 @@ export function EventComposer({
 			toast.error("Add a start and end time.");
 			return;
 		}
+		const wrongTime = timeProblem(payload);
+		if (wrongTime) {
+			toast.error(wrongTime);
+			return;
+		}
 
 		setSaving(true);
 		try {
 			await apiPost("/api/community/events", payload);
 			toast.success("Your event is listed");
-			setOpen(false);
+			close();
 			router.refresh();
 		} catch (error) {
-			const message =
-				error instanceof Error ? error.message : "Could not list your event.";
-			if (message.includes("409")) {
+			if (error instanceof ApiError && error.status === 409) {
 				toast.error("Create a public profile before hosting an event.");
 				router.push("/portfolio");
 				return;
 			}
-			toast.error(message);
+			toast.error(problemText(error, "Could not list your event. Try again."));
 		} finally {
 			setSaving(false);
 		}
@@ -137,14 +182,14 @@ export function EventComposer({
 			{authenticated ? (
 				<button
 					className={PRIMARY_ACTION}
-					onClick={() => setOpen((current) => !current)}
+					onClick={open ? close : () => setOpen(true)}
 					type="button"
 				>
 					<CalendarPlus aria-hidden="true" className="size-3.5" />
 					{open ? "Close form" : "Host a challenge"}
 				</button>
 			) : (
-				<Link className={PRIMARY_ACTION} href="/login?redirect=%2Fevents">
+				<Link className={PRIMARY_ACTION} href={SIGN_IN_TO_HOST}>
 					<CalendarPlus aria-hidden="true" className="size-3.5" />
 					Sign in to host
 				</Link>
@@ -165,7 +210,7 @@ export function EventComposer({
 						<Button
 							aria-label="Close event form"
 							className="-mt-1 -mr-1 rounded-full bg-background hover:bg-frame-hover"
-							onClick={() => setOpen(false)}
+							onClick={close}
 							size="icon-sm"
 							variant="ghost"
 						>

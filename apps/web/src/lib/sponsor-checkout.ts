@@ -3,6 +3,20 @@ import {
 	type SponsorKind,
 	sponsorCheckoutBody,
 } from "@updatenight/config/sponsor-plans";
+import { connectionMessage } from "./offline/online";
+
+/** The API said no. Its message is written for the visitor. */
+export class RefusedError extends Error {}
+
+/**
+ * What to tell the visitor. The text of any other error, such as "Failed to
+ * fetch", is the browser's own, so `fallback` stands in for it.
+ */
+export function refusedText(error: unknown, fallback: string): string {
+	return error instanceof RefusedError
+		? error.message
+		: connectionMessage(fallback);
+}
 
 /** Reads the reason the API gave, or the fallback. */
 export async function apiErrorText(
@@ -35,11 +49,13 @@ export async function requestSponsorCheckout(input: {
 		body: JSON.stringify(sponsorCheckoutBody(input.slot, input.kind)),
 	});
 	if (!res.ok) {
-		throw new Error(await apiErrorText(res, "Checkout failed"));
+		throw new RefusedError(
+			await apiErrorText(res, "Checkout failed. Please try again.")
+		);
 	}
 	const result = (await res.json()) as { url?: unknown };
 	if (typeof result.url !== "string" || !result.url) {
-		throw new Error("Checkout failed");
+		throw new RefusedError("Checkout failed. Please try again.");
 	}
 	return result.url;
 }

@@ -1,5 +1,9 @@
 import { describe, expect, mock, test } from "bun:test";
-import { requestSponsorCheckout } from "./sponsor-checkout";
+import {
+	RefusedError,
+	refusedText,
+	requestSponsorCheckout,
+} from "./sponsor-checkout";
 
 function fakeFetch(status: number, body: unknown) {
 	return mock(
@@ -62,5 +66,15 @@ describe("sponsor checkout from the advertise page", () => {
 				slot: "spotlight",
 			})
 		).rejects.toThrow("Checkout failed");
+	});
+
+	test("never shows the browser's own error text", () => {
+		const fallback = "Checkout failed. Please try again.";
+		expect(refusedText(new TypeError("Failed to fetch"), fallback)).toBe(
+			fallback
+		);
+		expect(refusedText(new RefusedError("Sold out"), fallback)).toBe(
+			"Sold out"
+		);
 	});
 });

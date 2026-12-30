@@ -7,6 +7,10 @@ import { useRouter, useSearchParams } from "next/navigation";
 import { useEffect, useState } from "react";
 import { BarePageHeader } from "@/src/components/bare-page-header";
 import { authClient } from "@/src/lib/auth-client";
+import { connectionMessage } from "@/src/lib/offline/online";
+
+const NOT_CHECKED = "Could not check the code. Try again.";
+const HTTP_SERVER_ERROR = 500;
 
 export function DeviceContent() {
 	const router = useRouter();
@@ -38,12 +42,16 @@ export function DeviceContent() {
 				query: { user_code: formatted },
 			});
 			if (resp?.error) {
-				setError(resp.error.message ?? "Invalid or expired code");
+				setError(
+					resp.error.status >= HTTP_SERVER_ERROR
+						? NOT_CHECKED
+						: (resp.error.message ?? "Invalid or expired code")
+				);
 				return;
 			}
 			router.push(`/device/approve?user_code=${encodeURIComponent(formatted)}`);
 		} catch {
-			setError("Invalid or expired code");
+			setError(connectionMessage(NOT_CHECKED));
 		} finally {
 			setLoading(false);
 		}

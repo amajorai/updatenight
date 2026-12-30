@@ -19,6 +19,7 @@ import {
 	TAG,
 } from "@/src/components/gallery/gallery-classes";
 import { NetworkLayout } from "@/src/components/network-layout";
+import { isNotFoundError } from "@/src/lib/api-error";
 import { eventHasContent } from "@/src/lib/community-sections";
 import { isCommunitySectionOpen } from "@/src/lib/community-sections-data";
 import { serverFetch } from "@/src/lib/server-api";
@@ -30,11 +31,18 @@ const eventTypeLabels = {
 	meetup: "Community event",
 } as const;
 
+/**
+ * The event, or null when there is none. Any other failure goes on to the
+ * error screen: an event the API could not read is not a missing one.
+ */
 const getEvent = cache(async (eventId: string): Promise<BuildEvent | null> => {
 	try {
 		return await serverFetch<BuildEvent>(`/api/community/events/${eventId}`);
-	} catch {
-		return null;
+	} catch (error) {
+		if (isNotFoundError(error)) {
+			return null;
+		}
+		throw error;
 	}
 });
 

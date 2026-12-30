@@ -3,6 +3,7 @@ import type { JobMatch, PublicJob } from "@updatenight/types/jobs";
 import { Briefcase, SearchX } from "lucide-react";
 import Link from "next/link";
 import { EmptyState } from "@/src/components/community/empty-state";
+import { ErrorState } from "@/src/components/error-state";
 import {
 	pillClass,
 	QUIET_LINK,
@@ -84,13 +85,31 @@ export function MatchesForYou({ viewer }: { viewer: JobsViewer | null }) {
 }
 
 /** Why there are no matches: they are off, or no job fits. */
-function noMatches(viewer: JobsViewer | null): string {
-	if (!viewer) {
-		return "We could not load your matches right now. Try again in a moment.";
-	}
+function noMatches(viewer: JobsViewer): string {
 	return viewer.matches.openToWork
 		? NOTHING_FITS
 		: "Turn on open to work and keep your skills up to date to get matches.";
+}
+
+/** What stands in place of the matches when there are none to show. */
+function NoMatches({ viewer }: { viewer: JobsViewer | null }) {
+	if (!viewer) {
+		return (
+			<ErrorState
+				description="We could not load your matches right now. Try again in a moment."
+				title="Your matches did not load"
+			/>
+		);
+	}
+	return (
+		<EmptyState
+			actionHref={JOBS_PATH}
+			actionLabel="See all jobs"
+			description={noMatches(viewer)}
+			icon={Briefcase}
+			title="No matches right now"
+		/>
+	);
 }
 
 /** Every match of the viewer, on its own address. */
@@ -110,13 +129,7 @@ export function AllMatches({ viewer }: { viewer: JobsViewer | null }) {
 				<MatchCards matches={matches} />
 			) : (
 				<div className="mt-4">
-					<EmptyState
-						actionHref={JOBS_PATH}
-						actionLabel="See all jobs"
-						description={noMatches(viewer)}
-						icon={Briefcase}
-						title="No matches right now"
-					/>
+					<NoMatches viewer={viewer} />
 				</div>
 			)}
 		</section>

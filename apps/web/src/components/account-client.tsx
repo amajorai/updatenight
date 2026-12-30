@@ -21,6 +21,7 @@ import { SignInMethods } from "@/src/components/sign-in-methods";
 import { TimeZoneSettings } from "@/src/components/time-zone-settings";
 import { TokenUsageSettings } from "@/src/components/usage/token-usage-settings";
 import { apiBase } from "@/src/lib/api-base";
+import { connectionMessage } from "@/src/lib/offline/online";
 import type { MyUsage } from "@/src/lib/usage";
 
 interface UserData {
@@ -176,9 +177,9 @@ export function AccountClient({
 			setLocalImage(data.image ?? null);
 			toast.success("Avatar updated");
 			router.refresh();
-		} catch (err) {
+		} catch {
 			toast.error("Upload failed", {
-				description: err instanceof Error ? err.message : "Network error",
+				description: connectionMessage("Please try again."),
 			});
 		} finally {
 			setAvatarUploading(false);
@@ -203,9 +204,9 @@ export function AccountClient({
 			setLocalImage(null);
 			toast.success("Avatar removed");
 			router.refresh();
-		} catch (err) {
+		} catch {
 			toast.error("Remove failed", {
-				description: err instanceof Error ? err.message : "Network error",
+				description: connectionMessage("Please try again."),
 			});
 		} finally {
 			setAvatarUploading(false);

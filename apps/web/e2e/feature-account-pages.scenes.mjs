@@ -242,6 +242,25 @@ export const scenes = [
 		},
 	},
 	{
+		as: "odo",
+		context: { serviceWorkers: "block" },
+		expected: ["request failed", "ERR_FAILED", "console:"],
+		name: "invite-not-sent",
+		play: async ({ open, page, shot }) => {
+			await page.route("**/api/auth/organization/invite-member*", (route) =>
+				route.abort()
+			);
+			await open(`/org/${TEAM.slug}?tab=invitations`);
+			await page.getByPlaceholder("Email address").fill("new@example.com");
+			const invite = page.getByRole("button", { exact: true, name: "Invite" });
+			await invite.click();
+			await toast(page, "Could not reach Update Night. Try again.").waitFor();
+			// The button is back, with the address still in its box.
+			await invite.click();
+			await shot("19-invite-not-sent");
+		},
+	},
+	{
 		as: "nia",
 		expected: ["answered 40", "console:"],
 		name: "join-refused",

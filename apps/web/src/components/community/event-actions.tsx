@@ -13,6 +13,7 @@ import {
 	SECTION_TITLE,
 } from "@/src/components/gallery/gallery-classes";
 import { apiPost } from "@/src/lib/api";
+import { problemText } from "@/src/lib/api-error";
 import { authClient } from "@/src/lib/auth-client";
 import { eventJoins, useLiveState } from "@/src/lib/live-state";
 
@@ -67,9 +68,7 @@ export function EventActions({
 			);
 		} catch (error) {
 			toast.error(
-				error instanceof Error
-					? error.message
-					: "Could not update registration."
+				problemText(error, "Could not update your registration. Try again.")
 			);
 		} finally {
 			setSaving(false);

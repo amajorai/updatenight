@@ -399,6 +399,9 @@ export async function DealsRoute(input: DealsRouteInput) {
 						<DealsLoadMore
 							apiFilters={apiFilters}
 							filters={filters}
+							// The deals loaded for one country or filter never stay under
+							// another.
+							key={JSON.stringify(apiFilters)}
 							nextCursor={page.nextCursor}
 							now={now}
 						/>

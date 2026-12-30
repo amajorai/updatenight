@@ -169,6 +169,11 @@ function Rows({ filter, q }: { filter: InsightListFilter; q: string }) {
 			</p>
 		);
 	}
+	const moreFailed = list.isFetchNextPageError && !list.isFetchingNextPage;
+	let moreLabel = moreFailed ? "Try again" : "Show more";
+	if (list.isFetchingNextPage) {
+		moreLabel = "Loading...";
+	}
 	return (
 		<>
 			<ul className="space-y-0.5">
@@ -180,6 +185,11 @@ function Rows({ filter, q }: { filter: InsightListFilter; q: string }) {
 					/>
 				))}
 			</ul>
+			{moreFailed && (
+				<p className="px-3 pt-3 text-[14px] text-foreground/60" role="alert">
+					Could not load more of them.
+				</p>
+			)}
 			{list.hasNextPage && (
 				<button
 					className={pillClass(false, "mt-3 ml-3 pointer-coarse:min-h-11")}
@@ -187,7 +197,7 @@ function Rows({ filter, q }: { filter: InsightListFilter; q: string }) {
 					onClick={() => list.fetchNextPage()}
 					type="button"
 				>
-					{list.isFetchingNextPage ? "Loading..." : "Show more"}
+					{moreLabel}
 				</button>
 			)}
 		</>

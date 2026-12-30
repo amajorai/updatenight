@@ -6,6 +6,7 @@ import { useState } from "react";
 import { toast } from "sonner";
 import { PRIMARY_ACTION } from "@/src/components/gallery/gallery-classes";
 import { apiPost } from "@/src/lib/api";
+import { ApiError, problemText } from "@/src/lib/api-error";
 import { ProjectFormFields, readProjectForm } from "./portfolio-project-fields";
 
 /** Adds a project to the owner's page. It needs a public profile. */
@@ -27,12 +28,10 @@ export function ProjectForm({ onAdded }: { onAdded: () => void }) {
 			toast.success("Project added to your page");
 			onAdded();
 		} catch (error) {
-			const message =
-				error instanceof Error ? error.message : "Could not add project.";
 			toast.error(
-				message.includes("409")
+				error instanceof ApiError && error.status === 409
 					? "Make your profile public before adding work."
-					: message
+					: problemText(error, "Could not add the project. Try again.")
 			);
 		} finally {
 			setSaving(false);
