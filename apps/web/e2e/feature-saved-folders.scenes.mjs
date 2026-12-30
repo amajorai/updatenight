@@ -106,7 +106,7 @@ async function bookmark(page, [name], saved) {
 
 const panel = (page, name) => page.getByRole("dialog", { exact: true, name });
 
-/** The pill of a folder says how many entries it holds. */
+/** The pill of a folder says how many entries and saved pages it holds. */
 const pill = (page, name, count) =>
 	page.getByRole("button", { name: new RegExp(`^${name}\\s*${count}$`) });
 
@@ -160,7 +160,7 @@ export const scenes = [
 			});
 
 			await open("/library");
-			await pill(page, "Workshop", 2).click();
+			await pill(page, "Workshop", 3).click();
 			const remove = page.getByRole("button", { name: "Delete Workshop" });
 			await remove.click();
 			const question = page.getByRole("alertdialog", { name: QUESTION });
@@ -173,7 +173,7 @@ export const scenes = [
 			await question.getByRole("button", { name: "Cancel" }).click();
 			await question.waitFor({ state: "hidden" });
 			await page.waitForTimeout(400);
-			await pill(page, "Workshop", 2).waitFor();
+			await pill(page, "Workshop", 3).waitFor();
 			const before = await otis.call("GET", "/library/collections");
 			assert.equal(before.length, 2, "Cancel deleted a folder");
 
@@ -182,9 +182,9 @@ export const scenes = [
 			await remove.waitFor({ state: "hidden" });
 			// Everything that was in it is still here, now outside of it.
 			const allThere = async () => {
-				await pill(page, "All", 2).waitFor();
+				await pill(page, "All", 3).waitFor();
 				await pill(page, "Kitchen", 1).waitFor();
-				await pill(page, "Unsorted", 1).waitFor();
+				await pill(page, "Unsorted", 2).waitFor();
 				await bookmark(page, PLANNER, true);
 				await bookmark(page, TIMER, true);
 				await page.getByRole("link", { name: PAGE }).waitFor();

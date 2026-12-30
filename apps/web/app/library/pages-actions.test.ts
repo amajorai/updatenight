@@ -1,4 +1,5 @@
 import { beforeEach, expect, it, mock } from "bun:test";
+import { ApiError } from "@/src/lib/api-error";
 
 const serverFetch = mock(
 	async (_path: string, _init?: RequestInit): Promise<unknown> => ({
@@ -22,6 +23,24 @@ it("asks for the viewer's pages with the search, kind and cursor", async () => {
 	await listPagesAction({ q: "  rust & go ", type: "article", before: ID });
 	expect(serverFetch).toHaveBeenCalledWith(
 		`/api/me/library/items?limit=50&q=rust+%26+go&type=article&before=${ID}`
+	);
+});
+
+it("asks for the pages of one folder, and never with an odd id", async () => {
+	await listPagesAction({ folderId: ID });
+	expect(serverFetch).toHaveBeenLastCalledWith(
+		`/api/me/library/items?limit=50&folderId=${ID}`
+	);
+	await listPagesAction({ folderId: "../admin" });
+	expect(serverFetch).toHaveBeenLastCalledWith(
+		"/api/me/library/items?limit=50"
+	);
+});
+
+it("asks for the pages in no folder", async () => {
+	await listPagesAction({ folderId: "unsorted" });
+	expect(serverFetch).toHaveBeenLastCalledWith(
+		"/api/me/library/items?limit=50&folderId=none"
 	);
 });
 
@@ -52,7 +71,15 @@ it("deletes one page by its id and never sends another path", async () => {
 	expect(serverFetch).not.toHaveBeenCalled();
 });
 
+it("counts a page that is gone already as deleted", async () => {
+	const path = `/api/me/library/items/${ID}`;
+	serverFetch.mockRejectedValueOnce(
+		new ApiError(404, path, { error: "Not found" })
+	);
+	expect(await deletePageAction(ID)).toEqual({ ok: true });
+});
+
 it("reports a refused delete", async () => {
-	serverFetch.mockRejectedValueOnce(new Error("API error 404"));
+	serverFetch.mockRejectedValueOnce(new Error("API error 503"));
 	expect((await deletePageAction(ID)).ok).toBe(false);
 });

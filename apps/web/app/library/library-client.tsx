@@ -28,8 +28,14 @@ import { entryGithub, entryOwnLogo } from "@/src/lib/catalog-entry";
 import { placeName } from "@/src/lib/names";
 import { createCollectionAction, deleteCollectionAction } from "./actions";
 import { chosenFolder, folderHref, UNSORTED } from "./folder-address";
+import { pagesIn, withoutFolder, withoutPage } from "./folder-counts";
 import { LibraryPagesSection } from "./library-pages";
-import type { CollectionItem, LibraryPages, SavedEntry } from "./types";
+import type {
+	CollectionItem,
+	LibraryPages,
+	PageCounts,
+	SavedEntry,
+} from "./types";
 
 function toDiscoveryEntry(save: SavedEntry): DiscoveryEntry {
 	return {
@@ -63,6 +69,8 @@ function chipClass(on: boolean): string {
 interface Props {
 	authenticated: boolean;
 	initialCollections: CollectionItem[];
+	/** How many of those pages each folder holds. */
+	pageCounts: PageCounts;
 	/** The pages of the browser extension, null when they did not load. */
 	pages: LibraryPages | null;
 	/** Null when the saves did not load. */
@@ -88,6 +96,7 @@ function LibraryEmpty({
 	inFolder,
 	hasPages,
 }: {
+	/** Whether saved pages are listed above, of the folder in a folder. */
 	hasPages: boolean;
 	inFolder: boolean;
 }) {
@@ -97,7 +106,11 @@ function LibraryEmpty({
 				className="bg-frame"
 				description="Move saves into this folder from the save button on any entry."
 				icon={<Folder aria-hidden="true" className="size-5" />}
-				title="No saves in this folder"
+				title={
+					hasPages
+						? "No directory saves in this folder"
+						: "No saves in this folder"
+				}
 			/>
 		);
 	}
@@ -131,15 +144,23 @@ function LibraryFailed() {
 
 interface ContentProps {
 	initialCollections: CollectionItem[];
+	pageCounts: PageCounts;
 	pages: LibraryPages | null;
 	saves: SavedEntry[];
 }
 
-function LibraryContent({ saves, initialCollections, pages }: ContentProps) {
+function LibraryContent({
+	saves,
+	initialCollections,
+	pageCounts: initialCounts,
+	pages,
+}: ContentProps) {
 	const hasPages = pages !== null && pages.items.length > 0;
 	const { confirm, dialog } = useConfirm();
 	const [collections, setCollections] =
 		useState<CollectionItem[]>(initialCollections);
+	const [pageCounts, setPageCounts] = useState(initialCounts);
+	const [deletedFolders, setDeletedFolders] = useState(0);
 	const params = useSearchParams();
 	const [collectionError, setCollectionError] = useState<string | null>(null);
 	const [deletingCollectionId, setDeletingCollectionId] = useState<
@@ -156,13 +177,17 @@ function LibraryContent({ saves, initialCollections, pages }: ContentProps) {
 	useEffect(() => {
 		setCollections(initialCollections);
 	}, [initialCollections]);
+	useEffect(() => {
+		setPageCounts(initialCounts);
+	}, [initialCounts]);
 
 	// A save can still name a folder that was deleted a moment ago.
 	const unsortedSaves = saves.filter(
 		(s) => !collections.some((col) => s.collectionIds.includes(col._id))
 	);
+	const unsortedCount = unsortedSaves.length + pagesIn(pageCounts, UNSORTED);
 	// The folder is in the address, so Back and Forward keep it.
-	const activeCollection = chosenFolder(params, collections, unsortedSaves);
+	const activeCollection = chosenFolder(params, collections, unsortedCount);
 	const setActiveCollection = (folder: string | null) => {
 		window.history.replaceState(null, "", folderHref(folder));
 	};
@@ -228,6 +253,8 @@ function LibraryContent({ saves, initialCollections, pages }: ContentProps) {
 				return;
 			}
 			setCollections((prev) => prev.filter((c) => c._id !== colId));
+			setPageCounts((prev) => withoutFolder(prev, colId));
+			setDeletedFolders((count) => count + 1);
 			if (activeCollection === colId) {
 				setActiveCollection(null);
 			}
@@ -246,7 +273,18 @@ function LibraryContent({ saves, initialCollections, pages }: ContentProps) {
 				<>
 					<PageHeader className="mb-6" title={placeName("/library")} />
 
-					{hasPages ? <LibraryPagesSection initial={pages} /> : null}
+					{hasPages ? (
+						<LibraryPagesSection
+							deletedFolders={deletedFolders}
+							folder={activeCollection}
+							initial={pages}
+							onDeleted={(page) =>
+								setPageCounts((prev) =>
+									withoutPage(prev, page.folder?._id ?? null)
+								)
+							}
+						/>
+					) : null}
 					{pages === null ? (
 						<div className="mb-10">
 							<ErrorState
@@ -265,13 +303,15 @@ function LibraryContent({ saves, initialCollections, pages }: ContentProps) {
 							variant="ghost"
 						>
 							All
-							<span className="opacity-60">{saves.length}</span>
+							<span className="opacity-60">
+								{saves.length + pagesIn(pageCounts, null)}
+							</span>
 						</Button>
 
 						{collections.map((col) => {
-							const count = saves.filter((s) =>
-								s.collectionIds.includes(col._id)
-							).length;
+							const count =
+								saves.filter((s) => s.collectionIds.includes(col._id)).length +
+								pagesIn(pageCounts, col._id);
 							return (
 								<div className="inline-flex items-center gap-0.5" key={col._id}>
 									<Button
@@ -307,7 +347,7 @@ function LibraryContent({ saves, initialCollections, pages }: ContentProps) {
 							</p>
 						)}
 
-						{unsortedSaves.length > 0 && (
+						{unsortedCount > 0 && (
 							<Button
 								aria-pressed={activeCollection === UNSORTED}
 								className={chipClass(activeCollection === UNSORTED)}
@@ -319,7 +359,7 @@ function LibraryContent({ saves, initialCollections, pages }: ContentProps) {
 								variant="ghost"
 							>
 								Unsorted
-								<span className="opacity-60">{unsortedSaves.length}</span>
+								<span className="opacity-60">{unsortedCount}</span>
 							</Button>
 						)}
 
@@ -385,7 +425,11 @@ function LibraryContent({ saves, initialCollections, pages }: ContentProps) {
 
 					{discoveryItems.length === 0 ? (
 						<LibraryEmpty
-							hasPages={hasPages}
+							hasPages={
+								hasPages &&
+								(activeCollection === null ||
+									pagesIn(pageCounts, activeCollection) > 0)
+							}
 							inFolder={activeCollection !== null}
 						/>
 					) : (
@@ -406,6 +450,7 @@ export function LibraryClient({
 	authenticated,
 	saves,
 	initialCollections,
+	pageCounts,
 	pages,
 }: Props) {
 	if (!authenticated) {
@@ -417,6 +462,7 @@ export function LibraryClient({
 	return (
 		<LibraryContent
 			initialCollections={initialCollections}
+			pageCounts={pageCounts}
 			pages={pages}
 			saves={saves}
 		/>

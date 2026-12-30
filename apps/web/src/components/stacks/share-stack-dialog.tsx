@@ -18,9 +18,10 @@ import {
 import { ArrowUpRight, Lock } from "lucide-react";
 import Link from "next/link";
 import { type FormEvent, useState } from "react";
-import { apiPost } from "@/src/lib/api";
+import { shareStack } from "@/src/lib/share-stack";
 import {
 	defaultStackTitle,
+	leftOutMessage,
 	stackErrorMessage,
 	stackItemCount,
 	stackShareText,
@@ -53,6 +54,7 @@ export function ShareStackDialog({
 	const [saving, setSaving] = useState(false);
 	const [error, setError] = useState("");
 	const [created, setCreated] = useState<SharedStackSummary | null>(null);
+	const [leftOut, setLeftOut] = useState("");
 
 	async function create(event: FormEvent<HTMLFormElement>) {
 		event.preventDefault();
@@ -62,12 +64,8 @@ export function ShareStackDialog({
 		setSaving(true);
 		setError("");
 		try {
-			const stack = await apiPost<SharedStackSummary>("/api/stacks", {
-				description,
-				items,
-				listed,
-				title,
-			});
+			const stack = await shareStack({ description, items, listed, title });
+			setLeftOut(leftOutMessage(items.length, stack.itemCount));
 			setCreated(stack);
 			onCreated(stack);
 		} catch (caught) {
@@ -90,6 +88,11 @@ export function ShareStackDialog({
 								{created.listed && " It is listed in All stacks too."}
 							</CredenzaDescription>
 						</CredenzaHeader>
+						{leftOut && (
+							<p className="text-[13px] text-muted-foreground" role="status">
+								{leftOut}
+							</p>
+						)}
 						<StackLinkPanel
 							id={created.id}
 							text={stackShareText({

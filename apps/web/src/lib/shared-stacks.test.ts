@@ -9,6 +9,7 @@ import {
 	addAllMessage,
 	defaultStackTitle,
 	groupStackItems,
+	leftOutMessage,
 	planAddAll,
 	sharedStackItemsFromCart,
 	stackErrorMessage,
@@ -46,6 +47,21 @@ function newItem(id: string): NewCatalogCartItem {
 		tagline: "",
 	};
 }
+
+describe("leftOutMessage", () => {
+	it("says how many items the shared stack does not hold", () => {
+		expect(leftOutMessage(3, 2)).toBe(
+			"1 item was left out because it is no longer in the catalog."
+		);
+		expect(leftOutMessage(5, 2)).toBe(
+			"3 items were left out because they are no longer in the catalog."
+		);
+	});
+
+	it("says nothing when every item was kept", () => {
+		expect(leftOutMessage(3, 3)).toBe("");
+	});
+});
 
 describe("sharedStackItemsFromCart", () => {
 	it("shares the selected items as the kind and id of their entries", () => {

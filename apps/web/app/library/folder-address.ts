@@ -12,11 +12,11 @@ const NAME = "folder";
 export function chosenFolder(
 	params: { get: (name: string) => string | null },
 	folders: readonly CollectionItem[],
-	unsorted: readonly unknown[]
+	unsortedCount: number
 ): string | null {
 	const id = params.get(NAME);
 	if (id === UNSORTED) {
-		return unsorted.length > 0 ? id : null;
+		return unsortedCount > 0 ? id : null;
 	}
 	return folders.some((folder) => folder._id === id) ? id : null;
 }

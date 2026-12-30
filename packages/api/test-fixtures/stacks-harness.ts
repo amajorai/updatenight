@@ -143,8 +143,15 @@ export const SharedStack = {
 		state.stacks.filter((stack) => stack.ownerId === filter.ownerId).length,
 	create: async (doc: Omit<Stored, "createdAt" | "updatedAt">) => {
 		await Promise.resolve();
-		if (state.duplicateIds > 0) {
+		const refused = state.duplicateIds > 0;
+		if (refused) {
 			state.duplicateIds -= 1;
+		}
+		// The unique index on the link id.
+		if (
+			refused ||
+			state.stacks.some((stack) => stack.publicId === doc.publicId)
+		) {
 			throw Object.assign(new Error("E11000 duplicate key error"), {
 				code: 11_000,
 			});
@@ -186,11 +193,15 @@ export const SharedStack = {
 				.slice(0, built.limit);
 		}, log);
 	},
-	findOne: (filter: { publicId: string }) => {
+	findOne: (filter: { ownerId?: string; publicId: string }) => {
 		state.lookups.push(filter.publicId);
 		return fakeQuery(
 			() =>
-				state.stacks.find((stack) => stack.publicId === filter.publicId) ?? null
+				state.stacks.find(
+					(stack) =>
+						stack.publicId === filter.publicId &&
+						(filter.ownerId === undefined || stack.ownerId === filter.ownerId)
+				) ?? null
 		);
 	},
 	findOneAndUpdate: (

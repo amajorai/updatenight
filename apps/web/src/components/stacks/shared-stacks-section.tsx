@@ -19,7 +19,11 @@ import {
 import { useCopy } from "@/src/components/share/copy-link";
 import { apiDelete, apiPatch } from "@/src/lib/api";
 import { isNotFoundError } from "@/src/lib/api-error";
-import { stackErrorMessage, stackItemCount } from "@/src/lib/shared-stacks";
+import {
+	leftOutMessage,
+	stackErrorMessage,
+	stackItemCount,
+} from "@/src/lib/shared-stacks";
 import { useStackLink } from "./stack-link";
 
 /**
@@ -64,7 +68,9 @@ export function SharedStacksSection({
 				{ items: selected }
 			);
 			onChange([updated, ...without(stack.id)]);
-			toast.success("Shared stack updated.");
+			toast.success(
+				`Shared stack updated. ${leftOutMessage(selected.length, updated.itemCount)}`.trim()
+			);
 		} catch (error) {
 			if (isNotFoundError(error)) {
 				onChange(without(stack.id));

@@ -454,6 +454,23 @@ describe("GET /me/folders", () => {
 		const response = await app.request("/me/folders");
 		expect(await response.json()).toEqual({
 			folders: [{ _id: ADA_FOLDER, name: "Later", itemCount: 1 }],
+			unfiledCount: 1,
 		});
+	});
+
+	it("counts and lists the pages of a deleted folder as in no folder", async () => {
+		await saved(pageSave({ folderId: ADA_FOLDER, title: "Filed" }));
+		await saved(pageSave({ title: "Loose", url: "https://b.example/" }));
+		await saved(pageSave({ title: "Left", url: "https://c.example/" }));
+		Object.assign(items.find(({ title }) => title === "Left") ?? {}, {
+			folderId: "66dd00000000000000000f03",
+		});
+		const titles = async (folderId: string) =>
+			(await list(`?folderId=${folderId}`)).items.map(({ title }) => title);
+
+		const response = await app.request("/me/folders");
+		expect(await response.json()).toMatchObject({ unfiledCount: 2 });
+		expect((await titles("none")).toSorted()).toEqual(["Left", "Loose"]);
+		expect(await titles(ADA_FOLDER)).toEqual(["Filed"]);
 	});
 });

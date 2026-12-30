@@ -27,6 +27,7 @@ it("preserves API errors so the library UI can keep the folder visible", async (
 
 it("creates a folder and returns only its id and name", async () => {
 	serverFetch.mockClear();
+	serverFetch.mockResolvedValueOnce([]);
 	serverFetch.mockResolvedValueOnce({
 		_id: "folder-b",
 		name: "Later",
@@ -44,11 +45,27 @@ it("creates a folder and returns only its id and name", async () => {
 });
 
 it("tells the folder limit of a plan from a folder that failed", async () => {
+	serverFetch.mockResolvedValueOnce([]);
 	serverFetch.mockRejectedValueOnce(new Error("API error 402"));
 	expect(await createCollectionAction("Later")).toEqual({ error: "limit" });
 
+	serverFetch.mockResolvedValueOnce([]);
 	serverFetch.mockRejectedValueOnce(new Error("API error 503"));
 	expect(await createCollectionAction("Later")).toEqual({
 		error: "unavailable",
 	});
+});
+
+it("gives the folder an earlier try made, and makes no second one", async () => {
+	serverFetch.mockClear();
+	serverFetch.mockResolvedValueOnce([
+		{ _id: "folder-a", name: "Reading" },
+		{ _id: "folder-b", name: "Later" },
+	]);
+
+	expect(await createCollectionAction(" Later ")).toEqual({
+		collection: { _id: "folder-b", name: "Later" },
+	});
+	expect(serverFetch).toHaveBeenCalledTimes(1);
+	expect(serverFetch.mock.calls[0]?.[0]).toBe("/api/library/collections");
 });

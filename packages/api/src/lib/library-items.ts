@@ -117,10 +117,16 @@ export const libraryItemInput = z.object({
 
 export type LibraryItemInput = z.output<typeof libraryItemInput>;
 
+/** As `folderId` of the list: the pages that are in no folder. */
+export const NO_FOLDER = "none";
+
 export const libraryListQuery = z.object({
 	q: z.string().trim().max(200).optional(),
 	type: z.enum(LIBRARY_ITEM_TYPES).optional(),
-	folderId: z.string().refine(isObjectId, "Invalid id.").optional(),
+	folderId: z
+		.string()
+		.refine((id) => id === NO_FOLDER || isObjectId(id), "Invalid id.")
+		.optional(),
 	before: z.string().refine(isObjectId, "Invalid id.").optional(),
 	limit: z.coerce
 		.number()

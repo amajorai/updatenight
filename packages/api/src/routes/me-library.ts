@@ -12,6 +12,7 @@ import {
 	libraryItemInput,
 	libraryListQuery,
 	literalPattern,
+	NO_FOLDER,
 	type StoredLibraryItem,
 	urlKey,
 } from "../lib/library-items.ts";
@@ -120,8 +121,27 @@ async function ownedFolder(
 	return (await Collection.exists({ _id: folderId, userId })) ? folderId : null;
 }
 
+/**
+ * What an item's folder has to be to be listed. A deleted folder stays named
+ * on its items, so "no folder" means none of the folders the person has.
+ */
+async function folderFilter(
+	userId: string,
+	folderId: string
+): Promise<unknown> {
+	if (folderId !== NO_FOLDER) {
+		return folderId.toLowerCase();
+	}
+	const { Collection } = await connectedDb();
+	const folders = (await Collection.find({ userId })
+		.select("_id")
+		.lean()) as Doc[];
+	return { $nin: folders.map((folder) => String(folder._id)) };
+}
+
 // GET /me/library/items: the person's saves, newest first, a page at a time.
-// q searches the title, address, description, note, site and tags.
+// q searches the title, address, description, note, site and tags. folderId
+// is the id of a folder, or "none" for the items in no folder.
 meLibrary.get("/library/items", async (c) => {
 	const parsed = libraryListQuery.safeParse(c.req.query());
 	if (!parsed.success) {
@@ -134,7 +154,7 @@ meLibrary.get("/library/items", async (c) => {
 		filter.type = type;
 	}
 	if (folderId) {
-		filter.folderId = folderId.toLowerCase();
+		filter.folderId = await folderFilter(userId, folderId);
 	}
 	if (before) {
 		filter._id = { $lt: before.toLowerCase() };
@@ -319,19 +339,24 @@ meLibrary.get("/folders", async (c) => {
 			Doc[]
 		>,
 		LibraryItem.aggregate([
-			{ $match: { userId, folderId: { $ne: null } } },
+			{ $match: { userId } },
 			{ $group: { _id: "$folderId", itemCount: { $sum: 1 } } },
 		]) as Promise<{ _id: unknown; itemCount: number }[]>,
 	]);
 	const countOf = new Map(
 		counts.map((row) => [String(row._id), row.itemCount])
 	);
+	const answered = folders.map((folder) => ({
+		_id: String(folder._id),
+		name: String(folder.name ?? ""),
+		itemCount: countOf.get(String(folder._id)) ?? 0,
+	}));
+	const sum = (rows: { itemCount: number }[]) =>
+		rows.reduce((total, { itemCount }) => total + itemCount, 0);
 	return c.json({
-		folders: folders.map((folder) => ({
-			_id: String(folder._id),
-			name: String(folder.name ?? ""),
-			itemCount: countOf.get(String(folder._id)) ?? 0,
-		})),
+		folders: answered,
+		// Also the pages of a folder that was deleted.
+		unfiledCount: sum(counts) - sum(answered),
 	});
 });
 

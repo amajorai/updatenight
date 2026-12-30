@@ -5,8 +5,8 @@ const FOLDERS = [
 	{ _id: "a1", name: "Work" },
 	{ _id: "b2", name: "Later" },
 ];
-const chosen = (query: string, unsorted: unknown[] = [1]) =>
-	chosenFolder(new URLSearchParams(query), FOLDERS, unsorted);
+const chosen = (query: string, unsortedCount = 1) =>
+	chosenFolder(new URLSearchParams(query), FOLDERS, unsortedCount);
 
 describe("the folder in the address of Saved", () => {
 	test("is the one that was chosen", () => {
@@ -22,6 +22,6 @@ describe("the folder in the address of Saved", () => {
 	});
 
 	test("is all saves once everything is in a folder", () => {
-		expect(chosen("folder=unsorted", [])).toBeNull();
+		expect(chosen("folder=unsorted", 0)).toBeNull();
 	});
 });

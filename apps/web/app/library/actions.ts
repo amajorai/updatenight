@@ -1,8 +1,10 @@
 "use server";
 
+import { folderNamed } from "@/src/lib/folder-names";
 import {
 	type ActionResult,
 	errorMessage,
+	fetchListOrEmpty,
 	forgetKeptPages,
 	runAction,
 	sendJson,
@@ -10,7 +12,11 @@ import {
 import { serverFetch } from "@/src/lib/server-api";
 import type { CollectionItem } from "./types";
 
-/** Makes a folder. "limit": the plan has no folder left. */
+/**
+ * Makes a folder, or answers with the one that has this name already, so a
+ * second try after a lost answer makes no second folder. "limit": the plan
+ * has no folder left.
+ */
 export async function createCollectionAction(
 	name: string
 ): Promise<
@@ -18,11 +24,10 @@ export async function createCollectionAction(
 	| { collection?: undefined; error: "limit" | "unavailable" }
 > {
 	try {
-		const col = await sendJson<{ _id: string; name: string }>(
-			"/api/library/collections",
-			"POST",
-			{ name }
-		);
+		const path = "/api/library/collections";
+		const col =
+			folderNamed(await fetchListOrEmpty<CollectionItem>(path), name) ??
+			(await sendJson<CollectionItem>(path, "POST", { name }));
 		forgetKeptPages();
 		return { collection: { _id: col._id, name: col.name } };
 	} catch (error) {

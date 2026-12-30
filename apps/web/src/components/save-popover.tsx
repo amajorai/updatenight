@@ -40,6 +40,7 @@ import {
 } from "@/src/components/save-popover-status";
 import { useSavedLookup } from "@/src/components/use-saved-lookup";
 import { persistCollectionUpdate } from "@/src/lib/collection-updates";
+import { folderFirst, withFolderId } from "@/src/lib/folder-names";
 import { entrySaves } from "@/src/lib/live-state";
 import { isOfflineNow } from "@/src/lib/offline/online";
 import {
@@ -376,8 +377,8 @@ export function SavePopover({
 		setNewFolderError(null);
 		const { collection, error } = await createCollection({ name: folderName });
 		if (collection) {
-			setCollections((prev) => [collection, ...(prev ?? [])]);
-			await persistCollectionIds([...heldFolders(), collection._id]);
+			setCollections((prev) => folderFirst(collection, prev));
+			await persistCollectionIds(withFolderId(heldFolders(), collection._id));
 			leaveNewFolder();
 		} else {
 			// The name stays, to try again.

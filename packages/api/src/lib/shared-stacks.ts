@@ -1,4 +1,4 @@
-import { randomInt } from "node:crypto";
+import { createHash, randomInt } from "node:crypto";
 import {
 	CATALOG_ENTRY_KINDS,
 	type CatalogEntryKind,
@@ -50,11 +50,14 @@ const itemsInput = z
 // of the caller's own ends up on a public page.
 // `listed` puts the stack in the Stacks directory. A request without it
 // makes a link only, as sharing did before the directory.
+// `stackKey` names one sending: the same key again answers the stack that the
+// first request made, so a second try after a lost answer makes no second one.
 export const sharedStackInput = z.object({
 	title: titleInput,
 	description: descriptionInput.optional(),
 	items: itemsInput,
 	listed: z.boolean().optional(),
+	stackKey: z.uuid().optional(),
 });
 
 export const sharedStackUpdate = z
@@ -83,6 +86,24 @@ export function newSharedStackId(): string {
 		id += ID_ALPHABET[randomInt(ID_ALPHABET.length)];
 	}
 	return id;
+}
+
+/**
+ * The id of the stack one sending makes: always the same for the same person
+ * and key, so the unique index on the id refuses a second stack. Nobody can
+ * tell it from a random id, or read the person or the key from it.
+ */
+export function sharedStackIdOfSending(
+	ownerId: string,
+	stackKey: string
+): string {
+	const digest = createHash("sha256")
+		.update(`${ownerId}\n${stackKey.toLowerCase()}`)
+		.digest();
+	return Array.from(
+		digest.subarray(0, ID_LENGTH),
+		(byte) => ID_ALPHABET[byte % ID_ALPHABET.length]
+	).join("");
 }
 
 export function isSharedStackId(value: string): boolean {

@@ -117,7 +117,10 @@ export function YourStack() {
 	const shareProps = {
 		items: shareItems,
 		onCreated: (stack: SharedStackSummary) =>
-			shared.setStacks((current) => [stack, ...current]),
+			shared.setStacks((current) => [
+				stack,
+				...current.filter(({ id }) => id !== stack.id),
+			]),
 		ownerName: shared.ownerName,
 		ready: shared.ready,
 		signedIn: shared.signedIn,

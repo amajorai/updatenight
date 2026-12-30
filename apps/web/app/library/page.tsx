@@ -10,9 +10,15 @@ import {
 } from "@/src/lib/catalog-entry";
 import { placeName } from "@/src/lib/names";
 import { serverFetch } from "@/src/lib/server-api";
+import { NO_PAGE_COUNTS, toPageCounts } from "./folder-counts";
 import { LibraryClient } from "./library-client";
 import { listPagesAction } from "./pages-actions";
-import type { CollectionItem, LibraryPages, SavedEntry } from "./types";
+import type {
+	CollectionItem,
+	LibraryPages,
+	PageCounts,
+	SavedEntry,
+} from "./types";
 
 export const metadata: Metadata = {
 	title: placeName("/library"),
@@ -109,6 +115,15 @@ async function fetchSavedPages(): Promise<LibraryPages | null> {
 		: null;
 }
 
+/** How many saved pages the folders hold. Saved works without it too. */
+async function fetchPageCounts(): Promise<PageCounts> {
+	try {
+		return toPageCounts(await serverFetch("/api/me/folders"));
+	} catch {
+		return NO_PAGE_COUNTS;
+	}
+}
+
 export default async function LibraryPage() {
 	const session = await getServerSession();
 
@@ -117,21 +132,24 @@ export default async function LibraryPage() {
 			<LibraryClient
 				authenticated={false}
 				initialCollections={[]}
+				pageCounts={NO_PAGE_COUNTS}
 				pages={NO_PAGES}
 				saves={[]}
 			/>
 		);
 	}
 
-	const [library, pages] = await Promise.all([
+	const [library, pages, pageCounts] = await Promise.all([
 		fetchLibraryData(),
 		fetchSavedPages(),
+		fetchPageCounts(),
 	]);
 
 	return (
 		<LibraryClient
 			authenticated={true}
 			initialCollections={library?.collections ?? []}
+			pageCounts={pageCounts}
 			pages={pages}
 			saves={library?.saves ?? null}
 		/>

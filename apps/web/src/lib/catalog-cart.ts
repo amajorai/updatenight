@@ -5,6 +5,8 @@ export const MAX_CATALOG_CART_ITEMS = 100;
 export const MAX_CART_ITEM_INSTRUCTIONS_LENGTH = 2000;
 export const MAX_CART_INSTRUCTIONS_LENGTH = 5000;
 export const MAX_CART_ITEM_LOGO_LENGTH = 2000;
+const MAX_CART_ITEM_NAME_LENGTH = 200;
+const MAX_CART_ITEM_TAGLINE_LENGTH = 500;
 
 export interface CatalogCartItem {
 	href: string;
@@ -70,16 +72,10 @@ const text =
 
 const isBoolean: Check = (value) => typeof value === "boolean";
 
-/** An object whose every field passes its check, with no field besides them. */
-function matches(value: unknown, checks: Record<string, Check>): boolean {
-	if (typeof value !== "object" || value === null || Array.isArray(value)) {
-		return false;
-	}
+/** An object whose every field passes its check. */
+function matches(value: object, checks: Record<string, Check>): boolean {
 	const fields = new Map<string, unknown>(Object.entries(value));
-	return (
-		[...fields.keys()].every((key) => Object.hasOwn(checks, key)) &&
-		Object.entries(checks).every(([key, check]) => check(fields.get(key)))
-	);
+	return Object.entries(checks).every(([key, check]) => check(fields.get(key)));
 }
 
 // Checked by hand, not with zod: every page loads this file, and zod would
@@ -91,23 +87,40 @@ const ITEM_CHECKS: Record<keyof CatalogCartItem, Check> = {
 	kind: (value) => CATALOG_ENTRY_KINDS.some((kind) => kind === value),
 	logo: (value) =>
 		value === undefined || text(0, MAX_CART_ITEM_LOGO_LENGTH)(value),
-	name: text(1, 200),
+	name: text(1, MAX_CART_ITEM_NAME_LENGTH),
 	selected: isBoolean,
-	tagline: text(0, 500),
+	tagline: text(0, MAX_CART_ITEM_TAGLINE_LENGTH),
 };
 
-const STATE_CHECKS: Record<keyof CatalogCartState | "version", Check> = {
-	items: (value) =>
-		Array.isArray(value) &&
-		value.length <= MAX_CATALOG_CART_ITEMS &&
-		value.every((item) => matches(item, ITEM_CHECKS)),
-	projectInstructions: text(0, MAX_CART_INSTRUCTIONS_LENGTH),
-	projectInstructionsEnabled: isBoolean,
-	version: (value) => value === 1,
-};
+/** The text cut to `max` characters; anything else is no text. */
+const cut = (value: unknown, max: number): string =>
+	typeof value === "string" ? value.slice(0, max) : "";
 
-function isStoredCart(value: unknown): value is CatalogCartState {
-	return matches(value, STATE_CHECKS);
+function isObject(value: unknown): value is Record<string, unknown> {
+	return typeof value === "object" && value !== null && !Array.isArray(value);
+}
+
+/**
+ * One stored item, or null when it can not be used. Text that is missing or
+ * too long is repaired and a field this version does not know is left out, so
+ * the item and its notes stay.
+ */
+function storedItem(value: unknown): CatalogCartItem | null {
+	if (!isObject(value)) {
+		return null;
+	}
+	const { href, id, kind, logo, selected } = value;
+	const item = {
+		href,
+		id,
+		instructions: cut(value.instructions, MAX_CART_ITEM_INSTRUCTIONS_LENGTH),
+		kind,
+		...(logo !== undefined && ITEM_CHECKS.logo(logo) ? { logo } : {}),
+		name: cut(value.name, MAX_CART_ITEM_NAME_LENGTH),
+		selected: selected !== false,
+		tagline: cut(value.tagline, MAX_CART_ITEM_TAGLINE_LENGTH),
+	};
+	return matches(item, ITEM_CHECKS) ? (item as CatalogCartItem) : null;
 }
 
 export function createCatalogCartItem(
@@ -116,10 +129,17 @@ export function createCatalogCartItem(
 	return {
 		...item,
 		instructions: "",
+		name: cut(item.name, MAX_CART_ITEM_NAME_LENGTH),
 		selected: true,
+		tagline: cut(item.tagline, MAX_CART_ITEM_TAGLINE_LENGTH),
 	};
 }
 
+/**
+ * The stack as this browser stored it. An item that can not be used is left
+ * out alone: the page writes back what this answers, so an empty answer for
+ * one bad item would delete all the others.
+ */
 export function parseCatalogCartState(
 	rawValue: string | null
 ): CatalogCartState {
@@ -129,13 +149,22 @@ export function parseCatalogCartState(
 
 	try {
 		const parsed: unknown = JSON.parse(rawValue);
-		return isStoredCart(parsed)
-			? {
-					items: parsed.items,
-					projectInstructions: parsed.projectInstructions,
-					projectInstructionsEnabled: parsed.projectInstructionsEnabled,
-				}
-			: EMPTY_CATALOG_CART;
+		if (
+			!(isObject(parsed) && parsed.version === 1 && Array.isArray(parsed.items))
+		) {
+			return EMPTY_CATALOG_CART;
+		}
+		return {
+			items: parsed.items
+				.map(storedItem)
+				.filter((item) => item !== null)
+				.slice(0, MAX_CATALOG_CART_ITEMS),
+			projectInstructions: cut(
+				parsed.projectInstructions,
+				MAX_CART_INSTRUCTIONS_LENGTH
+			),
+			projectInstructionsEnabled: parsed.projectInstructionsEnabled === true,
+		};
 	} catch {
 		return EMPTY_CATALOG_CART;
 	}

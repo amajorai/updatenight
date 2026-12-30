@@ -1,5 +1,6 @@
 import { apiDelete, apiGet, apiPatch, apiPost } from "@/src/lib/api";
 import { isOfflineError } from "@/src/lib/api-error";
+import { folderNamed } from "@/src/lib/folder-names";
 
 /** "removed": the entry was saved, and is taken out of Saved somewhere else. */
 export type SaveFailure =
@@ -130,12 +131,21 @@ export async function listCollections(): Promise<{
 	}
 }
 
-/** Makes a folder. `error` is "limit" when the plan has no folder left. */
+/**
+ * Makes a folder, or answers with the one that has this name already, so a
+ * second try after a lost answer makes no second folder. `error` is
+ * "limit" when the plan has no folder left.
+ */
 export async function createCollection(data: { name: string }): Promise<{
 	collection: { _id: string; name: string } | null;
 	error?: SaveFailure;
 }> {
 	try {
+		const { collections } = await listCollections();
+		const existing = folderNamed(collections, data.name);
+		if (existing) {
+			return { collection: existing };
+		}
 		const col = await apiPost<{ _id: string; name: string }>(
 			"/api/library/collections",
 			{ name: data.name }

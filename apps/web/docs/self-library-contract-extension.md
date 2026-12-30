@@ -14,7 +14,8 @@ They are on the API in `packages/api/src/routes/me-library.ts` (tests in
 `me-library.test.ts`). Every query filters on the signed-in user, and an item
 id that is someone else's answers 404. The web library lists the same items
 on `/library` under "Saved pages" through `GET /api/me/library/items`
-(`?q=&type=&folderId=&before=&limit=`, answers `{ items, nextBefore }`).
+(`?q=&type=&folderId=&before=&limit=`, answers `{ items, nextBefore }`;
+`folderId` is the id of a folder, or `none` for the pages in no folder).
 The extension does not pretend a call worked:
 - a 404 shows the error state with Retry;
 - 401 and 403 show "Sign in again";
@@ -147,7 +148,9 @@ and says "Undo did not go through ... It is still in Saved."
 
 #### 4. `GET /api/me/folders`
 
-Response 200: `{ "folders": LibraryFolder[] }`, in the order to show.
+Response 200: `{ "folders": LibraryFolder[], "unfiledCount": number }`, the
+folders in the order to show. `unfiledCount` is how many saved pages are in
+no folder, the pages of a deleted folder among them.
 
 Folders are the `Collection` documents
 (`packages/api/src/models/collection.model.ts`). While this route answers 404,

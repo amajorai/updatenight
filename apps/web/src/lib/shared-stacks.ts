@@ -97,6 +97,21 @@ export function stackItemCount(count: number): string {
 	return plural(count, "item");
 }
 
+/**
+ * What the owner reads when a shared stack holds fewer items than were sent,
+ * since the server keeps only what the catalog still lists. Empty when it
+ * kept them all.
+ */
+export function leftOutMessage(sent: number, kept: number): string {
+	const leftOut = sent - kept;
+	if (leftOut <= 0) {
+		return "";
+	}
+	return leftOut === 1
+		? "1 item was left out because it is no longer in the catalog."
+		: `${leftOut} items were left out because they are no longer in the catalog.`;
+}
+
 /** What the visitor reads after "Add all to your stack". */
 export function addAllMessage(plan: {
 	add: readonly unknown[];

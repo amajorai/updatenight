@@ -200,6 +200,22 @@ describe("save status and folders", () => {
 		}
 	});
 
+	it("trying a folder again after a lost answer gives the first one", async () => {
+		const made = { _id: "f2", name: "Later" };
+		apiGet.mockResolvedValueOnce([]);
+		apiPost.mockRejectedValueOnce(new Error("Failed to fetch"));
+		expect(await createCollection({ name: "Later" })).toEqual({
+			collection: null,
+			error: "unavailable",
+		});
+
+		apiGet.mockResolvedValueOnce([{ _id: "f1", name: "Reading" }, made]);
+		expect(await createCollection({ name: "Later" })).toEqual({
+			collection: made,
+		});
+		expect(apiPost).toHaveBeenCalledTimes(1);
+	});
+
 	it("folder list, create and delete say when they failed", async () => {
 		apiGet.mockResolvedValueOnce([{ _id: "f1", name: "Reading" }]);
 		expect(await listCollections()).toEqual({

@@ -4,13 +4,14 @@ import { useConfirm } from "@updatenight/ui/components/confirm-dialog";
 import { Input } from "@updatenight/ui/components/input";
 import { cn } from "@updatenight/ui/lib/utils";
 import { Folder, Lock, Search, Trash2 } from "lucide-react";
-import { useEffect, useRef, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import {
 	PILL,
 	pillClass,
 	SECONDARY_ACTION,
 } from "@/src/components/gallery/gallery-classes";
 import { timeAgo } from "@/src/lib/time-ago";
+import { inFolder } from "./folder-counts";
 import {
 	deletePageAction,
 	listPagesAction,
@@ -163,11 +164,53 @@ function PageRow({ page, now, deleting, onDelete }: RowProps) {
 	);
 }
 
+interface SectionProps {
+	/** Grows with each folder deleted here; its pages load again without it. */
+	deletedFolders: number;
+	/** The chosen folder, UNSORTED for the pages in none, null for all. */
+	folder: string | null;
+	/** The first pages of all folders. */
+	initial: LibraryPages;
+	onDeleted: (page: LibraryPage) => void;
+}
+
+/** What the list says when it has no row to show. */
+function emptyText({
+	filtering,
+	folder,
+	loading,
+}: {
+	filtering: boolean;
+	folder: string | null;
+	loading: boolean;
+}): string {
+	if (loading) {
+		return "Loading";
+	}
+	if (filtering) {
+		return "No saved pages match.";
+	}
+	return folder === null
+		? "You have no saved pages left."
+		: "No saved pages in this folder.";
+}
+
 /**
  * Pages saved from the browser extension: search, filter by kind, open and
- * delete. Only the owner reads them; the API checks that on every call.
+ * delete, all of them or those of the chosen folder. Only the owner reads
+ * them; the API checks that on every call.
  */
-export function LibraryPagesSection({ initial }: { initial: LibraryPages }) {
+export function LibraryPagesSection({
+	deletedFolders,
+	folder,
+	initial,
+	onDeleted,
+}: SectionProps) {
+	// What the loaded pages have to belong to; `initial` is of all folders.
+	const place = `${folder ?? ""}:${deletedFolders}`;
+	const [loadedPlace, setLoadedPlace] = useState(
+		folder === null ? place : null
+	);
 	const [pages, setPages] = useState(initial.items);
 	const [nextBefore, setNextBefore] = useState(initial.nextBefore);
 	const [query, setQuery] = useState("");
@@ -181,7 +224,13 @@ export function LibraryPagesSection({ initial }: { initial: LibraryPages }) {
 	const [now] = useState(() => Date.now());
 	const { confirm, dialog } = useConfirm();
 	const request = useRef(0);
-	const firstRun = useRef(true);
+	const firstRun = useRef(folder === null);
+
+	const addTypes = useCallback((items: LibraryPage[]) => {
+		setSeenTypes(
+			(current) => new Set([...current, ...items.map((page) => page.type)])
+		);
+	}, []);
 
 	useEffect(() => {
 		if (firstRun.current) {
@@ -192,7 +241,8 @@ export function LibraryPagesSection({ initial }: { initial: LibraryPages }) {
 		const timer = setTimeout(
 			async () => {
 				setLoading(true);
-				const answer = await readPages({ q: query, type });
+				setError(null);
+				const answer = await readPages({ folderId: folder, q: query, type });
 				if (ticket !== request.current) {
 					return;
 				}
@@ -201,14 +251,15 @@ export function LibraryPagesSection({ initial }: { initial: LibraryPages }) {
 					setError(answer.error);
 					return;
 				}
-				setError(null);
 				setPages(answer.items);
 				setNextBefore(answer.nextBefore);
+				setLoadedPlace(place);
+				addTypes(answer.items);
 			},
 			query ? SEARCH_DELAY_MS : 0
 		);
 		return () => clearTimeout(timer);
-	}, [query, type]);
+	}, [addTypes, folder, place, query, type]);
 
 	const loadMore = async () => {
 		if (!nextBefore || loading) {
@@ -217,6 +268,7 @@ export function LibraryPagesSection({ initial }: { initial: LibraryPages }) {
 		const ticket = request.current;
 		setLoading(true);
 		const answer = await readPages({
+			folderId: folder,
 			q: query,
 			type,
 			before: nextBefore,
@@ -232,13 +284,7 @@ export function LibraryPagesSection({ initial }: { initial: LibraryPages }) {
 		setError(null);
 		setPages((current) => [...current, ...answer.items]);
 		setNextBefore(answer.nextBefore);
-		setSeenTypes((current) => {
-			const next = new Set(current);
-			for (const page of answer.items) {
-				next.add(page.type);
-			}
-			return next;
-		});
+		addTypes(answer.items);
 	};
 
 	const remove = async (page: LibraryPage) => {
@@ -260,8 +306,13 @@ export function LibraryPagesSection({ initial }: { initial: LibraryPages }) {
 			return;
 		}
 		setPages((current) => current.filter((item) => item._id !== page._id));
+		onDeleted(page);
 	};
 
+	// Until the pages of the chosen folder are here, only its rows among the
+	// loaded ones show, never those of another folder.
+	const isLoaded = loadedPlace === place;
+	const shown = pages.filter((page) => inFolder(page, folder));
 	const filtering = query.trim() !== "" || type !== null;
 	const types = Object.keys(PAGE_TYPE_LABELS).filter((key) =>
 		seenTypes.has(key as LibraryPage["type"])
@@ -330,9 +381,9 @@ export function LibraryPagesSection({ initial }: { initial: LibraryPages }) {
 				</p>
 			) : null}
 
-			{pages.length ? (
+			{shown.length ? (
 				<ul aria-busy={loading} className="flex flex-col gap-2">
-					{pages.map((page) => (
+					{shown.map((page) => (
 						<PageRow
 							deleting={deletingId === page._id}
 							key={page._id}
@@ -342,15 +393,14 @@ export function LibraryPagesSection({ initial }: { initial: LibraryPages }) {
 						/>
 					))}
 				</ul>
-			) : (
+			) : null}
+			{shown.length || (error && !isLoaded) ? null : (
 				<p className={cn(PILL, "bg-frame text-foreground/60")} role="status">
-					{filtering
-						? "No saved pages match."
-						: "You have no saved pages left."}
+					{emptyText({ filtering, folder, loading: !isLoaded })}
 				</p>
 			)}
 
-			{nextBefore ? (
+			{nextBefore && isLoaded ? (
 				<button
 					className={cn(SECONDARY_ACTION, "mt-4")}
 					disabled={loading}

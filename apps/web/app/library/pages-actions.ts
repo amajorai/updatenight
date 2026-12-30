@@ -1,13 +1,17 @@
 "use server";
 
+import { isNotFoundError } from "@/src/lib/api-error";
 import { type ActionResult, runAction } from "@/src/lib/server-action";
 import { serverFetch } from "@/src/lib/server-api";
+import { UNSORTED } from "./folder-address";
 import type { LibraryPages } from "./types";
 
 const OBJECT_ID = /^[a-f\d]{24}$/i;
 
 export interface PagesQuery {
 	before?: string | null;
+	/** Only the pages in this folder, or UNSORTED for those in none. */
+	folderId?: string | null;
 	q?: string;
 	type?: string | null;
 }
@@ -21,6 +25,11 @@ function pagesPath(query: PagesQuery, limit: number): string {
 	}
 	if (query.type) {
 		params.set("type", query.type);
+	}
+	if (query.folderId === UNSORTED) {
+		params.set("folderId", "none");
+	} else if (query.folderId && OBJECT_ID.test(query.folderId)) {
+		params.set("folderId", query.folderId);
 	}
 	if (query.before && OBJECT_ID.test(query.before)) {
 		params.set("before", query.before);
@@ -40,12 +49,21 @@ export async function listPagesAction(
 	}
 }
 
-/** Deletes one of the viewer's saved pages. */
+/**
+ * Deletes one of the viewer's saved pages. One that is gone already counts as
+ * deleted: another tab did it, or the answer to an earlier try was lost.
+ */
 export async function deletePageAction(id: string): Promise<ActionResult> {
 	if (!OBJECT_ID.test(id)) {
 		return { ok: false, error: "This page is not in Saved." };
 	}
-	return await runAction("Could not delete this page. Try again.", () =>
-		serverFetch(`/api/me/library/items/${id}`, { method: "DELETE" })
-	);
+	return await runAction("Could not delete this page. Try again.", async () => {
+		try {
+			await serverFetch(`/api/me/library/items/${id}`, { method: "DELETE" });
+		} catch (error) {
+			if (!isNotFoundError(error)) {
+				throw error;
+			}
+		}
+	});
 }

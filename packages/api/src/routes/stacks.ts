@@ -12,6 +12,7 @@ import {
 	newSharedStackId,
 	readSharedStack,
 	type StoredStack,
+	sharedStackIdOfSending,
 	sharedStackInput,
 	sharedStackUpdate,
 	stackItemsFor,
@@ -27,7 +28,9 @@ import type { AppEnv } from "../types.ts";
  *
  * - GET /stacks: the Stacks directory, the known stacks and the stacks
  *   their owners listed. Open to everybody.
- * - POST /stacks: share the entries named in the request. Signed in only.
+ * - POST /stacks: share the entries named in the request. Signed in only. A
+ *   request with the `stackKey` of an earlier one answers the stack that one
+ *   made, with 200.
  * - GET /stacks/mine: the caller's own shared stacks, last changed first.
  * - GET /stacks/:id: the public page of one stack. Open to everybody.
  * - PATCH /stacks/:id: change the title, the description or the entries.
@@ -91,6 +94,21 @@ async function ownStack(
 	return { stack };
 }
 
+// The stack an earlier request of the same sending made, or null.
+async function stackOfSending(
+	publicId: string | null,
+	ownerId: string
+): Promise<StoredStack | null> {
+	if (!publicId) {
+		return null;
+	}
+	const { SharedStack } = await import("@updatenight/db");
+	return await SharedStack.findOne({
+		ownerId,
+		publicId,
+	}).lean<StoredStack | null>();
+}
+
 stacks.post(
 	"/",
 	requireUserMiddleware(),
@@ -98,6 +116,14 @@ stacks.post(
 	async (c) => {
 		const user = c.get("user") as { id: string };
 		const input = c.req.valid("json");
+		const sendingId = input.stackKey
+			? sharedStackIdOfSending(user.id, input.stackKey)
+			: null;
+		// Before every limit: a second try of a sending adds nothing.
+		const earlier = await stackOfSending(sendingId, user.id);
+		if (earlier) {
+			return c.json(toStackSummary(earlier), 200);
+		}
 		if (await overStackBudget(user.id)) {
 			return c.json(TOO_MANY_WRITES, 429);
 		}
@@ -113,7 +139,7 @@ stacks.post(
 		for (let attempt = 1; ; attempt += 1) {
 			try {
 				const created = await SharedStack.create({
-					publicId: newSharedStackId(),
+					publicId: attempt === 1 && sendingId ? sendingId : newSharedStackId(),
 					ownerId: user.id,
 					title: input.title,
 					description: input.description ?? "",
@@ -127,6 +153,11 @@ stacks.post(
 			} catch (error) {
 				if (!isDuplicateKeyError(error) || attempt >= ID_ATTEMPTS) {
 					throw error;
+				}
+				// Another request of the same sending can have been faster.
+				const first = await stackOfSending(sendingId, user.id);
+				if (first) {
+					return c.json(toStackSummary(first), 200);
 				}
 			}
 		}

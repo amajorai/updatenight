@@ -65,6 +65,12 @@ export interface LibraryPage {
 	url: string;
 }
 
+/** How many saved pages each folder holds, and how many are in none. */
+export interface PageCounts {
+	byFolder: Record<string, number>;
+	unfiled: number;
+}
+
 export interface LibraryPages {
 	items: LibraryPage[];
 	nextBefore: string | null;

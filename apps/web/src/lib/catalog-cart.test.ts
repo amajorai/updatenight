@@ -89,6 +89,58 @@ describe("catalog cart state", () => {
 		);
 	});
 
+	it("shortens a long name and tagline, so the item is read again", () => {
+		const long = createCatalogCartItem({
+			...tool,
+			name: "n".repeat(300),
+			tagline: "t".repeat(900),
+		});
+		const state = {
+			items: [tool, long],
+			projectInstructions: "",
+			projectInstructionsEnabled: false,
+		};
+
+		expect(long.name).toHaveLength(200);
+		expect(long.tagline).toHaveLength(500);
+		expect(parseCatalogCartState(serializeCatalogCartState(state))).toEqual(
+			state
+		);
+	});
+
+	it("keeps every other item and all notes when one stored item is wrong", () => {
+		const noted = { ...tool, instructions: "Use the staging key." };
+		const { tagline: _tagline, ...withoutTagline } = tool;
+		const state = parseCatalogCartState(
+			JSON.stringify({
+				version: 1,
+				items: [
+					noted,
+					{ ...tool, id: "tool:long", tagline: "t".repeat(900) },
+					{ ...withoutTagline, id: "tool:bare" },
+					{ ...tool, id: "tool:newer", addedLater: "a newer version" },
+					{ ...tool, id: "tool:unsafe", href: "//example.com" },
+					{ ...tool, id: "tool:odd", kind: "gadget" },
+					null,
+				],
+				projectInstructions: "Use the existing theme.",
+				projectInstructionsEnabled: true,
+				storedLater: true,
+			})
+		);
+
+		expect(state).toEqual({
+			items: [
+				noted,
+				{ ...tool, id: "tool:long", tagline: "t".repeat(500) },
+				{ ...tool, id: "tool:bare", tagline: "" },
+				{ ...tool, id: "tool:newer" },
+			],
+			projectInstructions: "Use the existing theme.",
+			projectInstructionsEnabled: true,
+		});
+	});
+
 	it("returns an empty cart for malformed or unsafe stored data", () => {
 		expect(parseCatalogCartState("not json").items).toEqual([]);
 		expect(
