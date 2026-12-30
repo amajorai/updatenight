@@ -310,7 +310,9 @@ export function DownloadButton({
 					className="absolute inset-0 flex items-center justify-center overflow-hidden bg-foreground text-background"
 					style={{ clipPath: fill.clip, opacity: fillOpacity }}
 				>
-					{reduce ? null : <Stripes working={working} />}
+					{/* Drawn also with less motion: the server cannot know the setting, and
+					    leaving them out only in the browser breaks the first render. */}
+					<Stripes working={working && !reduce} />
 					{/* The soft leading edge, riding the front of the fill. */}
 					<motion.span className="absolute inset-0" style={{ x: fill.edgeX }}>
 						<motion.span

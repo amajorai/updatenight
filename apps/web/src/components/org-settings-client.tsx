@@ -165,13 +165,20 @@ export function OrgSettingsClient() {
 			<PublisherHeader org={org} pages={pages} />
 
 			<Tabs onValueChange={(value) => showTab(String(value))} value={tab}>
-				<TabsList className="max-sm:*:px-1.5" variant="line">
-					<TabsTrigger value="general">General</TabsTrigger>
-					<TabsTrigger value="members">Members</TabsTrigger>
-					<TabsTrigger value="invitations">Invitations</TabsTrigger>
-					<TabsTrigger value="domains">Domains</TabsTrigger>
-					<TabsTrigger value="jobs">Jobs</TabsTrigger>
-				</TabsList>
+				{/* All five fit on a phone; on a very small one the row scrolls. The
+				    padding leaves room for the line under a tab and the focus ring. */}
+				<div className="-mx-1 -mt-1 overflow-x-auto px-1 pt-1 pb-1.5 [scrollbar-width:none]">
+					<TabsList
+						className="max-sm:gap-0 max-sm:px-0 max-sm:*:px-1.5 max-sm:*:text-[13px]"
+						variant="line"
+					>
+						<TabsTrigger value="general">General</TabsTrigger>
+						<TabsTrigger value="members">Members</TabsTrigger>
+						<TabsTrigger value="invitations">Invitations</TabsTrigger>
+						<TabsTrigger value="domains">Domains</TabsTrigger>
+						<TabsTrigger value="jobs">Jobs</TabsTrigger>
+					</TabsList>
+				</div>
 
 				<TabsContent value="general">
 					<GeneralTab

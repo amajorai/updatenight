@@ -23,12 +23,12 @@ export function OrgSettingsSkeleton() {
 					</div>
 					<div className="h-10 w-40 rounded-full bg-frame" />
 				</div>
-				<div className="flex h-9 items-center gap-1 font-medium text-sm">
-					<p className="px-3 py-1">General</p>
-					<p className="px-3 py-1">Members</p>
-					<p className="px-3 py-1">Invitations</p>
-					<p className="px-3 py-1">Domains</p>
-					<p className="px-3 py-1">Jobs</p>
+				<div className="flex h-9 items-center font-medium text-[13px] sm:gap-1 sm:px-1 sm:text-sm">
+					<p className="px-1.5 py-1 sm:px-3">General</p>
+					<p className="px-1.5 py-1 sm:px-3">Members</p>
+					<p className="px-1.5 py-1 sm:px-3">Invitations</p>
+					<p className="px-1.5 py-1 sm:px-3">Domains</p>
+					<p className="px-1.5 py-1 sm:px-3">Jobs</p>
 				</div>
 			</ContentSkeleton>
 			<Card className="bg-frame" size="sm">
