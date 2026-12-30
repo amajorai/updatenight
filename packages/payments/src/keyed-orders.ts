@@ -1,3 +1,4 @@
+import { applyDealSlotRefunded } from "./deal-slot-refunds.ts";
 import { applyDealSlotPaid, DEAL_SLOT_EVENT_TYPE } from "./deal-slots.ts";
 import {
 	applyLaunchDatePaid,
@@ -27,6 +28,8 @@ export async function applyKeyedOrder(
 	if (orderType === DEAL_SLOT_EVENT_TYPE) {
 		if (eventType === "order.paid") {
 			await applyDealSlotPaid(order);
+		} else if (eventType === "order.refunded") {
+			await applyDealSlotRefunded(order);
 		}
 		return true;
 	}

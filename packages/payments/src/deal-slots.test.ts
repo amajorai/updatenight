@@ -276,6 +276,8 @@ describe("deal slot payment", () => {
 		await applyVerifiedPolarEvent(paidEvent());
 		expect(deal().featured).toBe("hero");
 		expect(sponsorships[0]?.status).toBe("active");
+		// The buyer got nothing for it, so an admin pays it back.
+		expect(String(sponsorships[0]?.dealNote)).toContain("Refund");
 	});
 
 	it("flags a paid row whose deal is gone instead of featuring anything", async () => {

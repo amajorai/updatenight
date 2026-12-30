@@ -98,6 +98,9 @@ function matches(row: Row, filter: Row): boolean {
 
 function applyUpdate(row: Row, update: Row): void {
 	Object.assign(row, (update.$set as Row | undefined) ?? {});
+	for (const field of Object.keys((update.$unset as Row | undefined) ?? {})) {
+		delete row[field];
+	}
 	for (const [field, value] of Object.entries(
 		(update.$max as Row | undefined) ?? {}
 	)) {

@@ -37,10 +37,11 @@ export type DealSlotOutcome =
 	| "pass"
 	| "needs_review";
 
-interface StoredDealSlot {
+export interface StoredDealSlot {
 	_id: unknown;
 	campaignId?: unknown;
 	dealId?: unknown;
+	endsAt?: Date | null;
 	merchantContactId?: unknown;
 	merchantUrl?: string;
 	polarOrderId?: string;
@@ -48,7 +49,7 @@ interface StoredDealSlot {
 	status?: string;
 }
 
-function configuredProduct(key: string): string | null {
+export function configuredProduct(key: string): string | null {
 	const value = process.env[key]?.trim();
 	return value ? value : null;
 }
@@ -164,8 +165,12 @@ async function givePosition(
 	const [deal, campaign] = await Promise.all([
 		row.dealId && row.campaignId
 			? Deal.findOne({ _id: row.dealId, campaignId: row.campaignId })
-					.select("countries")
-					.lean<{ _id: unknown; countries?: string[] } | null>()
+					.select("countries sponsorshipId")
+					.lean<{
+						_id: unknown;
+						countries?: string[];
+						sponsorshipId?: unknown;
+					} | null>()
 			: null,
 		row.campaignId
 			? Campaign.findById(row.campaignId)
@@ -208,7 +213,7 @@ async function givePosition(
 		}
 	}
 	// Only moves a deal up: a featured order never replaces a hero position.
-	await Deal.updateOne(
+	const moved = await Deal.updateOne(
 		{ _id: deal._id, featured: { $in: dealPositionsBelow(slot) } },
 		{
 			$set: {
@@ -217,6 +222,17 @@ async function givePosition(
 			},
 		}
 	);
+	// Nothing moved: another payment gave the deal this position or a higher
+	// one, so the buyer paid twice. The same order sent again finds its own.
+	const isOwn = String(deal.sponsorshipId ?? "") === String(row._id);
+	if (!(moved.matchedCount || isOwn)) {
+		await finish(row, {
+			endsAt: campaign.endsAt,
+			dealNote:
+				"Paid, but the deal already had this position or a higher one. Refund by hand.",
+		});
+		return "needs_review";
+	}
 	await finish(row, { endsAt: campaign.endsAt, countries });
 	return "featured";
 }
