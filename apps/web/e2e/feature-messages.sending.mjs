@@ -41,22 +41,18 @@ async function writeToGus({ open, page }, words) {
 const send = (inside) =>
 	inside.getByRole("button", { exact: true, name: "Send" }).click();
 
-// The service worker sends past `route` in WebKit.
-const context = { serviceWorkers: "block" };
-
 export const scenes = [
 	{
 		as: "dee",
-		context,
 		name: "leave-while-sending",
-		play: async ({ context: browser, open, page, shot, site }) => {
+		play: async ({ context, open, page, shot, site }) => {
 			startOver(site);
 			const { dee, eli } = site.people;
 			const id = await talk(eli, dee, LINES);
 			await open(`/messages/${id}`);
 			const asked = [];
 			const { promise: slow, resolve: goOn } = Promise.withResolvers();
-			await browser.route(SEND, async (route) => {
+			await context.route(SEND, async (route) => {
 				asked.push(route.request().postDataJSON().body);
 				await slow;
 				await route.continue();
@@ -93,27 +89,28 @@ export const scenes = [
 	},
 	{
 		as: "dee",
-		context,
+		// The changed text is refused: the first one waits for an answer.
+		expected: ["/api/messages/conversations answered 409"],
 		name: "answer-lost",
-		play: async ({ context: browser, open, page, shot, site }) => {
+		play: async ({ context, open, page, shot, site }) => {
 			startOver(site);
 			let dialog = await writeToGus({ open, page }, "Hello Gus, it is me.");
-			await browser.route(START, loseAnswer);
+			await context.route(START, loseAnswer);
 			await send(dialog);
 			await at(page, OPEN);
 			await once(page, "Hello Gus, it is me.");
 			await shot("answer-lost-1-opened");
-			await browser.unroute(START);
+			await context.unroute(START);
 
 			startOver(site);
 			dialog = await writeToGus({ open, page }, "Hello Gus, once more.");
-			await browser.route(START, loseAnswer);
-			await browser.route(CONTACT, (route) => route.abort());
+			await context.route(START, loseAnswer);
+			await context.route(CONTACT, (route) => route.abort());
 			await send(dialog);
 			await page.getByText("No answer, so it may have been sent.").waitFor();
 			await shot("answer-lost-2-unknown");
-			await browser.unroute(START);
-			await browser.unroute(CONTACT);
+			await context.unroute(START);
+			await context.unroute(CONTACT);
 			await dialog.getByLabel("Your message").fill("Another text, not lost.");
 			await send(dialog);
 			await at(page, OPEN);
@@ -122,6 +119,10 @@ export const scenes = [
 			await page
 				.getByText("You can write again once your request is accepted.")
 				.waitFor();
+			// What was said before it opened is not true anymore.
+			await page
+				.getByText("No answer, so it may have been sent.")
+				.waitFor({ state: "hidden", timeout: 2000 });
 			await shot("answer-lost-3-both");
 		},
 	},

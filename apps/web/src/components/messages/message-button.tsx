@@ -26,6 +26,9 @@ import {
 import { useViewer } from "@/src/lib/use-viewer";
 import { REFUSED, sendFirstMessage } from "./first-message";
 
+/** One notice for the first message: the next try takes it away. */
+const NOTICE = "first-message";
+
 /** The first message to somebody, in a dialog on their profile. */
 function FirstMessageDialog({
 	handle,
@@ -55,10 +58,11 @@ function FirstMessageDialog({
 		setSending(true);
 		const result = await sendFirstMessage(handle, { body, clientId: id });
 		if ("problem" in result) {
-			toast.error(result.problem);
+			toast.error(result.problem, { id: NOTICE });
 			setSending(false);
 			return;
 		}
+		toast.dismiss(NOTICE);
 		// It stays open until the conversation is there. Closed first, a phone's
 		// sheet takes its Back step off the history, and that Back can undo the
 		// page change.
