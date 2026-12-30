@@ -68,7 +68,7 @@ function setup(entries: Doc[], overrides: Partial<CoverServices> = {}) {
 			storageUrl: STORAGE,
 		});
 	const stored = (slug: string) => fake.Entry.one({ slug }) as Doc;
-	return { asked, fake, run, stored };
+	return { asked, covers, fake, run, stored };
 }
 
 describe("bulk pictures", () => {
@@ -131,6 +131,39 @@ describe("bulk pictures", () => {
 			ogImage: GOOD,
 			screenshots: [GOOD],
 		});
+	});
+
+	test("an entry edited while the run looked at it is left for the next run", async () => {
+		const added = `${STORAGE}/content/added.png`;
+		const { covers, fake, run, stored } = setup([
+			entry("acme", { ogImage: GOOD, screenshots: [GOOD, EMPTY] }),
+			entry("next", { ogImage: PAGE, screenshots: [PAGE, GOOD] }),
+		]);
+		// A person adds a picture to both galleries after the rows were read.
+		const result = await runPictures(
+			fake.deps,
+			{ write: true },
+			{
+				check: (url) => {
+					stored("acme").screenshots = [GOOD, EMPTY, added];
+					stored("next").screenshots = [PAGE, GOOD, added];
+					return Promise.resolve(CHECKS[url] ?? { state: "ok" });
+				},
+				covers,
+				storageUrl: STORAGE,
+			}
+		);
+		expect(result).toMatchObject({ changed: 2, cleared: 0, gallery: 0 });
+		expect(stored("acme").screenshots).toEqual([GOOD, EMPTY, added]);
+		expect(stored("next")).toMatchObject({
+			ogImage: PAGE,
+			screenshots: [PAGE, GOOD, added],
+		});
+		expect(fake.lines).toContain("pictures: tool/acme changed");
+		// The next run reads the new gallery and takes only the dead picture.
+		expect(await run({ write: true })).toMatchObject({ dead: 2, gallery: 1 });
+		expect(stored("acme").screenshots).toEqual([GOOD, added]);
+		expect(stored("next").screenshots).toEqual([GOOD, added]);
 	});
 
 	test("a dead preview picture of a component goes, a video is not looked at", async () => {

@@ -46,6 +46,27 @@ Without Chromium a new cover is stored as pending and `covers` tries it again.
 Done when the reports show `"dead":0` and the web log has no new
 "isn't a valid image" lines for our own storage.
 
+An entry whose pictures were edited while the run looked at them is counted
+as `"changed"` and left alone: run the command again for it. Keep the output
+of a write: its lines name every dead picture with the entry and the place it
+was in.
+
+## Tags and topics in an old spelling (#249)
+
+Brings stored tags of entries and topics of news into their main form
+("agents" to "ai-agents"). Stops at `--limit` (5000 when it is not given).
+Read the report first: it shows samples and the tags that look alike but are
+not merged.
+
+```sh
+bun run bulk normalize-tags
+bun run bulk normalize-tags --write | tee normalize-tags.log
+```
+
+A write logs one line per changed row with its id and the tags before and
+after. Keep that output: two spellings that became one tag cannot be told
+apart later, so the log is the only way to put a row back.
+
 ## App store pictures for stored tools (#121)
 
 New tools get this on their own. For tools stored earlier it looks for an app

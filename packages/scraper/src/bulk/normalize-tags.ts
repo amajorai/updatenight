@@ -2,7 +2,9 @@
  * Brings the tags of the entries and the topics of the news that are already
  * stored into their main form ("agents" to "ai-agents"), with the same
  * function every writer uses. Reports only, unless it is told to apply. A
- * second run finds nothing left to change.
+ * second run finds nothing left to change. Every row it writes gets a line
+ * with its id and its tags before and after: two spellings that became one
+ * cannot be told apart later, so that line is the only way back.
  */
 import {
 	canonicalNewsTopic,
@@ -105,11 +107,12 @@ export function lookAlikes(lists: readonly (readonly string[])[]): string[] {
 		.sort();
 }
 
-/** Writes the rows; returns how many. */
+/** Writes the rows and logs each one that changed; returns how many. */
 async function writeRows(
 	model: Model,
 	field: "tags" | "topics",
-	rows: readonly TagRow[]
+	rows: readonly TagRow[],
+	log: (line: string) => void
 ): Promise<number> {
 	let written = 0;
 	for (const { after, before, id } of rows) {
@@ -121,7 +124,12 @@ async function writeRows(
 			{ $set: { [field]: after } },
 			{ timestamps: false }
 		);
-		written += result.matchedCount;
+		if (result.matchedCount > 0) {
+			written += result.matchedCount;
+			log(
+				`normalize-tags: changed ${field} of ${String(id)}: ${JSON.stringify(before)} -> ${JSON.stringify(after)}`
+			);
+		}
 	}
 	return written;
 }
@@ -157,8 +165,8 @@ export async function runNormalizeTags(
 		);
 		return { entries: 0, news: 0, left: found };
 	}
-	const newsWritten = await writeRows(models.News, "topics", newsPart);
-	const entriesWritten = await writeRows(models.Entry, "tags", entryPart);
+	const newsWritten = await writeRows(models.News, "topics", newsPart, log);
+	const entriesWritten = await writeRows(models.Entry, "tags", entryPart, log);
 	const left = found - newsWritten - entriesWritten;
 	log(
 		`normalize-tags: changed ${entriesWritten} entries and ${newsWritten} news, ${left} rows left`

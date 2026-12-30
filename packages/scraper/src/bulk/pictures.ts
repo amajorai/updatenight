@@ -9,7 +9,8 @@
  * A dead picture leaves the gallery. When it was the cover, the cover rules
  * run again (covers-resolve.ts); if they find nothing, the next good picture
  * is the cover, or the entry shows none. A dead preview picture of a component
- * goes too. A picture that may only be down for now is kept.
+ * goes too. A picture that may only be down for now is kept. An entry whose
+ * pictures were edited while the run looked at them is left for the next run.
  */
 import {
 	COVER_FIELDS,
@@ -33,6 +34,7 @@ export const DEFAULT_PICTURES_LIMIT = 50;
 const CHECKS_AT_ONCE = 8;
 const LAST_SLASH_RE = /\/$/;
 const ENTRIES_AT_ONCE = 40;
+const PICTURE_FIELDS = { ...COVER_FIELDS, componentPreview: 1 };
 
 export interface PicturesOptions {
 	/** Look at pictures on other sites too. */
@@ -53,6 +55,8 @@ export interface PicturesServices {
 }
 
 export interface PicturesResult {
+	/** Entries whose pictures were edited during the run: left as they are. */
+	changed: number;
 	/** Entries looked at. */
 	checked: number;
 	/** Dead cover with nothing to replace it. */
@@ -107,13 +111,32 @@ function placeOf(entry: PictureEntry, url: string): string {
 	return entry.screenshots?.includes(url) ? "gallery" : "preview";
 }
 
+/** The pictures of an entry in one text, to see whether they are the same. */
+function pictureKey(entry: PictureEntry): string {
+	return JSON.stringify([
+		entry.ogImage ?? null,
+		entry.screenshots ?? [],
+		previewPicture(entry) ?? null,
+	]);
+}
+
 /** Takes the dead pictures out of one entry; says what it did. */
 async function repair(
 	deps: PipelineDeps,
 	covers: CoverServices,
 	entry: FoundEntry
-): Promise<"cleared" | "gallery" | "preview" | "replaced"> {
+): Promise<"changed" | "cleared" | "gallery" | "preview" | "replaced"> {
 	const { dead } = entry;
+	// The rows were read at the start of the run, which can be hours ago. What
+	// is written below comes from that copy, so it must still be what is stored.
+	const stored: PictureEntry | null = await deps.models.Entry.findById(
+		entry._id
+	)
+		.select(PICTURE_FIELDS)
+		.lean();
+	if (!stored || pictureKey(stored) !== pictureKey(entry)) {
+		return "changed";
+	}
 	const preview = previewPicture(entry);
 	if (preview && dead.includes(preview)) {
 		await deps.models.Entry.updateOne(
@@ -128,7 +151,11 @@ async function repair(
 	}
 	if (entry.ogImage && !dead.includes(entry.ogImage)) {
 		await deps.models.Entry.updateOne(
-			{ _id: entry._id, ogImage: entry.ogImage },
+			{
+				_id: entry._id,
+				ogImage: entry.ogImage,
+				screenshots: entry.screenshots,
+			},
 			{
 				$set: {
 					screenshots: (entry.screenshots ?? []).filter(
@@ -158,6 +185,7 @@ export async function runPictures(
 	const check = rememberChecks(services.check);
 	const label = options.write ? "pictures" : "pictures (dry run)";
 	const result: PicturesResult = {
+		changed: 0,
 		checked: 0,
 		cleared: 0,
 		dead: 0,
@@ -204,7 +232,7 @@ export async function runPictures(
 		status: { $ne: "archived" },
 		...(options.slugs ? { slug: { $in: options.slugs } } : {}),
 	})
-		.select({ ...COVER_FIELDS, componentPreview: 1 })
+		.select(PICTURE_FIELDS)
 		.sort({ createdAt: 1, _id: 1 })
 		.lean();
 	for (const group of chunk(rows, ENTRIES_AT_ONCE)) {

@@ -108,6 +108,26 @@ describe("runNormalizeTags", () => {
 		});
 		expect(tagsOf("e1")).toEqual(["edited"]);
 	});
+
+	test("every written row is logged with its id, before and after", async () => {
+		const { deps, Entry, lines } = setup();
+		const update = Entry.updateOne.bind(Entry);
+		// e2 is edited before its write: it is not changed, so it has no line.
+		Entry.updateOne = (filter, change) => {
+			for (const doc of Entry.docs) {
+				if (doc._id === "e3") {
+					doc.tags = ["edited"];
+				}
+			}
+			return update(filter, change);
+		};
+		await runNormalizeTags(deps, { write: true });
+		const changed = lines.filter((line) => line.includes("-> ["));
+		expect(changed).toEqual([
+			'normalize-tags: changed topics of n1: ["policy","openai"] -> ["ai-policy","openai"]',
+			'normalize-tags: changed tags of e1: ["agents","rust"] -> ["ai-agents","rust"]',
+		]);
+	});
 });
 
 test("a tag with no main form stays, and long lists are not cut", () => {
