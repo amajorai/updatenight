@@ -77,6 +77,7 @@ function setup(overrides: Partial<JobNoticeDeps> = {}) {
 		newJobs: mock(() => Promise.resolve([JOB])),
 		openToWork: () => Promise.resolve(Object.keys(people)),
 		reachable: () => Promise.resolve(["ada", "grace", "poster", "other"]),
+		teams: () => Promise.resolve([]),
 		...overrides,
 	};
 	return deps;
@@ -100,6 +101,29 @@ describe("the notices about a new job", () => {
 			new Date(NOW.getTime() - NEW_JOB_MS),
 			NOW
 		);
+	});
+
+	it("never go to anybody in the team that posted it, by any way", async () => {
+		await noticeNewJobs(
+			setup({
+				mailsOn: () => true,
+				teams: async (userId) => (userId === "ada" ? ["org-0", "org-1"] : []),
+			}),
+			NOW
+		);
+		expect(told).toEqual([]);
+		expect(mailed).toEqual([]);
+		expect([...claims]).toEqual([]);
+		expect(finished).toEqual([String(JOB._id)]);
+	});
+
+	it("wait for the next run when a member's teams could not be read", async () => {
+		const deps = setup({
+			teams: () => Promise.reject(new Error("read failed")),
+		});
+		await noticeNewJobs(deps, NOW);
+		expect(told).toEqual([]);
+		expect(finished).toEqual([]);
 	});
 
 	it("never come twice, also with two runs at once", async () => {

@@ -104,11 +104,13 @@ const {
 	postingTeams,
 	setOpenToWork,
 	teamIdentity,
+	teamIdsOf,
 	verifiedOrgIds,
 } = await import("./jobs-store.ts");
 
 const TEAM = "64b7f0c2a1b2c3d4e5f60718";
 const USER = "64b7f0c2a1b2c3d4e5f60799";
+const OTHER = "64b7f0c2a1b2c3d4e5f60711";
 const oid = (id: string) => new mongoose.Types.ObjectId(id);
 
 beforeEach(() => {
@@ -168,7 +170,9 @@ test("a person's teams, whichever way they are stored, and who may post", async 
 		role: "member",
 	};
 	expect((await postingTeams(USER))[0]?.canPost).toBe(false);
-	expect(await postingTeams("64b7f0c2a1b2c3d4e5f60711")).toEqual([]);
+	expect(await teamIdsOf(USER)).toEqual([TEAM, "personal-1"]);
+	expect(await teamIdsOf(OTHER)).toEqual([]);
+	expect(await postingTeams(OTHER)).toEqual([]);
 });
 
 test("a job shows the team's publisher page when it has one, else the team", async () => {
@@ -238,11 +242,20 @@ test("a match reads only people open to work, and ranks the jobs that fit", asyn
 		job("pg", ["Postgres"]),
 		job("react", ["React"]),
 	];
-	const matches = await matchesFor(who as NonNullable<typeof who>);
-	expect(matches.map((m) => [m.job.slug, m.score])).toEqual([
+	const found = async (userId: string) =>
+		(await matchesFor(who as NonNullable<typeof who>, userId)).map((m) => [
+			m.job.slug,
+			m.score,
+		]);
+	expect(await found(OTHER)).toEqual([
 		["react", 85],
 		["pg", 68],
 	]);
+	// USER is in the team that posted them, and nobody is matched with that.
+	expect(await found(USER)).toEqual([]);
+	// Nor with a job they posted before they left the team.
+	(tables.jobs as Doc[])[2] = { ...job("react", ["React"]), createdBy: OTHER };
+	expect(await found(OTHER)).toEqual([["pg", 68]]);
 });
 
 test("open to work needs a profile, and the state tells the two apart", async () => {

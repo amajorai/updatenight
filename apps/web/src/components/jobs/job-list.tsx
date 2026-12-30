@@ -21,6 +21,9 @@ import type { JobsViewer } from "./jobs-viewer";
 /** How many matches stand above the list; the rest have their own view. */
 const MATCHES_ABOVE = 3;
 
+const NOTHING_FITS =
+	"No open job fits your profile right now. We match your skills, your stack and your projects.";
+
 /** The address of the view with every match of the viewer. */
 export const MATCHES_HREF = `${JOBS_PATH}?view=matches`;
 
@@ -73,12 +76,21 @@ export function MatchesForYou({ viewer }: { viewer: JobsViewer | null }) {
 				<MatchCards matches={matches.slice(0, MATCHES_ABOVE)} />
 			) : (
 				<p className="mt-2 text-[13.5px] text-foreground/60 leading-5">
-					No open job fits your profile right now. We match your skills, your
-					stack and your projects.
+					{NOTHING_FITS}
 				</p>
 			)}
 		</section>
 	);
+}
+
+/** Why there are no matches: they are off, or no job fits. */
+function noMatches(viewer: JobsViewer | null): string {
+	if (!viewer) {
+		return "We could not load your matches right now. Try again in a moment.";
+	}
+	return viewer.matches.openToWork
+		? NOTHING_FITS
+		: "Turn on open to work and keep your skills up to date to get matches.";
 }
 
 /** Every match of the viewer, on its own address. */
@@ -101,7 +113,7 @@ export function AllMatches({ viewer }: { viewer: JobsViewer | null }) {
 					<EmptyState
 						actionHref={JOBS_PATH}
 						actionLabel="See all jobs"
-						description="Turn on open to work and keep your skills up to date to get matches."
+						description={noMatches(viewer)}
 						icon={Briefcase}
 						title="No matches right now"
 					/>

@@ -5,6 +5,7 @@ import {
 } from "@updatenight/types/jobs";
 import { EntryLogoTile } from "@updatenight/ui/components/entry-card-media";
 import { LocalTime } from "@updatenight/ui/components/time-zone";
+import { cn } from "@updatenight/ui/lib/utils";
 import { BadgeCheck, Check } from "lucide-react";
 import Link from "next/link";
 import { PANEL_HOVER, TAG } from "@/src/components/gallery/gallery-classes";
@@ -68,7 +69,11 @@ export function JobTools({
 			{shown.map((tool) => (
 				<li key={tool}>
 					<Link
-						className={`${TAG} ${className ?? ""} relative outline-none transition-colors hover:text-foreground focus-visible:ring-2 focus-visible:ring-ring`}
+						className={cn(
+							TAG,
+							"relative outline-none transition-colors hover:text-foreground focus-visible:ring-2 focus-visible:ring-ring",
+							className
+						)}
 						href={jobsHref(NO_FILTERS, { stack: tool })}
 					>
 						{tool}

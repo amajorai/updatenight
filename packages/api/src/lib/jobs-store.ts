@@ -129,22 +129,37 @@ export interface PostingTeam {
 	verified: boolean;
 }
 
+interface Membership {
+	organizationId: unknown;
+	role: string;
+}
+
+/** The person's member rows, whichever way their id is stored. */
+async function membershipsOf(userId: string): Promise<Membership[]> {
+	const { client } = await connectedDb();
+	return await client
+		.db()
+		.collection("member")
+		.find<Membership>({ userId: { $in: storedIds([userId]) } })
+		.toArray();
+}
+
+/** The ids of every team the person is in, whatever their role. */
+export async function teamIdsOf(userId: string): Promise<string[]> {
+	return (await membershipsOf(userId)).map((m) => String(m.organizationId));
+}
+
 /**
  * The signed-in person's teams, each with whether it may post a job now:
  * an owner or admin of a team with a verified domain.
  */
 export async function postingTeams(userId: string): Promise<PostingTeam[]> {
-	const { client } = await connectedDb();
-	const db = client.db();
-	const members = await db
-		.collection("member")
-		.find<{ organizationId: unknown; role: string }>({
-			userId: { $in: storedIds([userId]) },
-		})
-		.toArray();
+	const members = await membershipsOf(userId);
 	if (members.length === 0) {
 		return [];
 	}
+	const { client } = await connectedDb();
+	const db = client.db();
 	const ids = members.map((m) => String(m.organizationId));
 	const [orgs, verified] = await Promise.all([
 		db
@@ -239,18 +254,27 @@ export async function setOpenToWork(
 	return result.matchedCount > 0;
 }
 
-/** The listed jobs that fit a person, best first, each with its reasons. */
+/**
+ * The listed jobs that fit a person, best first, each with its reasons.
+ * Jobs of the person's own teams are left out: those are not offers to them.
+ */
 export async function matchesFor(
 	who: MatchCandidate,
+	userId: string,
 	limit = 20,
 	now: Date = new Date()
 ): Promise<JobMatch[]> {
 	const { Job } = await connectedDb();
-	const rows = await Job.find(await listedFilter({}, now))
+	const [filter, teams] = await Promise.all([
+		listedFilter({}, now),
+		teamIdsOf(userId),
+	]);
+	const rows = await Job.find(filter)
 		.sort({ createdAt: -1 })
 		.limit(500)
 		.lean<JobRow[]>();
 	const best = rows
+		.filter((row) => !teams.includes(row.orgId) && row.createdBy !== userId)
 		.map((row) => ({ row, ...matchJob(row, who) }))
 		.filter((m) => m.score > 0)
 		.sort((a, b) => b.score - a.score)

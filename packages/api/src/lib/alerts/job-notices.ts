@@ -33,6 +33,8 @@ export interface JobNoticeDeps {
 	openToWork: () => Promise<string[]>;
 	/** The members with a linked chat or a browser that gets alerts. */
 	reachable: () => Promise<string[]>;
+	/** The ids of the member's own teams, whose jobs are not news to them. */
+	teams: (userId: string) => Promise<string[]>;
 }
 
 /** A job older than this is no news; it still shows under "Matches for you". */
@@ -49,9 +51,11 @@ async function tellPerson(
 	if (!who) {
 		return;
 	}
+	const teams = await deps.teams(userId);
 	for (const job of jobs) {
 		const match = matchJob(job, who);
-		if (match.score === 0 || job.createdBy === userId) {
+		const own = job.createdBy === userId || teams.includes(job.orgId);
+		if (match.score === 0 || own) {
 			continue;
 		}
 		const jobId = String(job._id);

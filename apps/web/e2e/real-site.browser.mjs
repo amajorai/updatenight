@@ -13,6 +13,7 @@ import { mkdirSync, writeFileSync } from "node:fs";
 import path from "node:path";
 import { after, before, describe, it } from "node:test";
 import { chromium, webkit } from "playwright";
+import { jobCases } from "./real-site.jobs.mjs";
 import { checkLinks, lookAt } from "./real-site.look.mjs";
 import { addresses } from "./real-site.pages.mjs";
 import { seed, seedProblems } from "./real-site.seed.mjs";
@@ -331,6 +332,8 @@ describe(`the real site in ${ENGINE}`, () => {
 		assert.equal(await sent.count(), 1, "the message is there twice");
 		await context.close();
 	});
+
+	jobCases({ out: OUT, site: () => site, views: VIEWS, windowFor });
 
 	it("hides messages when they are off", TIME, async () => {
 		await stopApi();

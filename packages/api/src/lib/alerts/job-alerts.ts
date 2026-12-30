@@ -90,6 +90,8 @@ const defaultDeps: JobNoticeDeps = {
 	newJobs,
 	openToWork,
 	reachable: membersWithAlerts,
+	teams: async (userId) =>
+		await (await import("../jobs-store.ts")).teamIdsOf(userId),
 };
 
 /**

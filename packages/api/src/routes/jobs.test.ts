@@ -189,9 +189,8 @@ test("a job page answers a closed job or a lapsed team as not open, and a missin
 	expect((await app.request("/jobs/nope")).status).toBe(404);
 });
 
-test("a signed-in viewer gets why the job fits them, and owners may edit", async () => {
+test("a signed-in viewer gets why the job fits them", async () => {
 	viewer = { id: "user-1" };
-	role = "owner";
 	candidate = { location: "", projects: [], skills: ["react"], stack: [] };
 	const body = (await (
 		await app.request("/jobs/frontend-engineer-abc123")
@@ -200,13 +199,31 @@ test("a signed-in viewer gets why the job fits them, and owners may edit", async
 		match: { reasons: { text: string }[]; score: number };
 		teamId?: string;
 	};
-	expect(body.canEdit).toBe(true);
-	expect(body.teamId).toBe("org-1");
+	expect(body.canEdit).toBe(false);
+	expect(body.teamId).toBeUndefined();
 	expect(body.match.score).toBe(95);
 	expect(body.match.reasons.map((r) => r.text)).toEqual([
 		"Your skills include React",
 		"Fully remote",
 	]);
+});
+
+test("owners may edit, and nobody in the team is matched with its job", async () => {
+	viewer = { id: "user-1" };
+	candidate = { location: "", projects: [], skills: ["react"], stack: [] };
+	const read = async () =>
+		(await (await app.request("/jobs/frontend-engineer-abc123")).json()) as {
+			canEdit: boolean;
+			match: unknown;
+			teamId?: string;
+		};
+	role = "owner";
+	const owner = await read();
+	expect(owner.canEdit).toBe(true);
+	expect(owner.teamId).toBe("org-1");
+	expect(owner.match).toBeNull();
+	role = "member";
+	expect((await read()).match).toBeNull();
 });
 
 test("matches say whether the person is open to work", async () => {

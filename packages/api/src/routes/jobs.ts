@@ -104,7 +104,7 @@ jobs.get("/matches", async (c) => {
 	return c.json({
 		hasProfile,
 		openToWork: true,
-		matches: await matchesFor(candidate),
+		matches: await matchesFor(candidate, user.id),
 	});
 });
 
@@ -153,7 +153,8 @@ jobs.get("/:slug", async (c) => {
 		assertOrgMember(user.id, row.orgId),
 		job.open ? matchCandidate(user.id) : Promise.resolve(null),
 	]);
-	const match = who ? matchJob(row, who) : null;
+	// A job of the viewer's own team is not an offer to them.
+	const match = who && !member ? matchJob(row, who) : null;
 	const canEdit = member?.role === "owner" || member?.role === "admin";
 	return c.json({
 		job,
