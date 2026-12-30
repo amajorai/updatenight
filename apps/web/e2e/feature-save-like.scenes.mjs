@@ -443,9 +443,10 @@ export const scenes = [
 
 			// The Saved page has the same folders, on the free plan too.
 			await open("/library");
-			const pill = page.getByRole("button", { name: /^Workshop/ });
-			await pill.click();
-			assert.equal(await pill.getAttribute("aria-pressed"), "true");
+			const pill = { name: /^Workshop/ };
+			await page.getByRole("button", pill).click();
+			// The folder goes into the address first, so the pill follows a moment later.
+			await page.getByRole("button", { ...pill, pressed: true }).waitFor();
 			await isSaved(page, TOOLS.folders);
 			// The colours of the pill change slowly.
 			await page.waitForTimeout(400);
