@@ -1,135 +1,22 @@
-import { beforeEach, describe, expect, it, mock } from "bun:test";
-import { Hono } from "hono";
-import type { AppEnv } from "../types.ts";
+import { beforeEach, describe, expect, it } from "bun:test";
+import {
+	app,
+	CODE,
+	DAY,
+	FRIEND,
+	OLD_USER,
+	REFERRAL_ID,
+	REFERRER,
+	reserveBudget,
+	resetReferralRoutes,
+	signIn,
+	store,
+	stubs,
+} from "./referrals.fixtures.ts";
 
-process.env.BETTER_AUTH_SECRET ??=
-	"referral-route-test-secret-with-more-than-32-characters";
-process.env.BETTER_AUTH_URL ??= "http://localhost:3000";
-process.env.CORS_ORIGIN ??= "http://localhost:3001";
-const WEB_ORIGIN = process.env.CORS_ORIGIN ?? "http://localhost:3001";
-
-const referralRules = await import("@updatenight/db/referrals");
-const { memoryReferralStore } = await import(
-	"@updatenight/db/referral-memory-store"
-);
-
-const REFERRER = "64f0c0ffee0ddba11c0ffee1";
-const FRIEND = "64f0c0ffee0ddba11c0ffee2";
-const ADMIN = "64f0c0ffee0ddba11c0ffee3";
-const OLD_USER = "64f0c0ffee0ddba11c0ffee4";
-const REFERRAL_ID = "64f0c0ffee0ddba11c0ffea1";
-const CODE = "abcd2345";
 const CODE_SHAPE = /^[a-hjkmnp-z2-9]{8}$/;
-const DAY = 86_400_000;
 
-let store = memoryReferralStore();
-
-// Stands in for the Mongo budget counters behind the rate limits.
-let budgetOpen = true;
-const reserveBudget = mock(() =>
-	Promise.resolve({ modifiedCount: budgetOpen ? 1 : 0, upsertedCount: 0 })
-);
-const createIndex = mock(() => Promise.resolve("index"));
-const connectMongo = mock(() =>
-	Promise.resolve({
-		connection: {
-			getClient: () => ({
-				db: () => ({
-					collection: () => ({ createIndex, updateOne: reserveBudget }),
-				}),
-			}),
-		},
-	})
-);
-const auditEntries: Record<string, unknown>[] = [];
-
-mock.module("@updatenight/db", () => ({
-	...referralRules,
-	mongoReferralStore: () => store,
-	connectMongo,
-	View: { collection: { createIndex } },
-	AuditLog: {
-		create: (entry: Record<string, unknown>) => {
-			auditEntries.push(entry);
-			return Promise.resolve(entry);
-		},
-	},
-}));
-
-type Grant = { ok: false; reason: string } | { ok: true };
-let rewardsOn = false;
-let discountSet = false;
-const grantReferralReward = mock(
-	(_id: string, _options: { byHand?: boolean }): Promise<Grant> =>
-		Promise.resolve(
-			rewardsOn ? { ok: true } : { ok: false, reason: "disabled" }
-		)
-);
-mock.module("@updatenight/payments", () => ({
-	grantReferralReward,
-	referralDiscountReady: () => discountSet,
-	referralRewardsOn: () => rewardsOn,
-}));
-
-const { adminReferrals, referrals } = await import("./referrals.ts");
-
-let currentUser: AppEnv["Variables"]["user"] = null;
-const app = new Hono<AppEnv>();
-app.use("*", async (c, next) => {
-	c.set("session", null);
-	c.set("user", currentUser);
-	c.set("twoStepCheck", async () => null);
-	await next();
-});
-app.route("/referrals", referrals);
-app.route("/admin/referrals", adminReferrals);
-
-const signIn = (id: string, role = "user") => {
-	currentUser = { id, email: `${id}@example.test`, role };
-};
-
-const post = (
-	path: string,
-	body: unknown,
-	headers: Record<string, string> = {}
-) =>
-	app.request(path, {
-		method: "POST",
-		headers: { "Content-Type": "application/json", ...headers },
-		body: JSON.stringify(body),
-	});
-
-beforeEach(() => {
-	const now = Date.now();
-	store = memoryReferralStore([
-		{
-			id: REFERRER,
-			email: "ada@example.com",
-			name: "Ada Lovelace",
-			createdAt: new Date(now - 90 * DAY),
-		},
-		{
-			id: FRIEND,
-			email: "maya.lin@example.com",
-			name: "Maya Lin",
-			createdAt: new Date(now - 60_000),
-		},
-		{
-			id: OLD_USER,
-			email: "noor@example.com",
-			name: "Noor",
-			createdAt: new Date(now - 30 * DAY),
-		},
-	]);
-	store.codes.push({ userId: REFERRER, code: CODE });
-	currentUser = null;
-	budgetOpen = true;
-	rewardsOn = false;
-	discountSet = false;
-	auditEntries.length = 0;
-	reserveBudget.mockClear();
-	grantReferralReward.mockClear();
-});
+beforeEach(resetReferralRoutes);
 
 describe("GET /referrals/resolve/:code", () => {
 	it("says whether a code exists and nothing about its owner", async () => {
@@ -160,7 +47,7 @@ describe("GET /referrals/resolve/:code", () => {
 	});
 
 	it("is rate limited", async () => {
-		budgetOpen = false;
+		stubs.budgetOpen = false;
 		const response = await app.request(`/referrals/resolve/${CODE}`);
 		expect(response.status).toBe(429);
 		expect(await response.json()).toEqual({ error: "Too many requests" });
@@ -189,7 +76,7 @@ describe("GET /referrals/offer", () => {
 		expect(off.headers.get("cache-control")).toBe("no-store");
 		expect(await off.json()).toEqual({ discount: false });
 
-		discountSet = true;
+		stubs.discountSet = true;
 		const on = await app.request("/referrals/offer");
 		expect(await on.json()).toEqual({ discount: true });
 		// No lookup and no budget: the answer comes from the settings alone.
@@ -315,8 +202,8 @@ describe("GET /referrals/me", () => {
 		expect(off.discountReady).toBe(false);
 		expect(off.rewardsEnabled).toBe(false);
 
-		discountSet = true;
-		rewardsOn = true;
+		stubs.discountSet = true;
+		stubs.rewardsOn = true;
 		const on = (await (await app.request("/referrals/me")).json()) as {
 			discountReady: boolean;
 			rewardsEnabled: boolean;
@@ -368,235 +255,5 @@ describe("GET /referrals/code", () => {
 		};
 		expect(dashboard.code).toBe(made.code);
 		expect(store.codes.filter((row) => row.userId === FRIEND)).toHaveLength(1);
-	});
-});
-
-describe("POST /referrals/claim", () => {
-	it("needs a signed-in user", async () => {
-		const response = await post("/referrals/claim", { ref: CODE });
-		expect(response.status).toBe(401);
-		expect(store.referrals).toHaveLength(0);
-	});
-
-	it("refuses a cookie request from another origin", async () => {
-		signIn(FRIEND);
-		const response = await post(
-			"/referrals/claim",
-			{ ref: CODE },
-			{ cookie: "session=abc", origin: "https://evil.example" }
-		);
-		expect(response.status).toBe(403);
-		expect(store.referrals).toHaveLength(0);
-	});
-
-	it("records the code's owner as referrer of the session user", async () => {
-		signIn(FRIEND);
-		const response = await post(
-			"/referrals/claim",
-			{ ref: CODE },
-			{ cookie: "session=abc", origin: WEB_ORIGIN }
-		);
-		expect(response.status).toBe(200);
-		expect(await response.json()).toEqual({ ok: true });
-		expect(store.referrals).toHaveLength(1);
-		expect(store.referrals[0]).toMatchObject({
-			referrerUserId: REFERRER,
-			referredUserId: FRIEND,
-			status: "pending",
-		});
-	});
-
-	it("has no field for a referrer or another user", async () => {
-		signIn(FRIEND);
-		const bodies = [
-			{ ref: CODE, referrerUserId: OLD_USER },
-			{ ref: CODE, userId: OLD_USER },
-			{ ref: CODE, referredUserId: OLD_USER },
-			{ referrerUserId: REFERRER },
-			{ ref: { $ne: "" } },
-			{ ref: "x".repeat(97) },
-			{},
-		];
-		for (const body of bodies) {
-			const response = await post("/referrals/claim", body);
-			expect(response.status).toBe(400);
-		}
-		expect(store.referrals).toHaveLength(0);
-	});
-
-	it("does not take a user id as a ref", async () => {
-		signIn(FRIEND);
-		const response = await post("/referrals/claim", { ref: REFERRER });
-		expect(await response.json()).toEqual({ ok: true });
-		expect(store.referrals).toHaveLength(0);
-	});
-
-	it("ignores an account that is older than a day", async () => {
-		signIn(OLD_USER);
-		const response = await post("/referrals/claim", { ref: CODE });
-		expect(await response.json()).toEqual({ ok: true });
-		expect(store.referrals).toHaveLength(0);
-	});
-
-	it("ignores a user's own code", async () => {
-		const self = store.users.get(REFERRER);
-		if (self) {
-			self.createdAt = new Date();
-		}
-		signIn(REFERRER);
-		const response = await post("/referrals/claim", { ref: CODE });
-		expect(await response.json()).toEqual({ ok: true });
-		expect(store.referrals).toHaveLength(0);
-	});
-
-	it("gives the same answer for a code nobody owns", async () => {
-		signIn(FRIEND);
-		const response = await post("/referrals/claim", { ref: "zzzz9999" });
-		expect(response.status).toBe(200);
-		expect(await response.json()).toEqual({ ok: true });
-		expect(store.referrals).toHaveLength(0);
-	});
-
-	it("is rate limited per account", async () => {
-		signIn(FRIEND);
-		budgetOpen = false;
-		const response = await post("/referrals/claim", { ref: CODE });
-		expect(response.status).toBe(429);
-		expect(store.referrals).toHaveLength(0);
-	});
-});
-
-function seedQualified(status: "qualified" | "rewarded" = "qualified") {
-	store.referrals.push({
-		id: REFERRAL_ID,
-		referrerUserId: REFERRER,
-		referredUserId: FRIEND,
-		code: CODE,
-		source: "invite",
-		status,
-		orderId: "order-1",
-		qualifiedAt: new Date(Date.now() - 20 * DAY),
-		createdAt: new Date(Date.now() - 30 * DAY),
-	});
-}
-
-describe("admin referral routes", () => {
-	it("are closed to visitors and to ordinary users", async () => {
-		seedQualified();
-		const calls = [
-			() => app.request("/admin/referrals"),
-			() => post(`/admin/referrals/${REFERRAL_ID}/approve`, {}),
-			() => post(`/admin/referrals/${REFERRAL_ID}/reject`, {}),
-		];
-		for (const call of calls) {
-			expect((await call()).status).toBe(401);
-		}
-		signIn(REFERRER, "user");
-		for (const call of calls) {
-			expect((await call()).status).toBe(403);
-		}
-		signIn(REFERRER, "editor");
-		for (const call of calls) {
-			expect((await call()).status).toBe(403);
-		}
-		expect(grantReferralReward).not.toHaveBeenCalled();
-		expect(store.referrals[0]?.status).toBe("qualified");
-		expect(auditEntries).toHaveLength(0);
-	});
-
-	it("lists referrals with both accounts for an admin", async () => {
-		seedQualified();
-		signIn(ADMIN, "admin");
-		const response = await app.request("/admin/referrals?status=qualified");
-		expect(response.status).toBe(200);
-		const body = (await response.json()) as {
-			due: number;
-			items: Record<string, unknown>[];
-			rewardsEnabled: boolean;
-		};
-		expect(body.rewardsEnabled).toBe(false);
-		expect(body.due).toBe(1);
-		expect(body.items).toHaveLength(1);
-		expect(body.items[0]).toMatchObject({
-			id: REFERRAL_ID,
-			status: "qualified",
-			referrer: { id: REFERRER, email: "ada@example.com" },
-			referred: { id: FRIEND, email: "maya.lin@example.com" },
-			orderId: "order-1",
-		});
-		const none = await app.request("/admin/referrals?status=rewarded");
-		expect(((await none.json()) as { items: unknown[] }).items).toEqual([]);
-		const bad = await app.request("/admin/referrals?status=paid");
-		expect(bad.status).toBe(400);
-	});
-
-	it("grants nothing while the switch is off", async () => {
-		seedQualified();
-		signIn(ADMIN, "admin");
-		for (const body of [{}, { byHand: true }]) {
-			const response = await post(
-				`/admin/referrals/${REFERRAL_ID}/approve`,
-				body
-			);
-			expect(response.status).toBe(409);
-			expect(await response.json()).toMatchObject({ reason: "disabled" });
-		}
-		expect(store.referrals[0]?.status).toBe("qualified");
-		expect(auditEntries).toHaveLength(0);
-	});
-
-	it("grants through the switched function and writes an audit entry", async () => {
-		seedQualified();
-		rewardsOn = true;
-		signIn(ADMIN, "admin");
-		const response = await post(`/admin/referrals/${REFERRAL_ID}/approve`, {});
-		expect(response.status).toBe(200);
-		expect(grantReferralReward).toHaveBeenCalledTimes(1);
-		expect(grantReferralReward.mock.calls[0]).toEqual([
-			REFERRAL_ID,
-			{ byHand: false },
-		]);
-		expect(auditEntries).toEqual([
-			{
-				actorId: ADMIN,
-				action: "referral.reward",
-				targetId: REFERRAL_ID,
-				meta: { byHand: false },
-			},
-		]);
-	});
-
-	it("refuses malformed ids and unknown fields before anything runs", async () => {
-		rewardsOn = true;
-		signIn(ADMIN, "admin");
-		const badId = await post("/admin/referrals/not-an-id/approve", {});
-		expect(badId.status).toBe(404);
-		const extra = await post(`/admin/referrals/${REFERRAL_ID}/approve`, {
-			referrerUserId: ADMIN,
-		});
-		expect(extra.status).toBe(400);
-		const rejectBadId = await post("/admin/referrals/not-an-id/reject", {});
-		expect(rejectBadId.status).toBe(404);
-		expect(grantReferralReward).not.toHaveBeenCalled();
-		expect(auditEntries).toHaveLength(0);
-	});
-
-	it("rejects a qualified referral and never a rewarded one", async () => {
-		seedQualified();
-		signIn(ADMIN, "admin");
-		const response = await post(`/admin/referrals/${REFERRAL_ID}/reject`, {});
-		expect(response.status).toBe(200);
-		expect(store.referrals[0]).toMatchObject({
-			status: "rejected",
-			rejectedReason: "admin",
-		});
-		expect(auditEntries).toHaveLength(1);
-
-		store.referrals.length = 0;
-		seedQualified("rewarded");
-		const again = await post(`/admin/referrals/${REFERRAL_ID}/reject`, {});
-		expect(again.status).toBe(409);
-		expect(store.referrals[0]?.status).toBe("rewarded");
-		expect(auditEntries).toHaveLength(1);
 	});
 });
