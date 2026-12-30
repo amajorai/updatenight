@@ -214,6 +214,55 @@ export const scenes = [
 		},
 	},
 	{
+		name: "arrives-at-the-replies",
+		play: async ({ open, page, shot, site, view }) => {
+			if (view.width >= 500) {
+				return;
+			}
+			const top = () =>
+				page.evaluate(() =>
+					Math.round(
+						document.getElementById("replies").getBoundingClientRect().top
+					)
+				);
+			// Something above the replies that loads late. Chromium keeps the place
+			// by itself on a page that is scrolled, not on one still at its top.
+			const loadLate = () =>
+				page.evaluate(() => {
+					document.body.style.overflowAnchor = "none";
+					for (const box of document.querySelectorAll("body *")) {
+						box.style.overflowAnchor = "none";
+					}
+					const late = document.createElement("div");
+					late.style.height = "900px";
+					document.getElementById("replies").before(late);
+				});
+			await open("/news");
+			await page
+				.locator(`a[href="/news/${site.media.news.five}#replies"]`)
+				.first()
+				.click();
+			await page.locator("#replies-title").waitFor();
+			await loadLate();
+			await page.waitForTimeout(500);
+			const arrived = await top();
+			if (arrived < 0 || arrived > view.height / 2) {
+				throw new Error(`the replies are at ${arrived}, not on the screen`);
+			}
+			await shot("27-arrives-at-the-replies");
+			// From the first move of the reader on, the page stays where they are.
+			await page.keyboard.press("Shift");
+			await front(page).locator(".un-lb-trigger").scrollIntoViewIfNeeded();
+			const before = await top();
+			await loadLate();
+			await page.waitForTimeout(500);
+			const after = await top();
+			if (Math.abs(after - before - 900) > 5) {
+				throw new Error(`the page moved by itself: ${before}, then ${after}`);
+			}
+		},
+	},
+	{
 		context: { reducedMotion: "no-preference" },
 		name: "story-video",
 		play: async ({ open, page, shot, site }) => {
