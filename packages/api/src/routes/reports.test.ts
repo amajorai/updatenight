@@ -282,6 +282,34 @@ describe("POST /reports", () => {
 		expect(reports).toHaveLength(0);
 	});
 
+	it("does not count older reports that an admin closed this hour", async () => {
+		const now = new Date();
+		const lastWeek = new Date(now.getTime() - 7 * 86_400_000);
+		const filed = (status: string, createdAt: Date) =>
+			Array.from({ length: 30 }, () => ({
+				createdAt,
+				reporterId: "user-1",
+				status,
+				updatedAt: now,
+			}));
+		const answerWith = async (stored: Doc[]) => {
+			Report.countDocuments.mockImplementationOnce(
+				async (filter) => stored.filter((doc) => matches(doc, filter)).length
+			);
+			const response = await report({
+				targetType: "post",
+				targetId: POST_ID,
+				reason: "spam",
+			});
+			return response.status;
+		};
+
+		// Filed this hour, or changed this hour by the person: these do count.
+		expect(await answerWith(filed("dismissed", now))).toBe(429);
+		expect(await answerWith(filed("open", lastWeek))).toBe(429);
+		expect(await answerWith(filed("resolved", lastWeek))).toBe(201);
+	});
+
 	it("lists the posts a person reported for the feeds", async () => {
 		await report({ targetType: "post", targetId: POST_ID, reason: "spam" });
 		await report({ targetType: "news", targetId: "story-1", reason: "spam" });

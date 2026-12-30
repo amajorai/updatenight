@@ -29,7 +29,10 @@ const DEFAULT_LINK_COST = 23;
 const MOST_CHARACTERS = 5000;
 const HOST =
 	/^(?=.{4,253}$)(?:[a-z0-9](?:[a-z0-9-]{0,61}[a-z0-9])?\.)+[a-z][a-z0-9-]{1,62}$/;
-const SCHEME = /^https?:\/\//i;
+/** A web address up to its server, then the path a browser shows after it. */
+const WEB_ADDRESS = /^https?:\/\/([^/?#]*).*$/i;
+/** A profile's path, for an address that was copied without its https. */
+const PROFILE_PATH = /\/@.*$/;
 const TRAILING_SLASHES = /\/+$/;
 const ACCOUNT_ID = /^[A-Za-z0-9_-]{1,64}$/;
 const USERNAME = /^[\p{L}\p{N}_.-]{1,64}$/u;
@@ -47,11 +50,15 @@ export interface MastodonSecret extends MastodonApp {
 }
 
 /**
- * The server in what a member typed ("mastodon.social", its address, or
- * "@ada@mastodon.social") as an https origin, or null.
+ * The server in what a member typed ("mastodon.social", the address of a page
+ * there, or "@ada@mastodon.social") as an https origin, or null.
  */
 export function mastodonOrigin(typed: string): string | null {
-	const text = typed.trim().replace(SCHEME, "").replace(TRAILING_SLASHES, "");
+	const text = typed
+		.trim()
+		.replace(WEB_ADDRESS, "$1")
+		.replace(PROFILE_PATH, "")
+		.replace(TRAILING_SLASHES, "");
 	const host = text.slice(text.lastIndexOf("@") + 1).toLowerCase();
 	return HOST.test(host) ? `https://${host}` : null;
 }

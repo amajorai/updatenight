@@ -114,6 +114,10 @@ describe("mastodonOrigin", () => {
 			"mastodon.test",
 			" https://Mastodon.test/ ",
 			"@ada@mastodon.test",
+			"https://mastodon.test/@ada",
+			"https://mastodon.test/@ada@other.test",
+			"https://mastodon.test/home?tab=all#top",
+			"mastodon.test/@ada",
 		]) {
 			expect(mastodonOrigin(typed)).toBe("https://mastodon.test");
 		}
@@ -127,6 +131,9 @@ describe("mastodonOrigin", () => {
 			"mastodon.test:8443",
 			"mastodon.test/path",
 			"mastodon.test?x=1",
+			"https://mastodon.test:8443/@ada",
+			"https://127.0.0.1/@ada@mastodon.test",
+			"https://",
 			"ada",
 			"",
 		]) {

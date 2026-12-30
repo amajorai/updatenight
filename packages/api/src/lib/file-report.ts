@@ -24,12 +24,16 @@ export interface ReportToFile {
 	targetType: ReportTarget;
 }
 
-/** Whether a person filed as many reports this hour as they may. */
+/**
+ * Whether a person filed as many reports this hour as they may. An admin who
+ * closes a report changes it too, so a closed one counts by when it was filed.
+ */
 export async function overReportLimit(reporterId: string): Promise<boolean> {
 	const { Report } = await import("@updatenight/db");
+	const thisHour = { $gte: new Date(Date.now() - HOUR_MS) };
 	const recent = await Report.countDocuments({
+		$or: [{ createdAt: thisHour }, { status: "open", updatedAt: thisHour }],
 		reporterId,
-		updatedAt: { $gte: new Date(Date.now() - HOUR_MS) },
 	});
 	return recent >= REPORTS_PER_HOUR;
 }
