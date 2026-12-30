@@ -70,6 +70,7 @@ export const MessageList = memo(function MessageList({
 	const chatContainerRef = useRef<HTMLDivElement>(null);
 	const chatContainerObserverRef = useRef<ResizeObserver | null>(null);
 	const lastMessageIdRef = useRef<string | null>(messages.at(-1)?.id ?? null);
+	const opensWithQuestionRef = useRef(messages.at(-1)?.role === "user");
 	const assistantSpaceActiveRef = useRef(false);
 	const [activeCopyId, setActiveCopyId] = useState<string | null>(null);
 	const [isMounted, setIsMounted] = useState(false);
@@ -160,12 +161,16 @@ export const MessageList = memo(function MessageList({
 	// Only a new question scrolls. While an answer comes in the text stays where
 	// it is, so it can be read from its start, or anywhere above.
 	useLayoutEffect(() => {
+		// The first question of a chat brings the list with it.
+		if (opensWithQuestionRef.current) {
+			return scrollToQuestionSettled();
+		}
 		const container = chatContainerRef.current;
 		if (container) {
 			container.scrollTop =
 				initialScrollBehavior === "top" ? 0 : container.scrollHeight;
 		}
-	}, [initialScrollBehavior]);
+	}, [initialScrollBehavior, scrollToQuestionSettled]);
 
 	const normalizedMessages = useMemo(
 		() => normalizeMessages(messages),

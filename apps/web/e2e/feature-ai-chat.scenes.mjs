@@ -3,6 +3,12 @@
 // There is no other page for it: /ai opens the same panel.
 
 import {
+	inSight,
+	panel,
+	questionShows,
+	selectText,
+} from "./feature-ai-chat.look.mjs";
+import {
 	DAMAGED,
 	HUGE,
 	MODEL,
@@ -28,8 +34,6 @@ export const switches = {
 
 export const prepare = () => startModel();
 
-const panel = (page) =>
-	page.getByRole("dialog", { exact: true, name: "Ask Update Night" });
 const button = (page, name) =>
 	panel(page).getByRole("button", { exact: true, name });
 const tab = (page, name) =>
@@ -120,28 +124,6 @@ function must(right, words) {
 	}
 }
 
-/** Whether these words stand in the part of the chat that shows. */
-const inSight = (page, words) =>
-	panel(page)
-		.locator(".an-message-list")
-		.evaluate((list, text) => {
-			const one = [...list.querySelectorAll("*")].findLast((node) =>
-				node.textContent.includes(text)
-			);
-			const { bottom, top } = one.getBoundingClientRect();
-			const room = list.getBoundingClientRect();
-			return top >= room.top - 1 && bottom <= room.bottom + 1;
-		}, words);
-
-/** Selects the first long line of the page's own text. */
-const selectText = (page) =>
-	page.evaluate(() => {
-		const all = [...document.querySelectorAll("main p")];
-		const text = all.find((one) => one.innerText.length > 50);
-		getSelection().selectAllChildren(text);
-		return text.innerText.slice(0, 15);
-	});
-
 export const scenes = [
 	{
 		as: "blank",
@@ -190,6 +172,10 @@ export const scenes = [
 				(await inSight(page, "What is this PAGE about?")) &&
 					(await inSight(page, "It says: Harbour tool 1")),
 				"the question or its answer is out of sight"
+			);
+			must(
+				await questionShows(page),
+				"the first question of a chat is cut off at the top"
 			);
 			must(
 				isPhone(view) ||
