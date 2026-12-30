@@ -142,7 +142,11 @@ export function emptyRepliesPage(limit = 20): ThreadRepliesPage {
 	return { items: [], limit, page: 1, total: 0 };
 }
 
-const MARKDOWN_MARKS = /[*_~`>#]+/g;
+const MARKDOWN_MARKS = /[*~`>]+/g;
+// "# Title" is a heading, "#agents" is a tag and "C#" is a name.
+const HEADING_MARKS = /^ {0,3}#{1,6}(?=\s|$)/gm;
+// "_word_" is slanted, "snake_case" is a name.
+const UNDERLINE_MARKS = /(^|[^\p{L}\p{N}_])_+|_+(?=[^\p{L}\p{N}_]|$)/gu;
 const LINK = /\[([^\]]*)\]\([^)]*\)/g;
 const SPACE = /\s+/g;
 
@@ -150,7 +154,9 @@ const SPACE = /\s+/g;
 export function postExcerpt(body: string, max = 140): string {
 	const line = body
 		.replace(LINK, "$1")
+		.replace(HEADING_MARKS, "")
 		.replace(MARKDOWN_MARKS, "")
+		.replace(UNDERLINE_MARKS, "$1")
 		.replace(SPACE, " ")
 		.trim();
 	if (line.length <= max) {

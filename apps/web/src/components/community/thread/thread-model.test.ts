@@ -85,6 +85,15 @@ describe("postExcerpt", () => {
 		);
 		expect(postExcerpt("one two three four five", 12)).toBe("one two...");
 	});
+
+	test("keeps tags and names that hold a Markdown mark", () => {
+		expect(postExcerpt("#agents in C# with snake_case")).toBe(
+			"#agents in C# with snake_case"
+		);
+		expect(postExcerpt("## Notes\n\n_One_ **_two_** #mcp")).toBe(
+			"Notes One two #mcp"
+		);
+	});
 });
 
 describe("isDoubleTap", () => {

@@ -28,6 +28,15 @@ describe("quickExcerpt", () => {
 		).toBe("Title bold and code a link quote");
 	});
 
+	it("keeps tags and names that hold a markdown mark", () => {
+		expect(quickExcerpt("#agents in C# with snake_case")).toBe(
+			"#agents in C# with snake_case"
+		);
+		expect(quickExcerpt("## Notes\n\n_One_ **_two_** #mcp")).toBe(
+			"Notes One two #mcp"
+		);
+	});
+
 	it("cuts a long body at a word and marks the cut", () => {
 		const body = `${"word ".repeat(40)}end`;
 		const excerpt = quickExcerpt(body);
