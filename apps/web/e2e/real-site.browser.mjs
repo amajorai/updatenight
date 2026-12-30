@@ -197,6 +197,18 @@ describe(`the real site in ${ENGINE}`, () => {
 		await page.waitForTimeout(2000);
 		assert.equal(await talk.count(), 0, "Back still shows the messages");
 		await context.close();
+		// The cases after this one need the account signed in.
+		await site.people.bo.signIn();
+	});
+
+	it("shows the site in light and in dark", TIME, async () => {
+		for (const view of VIEWS.slice(0, 2)) {
+			const context = await windowFor(null, view);
+			const page = await context.newPage();
+			await page.goto(`${WEB}/map`, { waitUntil: "load" });
+			await page.locator(`html.${view.colorScheme}`).waitFor();
+			await context.close();
+		}
 	});
 
 	it("opens a person's card with the keyboard alone", TIME, async () => {

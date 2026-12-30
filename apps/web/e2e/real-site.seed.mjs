@@ -83,6 +83,11 @@ class Person {
 		mongo(
 			`db.user.updateOne({ email: ${JSON.stringify(this.email)} }, { $set: { emailVerified: true${role ? `, role: ${JSON.stringify(role)}` : ""} } })`
 		);
+		await this.signIn();
+	}
+
+	/** A new session, for the first time or after a case that signed out. */
+	async signIn() {
 		this.cookies.clear();
 		await this.call("POST", "/auth/sign-in/email", {
 			email: this.email,
