@@ -9,6 +9,7 @@ import { publicPost } from "../routes/community-public-shapes.ts";
 import { LISTED, publicProfileOf } from "../routes/community-visibility.ts";
 import { overWriteBudget } from "../routes/community-write-budget.ts";
 import { alertAboutPost, alertsWait } from "./alerts/waiting-alerts.ts";
+import { isPrivateTo } from "./community-reply-groups.ts";
 import {
 	type NewPostInput,
 	type PostInput,
@@ -97,9 +98,10 @@ interface ReplyPlace {
 /**
  * Where a reply goes: under the post it answers, in that post's thread, or
  * straight under a news story or catalog entry. Throws when the post or
- * item is gone. Deleted posts take no new replies.
+ * item is gone or not the user's to see. Deleted posts take no new replies.
  */
 async function replyPlaceOf(
+	userId: string,
 	input: Pick<Partial<NewPostInput>, "replyToId" | "target">
 ): Promise<ReplyPlace | null> {
 	if (input.target) {
@@ -123,12 +125,12 @@ async function replyPlaceOf(
 		status: "published",
 		deletedAt: null,
 	})
-		.select("_id authorId rootId target")
+		.select("_id authorId ownerPublic rootId target type")
 		.lean<Pick<
 			CommunityPostRecord,
-			"_id" | "authorId" | "rootId" | "target"
+			"_id" | "authorId" | "ownerPublic" | "rootId" | "target" | "type"
 		> | null>();
-	if (!parent) {
+	if (!parent || isPrivateTo(parent, userId)) {
 		throw new PostWriteError("not_found", "Post not found.");
 	}
 	const parentId = parent._id.toString();
@@ -203,7 +205,7 @@ async function writeCommunityPost(
 			"Create a public profile before posting."
 		);
 	}
-	const place = await replyPlaceOf(input as Partial<NewPostInput>);
+	const place = await replyPlaceOf(userId, input as Partial<NewPostInput>);
 	if (input.projectId && !place) {
 		const project = await ShowcaseProject.findOne({
 			_id: input.projectId,

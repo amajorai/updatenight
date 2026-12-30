@@ -150,6 +150,17 @@ describe("postExcerpt", () => {
 			"Notes One two #mcp"
 		);
 	});
+
+	test("shows typed marks without the backslash they are saved with", () => {
+		expect(postExcerpt("5 \\* 3 \\> 14 and \\_\\_init\\_\\_")).toBe(
+			"5 * 3 > 14 and __init__"
+		);
+		expect(postExcerpt("1\\. **One** \\[draft\\]")).toBe("1. One [draft]");
+	});
+
+	test("never cuts an emoji in half", () => {
+		expect(postExcerpt("🚀".repeat(10), 12)).toBe(`${"🚀".repeat(4)}...`);
+	});
 });
 
 describe("isDoubleTap", () => {

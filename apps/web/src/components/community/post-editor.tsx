@@ -53,6 +53,7 @@ import {
 import { toolButtonClass } from "./composer-tool";
 import { MentionPlugin } from "./mentions/mention-editor";
 import { POST_TEXT } from "./post-body";
+import { pastedPhotos } from "./post-photos/photo-rules";
 
 /** What the composer needs to know about the words in the editor. */
 export interface PostDraft {
@@ -283,12 +284,12 @@ export default function PostEditor({
 		}
 	}
 
-	// A pasted file goes to the composer; the editor itself only takes text.
+	// A pasted photo goes to the composer; the editor itself only takes text.
 	// Returning true tells Plate, and through it Slate, that the paste is
 	// handled, so neither inserts anything of its own.
 	function pasteFiles(event: ClipboardEvent<HTMLDivElement>): boolean {
 		const take = latest.current.onPasteFiles;
-		const files = Array.from(event.clipboardData.files);
+		const files = pastedPhotos(event.clipboardData);
 		if (!take || files.length === 0) {
 			return false;
 		}

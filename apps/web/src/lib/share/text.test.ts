@@ -81,6 +81,12 @@ describe("helpers", () => {
 		expect(clampText("alpha beta gamma delta", 15)).toBe("alpha beta...");
 	});
 
+	test("clampText never leaves half of an emoji, which no link can hold", () => {
+		const cut = clampText("🚀".repeat(20), 12);
+		expect(cut).toBe(`${"🚀".repeat(4)}...`);
+		expect(() => encodeURIComponent(cut)).not.toThrow();
+	});
+
 	test("cleanShareLine handles null and collapses spaces", () => {
 		expect(cleanShareLine(null)).toBe("");
 		expect(cleanShareLine("  a \t b  ")).toBe("a b");

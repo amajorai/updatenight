@@ -23,6 +23,22 @@ export const MAX_GROUP_DEPTH = 30;
 /** The most answers read for one request, across all its groups. */
 export const MAX_GROUP_ANSWERS = 2000;
 
+/**
+ * Whether the post starts a thread its author keeps to themselves: their
+ * profile is private and the viewer is somebody else. Replies are public
+ * where their thread is.
+ */
+export function isPrivateTo(
+	post: Pick<CommunityPostRecord, "authorId" | "ownerPublic" | "type">,
+	viewerId?: string
+): boolean {
+	return (
+		post.type !== "reply" &&
+		post.ownerPublic === false &&
+		post.authorId !== viewerId
+	);
+}
+
 export type StoredPost = PostShapeFields &
 	Pick<CommunityPostRecord, "authorId" | "ownerPublic" | "status">;
 

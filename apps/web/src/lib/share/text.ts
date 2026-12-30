@@ -1,3 +1,4 @@
+import { cutText } from "../cut-text";
 import type { SharePageKind } from "./links";
 
 /** Longest prefilled post, so it fits on X with the link (23 characters) and room to edit. */
@@ -21,7 +22,7 @@ export function clampText(value: string, max: number): string {
 	if (value.length <= max) {
 		return value;
 	}
-	const room = value.slice(0, Math.max(0, max - 3));
+	const room = cutText(value, Math.max(0, max - 3));
 	const space = room.lastIndexOf(" ");
 	const cut = space > max / 2 ? room.slice(0, space) : room;
 	return `${cut.replace(TRAILING_PUNCTUATION, "")}...`;

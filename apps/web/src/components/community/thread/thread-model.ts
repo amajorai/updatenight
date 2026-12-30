@@ -5,6 +5,7 @@ import type {
 	ThreadRepliesPage,
 	ThreadReply,
 } from "@updatenight/types";
+import { cutText } from "@/src/lib/cut-text";
 import { type GonePosts, groupWithoutSent } from "./thread-groups";
 
 /**
@@ -236,20 +237,37 @@ const HEADING_MARKS = /^ {0,3}#{1,6}(?=\s|$)/gm;
 const UNDERLINE_MARKS = /(^|[^\p{L}\p{N}_])_+|_+(?=[^\p{L}\p{N}_]|$)/gu;
 const LINK = /\[([^\]]*)\]\([^)]*\)/g;
 const SPACE = /\s+/g;
+// "5 \* 3": a mark that was typed is saved behind a backslash.
+const TYPED_MARK = /\\([\\*_~[\]>\-.)#])/g;
+// Such a mark waits in a private code point while the styling is taken out.
+const PRIVATE = /\p{Co}/gu;
+const PRIVATE_FROM = 0xe0_00;
+const ASCII = 0x80;
+
+function holdMark(_: string, mark: string): string {
+	return String.fromCharCode(PRIVATE_FROM + mark.charCodeAt(0));
+}
+
+function releaseMark(held: string): string {
+	const code = held.charCodeAt(0) - PRIVATE_FROM;
+	return code >= 0 && code < ASCII ? String.fromCharCode(code) : held;
+}
 
 /** One line of a post's words, for a title, a description or a share card. */
 export function postExcerpt(body: string, max = 140): string {
 	const line = body
+		.replace(TYPED_MARK, holdMark)
 		.replace(LINK, "$1")
 		.replace(HEADING_MARKS, "")
 		.replace(MARKDOWN_MARKS, "")
 		.replace(UNDERLINE_MARKS, "$1")
+		.replace(PRIVATE, releaseMark)
 		.replace(SPACE, " ")
 		.trim();
 	if (line.length <= max) {
 		return line;
 	}
-	const cut = line.slice(0, max - 3);
+	const cut = cutText(line, max - 3);
 	const space = cut.lastIndexOf(" ");
 	return `${space > max / 2 ? cut.slice(0, space) : cut}...`;
 }

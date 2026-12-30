@@ -15,6 +15,8 @@ export const ACCEPTED_PHOTO_TYPES = [
 	"image/webp",
 	"image/gif",
 ] as const;
+const LINE_BREAK = /[\r\n]+/;
+const ADDRESS = /^[a-z]+:\S+$/i;
 /** The `accept` list of the file picker. */
 export const PHOTO_ACCEPT = ACCEPTED_PHOTO_TYPES.join(",");
 export const PHOTO_UPLOAD_PATH = "/api/community/feed/attachments";
@@ -108,6 +110,25 @@ export function pickPhotos(
 /** The files a paste or a drop carries, if any. */
 export function filesOf(data: DataTransfer | null): File[] {
 	return data ? Array.from(data.files) : [];
+}
+
+/**
+ * The photos of a paste. Cells of a table and slides come with their words
+ * and a picture of them: the words are meant, so there are no photos. A file
+ * copied from a folder may come with its own name as the words, and a photo
+ * copied from a page with its address.
+ */
+export function pastedPhotos(
+	data: Pick<DataTransfer, "files" | "getData">
+): File[] {
+	const files = Array.from(data.files);
+	const names = new Set(files.map((file) => file.name));
+	const words = data
+		.getData("text/plain")
+		.split(LINE_BREAK)
+		.map((line) => line.trim())
+		.some((line) => line && !names.has(line) && !ADDRESS.test(line));
+	return words ? [] : files;
 }
 
 /** True while a drag carries files, so the composer can take the drop. */

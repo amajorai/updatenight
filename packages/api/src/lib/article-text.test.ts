@@ -32,11 +32,28 @@ describe("the first words of an article", () => {
 		expect(excerpt.length).toBeLessThanOrEqual(281);
 		expect(excerpt).toMatch(WHOLE_LAST_WORD);
 	});
+
+	it("shows typed marks without the backslash they are saved with", () => {
+		expect(articleExcerpt("5 \\* 3 is \\_not\\_ **8**")).toBe(
+			"5 * 3 is _not_ 8"
+		);
+	});
+
+	it("keeps the start of a text without spaces, and whole emoji", () => {
+		const chinese = `开始。\n\n${"我们今天发布了新版本。".repeat(60)}`;
+		expect(articleExcerpt(chinese)).toHaveLength(281);
+		const rockets = articleExcerpt(`a${"🚀".repeat(200)}`);
+		expect(rockets).toBe(`a${"🚀".repeat(139)}…`);
+	});
 });
 
 describe("the reading time", () => {
 	it("is at least one minute, and grows with the text", () => {
 		expect(readingMinutes("Short")).toBe(1);
 		expect(readingMinutes("word ".repeat(1100))).toBe(5);
+	});
+
+	it("counts the letters of a language without spaces", () => {
+		expect(readingMinutes("我们今天发布了新版本。".repeat(200))).toBe(4);
 	});
 });

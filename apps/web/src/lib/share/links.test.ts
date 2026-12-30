@@ -107,6 +107,16 @@ describe("shareIntentUrl", () => {
 	const text = "I just found A & B on Update Night: 100% #fast?";
 	const title = "A & B";
 
+	test("a title cut in the middle of an emoji still makes a link", () => {
+		const title = `${"a".repeat(79)}🚀 is out`;
+		const link = shareIntentUrl("hackernews", {
+			text: "",
+			title,
+			url: "https://u.test/n",
+		});
+		expect(link.endsWith(`&t=${"a".repeat(79)}`)).toBe(true);
+	});
+
 	test("percent encodes text and url, so no raw & ? # or space reaches the intent", () => {
 		const href = shareIntentUrl("x", { url: page, text, title });
 		const parsed = new URL(href);

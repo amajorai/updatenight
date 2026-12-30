@@ -1,3 +1,4 @@
+import { cutText } from "../cut-text";
 import { SITE_URL } from "../site";
 
 /** The networks of the share menu, most used first. */
@@ -122,7 +123,7 @@ export function shareIntentUrl(
 		case "reddit":
 			return `https://www.reddit.com/submit?url=${e(url)}&title=${e(title)}`;
 		case "hackernews":
-			return `https://news.ycombinator.com/submitlink?u=${e(url)}&t=${e(title.slice(0, 80))}`;
+			return `https://news.ycombinator.com/submitlink?u=${e(url)}&t=${e(cutText(title, 80))}`;
 		case "facebook":
 			return `https://www.facebook.com/sharer/sharer.php?u=${e(url)}`;
 		case "bluesky":

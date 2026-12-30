@@ -38,6 +38,13 @@ describe("an edit of a post", () => {
 		expect(payload.tags).toEqual(["tools", "launch"]);
 	});
 
+	test("lets go of a styled hashtag that was taken out of the words", () => {
+		const styled = { ...post, body: "New **#setup** and _#beta_" };
+		const tagged = { ...styled, tags: ["setup", "beta", "apart"] };
+		const payload = buildEditPayload(words("New #beta"), strip(), tagged);
+		expect(payload.tags).toEqual(["apart", "beta"]);
+	});
+
 	test("sends all photos in order once one moved, left or got a description", () => {
 		const [one, two] = strip() as [PendingPhoto, PendingPhoto];
 		const sent = (photos: PendingPhoto[]) =>

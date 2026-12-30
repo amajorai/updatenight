@@ -9,7 +9,11 @@ import {
 	deleteOwnPost,
 	PostWriteError,
 } from "../lib/community-posts.ts";
-import { answersPage, topRepliesOf } from "../lib/community-reply-groups.ts";
+import {
+	answersPage,
+	isPrivateTo,
+	topRepliesOf,
+} from "../lib/community-reply-groups.ts";
 import {
 	answersQuerySchema,
 	feedQuerySchema,
@@ -41,6 +45,18 @@ import { contentViewHandler } from "./content-view-route.ts";
 // community.ts. The feed lists only the posts that start threads; replies
 // live on their thread's page and on their author's profile.
 const community = new Hono<AppEnv>();
+
+/** Whether the viewer may read the replies under the post. */
+async function mayOpen(postId: string, viewerId?: string): Promise<boolean> {
+	const { CommunityPost } = await import("@updatenight/db");
+	const post = await CommunityPost.findOne({ _id: postId, ...OPEN_POST })
+		.select("authorId ownerPublic type")
+		.lean<Pick<
+			CommunityPostRecord,
+			"authorId" | "ownerPublic" | "type"
+		> | null>();
+	return Boolean(post && !isPrivateTo(post, viewerId));
+}
 
 community.get("/feed", zValidator("query", feedQuerySchema), async (c) => {
 	const { limit, page, since, sort } = c.req.valid("query");
@@ -195,9 +211,12 @@ community.post("/feed/:postId/like", requireUserMiddleware(), async (c) => {
 	const { CommunityPost } = await import("@updatenight/db");
 	const open = { _id: postId, ...OPEN_POST, deletedAt: null };
 	const post = await CommunityPost.findOne(open)
-		.select("likedBy")
-		.lean<Pick<CommunityPostRecord, "likedBy"> | null>();
-	if (!post) {
+		.select("authorId likedBy ownerPublic type")
+		.lean<Pick<
+			CommunityPostRecord,
+			"authorId" | "likedBy" | "ownerPublic" | "type"
+		> | null>();
+	if (!post || isPrivateTo(post, user.id)) {
 		return c.json({ error: "Post not found." }, 404);
 	}
 	if (await overWriteBudget("like", user.id)) {
@@ -253,8 +272,7 @@ community.get(
 		if (!isObjectId(postId)) {
 			return c.json({ error: "Invalid post ID." }, 400);
 		}
-		const { CommunityPost } = await import("@updatenight/db");
-		if (!(await CommunityPost.exists({ _id: postId, ...OPEN_POST }))) {
+		if (!(await mayOpen(postId, c.get("user")?.id))) {
 			return c.json({ error: "Post not found." }, 404);
 		}
 		return c.json(
@@ -277,8 +295,7 @@ community.get(
 		if (!isObjectId(postId)) {
 			return c.json({ error: "Invalid post ID." }, 400);
 		}
-		const { CommunityPost } = await import("@updatenight/db");
-		if (!(await CommunityPost.exists({ _id: postId, ...OPEN_POST }))) {
+		if (!(await mayOpen(postId, c.get("user")?.id))) {
 			return c.json({ error: "Post not found." }, 404);
 		}
 		return c.json(

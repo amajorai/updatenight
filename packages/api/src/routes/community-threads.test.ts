@@ -125,6 +125,32 @@ describe("a reply to a post", () => {
 	});
 });
 
+describe("a post of a person with a private profile", () => {
+	it("answers alike on its page, its replies, a like and a new reply", async () => {
+		const root = await post({ body: "Shipped v1" });
+		const first = await post({ body: "More soon", replyToId: root });
+		Object.assign(stored(root) as Doc, { ownerPublic: false });
+
+		const own = await send("GET", `/posts/${root}/replies`);
+		expect(own.body.items).toHaveLength(1);
+		expect((await send("POST", `/feed/${root}/like`)).status).toBe(200);
+
+		for (const viewer of [BEN, null]) {
+			session.viewer = viewer;
+			for (const path of ["", "/replies", "/answers"]) {
+				expect((await send("GET", `/posts/${root}${path}`)).status).toBe(404);
+			}
+		}
+		session.viewer = BEN;
+		expect((await send("POST", `/feed/${root}/like`)).status).toBe(404);
+		const reply = await send("POST", "/feed", { body: "Hi", replyToId: root });
+		expect(reply.status).toBe(404);
+		expect(stored(root)).toMatchObject({ likedBy: [ADA?.id], replyCount: 1 });
+		// A reply stays open where its thread is.
+		expect((await send("POST", `/feed/${first}/like`)).status).toBe(200);
+	});
+});
+
 describe("a reply to a news story or a tool", () => {
 	it("hangs from the item, counts on it and lists under it", async () => {
 		const first = await post({

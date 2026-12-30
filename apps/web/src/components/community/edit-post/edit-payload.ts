@@ -1,4 +1,9 @@
-import { hashtagsOf, MAX_POST_TAGS } from "@/src/lib/post-markdown";
+import {
+	fromPostMarkdown,
+	hashtagsOf,
+	MAX_POST_TAGS,
+	toPlainText,
+} from "@/src/lib/post-markdown";
 import type { PostDraft } from "../post-editor";
 import {
 	attachmentsOf,
@@ -47,7 +52,9 @@ export function buildEditPayload(
 	photos: readonly PendingPhoto[],
 	post: PostEdit
 ): { attachments?: PostAttachmentInput[]; body: string; tags: string[] } {
-	const written = new Set(hashtagsOf(post.body));
+	// Read as the composer reads them: a bold "**#launch**" is a hashtag too.
+	const before = toPlainText(fromPostMarkdown(post.body, { mentions: true }));
+	const written = new Set(hashtagsOf(before));
 	const apart = post.tags.filter((tag) => !written.has(tag));
 	const tags = [...new Set([...apart, ...hashtagsOf(draft.text)])];
 	return {

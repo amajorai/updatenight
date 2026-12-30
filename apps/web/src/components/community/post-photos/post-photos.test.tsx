@@ -9,6 +9,7 @@ import {
 	MAX_PHOTOS_PER_POST,
 	movePhoto,
 	type PendingPhoto,
+	pastedPhotos,
 	pickPhotos,
 	uploadProblem,
 } from "./photo-rules";
@@ -28,6 +29,32 @@ function ready(id: string, alt = ""): PendingPhoto {
 		status: "ready",
 	};
 }
+
+function clipboard(text: string, ...files: File[]) {
+	return {
+		files: files as unknown as FileList,
+		getData: (type: string) => (type === "text/plain" ? text : ""),
+	};
+}
+
+describe("a paste", () => {
+	test("of table cells keeps the words, not the picture of them", () => {
+		const cells = clipboard("Plan\tPrice\r\nPro\t10", image("image.png"));
+		expect(pastedPhotos(cells)).toEqual([]);
+	});
+
+	test("of a picture or a file from a folder adds the photo", () => {
+		const shot = image("image.png");
+		expect(pastedPhotos(clipboard("", shot))).toEqual([shot]);
+		const address = "https://example.test/cat.png";
+		expect(pastedPhotos(clipboard(address, shot))).toEqual([shot]);
+		const [one, two] = [image("one.png"), image("two.png")];
+		expect(pastedPhotos(clipboard("one.png\ntwo.png", one, two))).toEqual([
+			one,
+			two,
+		]);
+	});
+});
 
 function uploading(id: string, progress: number): PendingPhoto {
 	return {
