@@ -126,6 +126,8 @@ describe("extension API workflows", () => {
 			expect.objectContaining({
 				method: "POST",
 				body: JSON.stringify({ entryId: "entry-1", tags: [] }),
+				// The popup can close while the bookmark is on its way.
+				keepalive: true,
 			})
 		);
 	});

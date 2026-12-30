@@ -2,8 +2,7 @@
 // the page shows. The last one is kept in the extension's storage, so a new
 // tab has something to read at once, also without a network.
 
-import { getCatalogEntryUrl } from "./catalog";
-import { WEB_BASE } from "./site";
+import { getEntryPageUrl } from "./catalog";
 
 export interface FeedStory {
 	id: string;
@@ -101,21 +100,17 @@ export function toFoundStories(items: unknown, limit: number): FeedStory[] {
 	return readStories(items).slice(0, limit);
 }
 
-/** The entry's page. A single component sits under its library, the rest under their kind. */
-function entryUrl(item: Record<string, unknown>, kind: string): string | null {
-	if (kind !== "component") return getCatalogEntryUrl(kind, text(item.slug));
-	const library = text(item.componentLibrarySlug);
-	const component = text(item.componentSlug);
-	if (!library || !component) return null;
-	return `${WEB_BASE}/libraries/${encodeURIComponent(library)}/${encodeURIComponent(component)}`;
-}
-
 /** Entries from the API that have a page on Update Night, in the order given. */
 export function toEntries(items: unknown, limit = TOOL_COUNT): FeedEntry[] {
 	const entries: FeedEntry[] = [];
 	for (const item of records(items)) {
 		const kind = text(item.kind);
-		const url = entryUrl(item, kind);
+		const url = getEntryPageUrl({
+			kind,
+			slug: text(item.slug),
+			componentLibrarySlug: text(item.componentLibrarySlug),
+			componentSlug: text(item.componentSlug),
+		});
 		const id = text(item._id);
 		const name = text(item.name);
 		if (!url || !id || !name) continue;

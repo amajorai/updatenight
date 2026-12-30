@@ -23,6 +23,8 @@ export interface SaveToastMessage {
   favicon?: string | null;
   folderName?: string | null;
   itemId?: string;
+  /** The page was saved already, and what was new in this save is in it now. */
+  added?: boolean;
   /** Plain words under the heading (errors, already saved). */
   detail?: string;
   /** False when trying again cannot help: the card then has no Retry. */

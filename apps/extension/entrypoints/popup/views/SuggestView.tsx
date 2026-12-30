@@ -65,7 +65,7 @@ export function SuggestView({ meta, keepWords, onBack, onSignedOut }: SuggestVie
     });
     if (answer.status === "sent" || answer.status === "listed" || answer.status === "requested") {
       editedRef.current = false;
-      void dropDraft("suggest");
+      void dropDraft("suggest", meta.url);
     }
     setResult(answer);
     setSending(false);

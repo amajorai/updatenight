@@ -1,7 +1,7 @@
 import { useCallback, useRef, useState } from "react";
 import { activates } from "@/lib/activate-key";
 import { endsSignIn, getSavedEntryIds, saveEntry, searchEntries, unsaveByEntryId } from "@/lib/api";
-import { getCatalogEntryUrl } from "@/lib/catalog";
+import { getEntryPageUrl } from "@/lib/catalog";
 import { saveTypeLabel, typeFromEntryKind } from "@/lib/page-meta";
 import type { Entry } from "@/lib/types";
 import { Icon } from "../Icon";
@@ -80,7 +80,7 @@ export function SearchView({ onSignedOut }: { onSignedOut: () => void }) {
   }
 
   function openEntry(entry: Entry) {
-    const url = getCatalogEntryUrl(entry.kind, entry.slug);
+    const url = getEntryPageUrl(entry);
     if (url) {
       browser.tabs.create({ url });
     }

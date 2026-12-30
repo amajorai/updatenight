@@ -5,6 +5,7 @@
 // or no network all come back as a LibraryApiError.
 
 import { API_BASE, WEB_BASE } from "./config";
+import { keepSending } from "./keep-sending";
 import type { SaveType } from "./page-meta";
 import { getToken } from "./storage";
 
@@ -72,6 +73,7 @@ export type LibraryErrorReason =
   | "not-found"
   | "unauthorized"
   | "limit"
+  | "no-room"
   | "server"
   | "invalid";
 
@@ -106,6 +108,7 @@ async function call(path: string, init: RequestInit = {}): Promise<Response> {
   try {
     res = await fetch(`${API_BASE}${path}`, {
       ...init,
+      ...(init.method ? keepSending(init.body) : {}),
       headers: {
         Accept: "application/json",
         ...(init.body ? { "Content-Type": "application/json" } : {}),
@@ -154,17 +157,37 @@ export async function lookupLibraryItem(url: string): Promise<LibraryItem | null
   return body.item;
 }
 
-/** POST /api/me/library/items : saves; returns the item and whether it is new. */
-export async function saveLibraryItem(
-  input: SaveItemInput
-): Promise<{ item: LibraryItem; created: boolean }> {
+/** What a page that is saved already had no room for, in plain words. */
+function noRoom(parts: unknown[]): LibraryApiError {
+  const words = parts.includes("image")
+    ? "This page is already in Saved with another picture, and a save holds one. The new picture was not added."
+    : "This page is already in Saved, and its save is full. Not all of the new text or tags were added. Make them shorter and try again.";
+  return new LibraryApiError("no-room", 200, words);
+}
+
+export interface SaveResult {
+  item: LibraryItem;
+  /** False when the page was saved already. */
+  created: boolean;
+  /** A page that was saved already now also has what was new in this save. */
+  added: boolean;
+}
+
+/** POST /api/me/library/items : saves the page, or adds what is new to the save that is there. */
+export async function saveLibraryItem(input: SaveItemInput): Promise<SaveResult> {
   const res = await call("/api/me/library/items", {
     method: "POST",
     body: JSON.stringify(input),
   });
-  const body = (await res.json().catch(() => null)) as { item?: unknown; created?: unknown } | null;
+  const body = (await res.json().catch(() => null)) as {
+    item?: unknown;
+    created?: unknown;
+    added?: unknown;
+    notAdded?: unknown;
+  } | null;
   if (!body || !isItem(body.item)) throw invalid();
-  return { item: body.item, created: body.created !== false };
+  if (Array.isArray(body.notAdded) && body.notAdded.length > 0) throw noRoom(body.notAdded);
+  return { item: body.item, created: body.created !== false, added: body.added === true };
 }
 
 /** GET /api/me/library/items : the newest saves, or the ones matching q. */
@@ -248,6 +271,8 @@ export function describeLibraryError(error: unknown): { title: string; detail: s
       return { title: "Sign in again", detail: "Your sign-in has ended. Nothing was saved." };
     case "limit":
       return { title: "Saved is full", detail: `${error.message} Nothing was saved.` };
+    case "no-room":
+      return { title: "Not all of it was added", detail: error.message };
     case "invalid":
       return { title: "Could not save", detail: "The answer from Update Night was not a saved item. Nothing was saved." };
     default:

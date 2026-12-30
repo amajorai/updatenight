@@ -15,6 +15,7 @@ import {
 	type StoredLibraryItem,
 	urlKey,
 } from "../lib/library-items.ts";
+import { mergeLibraryItem, type NotAddedPart } from "../lib/library-merge.ts";
 import { requireUserMiddleware } from "../middleware/guards.ts";
 import type { AppEnv } from "../types.ts";
 
@@ -201,8 +202,53 @@ async function createItem(userId: string, body: LibraryItemInput) {
 	) as StoredLibraryItem;
 }
 
+/**
+ * Adds what is new in `body` to the save of the page that is there. The write
+ * counts only on the save as it was read, so two at once lose nothing.
+ */
+async function addToItem(
+	userId: string,
+	item: StoredLibraryItem,
+	body: LibraryItemInput,
+	triesLeft = 5
+): Promise<{
+	added: boolean;
+	item: StoredLibraryItem;
+	notAdded: NotAddedPart[];
+}> {
+	const { notAdded, set } = mergeLibraryItem(item, body);
+	if (!set) {
+		return { added: false, item, notAdded };
+	}
+	const { LibraryItem } = await connectedDb();
+	const mine = { _id: String(item._id), userId };
+	const updated = await LibraryItem.findOneAndUpdate(
+		{ ...mine, updatedAt: item.updatedAt as Date | undefined },
+		{ $set: set },
+		{ new: true }
+	).lean<StoredLibraryItem | null>();
+	if (updated) {
+		return { added: true, item: updated, notAdded };
+	}
+	const row = await LibraryItem.findOne(mine).lean<StoredLibraryItem | null>();
+	if (!row || triesLeft <= 1) {
+		throw new Error("The saved page changed while it was written.");
+	}
+	return addToItem(userId, row, body, triesLeft - 1);
+}
+
+async function existingAnswer(
+	userId: string,
+	existing: StoredLibraryItem,
+	body: LibraryItemInput
+) {
+	const { added, item, notAdded } = await addToItem(userId, existing, body);
+	return { added, created: false, item: await answer(userId, item), notAdded };
+}
+
 // POST /me/library/items: saves a page. A page that is already saved (same
-// address or canonical address) answers the existing item with 200.
+// address or canonical address) answers the existing item with 200, with the
+// new tags, note, selection and picture added to it.
 meLibrary.post(
 	"/library/items",
 	zValidator("json", libraryItemInput, (result, c) => {
@@ -219,7 +265,7 @@ meLibrary.post(
 			canonicalKey && canonicalKey !== key ? [key, canonicalKey] : [key];
 		const existing = await findByKeys(userId, keys);
 		if (existing) {
-			return c.json({ item: await answer(userId, existing), created: false });
+			return c.json(await existingAnswer(userId, existing, body));
 		}
 		const { LibraryItem } = await connectedDb();
 		if ((await LibraryItem.countDocuments({ userId })) >= LIBRARY_ITEM_MAX) {
@@ -241,7 +287,7 @@ meLibrary.post(
 			if (!winner) {
 				throw error;
 			}
-			return c.json({ item: await answer(userId, winner), created: false });
+			return c.json(await existingAnswer(userId, winner, body));
 		}
 	}
 );

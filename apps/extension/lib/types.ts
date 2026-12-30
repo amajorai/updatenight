@@ -8,8 +8,11 @@ export interface User {
 
 export interface Entry {
   _id: string;
-  kind: "tool" | "skill" | "mcp";
+  kind: "tool" | "skill" | "mcp" | "component" | "component-library";
   slug: string;
+  /** A single component: its library, and its name in that library. */
+  componentLibrarySlug?: string | null;
+  componentSlug?: string | null;
   name: string;
   tagline: string;
   categories: string[];

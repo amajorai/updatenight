@@ -148,7 +148,7 @@ describe("saving a page", () => {
     answer(201, { item, created: true });
     const input = buildSaveInput(meta, draftFromMeta(meta, null), "popup");
     const result = await saveLibraryItem(input);
-    expect(result).toEqual({ item: item as never, created: true });
+    expect(result).toEqual({ item: item as never, created: true, added: false });
     expect(calls[0]?.url).toBe(`${API}/api/me/library/items`);
     expect(calls[0]?.init.method).toBe("POST");
     expect(JSON.parse(String(calls[0]?.init.body))).toEqual(input);
@@ -161,6 +161,32 @@ describe("saving a page", () => {
     answer(200, { item, created: false });
     const result = await saveLibraryItem(buildSaveInput(meta, draftFromMeta(meta, null), "shortcut"));
     expect(result.created).toBe(false);
+  });
+
+  it("tells what joined an earlier save, and what had no room there", async () => {
+    const input = buildSaveInput(meta, draftFromMeta(meta, null), "popup");
+    answer(200, { item, created: false, added: true, notAdded: [] });
+    expect(await saveLibraryItem(input)).toMatchObject({ created: false, added: true });
+
+    answer(200, { item, created: false, added: false, notAdded: ["note"] });
+    const full = await failure(() => saveLibraryItem(input));
+    expect(full.reason).toBe("no-room");
+    expect(describeLibraryError(full)).toMatchObject({ title: "Not all of it was added" });
+
+    answer(200, { item, created: false, added: false, notAdded: ["image"] });
+    expect(describeLibraryError(await failure(() => saveLibraryItem(input))).detail).toContain("another picture");
+  });
+
+  it("goes on with a save and an undo when the popup closes", async () => {
+    answer(201, { item, created: true });
+    const input = buildSaveInput(meta, draftFromMeta(meta, null), "popup");
+    await saveLibraryItem(input);
+    await deleteLibraryItem(item._id);
+    expect(calls.map((call) => call.init.keepalive)).toEqual([true, true]);
+
+    // The browser refuses to keep a body over 64 KiB: that one goes the plain way.
+    await saveLibraryItem({ ...input, note: "字".repeat(22_000) });
+    expect(calls[2]?.init.keepalive).toBeUndefined();
   });
 
   it("never counts an answer without an item as a save", async () => {

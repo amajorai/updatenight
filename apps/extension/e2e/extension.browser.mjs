@@ -2,7 +2,8 @@
 // against a stand-in Update Night on this computer: sign in with the device
 // code, the "On Update Night" card on a listed page, save from the card and
 // from the popup, suggest a page, the private library, the options page, and
-// the new tab page (its cases are in newtab-cases.mjs).
+// the new tab page (its cases are in newtab-cases.mjs, more of the popup is
+// in popup-cases.mjs).
 //
 // Run with `bun run test:browser`, which builds with WXT_API_URL and
 // WXT_WEB_URL pointing at the stand-in. Test pages live on *.test names that
@@ -18,6 +19,7 @@ import { join, resolve } from "node:path";
 import { after, before, describe, it } from "node:test";
 import { chromium } from "playwright";
 import { newTools, picture, signedInNewTab, signedOutNewTab, stories } from "./newtab-cases.mjs";
+import { popupCases } from "./popup-cases.mjs";
 import { API, API_PORT, WEB, WEB_PORT } from "./ports.mjs";
 
 const buildRoot = resolve(import.meta.dirname, "../.output/chrome-mv3");
@@ -109,7 +111,7 @@ async function api(req, res) {
 			return send(res, 200, { items: mine.length || !STORE_DIR ? mine : await realLookup(urls) });
 		}
 		case "POST /api/search":
-			return send(res, 200, { items: [inkpad], total: 1, blurred: false });
+			return send(res, 200, { items: state.found ?? [inkpad], total: 1, blurred: false });
 		case "GET /api/news":
 			await state.hold;
 			return send(res, 200, { items: url.searchParams.has("q") ? stories.slice(1, 4) : stories, total: stories.length });
@@ -357,6 +359,8 @@ describe("Update Night extension, loaded unpacked", () => {
 		await second.close();
 		await target.close();
 	});
+
+	popupCases({ newestTabId, openPage, popup, state, unlisted: UNLISTED });
 
 	it("saves a page from the popup with a tag and a folder", async () => {
 		const target = await openPage(UNLISTED);

@@ -119,14 +119,30 @@ describe("typed words", () => {
 		expect(await getDraft("suggest", "https://a.example/", start)).toEqual({ name: "", note: "Good for books" });
 		expect(await getDraft("suggest", "https://b.example/", start)).toBeNull();
 		expect(await getDraft("save", "https://a.example/", start)).toBeNull();
-		await dropDraft("suggest");
+		await dropDraft("suggest", "https://a.example/");
 		expect(await getDraft("suggest", "https://a.example/", start)).toBeNull();
+	});
+
+	it("of one page stay when another page is typed on, saved or both", async () => {
+		await keepDraft("save", "https://a.example/", { note: "For page A" });
+		await keepDraft("save", "https://b.example/", { note: "For" });
+		void keepDraft("save", "https://b.example/", { note: "For page B" });
+		expect(await getDraft("save", "https://b.example/", start)).toEqual({ name: "", note: "For page B" });
+		await dropDraft("save", "https://b.example/");
+		expect(await getDraft("save", "https://b.example/", start)).toBeNull();
+		expect(await getDraft("save", "https://a.example/", start)).toEqual({ name: "", note: "For page A" });
+	});
+
+	it("of the last 20 pages are kept", async () => {
+		for (let i = 0; i < 21; i++) await keepDraft("save", `https://a.example/${i}`, { note: "x" });
+		expect(await getDraft("save", "https://a.example/0", start)).toBeNull();
+		expect(await getDraft("save", "https://a.example/1", start)).not.toBeNull();
 	});
 
 	it("never break the form when the storage fails", async () => {
 		broken = true;
 		await keepDraft("save", "https://a.example/", start);
 		expect(await getDraft("save", "https://a.example/", start)).toBeNull();
-		await dropDraft("save");
+		await dropDraft("save", "https://a.example/");
 	});
 });

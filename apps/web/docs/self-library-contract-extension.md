@@ -126,10 +126,17 @@ last folder used in the popup.
 
 Response:
 - 201 `{ "item": LibraryItem, "created": true }`: a new save.
-- 200 `{ "item": LibraryItem, "created": false }`: the address was already
-  saved. The API returns the existing item and does not make a second one.
-  (Merging new tags or a note into it is up to the API; the extension shows
-  "Already in Saved".)
+- 200 `{ "item": LibraryItem, "created": false, "added": boolean,
+  "notAdded": ("tags" | "note" | "selection" | "image")[] }`: the address was
+  already saved. The API does not make a second item. It adds what is new to
+  the one that is there: new tags, the note and the selection under the old
+  text, and the picture (also as the cover) when the item has none. Title,
+  description, type and folder stay, and the "Found on" note of a link save is
+  left out. `added` says that something was written. `notAdded` names what had
+  no room (30 tags, 10,000 characters of note or selection, one picture).
+  The extension shows "Already in Saved", or "Added to your earlier save" when
+  `added` is true. When `notAdded` is not empty, the popup says so and keeps
+  the typed words in the form.
 
 A 2xx answer without `item._id` counts as an error, never as a save.
 
@@ -202,7 +209,8 @@ Saved stay as tabs. States:
   (`https://app.updatenight.com/library`);
 - undone: back to the form with "Removed from Saved. Nothing was
   kept.";
-- already: "Already in Saved", when it was saved, its folder and Open
+- already: "Already in Saved" ("Added to your earlier save" when something new
+  joined it), when it was saved, its folder and Open
   in Saved;
 - error and offline: the words above with Retry; the edits are kept;
 - unsupported: "Nothing to save on this page" for non-web pages.

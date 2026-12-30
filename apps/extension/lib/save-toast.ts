@@ -299,7 +299,7 @@ export function showSaveToast(msg: SaveToastMessage) {
   const headings: Record<SaveToastMessage["phase"], string> = {
     saving: "Adding to Saved",
     saved: TOAST_HEADINGS[msg.kind],
-    already: "Already in Saved",
+    already: msg.added ? "Added to your earlier save" : "Already in Saved",
     error: "Could not save",
     offline: "You are offline",
     "signed-out": "Sign in to save",

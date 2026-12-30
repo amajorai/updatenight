@@ -2,6 +2,7 @@
 // the same request the web's submit form sends. A person reviews it.
 
 import { API_BASE } from "./config";
+import { keepSending } from "./keep-sending";
 import { getToken } from "./storage";
 
 /** How long to wait for an answer before it counts as failed. */
@@ -102,19 +103,20 @@ export function readToolRequestAnswer(status: number, body: unknown): ToolReques
 export async function sendToolRequest(input: ToolRequestInput): Promise<ToolRequestResult> {
 	const token = await getToken();
 	if (!token) return { status: "signed-out" };
+	const body = JSON.stringify(toolRequestBody(input));
 	let res: Response;
 	try {
 		res = await fetch(`${API_BASE}/api/tool-requests`, {
 			method: "POST",
 			headers: { "Content-Type": "application/json", Authorization: `Bearer ${token}` },
-			body: JSON.stringify(toolRequestBody(input)),
+			body,
+			...keepSending(body),
 			signal: AbortSignal.timeout(TIMEOUT_MS),
 		});
 	} catch {
 		return { status: "offline" };
 	}
-	const body = await res.json().catch(() => null);
-	return readToolRequestAnswer(res.status, body);
+	return readToolRequestAnswer(res.status, await res.json().catch(() => null));
 }
 
 /** A first guess at the kind, from the address. The person can change it. */

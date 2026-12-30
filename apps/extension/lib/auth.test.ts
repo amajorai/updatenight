@@ -1,7 +1,7 @@
 import { afterAll, beforeEach, describe, expect, it, mock } from "bun:test";
 
 const originalFetch = globalThis.fetch;
-const { startDeviceFlow, pollForToken } = await import("./auth");
+const { pollForToken, sendSignOut, startDeviceFlow } = await import("./auth");
 
 beforeEach(() => {
 	globalThis.fetch = originalFetch;
@@ -78,6 +78,29 @@ describe("extension device authorization API", () => {
 				signal: controller.signal,
 			})
 		);
+	});
+
+	it("sends the sign-out to the API", async () => {
+		const fetchMock = Object.assign(mock(async () =>
+			new Response(JSON.stringify({ success: true }), { status: 200 })
+		), { preconnect: () => undefined });
+		globalThis.fetch = fetchMock;
+
+		await sendSignOut("extension-token");
+		expect(fetchMock).toHaveBeenCalledWith(
+			"https://api.updatenight.com/api/auth/sign-out",
+			expect.objectContaining({
+				method: "POST",
+				credentials: "omit",
+				headers: { "Content-Type": "application/json", Authorization: "Bearer extension-token" },
+				keepalive: true,
+			})
+		);
+
+		globalThis.fetch = Object.assign(mock(async () => {
+			throw new TypeError("Failed to fetch");
+		}), { preconnect: () => undefined });
+		expect(await sendSignOut("extension-token")).toBeUndefined();
 	});
 
 	it("ends the wait when the server no longer knows the code", async () => {

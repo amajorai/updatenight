@@ -25,6 +25,11 @@ export function openTab(url: string) {
   void browser.tabs.create({ url });
 }
 
+/** Does a field have the focus? Taking it away would send the next letters somewhere else. */
+export function isTyping(): boolean {
+  return document.activeElement?.matches("input, textarea, select") ?? false;
+}
+
 export function savedWhen(iso: string): string {
   const date = new Date(iso);
   if (Number.isNaN(date.getTime())) return "";

@@ -8,6 +8,8 @@ import { openTab, savedWhen, Thumb } from "./save-parts";
 interface SaveDoneProps {
   item: LibraryItem;
   already: boolean;
+  /** The page was saved before, and what was new in this save is in it now. */
+  added: boolean;
   draft: SaveDraft;
   meta: PageMeta;
   entry: DirectoryMatch | null;
@@ -19,7 +21,7 @@ interface SaveDoneProps {
 }
 
 /** The popup after a save, or when the page is already in the library. */
-export function SaveDone({ item, already, draft, meta, entry, domain, folderName, style, primaryRef, undo }: SaveDoneProps) {
+export function SaveDone({ item, already, added, draft, meta, entry, domain, folderName, style, primaryRef, undo }: SaveDoneProps) {
   return (
     <div className="save-view" style={style}>
       <div className="save-scroll">
@@ -28,7 +30,7 @@ export function SaveDone({ item, already, draft, meta, entry, domain, folderName
             <Icon name="check" size={18} />
           </div>
           <div className="sv-done-text">
-            <p className="sv-done-title">{already ? "Already in Saved" : "Added to Saved"}</p>
+            <p className="sv-done-title">{added ? "Added to your earlier save" : already ? "Already in Saved" : "Added to Saved"}</p>
             <p className="sv-muted">
               {already ? `Saved ${savedWhen(item.createdAt)}` : "Private. Only you and your agents can read it."}
             </p>

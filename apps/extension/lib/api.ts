@@ -1,4 +1,5 @@
 import { API_BASE } from "./config";
+import { keepSending } from "./keep-sending";
 import { getToken } from "./storage";
 import type { Entry, NewsItem, SavedEntry } from "./types";
 
@@ -99,10 +100,8 @@ export async function getNewTools(limit = 5, options?: RequestOptions) {
 }
 
 export async function saveEntry(entryId: string) {
-  return request<SavedEntry>("/api/library/saves", {
-    method: "POST",
-    body: JSON.stringify({ entryId, tags: [] }),
-  });
+  const body = JSON.stringify({ entryId, tags: [] });
+  return request<SavedEntry>("/api/library/saves", { method: "POST", body, ...keepSending(body) });
 }
 
 /** Which of these entries are saved already. */
@@ -117,7 +116,7 @@ export async function getSavedEntryIds(entryIds: string[]): Promise<string[]> {
 export async function unsaveByEntryId(entryId: string) {
   return request<{ ok: boolean }>(
     `/api/library/saves/by-entry/${entryId}`,
-    { method: "DELETE" }
+    { method: "DELETE", ...keepSending(null) }
   );
 }
 

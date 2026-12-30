@@ -60,6 +60,21 @@ export async function startDeviceFlow(): Promise<DeviceFlowState> {
   };
 }
 
+/**
+ * Tells Update Night that this sign-in is over. Never throws: without a
+ * connection the sign-out in this browser still counts.
+ */
+export async function sendSignOut(token: string): Promise<void> {
+  await fetch(`${API_BASE}/api/auth/sign-out`, {
+    method: "POST",
+    credentials: "omit",
+    headers: { "Content-Type": "application/json", Authorization: `Bearer ${token}` },
+    body: "{}",
+    keepalive: true,
+    signal: AbortSignal.timeout(AUTH_TIMEOUT_MS),
+  }).catch(() => undefined);
+}
+
 export async function pollForToken(
   deviceCode: string,
   signal?: AbortSignal

@@ -170,6 +170,63 @@ describe("POST /me/library/items", () => {
 		expect(items).toHaveLength(1);
 	});
 
+	it("adds a new note, tag and selection to the page that is saved already", async () => {
+		const first = await saved();
+		const response = await save(
+			pageSave({
+				note: "Faster than pip.",
+				selection: "Faster than pip.",
+				source: "context-selection",
+				tags: ["packaging"],
+				title: "Another title",
+			})
+		);
+		expect(response.status).toBe(200);
+		const body = (await response.json()) as Doc & { item: Doc };
+		expect(body).toMatchObject({ added: true, created: false, notAdded: [] });
+		expect(body.item).toMatchObject({
+			_id: first._id,
+			note: "Try it for the CLI rewrite.\n\nFaster than pip.",
+			selection: "Faster than pip.",
+			tags: ["python", "packaging"],
+			title: "astral-sh/uv",
+		});
+		// The same save once more has nothing to add.
+		const again = (await (await save(pageSave())).json()) as Doc;
+		expect(again).toMatchObject({ added: false, notAdded: [] });
+		expect(items).toHaveLength(1);
+	});
+
+	it("keeps both notes when the save changes between the read and the write", async () => {
+		await saved();
+		const update = libraryItems.findOneAndUpdate;
+		libraryItems.findOneAndUpdate = (...args) => {
+			libraryItems.findOneAndUpdate = update;
+			Object.assign(items[0] as Doc, {
+				note: "From another tab.",
+				updatedAt: new Date(Date.now() + 1000),
+			});
+			return update(...args);
+		};
+		const response = await save(pageSave({ note: "From this tab." }));
+		expect(response.status).toBe(200);
+		expect(items[0]?.note).toBe("From another tab.\n\nFrom this tab.");
+	});
+
+	it("says what the saved page has no room for", async () => {
+		const picture = "https://cdn.example.test/one.png";
+		await saved(pageSave({ imageUrl: picture }));
+		const response = await save(
+			pageSave({ imageUrl: "https://cdn.example.test/two.png" })
+		);
+		expect(await response.json()).toMatchObject({
+			added: false,
+			created: false,
+			notAdded: ["image"],
+		});
+		expect(items[0]?.imageUrl).toBe(picture);
+	});
+
 	it("finds an earlier save by its canonical address", async () => {
 		const first = await saved(
 			pageSave({

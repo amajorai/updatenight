@@ -31,6 +31,21 @@ export function getCatalogEntryUrl(kind: string, slug: string): string | null {
 	return `${WEB_BASE}/${path}/${encodeURIComponent(slug)}`;
 }
 
+/** What names an entry's page: a single component sits under its library, the rest under their kind. */
+export interface EntryAddress {
+	kind: string;
+	slug: string;
+	componentLibrarySlug?: string | null;
+	componentSlug?: string | null;
+}
+
+export function getEntryPageUrl(entry: EntryAddress): string | null {
+	if (entry.kind !== "component") return getCatalogEntryUrl(entry.kind, entry.slug);
+	const { componentLibrarySlug: library, componentSlug: component } = entry;
+	if (!library || !component) return null;
+	return `${WEB_BASE}/libraries/${encodeURIComponent(library)}/${encodeURIComponent(component)}`;
+}
+
 export function escapeCatalogText(value: string): string {
 	return value
 		.replaceAll("&", "&amp;")

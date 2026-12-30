@@ -73,6 +73,8 @@ describe("suggesting a tool", () => {
 		expect(await sendToolRequest(input)).toEqual({ status: "sent" });
 		expect(calls[0]?.url).toBe("https://api.updatenight.com/api/tool-requests");
 		expect((calls[0]?.init.headers as Record<string, string>).Authorization).toBe("Bearer extension-token");
+		// The popup can close while the suggestion is on its way.
+		expect(calls[0]?.init.keepalive).toBe(true);
 	});
 
 	it("does not send when signed out, and says when offline", async () => {

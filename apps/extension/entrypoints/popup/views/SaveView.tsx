@@ -35,7 +35,7 @@ import {
 import { addTags } from "@/lib/tags";
 import { getCatalogEntryUrl } from "@/lib/catalog";
 import { Icon } from "../Icon";
-import { Cover, EntryLogo, resolveTargetTab } from "./save-parts";
+import { Cover, EntryLogo, isTyping, resolveTargetTab } from "./save-parts";
 import { SaveDone } from "./SaveDone";
 import { TagEditor } from "./TagEditor";
 
@@ -47,7 +47,7 @@ type Phase =
   | { name: "error"; error: unknown }
   | { name: "offline" }
   | { name: "saved"; item: LibraryItem; undoing: boolean; undoError: string | null }
-  | { name: "already"; item: LibraryItem };
+  | { name: "already"; item: LibraryItem; added: boolean };
 
 type FolderState = { status: "loading" } | { status: "ready"; folders: LibraryFolder[] } | { status: "failed" };
 
@@ -124,7 +124,7 @@ export function SaveView({ onSuggest, onSignedOut }: SaveViewProps) {
     setDraft(start);
 
     if (saved) {
-      setPhase({ name: "already", item: saved });
+      setPhase({ name: "already", item: saved, added: false });
     } else if (typeof navigator !== "undefined" && navigator.onLine === false) {
       setPhase({ name: "offline" });
     } else {
@@ -152,8 +152,10 @@ export function SaveView({ onSuggest, onSignedOut }: SaveViewProps) {
     void load();
   }, [load]);
 
-  // Focus follows the state: the title to start, the main action after.
+  // Focus follows the state: the title to start, the main action after. A
+  // connection that drops or returns leaves it with the person who types.
   useEffect(() => {
+    if ((phase.name === "ready" || phase.name === "offline") && isTyping()) return;
     if (phase.name === "ready") {
       if (notice) saveRef.current?.focus();
       else titleRef.current?.focus({ preventScroll: true });
@@ -200,14 +202,14 @@ export function SaveView({ onSuggest, onSignedOut }: SaveViewProps) {
         setTagText("");
         update({ tags });
       }
-      const { item, created } = await saveLibraryItem(
+      const { item, created, added } = await saveLibraryItem(
         buildSaveInput(meta, { ...draft, tags }, "popup", { entryId: entry?._id ?? null })
       );
       editedRef.current = false;
-      void dropDraft("save");
+      void dropDraft("save", meta.url);
       // Folders that did not load say nothing about the one to use next time.
       if (folders.status === "ready") void setLastFolder(draft.folderId);
-      setPhase(created ? { name: "saved", item, undoing: false, undoError: null } : { name: "already", item });
+      setPhase(created ? { name: "saved", item, undoing: false, undoError: null } : { name: "already", item, added });
     } catch (error) {
       setPhase(
         error instanceof LibraryApiError && error.reason === "offline"
@@ -294,6 +296,7 @@ export function SaveView({ onSuggest, onSignedOut }: SaveViewProps) {
       <SaveDone
         item={item}
         already={phase.name === "already"}
+        added={phase.name === "already" && phase.added}
         draft={draft}
         meta={meta}
         entry={entry}

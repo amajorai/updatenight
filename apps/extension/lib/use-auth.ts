@@ -3,7 +3,7 @@
 
 import { useCallback, useEffect, useRef, useState } from "react";
 import { endsSignIn, getSession } from "./api";
-import { startDeviceFlow } from "./auth";
+import { sendSignOut, startDeviceFlow } from "./auth";
 import { getPendingSignIn, RESUME_POLL } from "./pending-sign-in";
 import { clearAuth, getToken, getUser, setToken, setUser, TOKEN_KEY } from "./storage";
 import type { User } from "./types";
@@ -153,7 +153,9 @@ export function useAuth(): AuthState {
   const logout = useCallback(async () => {
     // What was typed belongs to the person who signs out.
     await browser.storage.session.clear().catch(() => undefined);
+    const token = await getToken().catch(() => null);
     await endSignIn(null);
+    if (token) void sendSignOut(token);
   }, [endSignIn]);
 
   return { loading, user, waiting: deviceCode !== null, error, login, cancel, logout, signInAgain };

@@ -175,12 +175,13 @@ async function runSave(requestId: string, pending: PendingSave) {
   const base = { ...pending.toast, requestId };
   await notify(tabId, { ...base, phase: "saving" });
   try {
-    const { item, created } = await saveLibraryItem(pending.input);
+    const { item, created, added } = await saveLibraryItem(pending.input);
     void dropPendingSave(requestId);
     await notify(tabId, {
       ...base,
       phase: created ? "saved" : "already",
       itemId: item._id,
+      added,
       folderName: item.folder?.name ?? null,
       detail: created ? undefined : relativeTime(item.createdAt),
     });
@@ -191,7 +192,10 @@ async function runSave(requestId: string, pending: PendingSave) {
     }
     const words = describeLibraryError(error);
     const offline = error instanceof LibraryApiError && error.reason === "offline";
-    await notify(tabId, { ...base, phase: offline ? "offline" : "error", detail: words.detail });
+    // The page is saved, and the same words will not fit the next time either.
+    const canRetry = !(error instanceof LibraryApiError && error.reason === "no-room");
+    if (!canRetry) void dropPendingSave(requestId);
+    await notify(tabId, { ...base, phase: offline ? "offline" : "error", detail: words.detail, canRetry });
   }
 }
 

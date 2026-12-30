@@ -2,6 +2,7 @@ import { describe, expect, it } from "bun:test";
 import {
 	escapeCatalogText,
 	getCatalogEntryUrl,
+	getEntryPageUrl,
 	normalizeCatalogUrl,
 } from "./catalog";
 import { WEB_BASE } from "./site";
@@ -27,6 +28,18 @@ describe("extension catalog links", () => {
 			`${WEB_BASE}/libraries/quiet-ui`
 		);
 		expect(getCatalogEntryUrl("other", "slug")).toBeNull();
+	});
+
+	it("opens a single component under its library", () => {
+		const component = {
+			kind: "component",
+			slug: "quiet-ui-date-picker",
+			componentLibrarySlug: "quiet-ui",
+			componentSlug: "date-picker",
+		};
+		expect(getEntryPageUrl(component)).toBe(`${WEB_BASE}/libraries/quiet-ui/date-picker`);
+		expect(getEntryPageUrl({ ...component, componentSlug: null })).toBeNull();
+		expect(getEntryPageUrl({ kind: "tool", slug: "pixel-editor" })).toBe(`${WEB_BASE}/tools/pixel-editor`);
 	});
 
 	it("encodes a slug as one route segment", () => {
