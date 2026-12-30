@@ -41,9 +41,13 @@ async function writeToGus({ open, page }, words) {
 const send = (inside) =>
 	inside.getByRole("button", { exact: true, name: "Send" }).click();
 
+// The service worker sends past `route` in WebKit.
+const NO_WORKER = { serviceWorkers: "block" };
+
 export const scenes = [
 	{
 		as: "dee",
+		context: NO_WORKER,
 		name: "leave-while-sending",
 		play: async ({ context, open, page, shot, site }) => {
 			startOver(site);
@@ -89,6 +93,7 @@ export const scenes = [
 	},
 	{
 		as: "dee",
+		context: NO_WORKER,
 		// The changed text is refused: the first one waits for an answer.
 		expected: ["/api/messages/conversations answered 409"],
 		name: "answer-lost",
