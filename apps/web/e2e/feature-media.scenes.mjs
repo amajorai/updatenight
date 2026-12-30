@@ -160,6 +160,26 @@ export const scenes = [
 	},
 	{
 		context: { reducedMotion: "no-preference" },
+		name: "story-held-by-key",
+		play: async ({ open, page, shot, site }) => {
+			await open(`/news/${site.media.news.five}`);
+			await loaded(page);
+			const focused = front(page).locator(".un-lb-trigger:focus");
+			await front(page).locator(".un-lb-trigger").focus();
+			await page.keyboard.press("ArrowRight");
+			await focused.waitFor();
+			// A slide stays 5 seconds. This one waits while the keyboard is on it.
+			await page.waitForTimeout(6500);
+			if (!(await focused.count())) {
+				throw new Error("the gallery moves on and takes the focus away");
+			}
+			await page.keyboard.press("ArrowLeft");
+			await focused.waitFor();
+			await shot("25-held-by-key");
+		},
+	},
+	{
+		context: { reducedMotion: "no-preference" },
 		name: "story-video",
 		play: async ({ open, page, shot, site }) => {
 			await open(`/news/${site.media.news.mixed}`);

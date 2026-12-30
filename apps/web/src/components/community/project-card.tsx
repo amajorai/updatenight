@@ -60,7 +60,7 @@ function SiteTile({ project }: { project: ShowcaseProject }) {
 					width={48}
 				/>
 			)}
-			<span className="line-clamp-2 font-display text-2xl text-frame-ink/80 leading-tight">
+			<span className="line-clamp-2 max-w-full break-words font-display text-2xl text-frame-ink/80 leading-tight">
 				{project.title}
 			</span>
 		</div>

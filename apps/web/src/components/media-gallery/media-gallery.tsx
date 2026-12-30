@@ -135,6 +135,8 @@ export function MediaGallery({
 	const [api, setApi] = useState<CarouselApi>();
 	const [selected, setSelected] = useState(0);
 	const [failed, setFailed] = useState<readonly string[]>([]);
+	// The keyboard is on a slide: moving on would take the focus away with it.
+	const [held, setHeld] = useState(false);
 	// The viewer has a thumbnail of every picture, so then they all load, and
 	// one whose file is gone leaves both.
 	const [viewed, setViewed] = useState(false);
@@ -237,6 +239,12 @@ export function MediaGallery({
 			<Carousel
 				aria-label={`Pictures and videos: ${name}`}
 				className={cn("outline-none", frameClassName)}
+				onBlur={(event) => {
+					if (!event.currentTarget.contains(event.relatedTarget)) {
+						setHeld(false);
+					}
+				}}
+				onFocus={(event) => setHeld(event.target.matches(":focus-visible"))}
 				onKeyDownCapture={onKeyDown}
 				opts={CAROUSEL_OPTIONS}
 				role="region"
@@ -292,7 +300,7 @@ export function MediaGallery({
 					}
 					onIndexChange={show}
 					pace={5}
-					paused={!inView || isMovingPiece(pieces[current])}
+					paused={held || !inView || isMovingPiece(pieces[current])}
 					surface={playerSurface}
 				/>
 			)}
