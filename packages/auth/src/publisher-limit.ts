@@ -66,13 +66,18 @@ export interface PublisherLimitDeps {
 	findSubscription: (userId: string) => Promise<SubscriptionAccess | null>;
 }
 
+/** What somebody else reads who wants to make this account an owner. */
+export const OWNER_LIMIT_MESSAGE =
+	"This person already has as many publishers as their plan includes. They can upgrade or delete one first.";
+
 /**
  * Throws a 403 with a plain-English message when the account already owns as
  * many publishers as its plan allows.
  */
 export async function assertPublisherLimit(
 	user: PublisherOwner,
-	deps: PublisherLimitDeps
+	deps: PublisherLimitDeps,
+	message: (tier: Tier) => string = publisherLimitMessage
 ): Promise<void> {
 	if (isStaff(user)) {
 		return;
@@ -82,9 +87,17 @@ export async function assertPublisherLimit(
 	if (owned >= PUBLISHER_LIMITS[tier]) {
 		throw new APIError("FORBIDDEN", {
 			code: PUBLISHER_LIMIT_CODE,
-			message: publisherLimitMessage(tier),
+			message: message(tier),
 		});
 	}
+}
+
+/** Whether a stored role, which may be a list such as "admin,owner", owns. */
+export function isOwnerRole(role: unknown): boolean {
+	return (
+		typeof role === "string" &&
+		role.split(",").some((one) => one.trim() === "owner")
+	);
 }
 
 type Doc = Record<string, unknown>;

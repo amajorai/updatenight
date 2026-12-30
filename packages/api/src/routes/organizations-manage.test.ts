@@ -1,5 +1,6 @@
 import { beforeEach, describe, expect, it, mock } from "bun:test";
 import { fakeQuery, type QueryLog } from "@updatenight/db/testing/fake-query";
+import mongoose from "mongoose";
 import {
 	fakeStorage,
 	fileForm,
@@ -16,7 +17,18 @@ const NEW_LOGO_KEY = /^org-logos\/org-1\/[0-9a-f-]{36}\.png$/;
 
 let currentUser: AppEnv["Variables"]["user"] = null;
 let membership: { role: string } | null = null;
-let storedOrg: { logo?: string } | null = null;
+let storedOrg: { _id?: unknown; logo?: string } | null = null;
+// Finds the stored team by the `_id` it has, in the shape it has it. Teams
+// made by better-auth have an ObjectId there and no `id`.
+const findTeam = (filter: Record<string, unknown>) => {
+	const id = storedOrg?._id ?? ORG;
+	const parts = (filter.$or ?? []) as { _id?: { $in: unknown[] } }[];
+	const asked = parts.flatMap((part) => part._id?.$in ?? []);
+	const found = asked.some(
+		(one) => typeof one === typeof id && String(one) === String(id)
+	);
+	return found ? storedOrg : null;
+};
 let memberQueries: Record<string, unknown>[] = [];
 
 const storage = fakeStorage();
@@ -84,7 +96,7 @@ mock.module("@updatenight/db", () => ({
 						memberQueries.push(filter);
 						return Promise.resolve(membership);
 					}
-					return Promise.resolve(storedOrg);
+					return Promise.resolve(findTeam(filter));
 				},
 			}),
 		}),
@@ -269,6 +281,43 @@ describe("organization logo", () => {
 			organizationId: ORG,
 			data: { logo },
 		});
+	});
+
+	it("removes the old file of a team that better-auth made", async () => {
+		const teamId = "a".repeat(24);
+		const old = `org-logos/${teamId}/old.png`;
+		membership = { role: "owner" };
+		storedOrg = {
+			_id: new mongoose.Types.ObjectId(teamId),
+			logo: `${PUBLIC_URL}/${old}`,
+		};
+		const send = (method: string, body?: FormData) =>
+			organizations.request(`/${teamId}/logo`, { method, body });
+
+		expect((await send("POST", logoForm())).status).toBe(200);
+		expect(storage.commands()).toEqual(["put", "delete"]);
+		expect(storage.calls[1]?.input).toEqual(storage.object(old));
+
+		storage.calls = [];
+		expect((await send("DELETE")).status).toBe(200);
+		storage.expectDeletedOnly(old);
+	});
+
+	it("keeps the old file while the team still shows it", async () => {
+		membership = { role: "owner" };
+		storedOrg = { logo: `${PUBLIC_URL}/org-logos/${ORG}/old.png` };
+		for (const [method, sent] of [
+			["POST", ["put"]],
+			["DELETE", []],
+		] as const) {
+			storage.calls = [];
+			updateOrganization.mockImplementationOnce(() =>
+				Promise.reject(new Error("the update failed"))
+			);
+			const body = method === "POST" ? logoForm() : undefined;
+			expect((await request(method, "/logo", body)).status).toBe(500);
+			expect(storage.commands()).toEqual([...sent]);
+		}
 	});
 
 	it("never deletes a stored file outside the folder of the organization", async () => {

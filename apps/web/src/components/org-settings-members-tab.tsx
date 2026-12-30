@@ -7,6 +7,7 @@ import {
 	CardHeader,
 	CardTitle,
 } from "@updatenight/ui/components/card";
+import { useConfirm } from "@updatenight/ui/components/confirm-dialog";
 import {
 	DropDrawer,
 	DropDrawerContent,
@@ -25,6 +26,7 @@ import { useRouter } from "next/navigation";
 import { useState } from "react";
 import { toast } from "sonner";
 import { authClient } from "@/src/lib/auth-client";
+import { rolesToGive, type TeamRole } from "@/src/lib/member-roles";
 import { pendingInvitations } from "@/src/lib/pending-invitations";
 import { answered } from "@/src/lib/reach";
 import type { FullOrg, OrgInvitation, OrgMember } from "./org-settings-types";
@@ -56,16 +58,25 @@ export function MembersTab({
 	onOrgUpdated: (updated: Partial<FullOrg>) => void;
 }) {
 	const router = useRouter();
+	const { confirm, dialog } = useConfirm();
 	const canManage = currentRole === "owner" || currentRole === "admin";
 
-	async function handleRoleChange(
-		memberId: string,
-		role: "owner" | "admin" | "member"
-	) {
+	async function handleRoleChange(member: OrgMember, role: TeamRole) {
+		if (
+			role === "owner" &&
+			!(await confirm({
+				actionLabel: "Make owner",
+				description:
+					"An owner can do everything you can, and can delete the publisher. You cannot take this back here. You stay an owner too, until you leave.",
+				title: `Make ${member.user.name} an owner?`,
+			}))
+		) {
+			return;
+		}
 		const { error } = await answered(
 			authClient.organization.updateMemberRole({
 				organizationId: org.id,
-				memberId,
+				memberId: member.id,
 				role,
 			})
 		);
@@ -74,7 +85,9 @@ export function MembersTab({
 			return;
 		}
 		onOrgUpdated({
-			members: org.members.map((m) => (m.id === memberId ? { ...m, role } : m)),
+			members: org.members.map((m) =>
+				m.id === member.id ? { ...m, role } : m
+			),
 		});
 		toast.success("Role updated");
 	}
@@ -117,8 +130,7 @@ export function MembersTab({
 				<div className="divide-y divide-border/50">
 					{org.members.map((member) => {
 						const isSelf = member.userId === currentUserId;
-						const canChangeRole =
-							canManage && member.role !== "owner" && !isSelf;
+						const roles = isSelf ? [] : rolesToGive(currentRole, member.role);
 						const canRemove = (canManage && member.role !== "owner") || isSelf;
 
 						return (
@@ -145,7 +157,7 @@ export function MembersTab({
 									</p>
 								</div>
 								<RoleBadge role={member.role} />
-								{(canChangeRole || canRemove) && (
+								{(roles.length > 0 || canRemove) && (
 									<DropDrawer>
 										<DropDrawerTrigger
 											aria-label={`Actions for ${member.user.name}`}
@@ -155,28 +167,14 @@ export function MembersTab({
 										</DropDrawerTrigger>
 										<DropDrawerContent align="end">
 											<DropDrawerGroup>
-												{canChangeRole && (
-													<>
-														{member.role !== "admin" && (
-															<DropDrawerItem
-																onClick={() =>
-																	handleRoleChange(member.id, "admin")
-																}
-															>
-																Make admin
-															</DropDrawerItem>
-														)}
-														{member.role !== "member" && (
-															<DropDrawerItem
-																onClick={() =>
-																	handleRoleChange(member.id, "member")
-																}
-															>
-																Make member
-															</DropDrawerItem>
-														)}
-													</>
-												)}
+												{roles.map((role) => (
+													<DropDrawerItem
+														afterClose={() => handleRoleChange(member, role)}
+														key={role}
+													>
+														Make {role}
+													</DropDrawerItem>
+												))}
 												{canRemove && (
 													<DropDrawerItem
 														className="text-destructive focus:text-destructive"
@@ -194,6 +192,7 @@ export function MembersTab({
 						);
 					})}
 				</div>
+				{dialog}
 			</CardContent>
 		</Card>
 	);

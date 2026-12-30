@@ -13,6 +13,7 @@ import {
 	PublicWriteLimitError,
 	submitPublicTool,
 } from "../lib/public-writes.ts";
+import { teamsById } from "../lib/stored-ids.ts";
 import { requireUserMiddleware } from "../middleware/guards.ts";
 import type { AppEnv } from "../types.ts";
 
@@ -218,7 +219,7 @@ organizations.post("/:orgId/logo", async (c) => {
 	const existingOrg = await client
 		.db()
 		.collection("organization")
-		.findOne({ id: orgId });
+		.findOne(teamsById([orgId]));
 
 	const ext = file.type.split("/")[1].replace("jpeg", "jpg");
 	const key = `org-logos/${orgId}/${crypto.randomUUID()}.${ext}`;
@@ -251,7 +252,16 @@ organizations.post("/:orgId/logo", async (c) => {
 		return c.json({ error: "Storage error" }, 502);
 	}
 
-	// Delete the old logo if it is one of this organization's stored files
+	const imageUrl = `${env.R2_PUBLIC_URL}/${key}`;
+
+	const { auth } = await import("@updatenight/auth");
+	await auth.api.updateOrganization({
+		body: { organizationId: orgId, data: { logo: imageUrl } },
+		headers: c.req.raw.headers,
+	});
+
+	// Delete the old logo if it is one of this organization's stored files. It
+	// goes last: until the update is done the team still shows it.
 	const oldKey = ownImageKey(
 		(existingOrg as { logo?: string } | null)?.logo,
 		env.R2_PUBLIC_URL,
@@ -266,14 +276,6 @@ organizations.post("/:orgId/logo", async (c) => {
 			// non-fatal
 		}
 	}
-
-	const imageUrl = `${env.R2_PUBLIC_URL}/${key}`;
-
-	const { auth } = await import("@updatenight/auth");
-	await auth.api.updateOrganization({
-		body: { organizationId: orgId, data: { logo: imageUrl } },
-		headers: c.req.raw.headers,
-	});
 
 	return c.json({ logo: imageUrl });
 });
@@ -294,9 +296,15 @@ organizations.delete("/:orgId/logo", async (c) => {
 	const existingOrg = await client
 		.db()
 		.collection("organization")
-		.findOne({ id: orgId });
+		.findOne(teamsById([orgId]));
 
 	const currentLogo = (existingOrg as { logo?: string } | null)?.logo;
+
+	const { auth } = await import("@updatenight/auth");
+	await auth.api.updateOrganization({
+		body: { organizationId: orgId, data: { logo: "" } },
+		headers: c.req.raw.headers,
+	});
 
 	// Only delete from R2 if the logo is one of this organization's files
 	const key = env.R2_PUBLIC_URL
@@ -325,12 +333,6 @@ organizations.delete("/:orgId/logo", async (c) => {
 			// non-fatal
 		}
 	}
-
-	const { auth } = await import("@updatenight/auth");
-	await auth.api.updateOrganization({
-		body: { organizationId: orgId, data: { logo: "" } },
-		headers: c.req.raw.headers,
-	});
 
 	return c.json({ ok: true });
 });

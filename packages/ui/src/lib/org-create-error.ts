@@ -5,6 +5,26 @@ export interface CreateOrganizationError {
 	status?: number;
 }
 
+/** Result shape of better-auth's organization.create. */
+export interface CreateOrganizationResult {
+	data: unknown;
+	error: CreateOrganizationError | null;
+}
+
+/**
+ * Waits for the create call. The auth client hands back a refusal as `error`,
+ * but throws when the connection is lost: that comes back as `error` too.
+ */
+export async function createAnswer(
+	call: () => Promise<CreateOrganizationResult>
+): Promise<CreateOrganizationResult> {
+	try {
+		return await call();
+	} catch {
+		return { data: null, error: { code: "NOT_REACHED" } };
+	}
+}
+
 /**
  * What the Create publisher dialog says when the server refuses. The
  * better-auth codes become plain words; the publisher limit already comes
@@ -15,6 +35,8 @@ export function createPublisherErrorMessage(
 	slug: string
 ): string {
 	switch (error.code) {
+		case "NOT_REACHED":
+			return "Could not reach Update Night. Check your connection, then try again.";
 		case "PUBLISHER_LIMIT_REACHED":
 			return (
 				error.message ??

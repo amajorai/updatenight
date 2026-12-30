@@ -1,5 +1,5 @@
 import { describe, expect, test } from "bun:test";
-import { createPublisherErrorMessage } from "./org-create-error";
+import { createAnswer, createPublisherErrorMessage } from "./org-create-error";
 
 describe("Create publisher error message", () => {
 	test("shows the publisher limit message of the server as it is", () => {
@@ -42,6 +42,21 @@ describe("Create publisher error message", () => {
 		expect(createPublisherErrorMessage({ status: 429 }, "x")).toContain(
 			"Wait a minute"
 		);
+	});
+
+	test("a lost connection is an answer with words, not a dialog that hangs", async () => {
+		const { data, error } = await createAnswer(() =>
+			Promise.reject(new TypeError("Failed to fetch"))
+		);
+		expect(data).toBeNull();
+		expect(createPublisherErrorMessage(error ?? {}, "x")).toBe(
+			"Could not reach Update Night. Check your connection, then try again."
+		);
+	});
+
+	test("hands on what the server answers", async () => {
+		const answer = { data: { id: "team-1" }, error: null };
+		expect(await createAnswer(() => Promise.resolve(answer))).toEqual(answer);
 	});
 
 	test("falls back to the server message, then to a plain one", () => {

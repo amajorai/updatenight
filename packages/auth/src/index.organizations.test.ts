@@ -1,6 +1,7 @@
 import { describe, expect, it, spyOn } from "bun:test";
 import {
 	configure,
+	deleted,
 	findSubscription,
 	HOUR,
 	NOW,
@@ -125,6 +126,32 @@ describe("how many publishers an account may own", () => {
 		expect(findSubscription).not.toHaveBeenCalled();
 	});
 
+	it("counts a publisher somebody is handed like one they create", async () => {
+		const hooks = configure().organization.organizationHooks;
+		const give = (from: string, newRole: string) =>
+			hooks.beforeUpdateMemberRole({ member: { role: from }, newRole, user });
+		const accept = (role: string) =>
+			hooks.beforeAcceptInvitation({ invitation: { role }, user });
+
+		owns(1);
+		await expect(give("member", "owner")).rejects.toMatchObject({
+			body: {
+				code: "PUBLISHER_LIMIT_REACHED",
+				message: expect.stringContaining("This person already has"),
+			},
+			statusCode: 403,
+		});
+		await expect(accept("owner")).rejects.toMatchObject({ statusCode: 403 });
+		// Every other role, and an owner who stays one, needs no room.
+		await give("member", "admin");
+		await give("owner", "admin,owner");
+		await accept("member");
+
+		owns(0);
+		await give("admin", "owner");
+		await accept("owner");
+	});
+
 	it("does not take a role it does not know for a staff role", async () => {
 		owns(1);
 		for (const role of ["owner", "ADMIN", "", undefined]) {
@@ -162,12 +189,23 @@ describe("deleting a team", () => {
 		});
 	});
 
+	it("deletes the jobs, the library, the tools and the domains of that team", async () => {
+		await afterDelete();
+
+		for (const name of ["domainverifications", "jobs", "orgtools"]) {
+			expect(deleted[name]).toEqual([{ orgId: "team-1" }]);
+		}
+		expect(deleted.saves).toEqual([{ organizationId: "team-1" }]);
+	});
+
 	it("does not fail the removal that is already done", async () => {
 		const logged = spyOn(console, "error").mockImplementation(() => undefined);
 		try {
 			stubs.updateManyFails = true;
 			await afterDelete();
 			expect(logged).toHaveBeenCalledTimes(1);
+			// The other step still runs.
+			expect(deleted.jobs).toEqual([{ orgId: "team-1" }]);
 		} finally {
 			logged.mockRestore();
 		}

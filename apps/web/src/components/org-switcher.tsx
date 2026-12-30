@@ -18,7 +18,10 @@ import { Skeleton } from "@updatenight/ui/components/skeleton";
 import { Check, ChevronDown, Plus, Settings } from "lucide-react";
 import { useRouter } from "next/navigation";
 import { useCallback, useEffect, useState, useSyncExternalStore } from "react";
+import { toast } from "sonner";
 import { authClient } from "@/src/lib/auth-client";
+import { answered } from "@/src/lib/reach";
+import { switchProblem } from "@/src/lib/switch-publisher";
 
 function useOrganizations() {
 	const { data: session } = authClient.useSession();
@@ -29,7 +32,7 @@ function useOrganizations() {
 		if (!session) {
 			return;
 		}
-		authClient.organization.list().then(({ data }) => {
+		answered(authClient.organization.list()).then(({ data }) => {
 			if (data) {
 				setOrgs(data as Organization[]);
 			}
@@ -76,12 +79,17 @@ export default function OrgSwitcher() {
 	const currentLogo = activeOrg?.logo ?? session.user.image;
 
 	const handleSelect = async (orgId: string | null) => {
-		await authClient.organization.setActive({ organizationId: orgId });
+		const problem = await switchProblem(
+			authClient.organization.setActive({ organizationId: orgId })
+		);
+		if (problem) {
+			toast.error("Could not switch publisher", { description: problem });
+		}
 	};
 
 	const handleCreated = async (org: Organization) => {
 		setOrgs((prev) => [...prev, org]);
-		await authClient.organization.setActive({ organizationId: org.id });
+		await handleSelect(org.id);
 		router.refresh();
 	};
 

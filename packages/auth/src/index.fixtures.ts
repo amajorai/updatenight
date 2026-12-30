@@ -118,10 +118,19 @@ export interface OrganizationOptions {
 			organization: Row & { id: string };
 			user: Row;
 		}) => Promise<void>;
+		beforeAcceptInvitation: (input: {
+			invitation: Row;
+			user: Row;
+		}) => Promise<void>;
 		beforeCreateOrganization: (input: {
 			organization: Row;
 			user: Row;
 		}) => Promise<unknown>;
+		beforeUpdateMemberRole: (input: {
+			member: Row;
+			newRole: string;
+			user: Row;
+		}) => Promise<void>;
 	};
 	sendInvitationEmail: (params: unknown) => Promise<void>;
 }

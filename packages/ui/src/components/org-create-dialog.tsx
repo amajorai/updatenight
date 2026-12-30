@@ -11,9 +11,11 @@ import {
 import { Input } from "@updatenight/ui/components/input";
 import { Label } from "@updatenight/ui/components/label";
 import {
-	type CreateOrganizationError,
+	type CreateOrganizationResult,
+	createAnswer,
 	createPublisherErrorMessage,
 } from "@updatenight/ui/lib/org-create-error";
+import { toOrgSlug } from "@updatenight/ui/lib/org-slug";
 import { useState } from "react";
 
 export interface Organization {
@@ -21,20 +23,6 @@ export interface Organization {
 	logo?: string | null;
 	name: string;
 	slug: string;
-}
-
-/** Result shape of better-auth's organization.create. */
-export interface CreateOrganizationResult {
-	data: unknown;
-	error: CreateOrganizationError | null;
-}
-
-export function toOrgSlug(name: string) {
-	return name
-		.toLowerCase()
-		.trim()
-		.replace(/[^a-z0-9]+/g, "-")
-		.replace(/^-|-$/g, "");
 }
 
 /**
@@ -68,10 +56,9 @@ export function CreateOrgDialog({
 		}
 		setLoading(true);
 		setError(null);
-		const { data, error: err } = await createOrganization({
-			name: name.trim(),
-			slug,
-		});
+		const { data, error: err } = await createAnswer(() =>
+			createOrganization({ name: name.trim(), slug })
+		);
 		setLoading(false);
 		if (err) {
 			setError(createPublisherErrorMessage(err, slug));
