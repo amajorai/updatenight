@@ -104,6 +104,8 @@ export async function pageForRole(role, contextOptions = {}) {
 	if (role) {
 		await context.addCookies([
 			{ name: "e2e-role", value: role, url: webUrl, httpOnly: false },
+			// Without one the site takes the browser for signed out, unasked.
+			{ name: "better-auth.session_token", value: role, url: webUrl },
 		]);
 	}
 	const page = await context.newPage();
