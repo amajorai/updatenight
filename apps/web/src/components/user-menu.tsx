@@ -48,6 +48,7 @@ import {
 	SIGN_OUT_FAILED_TOAST_MS,
 	signOutFailedMessage,
 } from "@/src/lib/offline/online";
+import { resetSavedLookup } from "@/src/lib/saved-lookup";
 import { DOCS_URL } from "@/src/lib/site";
 import type { Viewer } from "@/src/lib/use-viewer";
 
@@ -239,6 +240,7 @@ export function AccountMenu({
 						// Likes, saves and joins of this visitor are not the next one's.
 						forgetLiveState();
 						resetItemReactions();
+						resetSavedLookup();
 						await purgeUserData();
 						// A full load: the router keeps the pages of this account and
 						// would show them again on Back.

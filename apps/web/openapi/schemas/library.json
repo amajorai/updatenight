@@ -198,6 +198,15 @@
       "saveId": {
         "type": "string",
         "description": "Only when `saved` is true."
+      },
+      "collectionIds": {
+        "type": "array",
+        "items": {
+          "type": "string",
+          "pattern": "^[a-fA-F0-9]{24}$",
+          "description": "A 24 character hexadecimal id."
+        },
+        "description": "The folders the save is in. Only when `saved` is true."
       }
     },
     "required": ["saved"]

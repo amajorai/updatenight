@@ -297,13 +297,13 @@ export function showSaveToast(msg: SaveToastMessage) {
   card.dataset.kind = msg.kind;
 
   const headings: Record<SaveToastMessage["phase"], string> = {
-    saving: "Saving to your library",
+    saving: "Adding to Saved",
     saved: TOAST_HEADINGS[msg.kind],
-    already: "Already in your library",
+    already: "Already in Saved",
     error: "Could not save",
     offline: "You are offline",
     "signed-out": "Sign in to save",
-    removed: "Removed from your library",
+    removed: "Removed from Saved",
     "undo-failed": "Undo did not go through",
   };
 
@@ -349,13 +349,13 @@ export function showSaveToast(msg: SaveToastMessage) {
         showSaveToast(
           res?.ok
             ? { ...msg, phase: "removed" }
-            : { ...msg, phase: "undo-failed", detail: res?.detail ?? "The save is still in your library." }
+            : { ...msg, phase: "undo-failed", detail: res?.detail ?? "It is still in Saved." }
         );
       }),
-      button("Open in library", "primary", null, openLibrary)
+      button("Open in Saved", "primary", null, openLibrary)
     );
   } else if (msg.phase === "already" || msg.phase === "undo-failed") {
-    actions.append(button("Open in library", "primary", null, openLibrary));
+    actions.append(button("Open in Saved", "primary", null, openLibrary));
   } else if (msg.phase === "error" || msg.phase === "offline") {
     actions.append(
       button("Retry", "primary", iconSvg("retry", 13), () => {

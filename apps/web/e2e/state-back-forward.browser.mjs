@@ -195,6 +195,36 @@ describe("changes survive Back, Forward and reload", () => {
 		}
 	});
 
+	it("a list shows what is saved after a reload, with one request", {
+		timeout: 120_000,
+	}, async () => {
+		resetMockState();
+		state.collections = [];
+		state.saves = [
+			{ _id: "save-1", collectionIds: [], entryId: { _id: "entry-1" } },
+		];
+		const page = await pageForRole("user");
+		try {
+			await page.goto(`${webUrl}/tools`, { waitUntil: "domcontentloaded" });
+			await page.waitForLoadState("networkidle");
+			const saved = firstVisible(
+				page.getByRole("button", { name: "Example tool saved, open options" })
+			);
+			await saved.waitFor();
+
+			state.apiCalls = [];
+			await page.reload({ waitUntil: "domcontentloaded" });
+			await page.waitForLoadState("networkidle");
+			await saved.waitFor();
+			const lookups = state.apiCalls.filter((call) =>
+				call.startsWith("GET /api/library/saves/check")
+			);
+			assert.equal(lookups.length, 1, lookups.join(", "));
+		} finally {
+			await page.context().close();
+		}
+	});
+
 	for (const how of ["key", "button"]) {
 		it(`search on a phone opens results with the ${how}`, {
 			timeout: 120_000,

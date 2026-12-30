@@ -21,7 +21,7 @@ export function LibraryView() {
       setShown(q);
     } catch (err) {
       setItems([]);
-      setError(describeLibraryError(err).detail.replace("Nothing was saved.", "").trim() || "Your library could not load.");
+      setError(describeLibraryError(err).detail.replace("Nothing was saved.", "").trim() || "Your saves could not load.");
     } finally {
       setLoading(false);
     }
@@ -44,8 +44,8 @@ export function LibraryView() {
           className="search-input"
           value={query}
           onChange={(e) => setQuery(e.target.value)}
-          placeholder="Search your library"
-          aria-label="Search your library"
+          placeholder="Search your saves"
+          aria-label="Search your saves"
           maxLength={200}
         />
         <button type="submit" className="btn-icon" aria-label="Search">
@@ -55,14 +55,14 @@ export function LibraryView() {
 
       {loading ? (
         <div className="loading-row">
-          <div className="spinner" role="status" aria-label="Loading your library" />
+          <div className="spinner" role="status" aria-label="Loading your saves" />
         </div>
       ) : error ? (
         <LoadError message={error} onRetry={() => void load(shown)} />
       ) : items.length === 0 ? (
         <div className="empty-state">
           <Icon name="bookmark" size={22} />
-          <div>{shown ? `Nothing in your library matches "${shown}"` : "Your library is empty"}</div>
+          <div>{shown ? `Nothing in Saved matches "${shown}"` : "Nothing saved yet"}</div>
           <div className="empty-text">
             {shown ? "Try other words." : "Open the Save tab on any page, or right-click a link, image or text."}
           </div>
@@ -77,7 +77,7 @@ export function LibraryView() {
           Private
         </span>
         <button type="button" className="btn-secondary" onClick={() => openTab(LIBRARY_URL)}>
-          Open full library
+          Open Saved
           <Icon name="arrowUpRight" size={15} />
         </button>
       </div>

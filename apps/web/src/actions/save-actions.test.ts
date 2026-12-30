@@ -160,6 +160,16 @@ describe("save status and folders", () => {
 		);
 	});
 
+	it("reads the short answer for an entry that is not saved", async () => {
+		apiGet.mockResolvedValueOnce({ saved: false });
+
+		expect(await fetchSaveStatus("entry-1")).toEqual({
+			saved: false,
+			saveId: null,
+			collectionIds: [],
+		});
+	});
+
 	it("shows an entry as not saved when its status can not be read", async () => {
 		apiGet.mockRejectedValueOnce(new Error("API error 500"));
 

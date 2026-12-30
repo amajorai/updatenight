@@ -225,7 +225,7 @@ meLibrary.post(
 		if ((await LibraryItem.countDocuments({ userId })) >= LIBRARY_ITEM_MAX) {
 			return c.json(
 				{
-					error: `Your library holds ${LIBRARY_ITEM_MAX} pages, the most it keeps. Delete some to save more.`,
+					error: `Saved holds ${LIBRARY_ITEM_MAX} pages, the most it keeps. Delete some to save more.`,
 				},
 				429
 			);

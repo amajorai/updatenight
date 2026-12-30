@@ -38,8 +38,8 @@ export function AuthView({ onLogin, onCancel, error }: Props) {
       <div className="auth-body">
         <h1 className="auth-title">Save what you find</h1>
         <p className="auth-tagline">
-          Keep tools, repos, MCP servers and reads in your own library. It is private: only you and
-          your agents can read it.
+          Keep tools, repos, MCP servers and reads in Saved. It is private: only you and your agents
+          can read it.
         </p>
 
         {waiting ? (
@@ -81,7 +81,7 @@ export function AuthView({ onLogin, onCancel, error }: Props) {
         )}
         <p className="auth-fine">
           <Icon name="lock" size={12} />
-          Your library is private
+          Your saves are private
         </p>
       </div>
     </div>

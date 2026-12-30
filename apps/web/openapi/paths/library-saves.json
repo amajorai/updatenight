@@ -78,7 +78,7 @@
       "operationId": "checkLibrarySave",
       "tags": ["Library"],
       "summary": "Check whether an entry is saved",
-      "description": "Says whether the signed-in user has saved an entry, and gives the save id when so.",
+      "description": "Says whether the signed-in user has saved an entry, and gives the save id and its folders when so. With `entryIds` it answers about up to 60 entries at once.",
       "security": [
         {
           "bearerAuth": []
@@ -92,13 +92,24 @@
           "name": "entryId",
           "in": "query",
           "required": false,
-          "description": "Id of the entry. The query is not validated: without it the answer is `{ \"saved\": false }`.",
+          "description": "Id of the entry. The query is not validated: without it, and without `entryIds`, the answer is `{ \"saved\": false }`.",
           "schema": {
             "type": "string",
             "pattern": "^[a-fA-F0-9]{24}$",
             "description": "A 24 character hexadecimal id."
           },
           "example": "66db00000000000000000000"
+        },
+        {
+          "name": "entryIds",
+          "in": "query",
+          "required": false,
+          "description": "Ids of up to 60 entries, with commas between them. Ids that are not valid are left out. When this is given, `entryId` is not read.",
+          "schema": {
+            "type": "string",
+            "maxLength": 2000
+          },
+          "example": "66db00000000000000000000,66db00000000000000000002"
         }
       ],
       "responses": {
@@ -107,14 +118,54 @@
           "content": {
             "application/json": {
               "schema": {
-                "$ref": "#/components/schemas/SaveCheck"
+                "oneOf": [
+                  {
+                    "$ref": "#/components/schemas/SaveCheck"
+                  },
+                  {
+                    "type": "object",
+                    "properties": {
+                      "saves": {
+                        "type": "array",
+                        "description": "The entries of the list that are saved. An entry that is not saved is left out.",
+                        "items": {
+                          "type": "object",
+                          "properties": {
+                            "entryId": {
+                              "type": "string",
+                              "pattern": "^[a-fA-F0-9]{24}$",
+                              "description": "Id of the entry."
+                            },
+                            "saveId": {
+                              "type": "string",
+                              "pattern": "^[a-fA-F0-9]{24}$",
+                              "description": "Id of the save."
+                            },
+                            "collectionIds": {
+                              "type": "array",
+                              "items": {
+                                "type": "string",
+                                "pattern": "^[a-fA-F0-9]{24}$",
+                                "description": "A 24 character hexadecimal id."
+                              },
+                              "description": "The folders the save is in."
+                            }
+                          },
+                          "required": ["entryId", "saveId", "collectionIds"]
+                        }
+                      }
+                    },
+                    "required": ["saves"]
+                  }
+                ]
               },
               "examples": {
                 "saved": {
                   "summary": "Saved",
                   "value": {
                     "saved": true,
-                    "saveId": "66db00000000000000000001"
+                    "saveId": "66db00000000000000000001",
+                    "collectionIds": []
                   }
                 },
                 "not_saved": {
@@ -122,10 +173,25 @@
                   "value": {
                     "saved": false
                   }
+                },
+                "list": {
+                  "summary": "With entryIds",
+                  "value": {
+                    "saves": [
+                      {
+                        "entryId": "66db00000000000000000000",
+                        "saveId": "66db00000000000000000001",
+                        "collectionIds": []
+                      }
+                    ]
+                  }
                 }
               }
             }
           }
+        },
+        "400": {
+          "$ref": "#/components/responses/ValidationFailed"
         },
         "401": {
           "$ref": "#/components/responses/Unauthorized"

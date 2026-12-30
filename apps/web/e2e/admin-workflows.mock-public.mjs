@@ -80,6 +80,20 @@ async function handleLibrarySaveApi(request, response, url) {
 		return true;
 	}
 	if (url.pathname === "/api/library/saves/check" && request.method === "GET") {
+		const entryIds = url.searchParams.get("entryIds");
+		if (entryIds !== null) {
+			const asked = entryIds.split(",");
+			sendJson(request, response, {
+				saves: state.saves
+					.filter((item) => asked.includes(item.entryId._id))
+					.map((item) => ({
+						collectionIds: item.collectionIds ?? [],
+						entryId: item.entryId._id,
+						saveId: item._id,
+					})),
+			});
+			return true;
+		}
 		const save = state.saves.find(
 			(item) => item.entryId._id === url.searchParams.get("entryId")
 		);

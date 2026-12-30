@@ -47,8 +47,8 @@ export type ToastActionMessage =
   | { type: "UN_TOAST_SIGN_IN" };
 
 export const TOAST_HEADINGS: Record<SaveKind, string> = {
-  page: "Saved to your library",
-  link: "Link saved to your library",
-  image: "Image saved to your library",
-  selection: "Selection saved to your library",
+  page: "Added to Saved",
+  link: "Link added to Saved",
+  image: "Image added to Saved",
+  selection: "Selection added to Saved",
 };

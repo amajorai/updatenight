@@ -15,7 +15,7 @@ const TABS: { id: ViewTab; label: string }[] = [
   { id: "save", label: "Save" },
   { id: "search", label: "Search" },
   { id: "news", label: "News" },
-  { id: "library", label: "Library" },
+  { id: "library", label: "Saved" },
 ];
 
 export default function App() {

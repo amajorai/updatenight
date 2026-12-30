@@ -200,7 +200,7 @@ async function runSave(requestId: string, pending: PendingSave) {
     });
   } catch (error) {
     if (error instanceof LibraryApiError && error.reason === "unauthorized" && error.status === 401 && !(await getToken())) {
-      await notify(tabId, { ...base, phase: "signed-out", detail: "Your library is private, so saving needs you signed in." });
+      await notify(tabId, { ...base, phase: "signed-out", detail: "Your saves are private, so saving needs you signed in." });
       return;
     }
     const words = describeLibraryError(error);
@@ -235,7 +235,7 @@ async function startSave(kind: SaveKind, tab: TabLike | undefined, info: SaveCli
       kind,
       phase: "signed-out",
       title: fallbackTitle,
-      detail: "Your library is private, so saving needs you signed in.",
+      detail: "Your saves are private, so saving needs you signed in.",
     });
     return;
   }
@@ -277,8 +277,8 @@ async function handleToastAction(msg: ToastActionMessage): Promise<unknown> {
         return {
           ok: false,
           detail: offline
-            ? "You are offline. The save is still in your library."
-            : `Undo could not reach your library${status}. The save is still there.`,
+            ? "You are offline. It is still in Saved."
+            : `Undo could not reach Update Night${status}. It is still in Saved.`,
         };
       }
     }

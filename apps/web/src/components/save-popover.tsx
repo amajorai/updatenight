@@ -36,6 +36,7 @@ import {
 	showServerSave,
 	useEntrySaveStatus,
 } from "@/src/components/save-popover-status";
+import { useSavedLookup } from "@/src/components/use-saved-lookup";
 import { persistCollectionUpdate } from "@/src/lib/collection-updates";
 import { isOfflineNow } from "@/src/lib/offline/online";
 import {
@@ -96,6 +97,7 @@ export function SavePopover({
 		initialSaved,
 		initialSaveId,
 	});
+	useSavedLookup(entryId, initialSaved);
 	const [collections, setCollections] = useState<CollectionItem[]>([]);
 	const [statusLoaded, setStatusLoaded] = useState(() =>
 		knownSaveStatus(entryId, initialSaved)
@@ -175,13 +177,14 @@ export function SavePopover({
 	/** Opens the panel of an entry that is saved and loads its folders. */
 	const openSaved = async () => {
 		setOpen(true);
+		const loaded = statusLoaded || knownSaveStatus(entryId, initialSaved);
 		const [statusResult, colsResult] = await Promise.all([
-			statusLoaded
+			loaded
 				? Promise.resolve({ saved, saveId, collectionIds })
 				: fetchSaveStatus(entryId),
 			listCollections(),
 		]);
-		if (!statusLoaded) {
+		if (!loaded) {
 			setSaved(statusResult.saved);
 			setSaveId(statusResult.saveId);
 			setCollectionIds(statusResult.collectionIds);

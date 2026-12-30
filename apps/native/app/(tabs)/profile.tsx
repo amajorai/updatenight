@@ -2,7 +2,7 @@ import { Ionicons } from "@expo/vector-icons";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import Constants from "expo-constants";
 import { type Href, router } from "expo-router";
-import * as WebBrowser from "expo-web-browser";
+import { openBrowserAsync } from "expo-web-browser";
 import { Button, Spinner, useThemeColor } from "heroui-native";
 import { type ComponentProps, useState } from "react";
 import { Image, Pressable, ScrollView, Text, View } from "react-native";
@@ -26,7 +26,7 @@ const APPEARANCE = THEME_PREFERENCES.map((value) => ({
 }));
 
 function openSite(path: string) {
-	WebBrowser.openBrowserAsync(`${SITE_URL}${path}`);
+	openBrowserAsync(`${SITE_URL}${path}`);
 }
 
 function LinkRow({
@@ -85,11 +85,12 @@ export default function ProfileScreen() {
 			className="flex-1 bg-background"
 			contentContainerClassName="pb-10"
 		>
-			{isPending ? (
+			{isPending && (
 				<View className="items-center py-10">
 					<Spinner />
 				</View>
-			) : user ? (
+			)}
+			{!isPending && user && (
 				<View className="items-center gap-1 px-4 pt-8">
 					<Avatar
 						name={builder?.displayName || user.name}
@@ -108,7 +109,8 @@ export default function ProfileScreen() {
 						</Text>
 					) : null}
 				</View>
-			) : (
+			)}
+			{!(isPending || user) && (
 				<View className="items-center gap-2 px-6 pt-10">
 					<Image
 						accessibilityIgnoresInvertColors
@@ -120,7 +122,7 @@ export default function ProfileScreen() {
 						Update Night
 					</Text>
 					<Text className="text-center text-muted text-sm">
-						Sign in to like posts, save tools and keep your library on every
+						Sign in to like posts, save tools and keep your saves on every
 						device.
 					</Text>
 					<View className="mt-4 w-full gap-2">

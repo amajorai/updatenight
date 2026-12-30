@@ -18,7 +18,7 @@ on `/library` under "Saved pages" through `GET /api/me/library/items`
 The extension does not pretend a call worked:
 - a 404 shows the error state with Retry;
 - 401 and 403 show "Sign in again";
-- 402 and 429 show "Library is full" with the server's `error` text;
+- 402 and 429 show "Saved is full" with the server's `error` text;
 - any other non-2xx, a network failure or a body without an item shows "Could
   not save";
 - with `navigator.onLine === false` no request is sent and the offline state
@@ -129,14 +129,14 @@ Response:
 - 200 `{ "item": LibraryItem, "created": false }`: the address was already
   saved. The API returns the existing item and does not make a second one.
   (Merging new tags or a note into it is up to the API; the extension shows
-  "Already in your library".)
+  "Already in Saved".)
 
 A 2xx answer without `item._id` counts as an error, never as a save.
 
 #### 3. `DELETE /api/me/library/items/:id`
 
 The Undo of a save. Response 204 (or 200). Any other answer keeps the save
-and says "Undo did not go through ... The save is still in your library."
+and says "Undo did not go through ... It is still in Saved."
 
 #### 4. `GET /api/me/folders`
 
@@ -190,7 +190,7 @@ the type before saving.
 
 `apps/extension/entrypoints/popup/views/SaveView.tsx`, styles in
 `style-save.css`. It opens first when signed in; Search, News, Chat and
-Library stay as tabs. States:
+Saved stay as tabs. States:
 - signed out: one "Sign in" button (device sign-in);
 - loading: cover and line placeholders while the page is read;
 - ready: cover (or the favicon on a tile), editable title and description,
@@ -198,12 +198,12 @@ Library stay as tabs. States:
 - matched: ready with "In the directory: <name>" and "Your save links to its
   directory page.";
 - saving: fields locked, the button says "Saving" (`aria-busy`);
-- saved: "Saved to your library", the facts, Undo and Open in library
+- saved: "Added to Saved", the facts, Undo and Open in Saved
   (`https://app.updatenight.com/library`);
-- undone: back to the form with "Removed from your library. Nothing was
+- undone: back to the form with "Removed from Saved. Nothing was
   kept.";
-- already: "Already in your library", when it was saved, its folder and Open
-  in library;
+- already: "Already in Saved", when it was saved, its folder and Open
+  in Saved;
 - error and offline: the words above with Retry; the edits are kept;
 - unsupported: "Nothing to save on this page" for non-web pages.
 
@@ -221,7 +221,7 @@ to Update Night", "Save selection to Update Night". Manifest command
 
 Each save shows a toast in the page (content script, shadow root, top right,
 site tokens, Geist from the extension). Phases: saving, saved (Undo, Open in
-library), already (Open in library), error (Retry), offline (Retry), signed
+Saved), already (Open in Saved), error (Retry), offline (Retry), signed
 out (Sign in), removed, undo failed. `role="status"`, or `role="alert"` for
 errors. Saved and already close after 8 s, removed after 3 s; hover or focus
 holds them; Esc closes. When a page will not take the toast, the action badge
@@ -245,6 +245,6 @@ Permissions added: `scripting`. `fonts/*` is web accessible for the toast.
   folder, Save. Enter in the title saves; Ctrl or Cmd + Enter saves from any
   field. In tags, Enter or comma adds, Backspace on an empty field removes
   the last, Esc clears the typed text. Esc anywhere else closes the popup.
-- After a save, focus goes to Open in library; after an error, to Retry;
+- After a save, focus goes to Open in Saved; after an error, to Retry;
   after Undo, back to Save.
 - Toast: every button is reachable with Tab, Esc closes it.

@@ -18,10 +18,10 @@ export function relativeTime(iso: string | undefined): string {
 }
 
 const BADGE: Record<SaveToastMessage["phase"], { text: string; colour: string; title: string }> = {
-  saving: { text: "…", colour: "#171717", title: "Saving to your library" },
-  saved: { text: "OK", colour: "#171717", title: "Saved to your library" },
-  already: { text: "OK", colour: "#171717", title: "Already in your library" },
-  removed: { text: "", colour: "#171717", title: "Removed from your library" },
+  saving: { text: "…", colour: "#171717", title: "Adding to Saved" },
+  saved: { text: "OK", colour: "#171717", title: "Added to Saved" },
+  already: { text: "OK", colour: "#171717", title: "Already in Saved" },
+  removed: { text: "", colour: "#171717", title: "Removed from Saved" },
   error: { text: "!", colour: "#dc2626", title: "Could not save" },
   "undo-failed": { text: "!", colour: "#dc2626", title: "Undo did not go through" },
   offline: { text: "Off", colour: "#525252", title: "You are offline. Nothing was saved." },

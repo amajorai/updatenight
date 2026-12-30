@@ -7,7 +7,7 @@ The texts for the Chrome Web Store and Firefox Add-ons forms. Copy them as they 
 | Field | Text |
 | --- | --- |
 | Name | Update Night |
-| Short description | Save pages to your private Update Night library, see when a site is listed, and get news, tools and your saves on new tabs. |
+| Short description | Save pages privately to Update Night, see when a site is listed, and get news, tools and your saves on new tabs. |
 | Language | English |
 | Category | Chrome: Developer Tools. Firefox: Web Development |
 | Website | `https://updatenight.com` |
@@ -19,13 +19,13 @@ The texts for the Chrome Web Store and Firefox Add-ons forms. Copy them as they 
 Update Night is a directory of tools, libraries, agent skills and news for people who build software. This extension brings it to the page you are on and to your new tabs.
 
 Save pages
-Save a page, link, image or piece of text to your private library with one click, from the right-click menu, or with Alt+Shift+S. Add tags, a note and a folder.
+Save a page, link, image or piece of text with one click, from the right-click menu, or with Alt+Shift+S. Add tags, a note and a folder.
 
 See what is listed
 When the site you are on is in the Update Night directory, a small card says so and links to its page. Close it, or turn it off in the settings.
 
 Search
-Search the directory and your library from the popup, or type "un" and a space in the address bar.
+Search the directory and your saves from the popup, or type "un" and a space in the address bar.
 
 New tab page
 This extension replaces your browser's new tab page. A new tab shows a search, recent news and new tools, and your newest saves. In Chrome, turn it off in the extension's settings. In Firefox, pick Firefox Home for new tabs in Firefox's settings. The rest of the extension keeps working.
@@ -34,14 +34,14 @@ Suggest a site
 Found a tool that is missing? Send it for review from the popup.
 
 Private by default
-Your library is visible only to you and to agents you connect with your own key. No ads, no analytics, no tracking. The part of an address after ? or # is never sent when the extension checks whether a site is listed.
+Your saves are visible only to you and to agents you connect with your own key. No ads, no analytics, no tracking. The part of an address after ? or # is never sent when the extension checks whether a site is listed.
 
 The popup and saving need a free Update Night account. The card, the search from the address bar, and the news, new tools and search on a new tab work without one.
 ```
 
 ## Chrome Web Store
 
-**Single purpose:** Save web pages to the user's Update Night library and show what Update Night has for them: about the page the user is on, and on a new tab.
+**Single purpose:** Save web pages for the user on Update Night and show what Update Night has for them: about the page the user is on, and on a new tab.
 
 **New tab page:** The extension replaces it (`chrome_url_overrides.newtab`). This needs no permission. The user can turn it off on the options page; the tab then goes on to Chrome's own new tab page.
 

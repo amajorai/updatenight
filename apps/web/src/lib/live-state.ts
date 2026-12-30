@@ -107,7 +107,7 @@ export const sentReplies = createLiveState<CommunityPost[]>();
 /** Posts and replies the viewer deleted here, by post id. */
 export const deletedPosts = createLiveState<"deleted">();
 
-/** Whether a catalog entry is in the viewer's library, by entry id. */
+/** Whether a catalog entry is in the viewer's saves, by entry id. */
 export const entrySaves = createLiveState<{
 	collectionIds: string[];
 	saved: boolean;

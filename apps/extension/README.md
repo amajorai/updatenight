@@ -2,7 +2,7 @@
 
 Chrome and Firefox extension (WXT, React, Manifest V3).
 
-- Popup: save the page to your private library, suggest it for the directory, search, news, and your library.
+- Popup: save the page to Saved, which is private, suggest it for the directory, search, news, and your saves.
 - "On Update Night" card on pages whose site is listed. Turn it off on the options page.
 - New tab page: search tools and news, the newest news and tools, and your newest saves.
 - Options page: account, page card and link marks, new tabs, shortcuts, privacy.

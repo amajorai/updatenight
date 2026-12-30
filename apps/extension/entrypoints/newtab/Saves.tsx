@@ -81,7 +81,7 @@ export function Saves() {
 		<Section
 			id="nt-saves"
 			title="Your saves"
-			link={auth.user ? { href: LIBRARY_URL, label: "Open library" } : undefined}
+			link={auth.user ? { href: LIBRARY_URL, label: "Open Saved" } : undefined}
 			busy={auth.loading}
 		>
 			{auth.loading ? LOADING : auth.user ? <Library key={auth.user.id} /> : <SignIn auth={auth} />}

@@ -74,7 +74,7 @@ function Account() {
         <p className="opt-detail">
           {auth.waiting
             ? "Approve the request in the tab that just opened."
-            : "Sign in to save pages to your private library and to suggest tools."}
+            : "Sign in to add pages to Saved, which is private, and to suggest tools."}
         </p>
         {auth.error && (
           <p className="opt-error" role="alert">
@@ -227,7 +227,7 @@ export default function Options() {
       <section className="opt-section" aria-labelledby="opt-privacy">
         <h2 id="opt-privacy">Privacy</h2>
         <ul className="opt-list">
-          <li>Your library is private. Only you and your agents can read it.</li>
+          <li>Your saves are private. Only you and your agents can read them.</li>
           <li>Page text is sent only when you save or suggest a page.</li>
           <li>Your settings stay in this browser. There are no ads and no tracking.</li>
         </ul>

@@ -175,21 +175,21 @@ describe("saving a page", () => {
     const cases: [number, string, string][] = [
       [401, "unauthorized", "Sign in again"],
       [403, "unauthorized", "Sign in again"],
-      [429, "limit", "Library is full"],
+      [429, "limit", "Saved is full"],
       [404, "not-found", "Could not save"],
       [500, "server", "Could not save"],
     ];
     for (const [status, reason, title] of cases) {
-      answer(status, { error: "Your library holds 10000 pages." });
+      answer(status, { error: "Saved holds 10000 pages." });
       const error = await failure(() =>
         saveLibraryItem(buildSaveInput(meta, draftFromMeta(meta, null), "popup"))
       );
       expect(error.reason).toBe(reason as never);
       expect(describeLibraryError(error).title).toBe(title);
     }
-    answer(429, { error: "Your library holds 10000 pages." });
+    answer(429, { error: "Saved holds 10000 pages." });
     const full = await failure(() => deleteLibraryItem("x"));
-    expect(describeLibraryError(full).detail).toContain("Your library holds 10000 pages.");
+    expect(describeLibraryError(full).detail).toContain("Saved holds 10000 pages.");
   });
 });
 

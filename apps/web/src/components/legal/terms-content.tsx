@@ -33,8 +33,8 @@ export const TERMS_SECTIONS: readonly LegalSection[] = [
 					Update Night is a social network for builders. You can browse a public
 					catalog of developer tools, agent skills, MCP servers and component
 					libraries, read AI developer news, share what you build, follow
-					others, save items to your library, chat with an AI assistant and get
-					a newsletter.
+					others, add items to Saved, chat with an AI assistant and get a
+					newsletter.
 				</P>
 				<P>
 					Most of the service is free. Some features need an account, and some
@@ -76,7 +76,7 @@ export const TERMS_SECTIONS: readonly LegalSection[] = [
 				<P>
 					"Your content" is what you post or upload: posts and replies,
 					projects, stacks, events, reports, tool requests, brand claims, your
-					profile, photos, and what you save to your library.
+					profile, photos, and what you add to Saved.
 				</P>
 				<P>
 					You keep ownership of your content. You give us a worldwide,
@@ -88,8 +88,8 @@ export const TERMS_SECTIONS: readonly LegalSection[] = [
 					keep for a short time.
 				</P>
 				<P>
-					Content you mark private, such as your library, stays visible only to
-					you and the people you share it with.
+					Content you mark private, such as what is in Saved, stays visible only
+					to you and the people you share it with.
 				</P>
 				<P>
 					You confirm you have the rights to what you post, and that it does not

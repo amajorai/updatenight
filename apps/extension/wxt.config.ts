@@ -18,7 +18,7 @@ export default defineConfig({
   manifest: {
     name: "Update Night",
     description:
-      "Save pages to your private Update Night library, see when a site is listed, and get news, tools and your saves on new tabs.",
+      "Save pages privately to Update Night, see when a site is listed, and get news, tools and your saves on new tabs.",
     homepage_url: hosts.webUrl,
     permissions: ["storage", "contextMenus", "activeTab", "scripting"],
     host_permissions: [hostPermission(hosts.apiUrl)],

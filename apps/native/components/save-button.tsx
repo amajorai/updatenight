@@ -6,7 +6,7 @@ import { Button, useThemeColor, useToast } from "heroui-native";
 import { authClient } from "@/lib/auth-client";
 import { isEntrySaved, saveEntry, unsaveEntry } from "@/lib/library-api";
 
-/** Save an entry to the library, or take it out. Signed out, it opens sign in. */
+/** Add an entry to Saved, or take it out. Signed out, it opens sign in. */
 export function SaveButton({ entryId }: { entryId: string }) {
 	const queryClient = useQueryClient();
 	const { toast } = useToast();
@@ -37,7 +37,7 @@ export function SaveButton({ entryId }: { entryId: string }) {
 		onSuccess: (next) => {
 			toast.show({
 				variant: "success",
-				label: next ? "Saved to your library" : "Removed from your library",
+				label: next ? "Added to Saved" : "Removed from Saved",
 			});
 		},
 		onError: (error, next) => {

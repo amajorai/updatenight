@@ -28,7 +28,7 @@ export function SaveDone({ item, already, draft, meta, entry, domain, folderName
             <Icon name="check" size={18} />
           </div>
           <div className="sv-done-text">
-            <p className="sv-done-title">{already ? "Already in your library" : "Saved to your library"}</p>
+            <p className="sv-done-title">{already ? "Already in Saved" : "Added to Saved"}</p>
             <p className="sv-muted">
               {already ? `Saved ${savedWhen(item.createdAt)}` : "Private. Only you and your agents can read it."}
             </p>
@@ -102,7 +102,7 @@ export function SaveDone({ item, already, draft, meta, entry, domain, folderName
           </span>
         )}
         <button ref={primaryRef} type="button" className="btn-primary" onClick={() => openTab(LIBRARY_URL)}>
-          Open in library
+          Open in Saved
           <Icon name="arrowUpRight" size={15} />
         </button>
       </div>

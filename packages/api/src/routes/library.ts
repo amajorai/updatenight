@@ -13,8 +13,19 @@ import {
 	personalSaveUpdate,
 	updatePersonalSave,
 } from "../lib/personal-library.ts";
+import {
+	folderIds,
+	MAX_SAVE_STATES_QUERY,
+	parseEntryIds,
+	personalSaveStates,
+} from "../lib/save-states.ts";
 import { requireUserMiddleware } from "../middleware/guards.ts";
 import type { AppEnv } from "../types.ts";
+
+const saveCheckQuery = z.object({
+	entryId: z.string().optional(),
+	entryIds: z.string().max(MAX_SAVE_STATES_QUERY).optional(),
+});
 
 const library = new Hono<AppEnv>();
 
@@ -110,10 +121,16 @@ library.delete("/saves/:id", async (c) => {
 	return c.json({ ok: true });
 });
 
-library.get("/saves/check", async (c) => {
+// One entry (`entryId`), or all the cards of a page at once (`entryIds`).
+library.get("/saves/check", zValidator("query", saveCheckQuery), async (c) => {
 	const user = c.get("user") as { id: string };
+	const { entryId, entryIds } = c.req.valid("query");
+	if (entryIds !== undefined) {
+		return c.json({
+			saves: await personalSaveStates(user.id, parseEntryIds(entryIds)),
+		});
+	}
 	const { Save } = await import("@updatenight/db");
-	const entryId = c.req.query("entryId");
 	const rawSave = await Save.findOne({
 		userId: user.id,
 		entryId,
@@ -124,7 +141,11 @@ library.get("/saves/check", async (c) => {
 	if (!save) {
 		return c.json({ saved: false });
 	}
-	return c.json({ saved: true, saveId: save._id.toString() });
+	return c.json({
+		collectionIds: folderIds(save),
+		saved: true,
+		saveId: save._id.toString(),
+	});
 });
 
 library.delete("/saves/by-entry/:entryId", async (c) => {

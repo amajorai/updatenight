@@ -216,7 +216,7 @@ function card(entry: PageCardEntry, entryUrl: string, favicon: string | null, fo
 	const save = el("button", "btn secondary");
 	save.type = "button";
 	save.insertAdjacentHTML("beforeend", iconSvg("plus", 14));
-	save.append("Save to library");
+	save.append("Add to Saved");
 	save.addEventListener("click", () => {
 		save.disabled = true;
 		// The background saves the page and shows the toast at the top.

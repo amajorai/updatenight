@@ -167,8 +167,8 @@ function EntryCard({
         type="button"
         className={`save-btn ${isSaved ? "saved" : ""}`}
         onClick={(e) => { e.stopPropagation(); onSave(); }}
-        title={isSaved ? "Remove from library" : "Save to library"}
-        aria-label={isSaved ? `Remove ${entry.name} from your library` : `Save ${entry.name} to your library`}
+        title={isSaved ? "Remove from Saved" : "Add to Saved"}
+        aria-label={isSaved ? `Remove ${entry.name} from Saved` : `Add ${entry.name} to Saved`}
         aria-pressed={isSaved}
       >
         <Icon name={isSaved ? "bookmarkCheck" : "bookmark"} size={16} />

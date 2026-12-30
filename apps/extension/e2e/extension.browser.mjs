@@ -217,7 +217,7 @@ async function until(check, what) {
 	assert.fail(`Timed out waiting: ${what}`);
 }
 
-const section = (tab, name) => tab.getByRole("navigation", { name: "Sections" }).getByRole("button", { name });
+const section = (tab, name) => tab.getByRole("navigation", { name: "Sections" }).getByRole("button", { exact: true, name });
 const popup = (tabId) =>
 	openPage(`chrome-extension://${extensionId}/popup.html${tabId ? `?tab=${tabId}` : ""}`, { width: 380, height: 600 });
 const card = (tab) => tab.locator("#un-page-card-host");
@@ -279,8 +279,8 @@ describe("Update Night extension, loaded unpacked", () => {
 		assert.equal(await open.getAttribute("href"), `${WEB}/tools/inkpad`);
 		assert.equal(await worker.evaluate((id) => chrome.action.getBadgeText({ tabId: id }), tabId), "On");
 		await shoot(tab, "page-card");
-		await card(tab).getByRole("button", { name: "Save to library" }).click();
-		await until(() => state.items.length === 1, "the card save reaches the library");
+		await card(tab).getByRole("button", { name: "Add to Saved" }).click();
+		await until(() => state.items.length === 1, "the card save reaches Saved");
 		assert.equal(state.items[0].source, "context-page");
 		assert.equal(state.items[0].entryId, inkpad._id);
 		await tab.close();
@@ -343,7 +343,7 @@ describe("Update Night extension, loaded unpacked", () => {
 		await tab.locator(".sv-folder select").selectOption("f-1");
 		await shoot(tab, "popup-save");
 		await tab.locator("button.sv-save").click();
-		await tab.getByText("Saved to your library").waitFor();
+		await tab.getByText("Added to Saved").waitFor();
 		const saved = state.items.at(-1);
 		assert.equal(saved.source, "popup");
 		assert.deepEqual(saved.tags.includes("finance"), true);
@@ -353,9 +353,9 @@ describe("Update Night extension, loaded unpacked", () => {
 		await target.close();
 	});
 
-	it("lists the private library and searches the directory", async () => {
+	it("lists the private saves and searches the directory", async () => {
 		const tab = await popup();
-		await section(tab, "Library").click();
+		await section(tab, "Saved").click();
 		await tab.getByText("Inkpad").first().waitFor();
 		await tab.getByText(/Ledger MCP/).first().waitFor();
 		await shoot(tab, "popup-library");
@@ -415,7 +415,7 @@ ${front ? `<img src="data:image/png;base64,${front}" style="position:absolute;to
 			const siteBg = await b64(site);
 			const pop = await popup(siteId);
 			await pop.emulateMedia({ colorScheme: scheme });
-			await pop.locator("button.sv-save").or(pop.getByText("Already in your library")).first().waitFor();
+			await pop.locator("button.sv-save").or(pop.getByText("Already in Saved")).first().waitFor();
 			await pop.waitForTimeout(300);
 			const savePop = await b64(pop);
 			await pop.close();
@@ -432,7 +432,7 @@ ${front ? `<img src="data:image/png;base64,${front}" style="position:absolute;to
 <div style="display:flex;flex-direction:column;align-items:center;gap:${14 * size}px;text-align:center">
 <div style="display:flex;align-items:center;gap:${12 * size}px"><span style="display:inline-flex;padding:${6 * size}px;border-radius:${10 * size}px;background:#fafafa"><img src="data:image/svg+xml;base64,${logo}" width="${32 * size}" height="${32 * size}"></span>
 <span style="font-size:${30 * size}px;font-weight:650;letter-spacing:-0.02em">Update Night</span></div>
-<div style="font-size:${16 * size}px;color:#a3a3a3;max-width:${360 * size}px;line-height:1.35">Save any page to your private library. See when a site is on Update Night.</div></div></body>`);
+<div style="font-size:${16 * size}px;color:#a3a3a3;max-width:${360 * size}px;line-height:1.35">Save any page, privately. See when a site is on Update Night.</div></div></body>`);
 			await frame.screenshot({ path: join(STORE_DIR, file) });
 		}
 		for (const target of [frame, options, unlisted, site]) await target.close();

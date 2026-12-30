@@ -137,7 +137,7 @@ function isItem(value: unknown): value is LibraryItem {
 }
 
 function invalid(): LibraryApiError {
-  return new LibraryApiError("invalid", 200, "The library answered in a shape the extension does not know.");
+  return new LibraryApiError("invalid", 200, "Update Night answered in a shape the extension does not know.");
 }
 
 /** GET /api/me/library/lookup?url= : the saved item for this address, or null. */
@@ -228,7 +228,7 @@ export function describeLibraryError(error: unknown): { title: string; detail: s
     case "unauthorized":
       return { title: "Sign in again", detail: "Your sign-in has ended. Nothing was saved." };
     case "limit":
-      return { title: "Library is full", detail: `${error.message} Nothing was saved.` };
+      return { title: "Saved is full", detail: `${error.message} Nothing was saved.` };
     case "invalid":
       return { title: "Could not save", detail: "The answer from Update Night was not a saved item. Nothing was saved." };
     default:

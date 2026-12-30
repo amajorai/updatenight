@@ -31,7 +31,7 @@ const COLLECTED = [
 	],
 	[
 		"Your content",
-		"Posts, articles, replies, projects, stacks, events, reports, tool requests, brand claims, follows, saves and your library, including pages you save with the browser extension.",
+		"Posts, articles, replies, projects, stacks, events, reports, tool requests, brand claims, follows, saves and what is in Saved, including pages you save with the browser extension.",
 		"You.",
 	],
 	[

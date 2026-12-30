@@ -189,7 +189,7 @@ export function SaveView({ onSuggest }: { onSuggest: (meta: PageMeta) => void })
     setPhase({ ...phase, undoing: true, undoError: null });
     try {
       await deleteLibraryItem(item._id);
-      setNotice("Removed from your library. Nothing was kept.");
+      setNotice("Removed from Saved. Nothing was kept.");
       setPhase({ name: "ready" });
     } catch (error) {
       setPhase({
@@ -198,8 +198,8 @@ export function SaveView({ onSuggest }: { onSuggest: (meta: PageMeta) => void })
         undoing: false,
         undoError:
           error instanceof LibraryApiError && error.reason === "not-found"
-            ? "Undo did not go through (404). The save is still in your library."
-            : "Undo did not go through. The save is still in your library.",
+            ? "Undo did not go through (404). It is still in Saved."
+            : "Undo did not go through. It is still in Saved.",
       });
     }
   }
@@ -447,7 +447,7 @@ export function SaveView({ onSuggest }: { onSuggest: (meta: PageMeta) => void })
       )}
 
       <div className="sv-footer">
-        <span className="sv-private" title="Only you and your agents can read your library">
+        <span className="sv-private" title="Only you and your agents can read your saves">
           <Icon name="lock" size={14} />
           Private
         </span>

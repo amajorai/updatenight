@@ -23,11 +23,16 @@ export async function fetchSaveStatus(entryId: string): Promise<{
 	collectionIds: string[];
 }> {
 	try {
-		return await apiGet<{
+		const status = await apiGet<{
 			saved: boolean;
-			saveId: string | null;
-			collectionIds: string[];
+			saveId?: string | null;
+			collectionIds?: string[];
 		}>(`/api/library/saves/check?entryId=${encodeURIComponent(entryId)}`);
+		return {
+			saved: status.saved,
+			saveId: status.saveId ?? null,
+			collectionIds: status.collectionIds ?? [],
+		};
 	} catch {
 		return { saved: false, saveId: null, collectionIds: [] };
 	}

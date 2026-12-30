@@ -195,7 +195,7 @@ export function signedInNewTab(env) {
 		const saves = tab.getByRole("region", { name: "Your saves" });
 		await saves.getByRole("link", { name: /Ledger MCP/ }).waitFor();
 		await saves.getByRole("link", { name: /Inkpad/ }).waitFor();
-		await saves.getByRole("link", { name: "Open library" }).waitFor();
+		await saves.getByRole("link", { name: "Open Saved" }).waitFor();
 		await sizes(tab, "newtab-signed-in");
 		await tab.close();
 
