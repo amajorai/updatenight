@@ -5,7 +5,7 @@ import { useRouter } from "next/navigation";
 import { useCallback, useState } from "react";
 import { toast } from "sonner";
 import { apiPost } from "@/src/lib/api";
-import { ApiError } from "@/src/lib/api-error";
+import { ApiError, problemText } from "@/src/lib/api-error";
 import {
 	fromPostMarkdown,
 	hashtagsOf,
@@ -100,9 +100,10 @@ function showSendError(
 		return;
 	}
 	toast.error(
-		error instanceof Error
-			? error.message
-			: `Could not post the ${reply ? "reply" : "update"}.`
+		problemText(
+			error,
+			`Could not send the ${reply ? "reply" : "post"}. Check your connection and try again.`
+		)
 	);
 }
 

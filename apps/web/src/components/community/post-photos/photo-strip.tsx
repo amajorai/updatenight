@@ -27,7 +27,7 @@ function MoveButton({
 			aria-label={`Move photo ${position} ${step === -1 ? "left" : "right"}`}
 			className={cn(
 				"flex size-9 shrink-0 items-center justify-center rounded-full text-foreground/70 outline-none transition-colors focus-visible:ring-2 focus-visible:ring-ring",
-				disabled ? "opacity-30" : "hover:bg-background hover:text-foreground"
+				disabled ? "opacity-30" : "hover:bg-muted hover:text-foreground"
 			)}
 			onClick={() => !disabled && onMove(step)}
 			type="button"
@@ -77,12 +77,15 @@ function AltEditor({
 	}
 
 	return (
-		<div className="mt-2 flex items-center gap-2" id={id}>
+		<div
+			className="mt-2 flex items-center justify-end gap-2 max-sm:flex-wrap"
+			id={id}
+		>
 			<label className="sr-only" htmlFor={inputId}>
 				Description of photo {position}, for people who cannot see it
 			</label>
 			<input
-				className="h-9 min-w-0 flex-1 rounded-full bg-background px-3.5 text-[13.5px] outline-none placeholder:text-foreground/35 focus-visible:ring-2 focus-visible:ring-ring"
+				className="h-9 min-w-0 flex-1 rounded-full bg-muted px-3.5 text-[13.5px] outline-none placeholder:text-foreground/35 focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-inset max-sm:basis-full"
 				id={inputId}
 				maxLength={PHOTO_ALT_MAX_LENGTH}
 				onChange={(event) => onAlt(event.target.value)}
@@ -108,7 +111,7 @@ function AltEditor({
 				</div>
 			)}
 			<button
-				className="h-9 shrink-0 rounded-full px-3.5 font-medium text-[13.5px] text-foreground/70 outline-none transition-colors hover:bg-background hover:text-foreground focus-visible:ring-2 focus-visible:ring-ring"
+				className="h-9 shrink-0 rounded-full px-3.5 font-medium text-[13.5px] text-foreground/70 outline-none transition-colors hover:bg-muted hover:text-foreground focus-visible:ring-2 focus-visible:ring-ring"
 				onClick={onDone}
 				type="button"
 			>
@@ -191,7 +194,7 @@ export function PhotoStrip({
 			</div>
 			{failed.map((photo) => (
 				<p
-					className="mt-2 text-[13px] text-rose-600 leading-snug"
+					className="mt-2 text-[13px] text-destructive leading-snug"
 					key={photo.key}
 					role="alert"
 				>
@@ -199,7 +202,10 @@ export function PhotoStrip({
 				</p>
 			))}
 			{problem && (
-				<p className="mt-2 text-[13px] text-rose-600 leading-snug" role="alert">
+				<p
+					className="mt-2 text-[13px] text-destructive leading-snug"
+					role="alert"
+				>
 					{problem}
 				</p>
 			)}

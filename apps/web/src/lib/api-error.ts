@@ -57,6 +57,26 @@ export function isOfflineError(error: unknown): boolean {
 	return error instanceof OfflineError;
 }
 
+const HTTP_TOO_MANY = 429;
+
+/**
+ * What to tell the member when an action failed. The message of an ApiError
+ * is an address and that of a failed fetch is the browser's own, so neither
+ * is shown; `fallback` says what did not work.
+ */
+export function problemText(error: unknown, fallback: string): string {
+	if (error instanceof OfflineError) {
+		return error.message;
+	}
+	const text = apiErrorText(error);
+	if (text) {
+		return text;
+	}
+	return error instanceof ApiError && error.status === HTTP_TOO_MANY
+		? "That was a lot in a short time. Try again later."
+		: fallback;
+}
+
 /**
  * True only when the API answered 404. A network failure or a 5xx is not a
  * missing page: callers rethrow those so the route shows the error state.

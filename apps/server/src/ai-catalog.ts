@@ -4,6 +4,7 @@
  * reach the prompt.
  */
 
+import type { semanticSearch as SemanticSearch } from "@updatenight/ai";
 import { entryPagePath } from "@updatenight/types/entry-path";
 
 export const MAX_CATALOG_ENTRIES = 10;
@@ -15,6 +16,19 @@ export interface CatalogContextEntry {
 	path: string | null;
 	slug: string;
 	tagline: string;
+}
+
+/**
+ * The search is a help, not the answer: without it the model still has its
+ * tools, so a search that is down must not stop the chat.
+ */
+async function matchesOf(search: typeof SemanticSearch, query: string) {
+	try {
+		return await search(query, { limit: MAX_CATALOG_ENTRIES });
+	} catch (error) {
+		console.error("[/ai] could not search the catalog:", error);
+		return [];
+	}
 }
 
 export async function findCatalogContext(
@@ -29,7 +43,7 @@ export async function findCatalogContext(
 	]);
 	await connectMongo();
 
-	const matches = await semanticSearch(query, { limit: MAX_CATALOG_ENTRIES });
+	const matches = await matchesOf(semanticSearch, query);
 	if (matches.length === 0) {
 		return [];
 	}

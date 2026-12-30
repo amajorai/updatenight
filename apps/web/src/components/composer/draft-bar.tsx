@@ -7,7 +7,7 @@ import {
 	PopoverDrawerTrigger,
 } from "@updatenight/ui/components/popover-drawer";
 import Link from "next/link";
-import { useEffect, useRef, useState } from "react";
+import { type MouseEvent, useEffect, useRef, useState } from "react";
 import { ARTICLE_DRAFTS_PATH, NEW_ARTICLE_PATH } from "@/src/lib/articles";
 import { DraftsList } from "./drafts-list";
 import type { ComposeForm } from "./use-compose-form";
@@ -16,6 +16,15 @@ import { useSavedDrafts } from "./use-saved-drafts";
 
 const BUTTON =
 	"inline-flex h-8 shrink-0 items-center rounded-lg px-2.5 text-[14px] text-foreground/55 outline-none transition-colors hover:text-foreground focus-visible:ring-2 focus-visible:ring-ring disabled:opacity-50 data-popup-open:text-foreground";
+
+/**
+ * Keeps the cursor in the box while a button beside the tabs is pressed. The
+ * row of tools folds when the box loses the focus, which would move the button
+ * away from under the pointer, and the press would be lost.
+ */
+function keepFocus(event: MouseEvent) {
+	event.preventDefault();
+}
 
 /**
  * The drafts of a new post, at the right of the tabs: Save draft once
@@ -62,7 +71,11 @@ export function DraftBar({
 	return (
 		<>
 			{!form.started && (
-				<Link className={BUTTON} href={NEW_ARTICLE_PATH}>
+				<Link
+					className={BUTTON}
+					href={NEW_ARTICLE_PATH}
+					onMouseDown={keepFocus}
+				>
 					Article
 				</Link>
 			)}
@@ -75,15 +88,16 @@ export function DraftBar({
 							onFold();
 						}
 					}}
-					// Keep the cursor in the box, should the draft not be saved.
-					onMouseDown={(event) => event.preventDefault()}
+					onMouseDown={keepFocus}
 					type="button"
 				>
 					Save<span className="max-[359px]:sr-only">&nbsp;draft</span>
 				</button>
 			)}
 			<PopoverDrawer onOpenChange={show} open={open}>
-				<PopoverDrawerTrigger className={BUTTON}>Drafts</PopoverDrawerTrigger>
+				<PopoverDrawerTrigger className={BUTTON} onMouseDown={keepFocus}>
+					Drafts
+				</PopoverDrawerTrigger>
 				<PopoverDrawerContent
 					align="end"
 					className="max-h-72 w-80 gap-0 overflow-y-auto rounded-xl p-0"

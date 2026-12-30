@@ -29,8 +29,9 @@ function CopyButton({
 
 	return (
 		<button
+			aria-label={copied ? "Copied" : "Copy"}
 			className={cn(
-				"flex size-6 items-center justify-center rounded-md transition-[background-color,opacity,transform] duration-150 ease-out active:scale-[0.97]",
+				"flex size-6 items-center justify-center rounded-md outline-none transition-[background-color,opacity,transform] duration-150 ease-out focus-visible:ring-2 focus-visible:ring-ring active:scale-[0.97]",
 				"bg-transparent opacity-50 hover:bg-an-foreground/10 hover:opacity-100"
 			)}
 			onClick={handleCopy}
@@ -38,7 +39,6 @@ function CopyButton({
 			onPointerDown={(event) => {
 				event.stopPropagation();
 			}}
-			tabIndex={-1}
 			type="button"
 		>
 			<div className="relative h-3.5 w-3.5">
@@ -82,6 +82,7 @@ export function MessageToolbar({
 			aria-label="Message actions"
 			className={cn(
 				"pointer-events-none flex items-center gap-1 pt-1 text-an-foreground-muted/70 text-xs opacity-0 transition-opacity duration-100",
+				"focus-within:pointer-events-auto focus-within:opacity-100",
 				// No hover on touch screens: the actions always show there.
 				"pointer-coarse:pointer-events-auto pointer-coarse:opacity-100",
 				heightClass,

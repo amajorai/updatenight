@@ -70,7 +70,7 @@ export function CrossPostPicker({
 			}}
 		>
 			<PopoverDrawerTrigger
-				className="inline-flex h-8 min-w-0 max-w-full cursor-pointer items-center gap-1.5 rounded-full bg-background pr-2.5 pl-3 text-[13px] text-foreground/65 outline-none transition-colors hover:text-foreground focus-visible:ring-2 focus-visible:ring-ring data-popup-open:text-foreground"
+				className="inline-flex h-8 min-w-0 max-w-full cursor-pointer items-center gap-1.5 rounded-full bg-muted pr-2.5 pl-3 text-[13px] text-foreground/65 outline-none transition-colors hover:text-foreground focus-visible:ring-2 focus-visible:ring-ring data-popup-open:text-foreground"
 				ref={trigger}
 			>
 				<span className="truncate">{pillText(picked)}</span>

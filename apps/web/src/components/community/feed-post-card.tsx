@@ -39,6 +39,7 @@ import {
 	usePostLike,
 	ViewCount,
 } from "./thread/post-actions";
+import { PostMenu } from "./thread/post-menu";
 
 const postTypeLabels: Record<CommunityPost["type"], string> = {
 	launch: "Just launched",
@@ -70,6 +71,43 @@ function PostTags({ tags }: { tags: string[] }) {
 				</span>
 			))}
 		</div>
+	);
+}
+
+/**
+ * The menu of the row. Nobody reports or hides their own post: that one has the
+ * same menu as on its own page.
+ */
+function RowMenu({
+	feedback,
+	mine,
+	post,
+	reason,
+}: {
+	feedback: ReturnType<typeof useCardFeedback>;
+	mine: boolean;
+	post: FeedPost;
+	reason?: string;
+}) {
+	if (mine) {
+		return (
+			<PostMenu
+				className={FEED_ROW_MENU}
+				mine
+				onGone={() => undefined}
+				post={post}
+			/>
+		);
+	}
+	const noun = post.article ? "article" : "post";
+	return (
+		<CardFeedbackMenu
+			className={FEED_ROW_MENU}
+			feedback={feedback}
+			label={`More for ${post.author.name}'s ${noun}`}
+			reason={reason}
+			report={{ noun, targetId: post.id, targetType: "post" }}
+		/>
 	);
 }
 
@@ -182,16 +220,11 @@ function PostCard({
 								value={initialPost.createdAt}
 							/>
 						</Link>
-						<CardFeedbackMenu
-							className={FEED_ROW_MENU}
+						<RowMenu
 							feedback={feedback}
-							label={`More for ${initialPost.author.name}'s ${article ? "article" : "post"}`}
+							mine={mine}
+							post={initialPost}
 							reason={reason}
-							report={{
-								noun: article ? "article" : "post",
-								targetId: initialPost.id,
-								targetType: "post",
-							}}
 						/>
 					</div>
 

@@ -32,6 +32,7 @@ import { toast } from "sonner";
 import { CARD_MENU_TRIGGER } from "@/src/components/card-feedback/card-feedback";
 import { ReportDialog } from "@/src/components/card-feedback/report-dialog";
 import { apiDelete } from "@/src/lib/api";
+import { problemText } from "@/src/lib/api-error";
 import { articleEditPath, postPagePath } from "@/src/lib/articles";
 import { postStatsPath } from "@/src/lib/follows";
 import { deletedPosts } from "@/src/lib/live-state";
@@ -146,7 +147,7 @@ export function PostMenu({
 			onGone();
 		} catch (error) {
 			toast.error(
-				error instanceof Error ? error.message : `Could not delete the ${noun}.`
+				problemText(error, `Could not delete the ${noun}. Try again.`)
 			);
 		} finally {
 			setWorking(false);

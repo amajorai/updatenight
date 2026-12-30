@@ -93,7 +93,11 @@ async function play(feature, scene, view) {
 			localStorage.setItem("theme", theme);
 		}
 	}, view.colorScheme);
-	await context.route((url) => !isHere(url.hostname), outsideRoute);
+	// A `blob:` address has no host: WebKit would ask for it outside.
+	await context.route(
+		(url) => url.protocol !== "blob:" && !isHere(url.hostname),
+		outsideRoute
+	);
 	const page = await context.newPage();
 	page.setDefaultTimeout(15_000);
 	const problems = listen(page);

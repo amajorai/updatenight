@@ -95,7 +95,7 @@ function ActivityBody({
 				<Link
 					className={cn(
 						ROW,
-						"min-h-10 rounded-lg outline-none hover:underline focus-visible:ring-2 focus-visible:ring-ring pointer-coarse:min-h-11"
+						"min-h-10 pointer-coarse:min-h-11 rounded-lg outline-none hover:underline focus-visible:ring-2 focus-visible:ring-ring"
 					)}
 					href={postStatsPath(id)}
 				>
@@ -196,7 +196,7 @@ export function PostActivityButton({
 			<button
 				className={cn(
 					QUIET_LINK,
-					"rounded-md outline-none focus-visible:ring-2 focus-visible:ring-ring pointer-coarse:min-h-11",
+					"pointer-coarse:min-h-11 rounded-md outline-none focus-visible:ring-2 focus-visible:ring-ring",
 					className
 				)}
 				onClick={() => change(true)}
@@ -214,9 +214,13 @@ export function PostActivityButton({
 						</CredenzaDescription>
 					</CredenzaHeader>
 					{preview && (
-						<p className="line-clamp-3 break-words rounded-xl border border-border p-3.5 text-[14px] text-foreground/75 leading-relaxed">
-							{preview}
-						</p>
+						// The frame is its own box: a clamp also fills the padding with
+						// the next line, and in a full sheet the box may not shrink.
+						<div className="shrink-0 rounded-xl border border-border p-3.5">
+							<p className="line-clamp-3 break-words text-[14px] text-foreground/75 leading-relaxed">
+								{preview}
+							</p>
+						</div>
 					)}
 					{activity && (
 						<ActivityBody

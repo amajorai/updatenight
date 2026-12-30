@@ -1,7 +1,7 @@
 "use client";
 
 import { cn } from "@updatenight/ui/lib/utils";
-import { useState } from "react";
+import { useCallback, useState } from "react";
 import {
 	MediaLightbox,
 	useViewerHandle,
@@ -14,6 +14,7 @@ import {
 } from "@/src/components/media-lightbox/viewer-items";
 import { smallerCopies } from "../attachment-carousel/carousel-card";
 import { photoAlt } from "../attachment-carousel/carousel-geometry";
+import { useEarlyFailure } from "../attachment-carousel/use-early-failure";
 
 /** A photo as the grid draws it. */
 export interface GridPhoto {
@@ -25,6 +26,48 @@ export interface GridPhoto {
 
 /** A tile is half of the post column, which is 700px at its widest. */
 const TILE_SIZES = "(min-width: 700px) 350px, 50vw";
+
+/** The picture of a tile, cut to fill it. */
+function TilePhoto({
+	imageRef,
+	onBroken,
+	photo,
+}: {
+	/** Lets the viewer grow out of this picture when it opens. */
+	imageRef: (node: HTMLImageElement | null) => void;
+	onBroken: () => void;
+	photo: GridPhoto;
+}) {
+	// When the smaller copies fail, the original picture gets its turn.
+	const [original, setOriginal] = useState(false);
+	const srcSet = original ? undefined : smallerCopies(photo.url, TILE_SIZES);
+	const fail = () => (srcSet ? setOriginal(true) : onBroken());
+	const checkEarly = useEarlyFailure(fail);
+	const attach = useCallback(
+		(node: HTMLImageElement | null) => {
+			imageRef(node);
+			checkEarly(node);
+		},
+		[checkEarly, imageRef]
+	);
+	return (
+		// biome-ignore lint/performance/noImgElement lint/a11y/noNoninteractiveElementInteractions: feed photos are served from the public bucket on its own domain; onError only drops a picture that fails to load
+		<img
+			alt={photo.alt}
+			className="absolute inset-0 size-full object-cover"
+			decoding="async"
+			draggable={false}
+			height={photo.height || undefined}
+			loading="lazy"
+			onError={fail}
+			ref={attach}
+			sizes={srcSet ? TILE_SIZES : undefined}
+			src={photo.url}
+			srcSet={srcSet}
+			width={photo.width || undefined}
+		/>
+	);
+}
 
 function Tile({
 	handle,
@@ -40,9 +83,6 @@ function Tile({
 	/** The first of three takes the whole left side. */
 	tall: boolean;
 }) {
-	// When the smaller copies fail, the original picture gets its turn.
-	const [original, setOriginal] = useState(false);
-	const srcSet = original ? undefined : smallerCopies(photo.url, TILE_SIZES);
 	return (
 		<ViewerTrigger
 			className={cn(
@@ -53,21 +93,7 @@ function Tile({
 			itemId={feedItemId(index)}
 		>
 			{({ imageRef }) => (
-				// biome-ignore lint/performance/noImgElement lint/a11y/noNoninteractiveElementInteractions: feed photos are served from the public bucket on its own domain; onError only drops a picture that fails to load
-				<img
-					alt={photo.alt}
-					className="absolute inset-0 size-full object-cover"
-					decoding="async"
-					draggable={false}
-					height={photo.height || undefined}
-					loading="lazy"
-					onError={() => (srcSet ? setOriginal(true) : onBroken())}
-					ref={imageRef}
-					sizes={srcSet ? TILE_SIZES : undefined}
-					src={photo.url}
-					srcSet={srcSet}
-					width={photo.width || undefined}
-				/>
+				<TilePhoto imageRef={imageRef} onBroken={onBroken} photo={photo} />
 			)}
 		</ViewerTrigger>
 	);

@@ -79,7 +79,10 @@ function PostRow({
 					</span>
 					<span aria-hidden="true">·</span>
 					<TimeAgo className="shrink-0" value={post.createdAt} />
-					{on && <span className="min-w-0 truncate">on "{on}"</span>}
+					{on && (
+						// The title gives way before the name does.
+						<span className="min-w-0 shrink-[9999] truncate">on "{on}"</span>
+					)}
 				</span>
 				<span className="block truncate text-foreground/70">
 					<Highlighted q={q} text={post.excerpt} />

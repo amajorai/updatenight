@@ -13,6 +13,7 @@ import { LikeHeart } from "@/src/components/motion/like-heart";
 import { RollingCount } from "@/src/components/motion/rolling-count";
 import { PageShare } from "@/src/components/share/page-share";
 import { apiPost } from "@/src/lib/api";
+import { problemText } from "@/src/lib/api-error";
 import { postPagePath } from "@/src/lib/articles";
 import { compactCount } from "@/src/lib/home-rail-data";
 import { likeLabel } from "@/src/lib/like-label";
@@ -73,7 +74,7 @@ export function usePostLike(
 			});
 		} catch (error) {
 			postLikes.set(post.id, before);
-			toast.error(error instanceof Error ? error.message : "Could not react.");
+			toast.error(problemText(error, "Could not save your like. Try again."));
 		}
 	}
 

@@ -4,6 +4,7 @@ import {
 	isNotFoundError,
 	isOfflineError,
 	OfflineError,
+	problemText,
 } from "./api-error";
 import { NEEDS_CONNECTION } from "./offline/online";
 
@@ -44,5 +45,26 @@ describe("OfflineError", () => {
 		expect(isOfflineError(new ApiError(503, "/api/brands"))).toBe(false);
 		expect(isOfflineError(new TypeError("Failed to fetch"))).toBe(false);
 		expect(isOfflineError(undefined)).toBe(false);
+	});
+});
+
+describe("problemText", () => {
+	const path = "/api/community/feed";
+	const words = "Could not post. Try again.";
+
+	it("never shows an address or the browser's own words", () => {
+		expect(problemText(new ApiError(500, path), words)).toBe(words);
+		expect(problemText(new TypeError("Failed to fetch"), words)).toBe(words);
+		expect(problemText(undefined, words)).toBe(words);
+	});
+
+	it("says so when there is no connection or too much was sent", () => {
+		expect(problemText(new OfflineError(path), words)).toBe(NEEDS_CONNECTION);
+		expect(problemText(new ApiError(429, path), words)).toContain("later");
+	});
+
+	it("passes on what the API said", () => {
+		const error = new ApiError(400, path, { error: "No such project." });
+		expect(problemText(error, words)).toBe("No such project.");
 	});
 });

@@ -8,7 +8,7 @@ import { toast } from "sonner";
 import { LikeHeart } from "@/src/components/motion/like-heart";
 import { RollingCount } from "@/src/components/motion/rolling-count";
 import { apiPost } from "@/src/lib/api";
-import { ApiError } from "@/src/lib/api-error";
+import { ApiError, problemText } from "@/src/lib/api-error";
 import { recordSignal } from "@/src/lib/for-you-signals";
 import {
 	itemReactionKey,
@@ -100,7 +100,7 @@ export function ItemActions({
 				router.push(loginHref(returnTo));
 				return;
 			}
-			toast.error(error instanceof Error ? error.message : "Could not react.");
+			toast.error(problemText(error, "Could not save your like. Try again."));
 		}
 	}
 

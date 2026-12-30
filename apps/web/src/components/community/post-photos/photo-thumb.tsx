@@ -37,15 +37,16 @@ export function PhotoThumb({
 	const veil = veilOf(photo);
 	const described = photo.alt.trim().length > 0;
 	return (
-		<li className="relative size-16 shrink-0">
+		// Four fit side by side on a narrow phone too: they share the row.
+		<li className="relative aspect-square min-w-0 max-w-16 flex-1">
 			<button
 				aria-controls={editing ? editorId : undefined}
 				aria-expanded={editing}
 				aria-label={`Photo ${position}: ${described ? "edit" : "add"} its description`}
 				className={cn(
-					"relative block size-16 overflow-hidden rounded-xl bg-frame outline-none focus-visible:ring-2 focus-visible:ring-ring",
+					"relative block size-full overflow-hidden rounded-xl bg-frame outline-none focus-visible:ring-2 focus-visible:ring-ring",
 					editing && "ring-2 ring-foreground/40",
-					photo.status === "failed" && "ring-2 ring-rose-600"
+					photo.status === "failed" && "ring-2 ring-destructive"
 				)}
 				onClick={onEdit}
 				// Keep the cursor in the text, so the toolbar stays open.

@@ -18,6 +18,7 @@ import {
 	photoSizes,
 } from "./carousel-geometry";
 import { MovingPicture } from "./moving-picture";
+import { useEarlyFailure } from "./use-early-failure";
 
 /** The picture in the widths the card needs, or nothing when it stays as it is. */
 export function smallerCopies(url: string, sizes: string): string | undefined {
@@ -60,6 +61,8 @@ export function CarouselCard({
 	const sizes = photoSizes(sized ? ratio : FALLBACK_RATIO, inRing);
 	const srcSet =
 		original || isMoving(photo) ? undefined : smallerCopies(photo.url, sizes);
+	const fail = () => (srcSet ? setOriginal(true) : onBroken?.());
+	const checkEarly = useEarlyFailure(fail);
 	const read = useCallback(
 		(img: HTMLImageElement) => {
 			if (!sized && img.naturalHeight > 0) {
@@ -73,11 +76,12 @@ export function CarouselCard({
 	const attach = useCallback(
 		(node: HTMLImageElement | null) => {
 			imageRef?.(node);
+			checkEarly(node);
 			if (node?.complete) {
 				read(node);
 			}
 		},
-		[imageRef, read]
+		[checkEarly, imageRef, read]
 	);
 	return (
 		<div className="un-car-card" style={shape}>
@@ -92,7 +96,7 @@ export function CarouselCard({
 					draggable={false}
 					height={photo.height || undefined}
 					loading={eager ? "eager" : "lazy"}
-					onError={() => (srcSet ? setOriginal(true) : onBroken?.())}
+					onError={fail}
 					onLoad={(event) => read(event.currentTarget)}
 					ref={attach}
 					sizes={srcSet ? sizes : undefined}

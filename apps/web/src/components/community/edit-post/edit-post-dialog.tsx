@@ -19,6 +19,7 @@ import {
 	POST_MAX_LENGTH,
 } from "@/src/components/composer/use-compose-form";
 import { apiPatch } from "@/src/lib/api";
+import { problemText } from "@/src/lib/api-error";
 import { POST_PHOTOS_ENABLED } from "../post-photos/photo-flag";
 import { PhotoPickerButton } from "../post-photos/photo-picker-button";
 import { PhotoStrip } from "../post-photos/photo-strip";
@@ -91,9 +92,7 @@ function EditForm({
 			strip.reset(false);
 			onClose();
 		} catch (error) {
-			toast.error(
-				error instanceof Error ? error.message : `Could not save the ${noun}.`
-			);
+			toast.error(problemText(error, `Could not save the ${noun}. Try again.`));
 			setSaving(false);
 		}
 	}
@@ -114,7 +113,7 @@ function EditForm({
 								className={cn(
 									"text-[12.5px] tabular-nums",
 									length > POST_MAX_LENGTH
-										? "text-rose-600"
+										? "text-destructive"
 										: "text-foreground/40"
 								)}
 							>
