@@ -37,7 +37,6 @@ import {
 } from "@/src/components/media-lightbox/media-lightbox";
 import {
 	counterLabel,
-	feedItemId,
 	feedViewerItems,
 } from "@/src/components/media-lightbox/viewer-items";
 import type { StackMedia } from "@/src/lib/media";
@@ -56,6 +55,13 @@ const PLAYER_CONTROLS = '[data-slot="video-player-controls"]';
 /** The bar of a video is dragged to seek, not to turn the gallery. */
 function onPlayerControls(target: EventTarget | null): boolean {
 	return target instanceof Element && target.closest(PLAYER_CONTROLS) !== null;
+}
+
+function inSlide(target: EventTarget | null): boolean {
+	return (
+		target instanceof Element &&
+		target.closest('[data-slot="carousel-item"]') !== null
+	);
 }
 
 const CAROUSEL_OPTIONS = {
@@ -129,15 +135,19 @@ export function MediaGallery({
 	const [api, setApi] = useState<CarouselApi>();
 	const [selected, setSelected] = useState(0);
 	const [failed, setFailed] = useState<readonly string[]>([]);
+	// The viewer has a thumbnail of every picture, so then they all load, and
+	// one whose file is gone leaves both.
+	const [viewed, setViewed] = useState(false);
 	const [sizes, setSizes] = useState<Readonly<Record<string, Size>>>({});
 
 	const pieces = useMemo(() => shownPieces(media, failed), [media, failed]);
+	// Named by its file, so one that leaves does not move the reader on.
 	const items = useMemo(
 		() =>
 			feedViewerItems(
 				pieces.map((piece) => ({ ...piece, ...sizes[piece.url] })),
 				[]
-			),
+			).map((item, index) => ({ ...item, id: pieces[index]?.url ?? item.id })),
 		[pieces, sizes]
 	);
 	const current = Math.max(0, Math.min(selected, pieces.length - 1));
@@ -180,6 +190,18 @@ export function MediaGallery({
 		return () => observer.disconnect();
 	}, [current, currentUrl]);
 
+	// The slide that held the focus is out of reach once it is gone, and the
+	// next arrow key with it, so the focus goes along.
+	const byKey = useRef(false);
+	useEffect(() => {
+		if (byKey.current && currentUrl) {
+			byKey.current = false;
+			slides.current[current]
+				?.querySelector<HTMLElement>("button, video")
+				?.focus({ preventScroll: true });
+		}
+	}, [current, currentUrl]);
+
 	if (pieces.length === 0) {
 		return fallback;
 	}
@@ -189,11 +211,21 @@ export function MediaGallery({
 		if (onPlayerControls(event.target)) {
 			return;
 		}
-		if (event.key === "ArrowLeft") {
-			event.preventDefault();
+		const back = event.key === "ArrowLeft";
+		if (!(back || event.key === "ArrowRight")) {
+			return;
+		}
+		event.preventDefault();
+		if (back ? !api?.canScrollPrev() : !api?.canScrollNext()) {
+			return;
+		}
+		if (inSlide(event.target)) {
+			byKey.current = true;
+			event.currentTarget.focus({ preventScroll: true });
+		}
+		if (back) {
 			api?.scrollPrev();
-		} else if (event.key === "ArrowRight") {
-			event.preventDefault();
+		} else {
 			api?.scrollNext();
 		}
 	};
@@ -204,11 +236,12 @@ export function MediaGallery({
 		<div className="group/carousel" ref={root}>
 			<Carousel
 				aria-label={`Pictures and videos: ${name}`}
-				className={frameClassName}
+				className={cn("outline-none", frameClassName)}
 				onKeyDownCapture={onKeyDown}
 				opts={CAROUSEL_OPTIONS}
 				role="region"
 				setApi={setApi}
+				tabIndex={-1}
 			>
 				<CarouselContent
 					className="items-start transition-[height] duration-300 ease-out motion-reduce:transition-none"
@@ -231,9 +264,9 @@ export function MediaGallery({
 								<GallerySlide
 									active={inView && index === current}
 									autoPlay={!still}
-									first={index === 0}
+									eager={viewed || index === 0}
 									handle={handle}
-									itemId={feedItemId(index)}
+									itemId={piece.url}
 									onFail={onFail}
 									onSize={onSize}
 									piece={piece}
@@ -266,7 +299,11 @@ export function MediaGallery({
 			{pieces.length > DOTS_MAX && (
 				<Counter count={pieces.length} index={current} onIndexChange={show} />
 			)}
-			<MediaLightbox handle={handle} items={items} />
+			<MediaLightbox
+				handle={handle}
+				items={items}
+				onOpen={() => setViewed(true)}
+			/>
 		</div>
 	);
 }

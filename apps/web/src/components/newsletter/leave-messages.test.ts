@@ -48,7 +48,7 @@ describe("leaveCopy", () => {
 		expect(copy("left").text).toContain(EMAIL);
 		expect(copy("left").back?.to).toBe("settings");
 		expect(wayBack("left")).toBe(
-			"Changed your mind, or want fewer emails instead? Open your email settings to come back or pick the weekly or daily digest. The link that brought you here keeps working, so you can also do this later from the email. The signup form will not bring this address back, because anybody can fill it in. An Update Night account that has this address verified can turn the digest on too."
+			"Changed your mind, or want fewer emails instead? Open your email settings to come back or pick what you get. The link that brought you here keeps working, so you can also do this later from the email. The signup form will not bring this address back, because anybody can fill it in. An Update Night account that has this address verified can turn the digest on too."
 		);
 		expect(wayBack("left")).not.toMatch(FORM_SENDS_AGAIN);
 	});

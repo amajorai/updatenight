@@ -162,6 +162,37 @@ export function addSuggestions(
 	return { fields, projects };
 }
 
+/** Something was found that the profile does not have yet. */
+function hasNews(found: ProfileImportResult, base: ProfileInput): boolean {
+	const { fields, projects } = addSuggestions(NO_SUGGESTIONS, found, base);
+	return fields.length + projects.length > 0;
+}
+
+/** What a source that could be read says: whether there is something to pick. */
+export function foundText(
+	found: ProfileImportResult,
+	base: ProfileInput
+): string {
+	if (found.fields.length + found.projects.length === 0) {
+		return "There was nothing to fill in from here.";
+	}
+	return hasNews(found, base)
+		? "Done. Pick what to keep below."
+		: "Your profile already has all of this.";
+}
+
+/** What the links that could not be read say, when others maybe could. */
+export function failedText(
+	found: ProfileImportResult,
+	base: ProfileInput
+): string {
+	const failed = (found.failed ?? []).join(", ");
+	const text = `We could not read ${failed}. Some sites do not allow it.`;
+	return hasNews(found, base)
+		? `${text} Pick what to keep from the rest below.`
+		: text;
+}
+
 /** Chooses a suggestion or takes it back. One per field, but skills add up. */
 export function toggleField(now: Suggestions, id: string): Suggestions {
 	const target = now.fields.find((choice) => choice.id === id);
@@ -274,6 +305,17 @@ export function withStates(
 			return state ? { ...project, chosen: state === "later", state } : project;
 		}),
 	};
+}
+
+/** What the page says after a save, with what it left as it was. */
+export function savedText(states: readonly ImportedProjectState[]): string {
+	const existing = states.filter((state) => state === "existing").length;
+	if (existing === 0) {
+		return "Your profile is saved";
+	}
+	return existing === 1
+		? "Your profile is saved. 1 project was already on your page."
+		: `Your profile is saved. ${existing} projects were already on your page.`;
 }
 
 /** What the member still has to fill in before a save, or null. */

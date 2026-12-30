@@ -125,6 +125,8 @@ export function createBackSteps(host: BackStepHost): BackSteps {
 	const closing = new Set<string>();
 	/** Open sheets a page-changing link was tapped in. */
 	const tapped = new Set<string>();
+	/** Closed that way and waiting for the page change, until opened again. */
+	const leaving = new Map<string, symbol>();
 	/** Where the page is when this code goes back by itself (see takeOff). */
 	let ownBackFrom: string | null = null;
 	let installed = false;
@@ -240,6 +242,7 @@ export function createBackSteps(host: BackStepHost): BackSteps {
 			live.add(id);
 			closing.delete(id);
 			tapped.delete(id);
+			leaving.delete(id);
 			const ids = topIds();
 			// Back on its own entry (Forward, or a re-run of the caller's effect).
 			if (ids.includes(id)) {
@@ -265,7 +268,14 @@ export function createBackSteps(host: BackStepHost): BackSteps {
 				// A link tapped in the sheet changes the page: its entry then
 				// takes the sheet's place, so the sheet's entry stays for now.
 				const from = host.location.href;
+				const wait = Symbol(id);
+				leaving.set(id, wait);
 				host.setTimeout(() => {
+					// Opened again since then: its entry belongs to that opening.
+					if (leaving.get(id) !== wait) {
+						return;
+					}
+					leaving.delete(id);
 					// The link went nowhere new: take the entry off after all.
 					if (topIds().at(-1) === id && host.location.href === from) {
 						takeOff();

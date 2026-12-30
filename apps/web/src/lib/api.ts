@@ -106,11 +106,23 @@ export async function apiPatch<T>(path: string, body?: unknown): Promise<T> {
 	});
 }
 
-export async function apiPut<T>(path: string, body?: unknown): Promise<T> {
+/** Browsers refuse a request that outlives its page above 64 KB. */
+const KEEPALIVE_MAX_BYTES = 60_000;
+
+/** `outlivesPage` also finishes the call when the page is closed meanwhile. */
+export async function apiPut<T>(
+	path: string,
+	body?: unknown,
+	{ outlivesPage = false }: { outlivesPage?: boolean } = {}
+): Promise<T> {
+	const text = body === undefined ? undefined : JSON.stringify(body);
 	return await apiFetch<T>(path, {
 		method: "PUT",
 		headers: { "Content-Type": "application/json" },
-		body: body === undefined ? undefined : JSON.stringify(body),
+		body: text,
+		keepalive:
+			outlivesPage &&
+			new TextEncoder().encode(text).length <= KEEPALIVE_MAX_BYTES,
 	});
 }
 

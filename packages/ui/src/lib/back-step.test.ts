@@ -258,6 +258,26 @@ describe("phone sheet back steps", () => {
 		expect(drawer.isOpen).toBe(false);
 	});
 
+	test("opened again soon after, a link in it still takes its entry", () => {
+		const { steps, tab } = setup();
+		const drawer = sheet(steps, "more");
+		drawer.open();
+		tab.click("/news");
+		drawer.close();
+		tab.host.history.pushState({ page: "news" }, "", "/news");
+		tab.wait(NAVIGATION_WAIT_MS / 2);
+		drawer.open();
+		// The wait for the first link runs out while the sheet is open.
+		tab.wait(NAVIGATION_WAIT_MS / 2);
+		expect(drawer.isOpen).toBe(true);
+		tab.click("/tools");
+		drawer.close();
+		tab.host.history.pushState({ page: "tools" }, "", "/tools");
+		tab.back();
+		expect(tab.host.location.href).toBe("https://un.test/news");
+		expect(drawer.isOpen).toBe(false);
+	});
+
 	test("a link to the page already shown takes the entry off", () => {
 		const { steps, tab } = setup();
 		const drawer = sheet(steps, "category");

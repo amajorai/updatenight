@@ -123,7 +123,7 @@ export function useArticleDraft(article: ArticleForEditing) {
 		sentAt.current = Date.now();
 		setState("saving");
 		try {
-			await apiPut(articleDraftApi(id), next);
+			await apiPut(articleDraftApi(id), next, { outlivesPage: true });
 			kept.current = next;
 			setHasDraft(true);
 			setProblem(null);

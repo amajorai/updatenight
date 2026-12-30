@@ -189,7 +189,8 @@
 	padding: 0;
 	border: 0;
 	border-radius: 9999px;
-	background-color: rgb(255 255 255 / 0.12);
+	/* Grey, not see-through white: they also lie on white screenshots. */
+	background-color: rgb(46 46 46 / 0.85);
 	color: #fff;
 	cursor: pointer;
 	transition: background-color 160ms ease-out;
@@ -205,7 +206,7 @@
 }
 
 .un-lb-button:hover {
-	background-color: rgb(255 255 255 / 0.2);
+	background-color: rgb(74 74 74 / 0.9);
 }
 
 .un-lb-button:focus-visible {

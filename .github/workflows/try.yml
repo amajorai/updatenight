@@ -32,6 +32,10 @@ on:
         description: Which checks, any of types tests lint browser site features
         default: types tests lint
         type: string
+      features:
+        description: For the part features, only these, such as launches,media
+        default: ""
+        type: string
 
 permissions:
   contents: read
@@ -92,6 +96,8 @@ jobs:
         if: contains(inputs.parts, matrix.part)
       - name: Check
         if: contains(inputs.parts, matrix.part)
+        env:
+          FEATURES: ${{ inputs.features }}
         run: ${{ matrix.run }}
       - name: Keep the pictures
         if: always() && contains('site features', matrix.part) && contains(inputs.parts, matrix.part)

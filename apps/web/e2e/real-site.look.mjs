@@ -20,9 +20,12 @@ const OUR_REQUEST = /^http:\/\/localhost:300[01]\//;
 /** A picture of another site, which this test does not load. */
 const OTHER_SITE = /url=https?%3A%2F%2F(?!localhost)/;
 
-/** WebKit's words for a prefetched page it dropped, as when a page closes. */
-const DROPPED_PREFETCH =
-	/Fetch API cannot load http:\/\/localhost:3001\/\S*[?&]_rsc=\S* due to access control checks/;
+/**
+ * WebKit's words for a request to our own site it dropped with the page, and
+ * Next's for the same. An answer that is an error still counts (`response`).
+ */
+const DROPPED =
+	/Fetch API cannot load http:\/\/localhost:300[01]\/\S* due to access control checks|Failed to fetch RSC payload for http:\/\/localhost:3001\/\S* Falling back to browser navigation\. TypeError: Load failed/;
 /** An invitation that does not exist, which the test opens on purpose. */
 const NO_INVITATION = /\/organization\/get-invitation\?/;
 
@@ -102,13 +105,13 @@ async function settle(page, problems) {
 }
 
 /** What the page did wrong, by itself, while it was open. */
-function listen(page) {
+export function listen(page) {
 	const problems = new Set();
 	page.on("pageerror", (error) => {
 		// The words are cut at their first colon into a name and a message, so
 		// only the whole text can be compared.
 		const text = String(error.stack ?? error);
-		if (!DROPPED_PREFETCH.test(text)) {
+		if (!DROPPED.test(text)) {
 			problems.add(`script error: ${text.slice(0, 400)}`);
 		}
 	});
@@ -117,7 +120,7 @@ function listen(page) {
 		if (
 			message.type() === "error" &&
 			!text.includes("Failed to load resource") &&
-			!DROPPED_PREFETCH.test(text)
+			!DROPPED.test(text)
 		) {
 			problems.add(`console: ${text.slice(0, 400)}`);
 		}
@@ -141,6 +144,30 @@ function listen(page) {
 	return problems;
 }
 
+/** Adds what can be seen to be wrong on the page as it is now. */
+export async function findFaults(page, problems, address) {
+	const found = await page.evaluate(faults);
+	if (found.sideways > 1) {
+		problems.add(`${found.sideways}px too wide: ${found.wide.join(" | ")}`);
+	}
+	for (const src of found.broken.filter(
+		(one) => OUR_REQUEST.test(one) && !OTHER_SITE.test(one)
+	)) {
+		problems.add(`broken picture ${src}`);
+	}
+	for (const html of found.nameless.slice(0, 3)) {
+		problems.add(`no name: ${html}`);
+	}
+	const word = ABOUT_CODE.test(address) ? null : found.text.match(BROKEN_WORDS);
+	if (word) {
+		const at = Math.max(0, word.index - 60);
+		problems.add(
+			`says "${found.text.slice(at, at + 140).replaceAll("\n", " ")}"`
+		);
+	}
+	return found;
+}
+
 /** Opens `address`, takes a picture and returns what is wrong with it. */
 export async function lookAt(context, address, { links, shot }) {
 	const page = await context.newPage();
@@ -155,29 +182,9 @@ export async function lookAt(context, address, { links, shot }) {
 		});
 		status = answer?.status() ?? 0;
 		await settle(page, problems);
-		found = await page.evaluate(faults);
+		found = await findFaults(page, problems, address);
 		if (status >= 400) {
 			problems.add(`the page answered ${status}`);
-		}
-		if (found.sideways > 1) {
-			problems.add(`${found.sideways}px too wide: ${found.wide.join(" | ")}`);
-		}
-		for (const src of found.broken.filter(
-			(one) => OUR_REQUEST.test(one) && !OTHER_SITE.test(one)
-		)) {
-			problems.add(`broken picture ${src}`);
-		}
-		for (const html of found.nameless.slice(0, 3)) {
-			problems.add(`no name: ${html}`);
-		}
-		const word = ABOUT_CODE.test(address)
-			? null
-			: found.text.match(BROKEN_WORDS);
-		if (word) {
-			const at = Math.max(0, word.index - 60);
-			problems.add(
-				`says "${found.text.slice(at, at + 140).replaceAll("\n", " ")}"`
-			);
 		}
 		for (const href of found.links.filter((one) => one.startsWith(WEB))) {
 			links.set(href.split("#")[0], address);

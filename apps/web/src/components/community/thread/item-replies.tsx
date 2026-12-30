@@ -2,6 +2,7 @@ import type { ItemRepliesResult, ReplyTargetType } from "@updatenight/types";
 import { cn } from "@updatenight/ui/lib/utils";
 import { serverFetch } from "@/src/lib/server-api";
 import { getThreadViewer } from "@/src/lib/thread-viewer";
+import { ArriveAt } from "./arrive-at";
 import { REPLIES_ID } from "./thread-model";
 import { ThreadReplies } from "./thread-replies";
 
@@ -50,6 +51,7 @@ export async function ItemReplies({
 			className={cn("max-w-[680px] scroll-mt-24", className)}
 			id={REPLIES_ID}
 		>
+			<ArriveAt id={REPLIES_ID} />
 			<ThreadReplies
 				count={result.replyCount ?? replies.total}
 				headingClassName="mt-0 max-[768px]:mt-0 mb-4 max-[768px]:mb-4"

@@ -29,7 +29,7 @@ export function LeadStory({
 			</Text>
 			{story.image ? (
 				<div style={{ marginTop: "14px" }}>
-					<Framed alt="" href={story.url} src={story.image} />
+					<Framed href={story.url} label={story.title} src={story.image} />
 				</div>
 			) : null}
 			<Text

@@ -3,7 +3,7 @@
 import { IMPORT_MAX_PROJECTS } from "@updatenight/types/profile-import";
 import { Input } from "@updatenight/ui/components/input";
 import { cn } from "@updatenight/ui/lib/utils";
-import type { ReactNode } from "react";
+import { type ReactNode, useEffect, useRef } from "react";
 import {
 	PANEL_FIELD,
 	SECTION_TITLE,
@@ -211,6 +211,15 @@ export function ImportReview({
 	const { base, draft, isNew, saveProblem, setSuggestions, suggestions } =
 		profileImport;
 	const { fields, projects } = suggestions;
+	const problem = useRef<HTMLParagraphElement>(null);
+
+	// It is under a long list, and on a phone the buttons can cover it.
+	useEffect(() => {
+		if (saveProblem) {
+			problem.current?.scrollIntoView({ block: "center" });
+		}
+	}, [saveProblem]);
+
 	if (!base || fields.length + projects.length === 0) {
 		return null;
 	}
@@ -267,7 +276,7 @@ export function ImportReview({
 				</section>
 			)}
 			{saveProblem && (
-				<p className="text-[13px] text-destructive" role="alert">
+				<p className="text-[13px] text-destructive" ref={problem} role="alert">
 					{saveProblem}
 				</p>
 			)}

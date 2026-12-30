@@ -32,8 +32,8 @@ export interface GallerySlideProps {
 	active: boolean;
 	/** Videos start by themselves; off for a reader who asked for less motion. */
 	autoPlay: boolean;
-	/** The slide shown on load. */
-	first: boolean;
+	/** Its picture loads now, not when it comes near. */
+	eager: boolean;
 	handle: ViewerHandle;
 	itemId: string;
 	/** Told when the file of a piece does not load. */
@@ -48,7 +48,7 @@ export interface GallerySlideProps {
  * A click opens it in the viewer, which grows out of it.
  */
 function PictureSlide({
-	first,
+	eager,
 	handle,
 	itemId,
 	onFail,
@@ -64,7 +64,7 @@ function PictureSlide({
 					alt={piece.alt}
 					className="h-auto max-h-[80svh] w-full object-contain"
 					height={known ? piece.height : CAROUSEL_SLIDE_SIZE.height}
-					loading={first ? "eager" : "lazy"}
+					loading={eager ? "eager" : "lazy"}
 					onError={() => {
 						if (unoptimized) {
 							onFail(piece.url);
@@ -93,14 +93,14 @@ function PictureSlide({
 }
 
 /** The still of a video, over its whole box. */
-function Still({ first, piece }: { first: boolean; piece: StackMedia }) {
+function Still({ eager, piece }: { eager: boolean; piece: StackMedia }) {
 	return piece.poster ? (
 		// biome-ignore lint/performance/noImgElement lint/correctness/useImageSize: a small still, some from the video provider's own image host, sized by its box
 		<img
 			alt={piece.alt}
 			className="absolute inset-0 size-full object-cover"
 			decoding="async"
-			loading={first ? "eager" : "lazy"}
+			loading={eager ? "eager" : "lazy"}
 			src={piece.poster}
 		/>
 	) : null;
@@ -110,7 +110,7 @@ function Still({ first, piece }: { first: boolean; piece: StackMedia }) {
 function VideoSlide({
 	active,
 	autoPlay,
-	first,
+	eager,
 	onFail,
 	piece,
 }: GallerySlideProps) {
@@ -130,7 +130,7 @@ function VideoSlide({
 	);
 	return (
 		<div className="relative mx-auto bg-black" style={videoBox(size)}>
-			<Still first={first} piece={piece} />
+			<Still eager={eager} piece={piece} />
 			{reached && (
 				<div className="relative">
 					<GalleryVideo
@@ -147,11 +147,11 @@ function VideoSlide({
 }
 
 /** A YouTube or Vimeo video in the provider's player, while it is in front. */
-function EmbedSlide({ active, autoPlay, first, piece }: GallerySlideProps) {
+function EmbedSlide({ active, autoPlay, eager, piece }: GallerySlideProps) {
 	const embed = embedOf(piece.url);
 	return (
 		<div className="relative mx-auto bg-black" style={videoBox(PLAYER_SIZE)}>
-			<Still first={first} piece={piece} />
+			<Still eager={eager} piece={piece} />
 			{embed && active && (
 				<iframe
 					allow="autoplay; encrypted-media; fullscreen; picture-in-picture"

@@ -29,7 +29,21 @@ export function useStickToEnd(
 		// After the router, which opens a new page at its top.
 		scroller.scrollTop = scroller.scrollHeight;
 		scroller.addEventListener("scroll", note, { passive: true });
-		return () => scroller.removeEventListener("scroll", note);
+		// The field grows with what is written, and a phone's keyboard takes
+		// half of the screen: the last message stays above both.
+		const sizes = new ResizeObserver(() => {
+			if (near.current) {
+				scroller.scrollTop = scroller.scrollHeight;
+			}
+		});
+		sizes.observe(scroller);
+		if (box.current) {
+			sizes.observe(box.current);
+		}
+		return () => {
+			scroller.removeEventListener("scroll", note);
+			sizes.disconnect();
+		};
 	}, [box]);
 
 	// biome-ignore lint/correctness/useExhaustiveDependencies: runs when messages came in above or below
@@ -56,6 +70,8 @@ export function useStickToEnd(
 		},
 		/** The next change goes to the end, as after sending. */
 		toEnd: () => {
+			// Older messages that were all here already left their place behind.
+			fromEnd.current = null;
 			near.current = true;
 		},
 	};

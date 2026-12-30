@@ -43,6 +43,7 @@ function PopoverDrawer({
 	children,
 	defaultOpen = false,
 	onOpenChange,
+	onOpenChangeComplete,
 	open: openProp,
 	...props
 }: PopoverDrawerProps) {
@@ -59,11 +60,20 @@ function PopoverDrawer({
 	return (
 		<PhoneContext.Provider value={phone}>
 			{phone ? (
-				<DrawerPrimitive.Root onOpenChange={change} open={open}>
+				<DrawerPrimitive.Root
+					onOpenChange={change}
+					onOpenChangeComplete={onOpenChangeComplete}
+					open={open}
+				>
 					{children}
 				</DrawerPrimitive.Root>
 			) : (
-				<Popover {...props} onOpenChange={(next) => change(next)} open={open}>
+				<Popover
+					{...props}
+					onOpenChange={(next) => change(next)}
+					onOpenChangeComplete={onOpenChangeComplete}
+					open={open}
+				>
 					{children}
 				</Popover>
 			)}

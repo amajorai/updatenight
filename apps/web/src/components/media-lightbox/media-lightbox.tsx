@@ -14,6 +14,8 @@
 
 // biome-ignore lint/performance/noNamespaceImport: ramka documents its parts as a namespace (Lightbox.Root, Lightbox.Slide)
 import * as Lightbox from "@ramka/react/lightbox";
+import { useBackStep } from "@updatenight/ui/hooks/use-back-step";
+import { useIsPhone } from "@updatenight/ui/hooks/use-media-query";
 import {
 	ChevronLeft,
 	ChevronRight,
@@ -242,14 +244,40 @@ function ThumbnailRow({ items }: { items: readonly ViewerItem[] }) {
 	);
 }
 
+/** On a phone, Back closes the viewer and stays on the page. */
+function useViewerBackStep(handle: ViewerHandle) {
+	const phone = useIsPhone();
+	const [open, setOpen] = useState(false);
+	const shown = useRef<string>(undefined);
+	const change = useCallback(
+		(next: boolean) => {
+			if (next) {
+				handle.open(shown.current);
+			} else {
+				handle.close();
+			}
+		},
+		[handle]
+	);
+	useBackStep(phone, open, change);
+	const onValueChange = useCallback((id: string) => {
+		shown.current = id;
+	}, []);
+	return { onOpenChange: setOpen, onValueChange };
+}
+
 /** The viewer. Renders nothing until it is opened from its handle. */
 export function MediaLightbox({
 	handle,
 	items,
+	onOpen,
 }: {
 	handle: ViewerHandle;
 	items: readonly ViewerItem[];
+	/** Told when the viewer opens. */
+	onOpen?: () => void;
 }) {
+	const { onOpenChange, onValueChange } = useViewerBackStep(handle);
 	if (items.length === 0) {
 		return null;
 	}
@@ -257,7 +285,17 @@ export function MediaLightbox({
 	const thumbs = showThumbnails(total);
 	const zoomable = items.some((item) => item.kind === "image");
 	return (
-		<Lightbox.Root handle={handle} viewTransition="snappy">
+		<Lightbox.Root
+			handle={handle}
+			onOpenChange={(open) => {
+				onOpenChange(open);
+				if (open) {
+					onOpen?.();
+				}
+			}}
+			onValueChange={onValueChange}
+			viewTransition="snappy"
+		>
 			{/* The viewer is dark in light mode too, so it takes the dark tokens. */}
 			<Lightbox.Portal className="un-lb-portal dark">
 				<Lightbox.Backdrop className="un-lb-backdrop" />

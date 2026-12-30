@@ -43,7 +43,7 @@ function ToolCard({ left, tool }: { left: boolean; tool: DigestTool }) {
 				}}
 			>
 				{tool.image ? (
-					<Link href={tool.url}>
+					<Link aria-label={tool.name} href={tool.url}>
 						<Img
 							alt=""
 							src={tool.image}

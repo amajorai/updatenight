@@ -155,7 +155,9 @@ export function ReportDialog({
 							: "Why are you reporting it? Admins check every report. The person who posted it is not told who reported."}
 					</CredenzaDescription>
 				</CredenzaHeader>
-				<fieldset className="-mx-2 max-h-[46vh] space-y-0.5 overflow-y-auto">
+				{/* A phone's sheet scrolls as a whole; a box that scrolls inside it
+				    would be squeezed to half a line. */}
+				<fieldset className="-mx-2 space-y-0.5 sm:max-h-[46vh] sm:overflow-y-auto">
 					<legend className="sr-only">Reason</legend>
 					{REPORT_REASONS.map((option) => (
 						<label

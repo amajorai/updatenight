@@ -122,7 +122,7 @@ export function Card({
 							}}
 						>
 							{href ? (
-								<Link href={href}>
+								<Link aria-label={title} href={href}>
 									<Thumb src={image} />
 								</Link>
 							) : (

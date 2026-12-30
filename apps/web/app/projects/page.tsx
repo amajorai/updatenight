@@ -193,7 +193,7 @@ export default async function ProjectsPage({
 					</span>
 				</div>
 				{projects.length > 0 ? (
-					<div className="mt-4 grid gap-x-5 gap-y-9 sm:grid-cols-2">
+					<div className="mt-4 grid grid-cols-1 gap-x-5 gap-y-9 sm:grid-cols-2">
 						{projects.map((project) => (
 							<ProjectCard key={project.id} project={project} />
 						))}

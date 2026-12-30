@@ -31,8 +31,9 @@ export function ImportPanel({
 	const profileImport = useProfileImport({ getBase, profile });
 	const { count, saving } = profileImport;
 
-	// The button that opened it is gone, so the focus moves here.
-	useEffect(() => panel.current?.focus(), []);
+	// The button that opened it is gone, so the focus moves here. The panel is
+	// taller than a phone's sheet: scrolling to it would hide its first source.
+	useEffect(() => panel.current?.focus({ preventScroll: true }), []);
 
 	async function save() {
 		const result = await profileImport.save();

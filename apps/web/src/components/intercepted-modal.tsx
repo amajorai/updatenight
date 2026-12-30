@@ -29,7 +29,8 @@ export function InterceptedModal({
 
 	useEffect(() => {
 		const handleKey = (e: KeyboardEvent) => {
-			if (e.key === "Escape") {
+			// A picture viewer or a menu open on the sheet takes Escape first.
+			if (e.key === "Escape" && !e.defaultPrevented) {
 				if (closeRef.current) {
 					closeRef.current();
 				} else {

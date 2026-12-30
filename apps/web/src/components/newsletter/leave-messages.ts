@@ -1,3 +1,4 @@
+import { DAILY_DIGEST_SOLD } from "@updatenight/config/newsletter";
 import { addressLabel, type LeaveState } from "./leave-state";
 import { subscriptionNote } from "./subscription-status";
 
@@ -33,6 +34,11 @@ export interface LeaveCopy {
 }
 
 const AT_ONCE = "This took effect at once.";
+/** Nothing names the daily digest while no plan sells it. */
+const EVERY_CADENCE = DAILY_DIGEST_SOLD ? ", weekly and daily" : "";
+const PICK_AGAIN = DAILY_DIGEST_SOLD
+	? "pick the weekly or daily digest"
+	: "pick what you get";
 /** The button an address that never confirmed says no with, and the title above it. */
 const NEVER_SEND = "Never send to this address";
 /** The things that are true after any way of leaving, each written once. */
@@ -59,7 +65,7 @@ export function leaveCopy(state: LeaveState): LeaveCopy {
 		case "ask":
 			return {
 				title: "Unsubscribe from the newsletter",
-				text: `Stop every Update Night digest to ${who}, weekly and daily. This takes effect at once.`,
+				text: `Stop every Update Night digest to ${who}${EVERY_CADENCE}. This takes effect at once.`,
 				button: { idle: "Unsubscribe", working: "Unsubscribing" },
 				back: null,
 			};
@@ -78,7 +84,7 @@ export function leaveCopy(state: LeaveState): LeaveCopy {
 				back: {
 					before: "Changed your mind, or want fewer emails instead?",
 					link: "Open your email settings",
-					after: `to come back or pick the weekly or daily digest. ${LINK_KEEPS_WORKING} ${FORM_STAYS_CLOSED} ${ACCOUNT_WAY_BACK}`,
+					after: `to come back or ${PICK_AGAIN}. ${LINK_KEEPS_WORKING} ${FORM_STAYS_CLOSED} ${ACCOUNT_WAY_BACK}`,
 					to: "settings",
 				},
 			};

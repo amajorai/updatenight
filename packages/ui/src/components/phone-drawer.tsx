@@ -2,6 +2,7 @@
 
 import { Drawer as DrawerPrimitive } from "@base-ui/react/drawer";
 import { Button } from "@updatenight/ui/components/button";
+import { drawerShown } from "@updatenight/ui/lib/open-drawers";
 import { cn } from "@updatenight/ui/lib/utils";
 import {
 	type ComponentProps,
@@ -88,6 +89,12 @@ function keepPullsForScrolling(event: UIEvent<HTMLDivElement>) {
 	body.toggleAttribute("data-base-ui-swipe-ignore", body.scrollTop > 0);
 }
 
+/** Inside the portal, so it counts only while the drawer is on the screen. */
+function DrawerOnScreen() {
+	useEffect(drawerShown, []);
+	return null;
+}
+
 export type PhoneDrawerContentProps = Omit<
 	ComponentProps<typeof DrawerPrimitive.Popup>,
 	"className" | "render" | "style" | "children"
@@ -126,6 +133,7 @@ export function PhoneDrawerContent({
 				)}
 				data-slot="drawer-overlay"
 			/>
+			<DrawerOnScreen />
 			{/* The card floats 8px from the screen's edges, clear of the home
 			    bar, and is never taller than half the screen. */}
 			<DrawerPrimitive.Viewport

@@ -101,6 +101,15 @@ describe("the team notice", () => {
 });
 
 describe("the mails other packages send", () => {
+	test("a link that holds only a picture has a name", async () => {
+		for (const render of Object.values(SAMPLE_HTML)) {
+			const html = await render();
+			for (const [link] of html.matchAll(/<a [^>]*><img alt=""[^>]*><\/a>/g)) {
+				expect(link).toContain("aria-label=");
+			}
+		}
+	});
+
 	for (const [name, render] of Object.entries(SAMPLE_HTML)) {
 		test(name, async () => {
 			const html = await render();

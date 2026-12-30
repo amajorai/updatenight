@@ -108,7 +108,11 @@ export function BaseLayout({
 						<Row>
 							<Column style={{ width: `${size.logo + 12}px` }}>
 								{homeLink ? (
-									<Link className={SKIP_IN_TEXT_CLASS} href={siteLink(siteUrl)}>
+									<Link
+										aria-label={BRAND_NAME}
+										className={SKIP_IN_TEXT_CLASS}
+										href={siteLink(siteUrl)}
+									>
 										{mark}
 									</Link>
 								) : (

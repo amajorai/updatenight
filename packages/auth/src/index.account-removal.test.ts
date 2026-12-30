@@ -21,6 +21,17 @@ describe("removing an account", () => {
 		});
 	});
 
+	it("deletes that member's own domain proofs and no team's", async () => {
+		const { auth } = configure();
+
+		await auth.databaseHooks.user.delete.before({
+			email: "ada@example.test",
+			id: "user-1",
+		});
+
+		expect(deleted.domainverifications).toEqual([{ orgId: "user:user-1" }]);
+	});
+
 	it("deletes the direct messages of that member with everything about them", async () => {
 		const { auth } = configure();
 		stubs.found.direct_conversations = [{ _id: "c1" }, { _id: "c2" }];
@@ -40,6 +51,7 @@ describe("removing an account", () => {
 			direct_conversations: [{ members: "user-1" }],
 			// Before and after the conversations.
 			direct_messages: [messages, messages],
+			domainverifications: [{ orgId: "user:user-1" }],
 			linked_social_accounts: own,
 			message_settings: own,
 			post_drafts: own,

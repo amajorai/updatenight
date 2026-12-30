@@ -243,7 +243,7 @@ export function DealCard({
 							>
 								{copied ? "Copied" : "Code"}
 							</span>
-							<span className="truncate font-semibold text-[15px] uppercase tracking-[0.08em]">
+							<span className="max-w-full truncate font-semibold text-[15px] uppercase tracking-[0.08em]">
 								{code}
 							</span>
 						</span>

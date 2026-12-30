@@ -1,9 +1,15 @@
 "use client";
 
 import { Spinner } from "@updatenight/ui/components/spinner";
+import {
+	anyDrawerShown,
+	onDrawersChange,
+	toastsGoOnTop,
+} from "@updatenight/ui/lib/open-drawers";
 import { CheckIcon, InfoIcon } from "lucide-react";
 import { useTheme } from "next-themes";
-import { Toaster as SonnerToaster } from "sonner";
+import { useState, useSyncExternalStore } from "react";
+import { Toaster as SonnerToaster, useSonner } from "sonner";
 
 /**
  * A plain "!" (a short line and a dot), drawn like the site's line icons. The
@@ -37,8 +43,25 @@ const TOAST_ICONS = {
 	warning: <AlertMark />,
 };
 
+/** A phone drawer fills the lower half of the screen: toasts go above it. */
+function useToastsOnTop(): boolean {
+	const { toasts } = useSonner();
+	const drawerOpen = useSyncExternalStore(
+		onDrawersChange,
+		anyDrawerShown,
+		() => false
+	);
+	const [onTop, setOnTop] = useState(false);
+	const next = toastsGoOnTop(drawerOpen, onTop, toasts.length);
+	if (next !== onTop) {
+		setOnTop(next);
+	}
+	return next;
+}
+
 const Toaster = () => {
 	const { resolvedTheme } = useTheme();
+	const onTop = useToastsOnTop();
 	return (
 		<SonnerToaster
 			icons={TOAST_ICONS}
@@ -48,11 +71,12 @@ const Toaster = () => {
 			mobileOffset={{
 				bottom:
 					"calc(86px + max(14px, env(safe-area-inset-bottom, 0px)) + var(--un-reply-lift, 0px))",
+				top: "calc(8px + env(safe-area-inset-top, 0px))",
 			}}
 			// While a floating reply box is on screen (the web app sets
 			// --un-reply-lift), toasts stand above it.
 			offset={{ bottom: "calc(24px + var(--un-reply-lift, 0px))" }}
-			position="bottom-right"
+			position={onTop ? "top-right" : "bottom-right"}
 			theme={resolvedTheme === "dark" ? "dark" : "light"}
 		/>
 	);

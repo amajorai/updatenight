@@ -340,7 +340,7 @@ function SubscribedPanel({
 	return (
 		<>
 			<div className={cn(PILL, "gap-3", className, fieldClassName)}>
-				<p className="min-w-0 flex-1 truncate text-[14px] text-foreground/80">
+				<p className="min-w-0 flex-1 text-[14px] text-foreground/80 leading-tight">
 					{subscribedText(view)}
 				</p>
 				<Link className={PILL_BUTTON} href={MANAGE_HREF}>

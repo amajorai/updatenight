@@ -37,7 +37,12 @@ import {
 	useEditorSelector,
 	usePlateEditor,
 } from "platejs/react";
-import type { ClipboardEvent, KeyboardEvent, ReactNode } from "react";
+import type {
+	ClipboardEvent,
+	KeyboardEvent,
+	MouseEvent,
+	ReactNode,
+} from "react";
 import { useCallback, useEffect, useRef } from "react";
 import {
 	fromPostMarkdown,
@@ -117,6 +122,15 @@ const TOOLS: Tool[] = [
 const WHILE_WRITING =
 	"hidden items-center opacity-0 transition-[opacity,display] transition-discrete duration-200 ease-out group-focus-within/editor:flex group-focus-within/editor:opacity-100 group-data-held/editor:flex group-data-held/editor:opacity-100 motion-reduce:transition-none group-focus-within/editor:starting:opacity-0";
 
+/**
+ * Keeps the cursor in the text while a control of the row is pressed, and with
+ * it the selection. Safari gives a pressed button no focus, so without this the
+ * row would fold under the pointer and the press would be lost.
+ */
+function keepFocus(event: MouseEvent) {
+	event.preventDefault();
+}
+
 function ToolButton({ tool }: { tool: Tool }) {
 	const editor = useEditorRef();
 	const on = useEditorSelector((current) => tool.isOn(current), [tool]);
@@ -129,9 +143,6 @@ function ToolButton({ tool }: { tool: Tool }) {
 				tool.run(editor);
 				editor.tf.focus();
 			}}
-			// Keep the cursor in the text: a press must not take the focus away,
-			// or the selection is lost and the toolbar folds mid-click.
-			onMouseDown={(event) => event.preventDefault()}
 			title={tool.label}
 			type="button"
 		>
@@ -318,8 +329,11 @@ export default function PostEditor({
 						<div className="flex flex-wrap items-center gap-x-2 gap-y-1.5 pt-2">
 							{/* On a phone the tools take a row of their own, and the
 							    choices share the next one with Post. */}
+							{/* biome-ignore lint/a11y/noStaticElementInteractions: only keeps the focus where it is, the controls inside do the work */}
+							{/* biome-ignore lint/a11y/noNoninteractiveElementInteractions: only keeps the focus where it is, the controls inside do the work */}
 							<div
 								className={cn(WHILE_WRITING, "-ml-2 w-full gap-0.5 sm:w-auto")}
+								onMouseDown={keepFocus}
 							>
 								{TOOLS.map((tool) => (
 									<ToolButton key={tool.label} tool={tool} />
@@ -329,7 +343,12 @@ export default function PostEditor({
 							{extras && (
 								// Starts at its own width, so on a phone it moves under the
 								// tools instead of squeezing into what is left of their row.
-								<div className={cn(WHILE_WRITING, "min-w-0 flex-auto gap-1.5")}>
+								// biome-ignore lint/a11y/noStaticElementInteractions: only keeps the focus where it is, the controls inside do the work
+								// biome-ignore lint/a11y/noNoninteractiveElementInteractions: only keeps the focus where it is, the controls inside do the work
+								<div
+									className={cn(WHILE_WRITING, "min-w-0 flex-auto gap-1.5")}
+									onMouseDown={keepFocus}
+								>
 									{extras}
 								</div>
 							)}

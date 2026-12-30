@@ -12,6 +12,7 @@ import { EmptyState } from "@updatenight/ui/components/empty";
 import { LocalTime } from "@updatenight/ui/components/time-zone";
 import { useState } from "react";
 import { toast } from "sonner";
+import { REPORT_REASONS } from "@/src/components/card-feedback/report-dialog";
 import {
 	ContentSkeleton,
 	Repeat,
@@ -48,13 +49,17 @@ const TYPE_LABELS: Record<ReportTargetType, string> = {
 };
 
 const TYPE_COLORS: Record<ReportTargetType, string> = {
-	post: "bg-sky-500/15 text-sky-400",
-	reply: "bg-violet-500/15 text-violet-400",
-	news: "bg-amber-500/15 text-amber-400",
-	entry: "bg-emerald-500/15 text-emerald-400",
-	message: "bg-cyan-500/15 text-cyan-400",
-	todo: "bg-rose-500/15 text-rose-400",
+	post: "bg-sky-500/15 text-sky-700 dark:text-sky-400",
+	reply: "bg-violet-500/15 text-violet-700 dark:text-violet-400",
+	news: "bg-amber-500/15 text-amber-700 dark:text-amber-400",
+	entry: "bg-emerald-500/15 text-emerald-700 dark:text-emerald-400",
+	message: "bg-cyan-500/15 text-cyan-700 dark:text-cyan-400",
+	todo: "bg-rose-500/15 text-rose-700 dark:text-rose-400",
 };
+
+/** The reason in the words the person who reported it chose. */
+const reasonLabel = (reason: string) =>
+	REPORT_REASONS.find(({ value }) => value === reason)?.label ?? reason;
 
 const DONE_MESSAGES: Record<ReportAction, string> = {
 	dismiss: "Reports dismissed.",
@@ -199,7 +204,7 @@ function ReportCard({
 				{held && <Badge variant="secondary">Held by the automatic check</Badge>}
 				{Object.entries(row.reasons).map(([reason, count]) => (
 					<Badge key={reason} variant="outline">
-						{reason}
+						{reasonLabel(reason)}
 						{count > 1 ? ` ×${count}` : ""}
 					</Badge>
 				))}
@@ -234,7 +239,9 @@ function ReportCard({
 				<ul className="flex flex-col gap-1 border-border border-l-2 pl-3">
 					{row.notes.map((note) => (
 						<li className="text-xs" key={`${note.at}-${note.note}`}>
-							<span className="text-muted-foreground">{note.reason}: </span>
+							<span className="text-muted-foreground">
+								{reasonLabel(note.reason)}:{" "}
+							</span>
 							{note.note}
 						</li>
 					))}

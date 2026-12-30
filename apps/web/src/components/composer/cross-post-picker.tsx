@@ -29,7 +29,8 @@ function pillText(picked: LinkedSocialAccount[]): string {
 /**
  * The linked accounts a new post goes to as well, one checkbox each. Shows
  * nothing until the member has one linked and the plan for it. The list sits
- * outside the dock, which must not fold while it is open.
+ * outside the dock, which must not fold while it is open, nor before the focus
+ * is back on the pill.
  */
 export function CrossPostPicker({
 	onHeldChange,
@@ -37,6 +38,7 @@ export function CrossPostPicker({
 	onHeldChange: (held: boolean) => void;
 }) {
 	const { accounts, changed, closed } = useCrossPostChoice();
+	const trigger = useRef<HTMLButtonElement>(null);
 	const release = useRef(onHeldChange);
 	release.current = onHeldChange;
 	useEffect(() => () => release.current(false), []);
@@ -46,8 +48,31 @@ export function CrossPostPicker({
 	}
 	const picked = accounts.filter((account) => isPicked(account, changed));
 	return (
-		<PopoverDrawer onOpenChange={onHeldChange}>
-			<PopoverDrawerTrigger className="inline-flex h-8 min-w-0 max-w-full cursor-pointer items-center gap-1.5 rounded-full bg-background pr-2.5 pl-3 text-[13px] text-foreground/65 outline-none transition-colors hover:text-foreground focus-visible:ring-2 focus-visible:ring-ring data-popup-open:text-foreground">
+		<PopoverDrawer
+			onOpenChange={(open) => {
+				if (open) {
+					onHeldChange(true);
+				}
+			}}
+			onOpenChangeComplete={(open) => {
+				if (!open) {
+					// The list goes only after this, and the focus with it, which
+					// would fold the row; a control the person moved on to keeps it.
+					const { activeElement } = document;
+					if (
+						activeElement === document.body ||
+						activeElement?.closest("[role=dialog]")
+					) {
+						trigger.current?.focus({ preventScroll: true });
+					}
+					onHeldChange(false);
+				}
+			}}
+		>
+			<PopoverDrawerTrigger
+				className="inline-flex h-8 min-w-0 max-w-full cursor-pointer items-center gap-1.5 rounded-full bg-background pr-2.5 pl-3 text-[13px] text-foreground/65 outline-none transition-colors hover:text-foreground focus-visible:ring-2 focus-visible:ring-ring data-popup-open:text-foreground"
+				ref={trigger}
+			>
 				<span className="truncate">{pillText(picked)}</span>
 				<ChevronDown
 					aria-hidden="true"

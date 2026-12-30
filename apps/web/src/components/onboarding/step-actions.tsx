@@ -9,6 +9,10 @@ import {
  * in reach while the tiles scroll, in the page colour, so it only shows as a
  * shape while tiles pass under it. The tiles show what is picked; the count
  * is for screen readers.
+ *
+ * On a phone it stands just above the tab bar, like the reply bar: the page's
+ * scroll area already ends there (main, pb-24). It keeps to the left, because
+ * the chat button is on the right.
  */
 export function StepActions({
 	count,
@@ -29,7 +33,7 @@ export function StepActions({
 	onSkip: () => void;
 }) {
 	return (
-		<div className="sticky bottom-[calc(5.25rem+env(safe-area-inset-bottom))] z-20 mt-6 ml-auto flex w-fit items-center gap-1 rounded-full bg-background p-1.5 lg:bottom-6">
+		<div className="sticky bottom-[calc(max(14px,env(safe-area-inset-bottom,0px))-10px)] z-20 mt-6 flex w-fit items-center gap-1 rounded-full bg-background p-1.5 lg:bottom-6 lg:ml-auto">
 			<p aria-live="polite" className="sr-only">
 				{count} selected
 			</p>

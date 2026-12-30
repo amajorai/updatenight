@@ -77,12 +77,13 @@ export function Band({
 
 /** A big picture in the soft frame of the site. Its height follows its width. */
 export function Framed({
-	alt,
 	href,
+	label,
 	src,
 }: {
-	alt: string;
 	href: string;
+	/** The name of the link: the picture itself says nothing. */
+	label: string;
 	src: string;
 }) {
 	return (
@@ -94,9 +95,9 @@ export function Framed({
 				padding: "6px",
 			}}
 		>
-			<Link href={href}>
+			<Link aria-label={label} href={href}>
 				<Img
-					alt={alt}
+					alt=""
 					src={src}
 					style={{
 						borderRadius: "16px",

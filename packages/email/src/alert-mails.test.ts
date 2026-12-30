@@ -53,6 +53,8 @@ describe("the alert mails", () => {
 		expect(bodies[0]?.headers).toEqual(WAY_OUT.headers);
 		expect(String(bodies[0]?.html)).toContain(PAGE);
 		expect(String(bodies[0]?.text)).toContain("/people/grace");
+		// The mark is a link with an unnamed picture, so the link has the name.
+		expect(String(bodies[0]?.html)).toContain('aria-label="Update Night"');
 	});
 
 	it("a job mail says why it fits and carries both ways out", async () => {

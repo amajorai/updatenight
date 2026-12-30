@@ -135,6 +135,9 @@ export default async function RootLayout({
 					offlineEnabled={isOfflineEnabled()}
 					timeZoneSetting={timeZoneSetting}
 				>
+					{/* Before the page: a page that says something as it opens is only
+					    heard by a Toaster that listens already. */}
+					<Toaster />
 					<div className="flex h-svh flex-col">
 						<ReferralRoot />
 						<ShellFrame>
@@ -198,7 +201,6 @@ export default async function RootLayout({
 					<Suspense fallback={null}>
 						<PageUnderDialogTracker />
 					</Suspense>
-					<Toaster />
 					<FreshBuild />
 					<ScrollFades />
 				</Providers>

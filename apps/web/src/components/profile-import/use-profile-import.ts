@@ -2,6 +2,7 @@
 
 import type { PublicBuilderProfile } from "@updatenight/types";
 import type {
+	ImportedProjectState,
 	ImportProjectsResult,
 	ProfileImportResult,
 	ProfileImportStatus,
@@ -14,6 +15,8 @@ import {
 	addSuggestions,
 	chosenCount,
 	chosenProjects,
+	failedText,
+	foundText,
 	type ImportDraft,
 	type ImportSource,
 	importedProfile,
@@ -25,6 +28,7 @@ import {
 	projectBody,
 	readErrorText,
 	type Suggestions,
+	savedText,
 	saveErrorText,
 	withStates,
 } from "@/src/lib/profile-import";
@@ -42,23 +46,15 @@ const PLAIN_STATUS: ProfileImportStatus = {
 	resume: false,
 };
 
-function noteOf(source: ImportSource, found: ProfileImportResult): SourceNote {
-	const isEmpty = found.fields.length + found.projects.length === 0;
-	const failed = found.failed ?? [];
-	if (failed.length > 0) {
-		return {
-			isProblem: true,
-			source,
-			text: `We could not read ${failed.join(", ")}. Some sites do not allow it.`,
-		};
+function noteOf(
+	source: ImportSource,
+	found: ProfileImportResult,
+	base: ProfileInput
+): SourceNote {
+	if (found.failed?.length) {
+		return { isProblem: true, source, text: failedText(found, base) };
 	}
-	return {
-		isProblem: false,
-		source,
-		text: isEmpty
-			? "There was nothing to fill in from here."
-			: "Done. Pick what to keep below.",
-	};
+	return { isProblem: false, source, text: foundText(found, base) };
 }
 
 /**
@@ -119,7 +115,7 @@ export function useProfileImport({
 				setDraft({ handle: now.handle, isPublic: now.isPublic });
 			}
 			setSuggestions((listed) => addSuggestions(listed, found, now));
-			setNote(noteOf(source, found));
+			setNote(noteOf(source, found, now));
 		} catch (error) {
 			setNote({
 				isProblem: true,
@@ -187,11 +183,11 @@ export function useProfileImport({
 		}
 	}
 
-	/** Adds the chosen projects. False when some of them are still to do. */
-	async function saveProjects(): Promise<boolean> {
+	/** Adds the chosen projects. Null when some of them are still to do. */
+	async function saveProjects(): Promise<ImportedProjectState[] | null> {
 		const sent = chosenProjects(suggestions);
 		if (sent.length === 0) {
-			return true;
+			return [];
 		}
 		try {
 			const { states } = await apiPost<ImportProjectsResult>(
@@ -204,12 +200,12 @@ export function useProfileImport({
 				setSaveProblem(
 					`Your profile is saved. ${later} of ${sent.length} projects were not added, because you can add 10 an hour. Try again later.`
 				);
-				return false;
+				return null;
 			}
-			return true;
+			return states;
 		} catch (error) {
 			setSaveProblem(saveErrorText("projects", error));
-			return false;
+			return null;
 		}
 	}
 
@@ -237,11 +233,11 @@ export function useProfileImport({
 			if (!saved) {
 				return null;
 			}
-			const complete = saved.isPublic ? await saveProjects() : true;
-			if (complete) {
-				toast.success("Your profile is saved");
+			const states = saved.isPublic ? await saveProjects() : [];
+			if (states) {
+				toast.success(savedText(states));
 			}
-			return { complete, profile: saved };
+			return { complete: states !== null, profile: saved };
 		} finally {
 			setSaving(false);
 		}

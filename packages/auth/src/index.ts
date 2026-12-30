@@ -204,12 +204,17 @@ export function createAuth() {
 				},
 				// What is only for this member goes with the account: drafts of
 				// posts and articles, linked accounts with their saved sign-ins,
-				// and direct messages. Before the user row: a failure stops the
-				// removal, and trying again finishes all of it.
+				// direct messages, and the proof of a domain for their own
+				// projects. A team's proof stays with the team. Before the user
+				// row: a failure stops the removal, and trying again finishes all
+				// of it.
 				delete: {
 					before: async (user) => {
 						const database = client.db();
 						await removeDirectMessages(database, user.id);
+						await database
+							.collection("domainverifications")
+							.deleteMany({ orgId: `user:${user.id}` });
 						await Promise.all(
 							MEMBER_ONLY_COLLECTIONS.map((name) =>
 								database.collection(name).deleteMany({ userId: user.id })

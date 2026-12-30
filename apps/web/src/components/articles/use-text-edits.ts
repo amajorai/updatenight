@@ -48,8 +48,11 @@ export function useTextEdits(
 			}
 			if (!typed) {
 				onChange(edited(text, edit));
+				requestAnimationFrame(restore);
+				return;
 			}
-			requestAnimationFrame(restore);
+			// At once: the next key may come before the next frame.
+			restore();
 		},
 		[box, onChange, restore]
 	);

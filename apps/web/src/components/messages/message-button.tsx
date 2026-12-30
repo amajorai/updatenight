@@ -61,7 +61,9 @@ function FirstMessageDialog({
 				clientId: id,
 				handle,
 			});
-			onOpenChange(false);
+			// It stays open until the conversation is there. Closed first, a phone's
+			// sheet takes its Back step off the history, and that Back can undo the
+			// page change.
 			router.push(conversationPath(sent.conversationId));
 		} catch (error) {
 			const refused =
@@ -70,7 +72,6 @@ function FirstMessageDialog({
 			toast.error(
 				refused ? REFUSED : messageError(error, "Not sent. Try again.")
 			);
-		} finally {
 			setSending(false);
 		}
 	}

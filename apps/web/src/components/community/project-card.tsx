@@ -142,7 +142,7 @@ export function ProjectCard({ project }: { project: ShowcaseProject }) {
 			<p className="truncate px-0.5 pt-3 text-[12.5px] text-foreground/50">
 				{project.category}
 			</p>
-			<h3 className="mt-1 px-0.5 font-medium text-[15.5px] text-foreground leading-snug tracking-[-0.01em]">
+			<h3 className="mt-1 break-words px-0.5 font-medium text-[15.5px] text-foreground leading-snug tracking-[-0.01em]">
 				<Link className="hover:underline" href={`/projects/${project.id}`}>
 					{project.title}
 				</Link>

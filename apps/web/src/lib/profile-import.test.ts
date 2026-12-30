@@ -4,6 +4,8 @@ import { ApiError, OfflineError } from "./api-error";
 import {
 	addSuggestions,
 	chosenCount,
+	failedText,
+	foundText,
 	importedProfile,
 	linksOf,
 	linksProblem,
@@ -13,6 +15,7 @@ import {
 	projectBody,
 	readErrorText,
 	type Suggestions,
+	savedText,
 	saveErrorText,
 	setTagline,
 	toggleField,
@@ -98,6 +101,25 @@ describe("suggestions", () => {
 		);
 	});
 
+	test("a source says when there is nothing new to pick", () => {
+		const known = { field: "headline", source: "GitHub" } as const;
+		expect(foundText(found({}), BASE)).toContain("nothing to fill in");
+		expect(foundText(found({ fields: [BIO] }), BASE)).toContain("Pick what");
+		expect(
+			foundText(found({ fields: [{ ...known, value: BASE.headline }] }), BASE)
+		).toBe("Your profile already has all of this.");
+	});
+
+	test("links that fail do not hide what the others gave", () => {
+		const failed = ["https://a.example"];
+		const nothing =
+			"We could not read https://a.example. Some sites do not allow it.";
+		expect(failedText(found({ failed }), BASE)).toBe(nothing);
+		expect(failedText(found({ failed, fields: [BIO] }), BASE)).toBe(
+			`${nothing} Pick what to keep from the rest below.`
+		);
+	});
+
 	test("one choice for each field", () => {
 		const now = add({ fields: [BIO, OTHER_BIO] });
 		expect(chosenIds(now)).toEqual(["bio I build engines"]);
@@ -156,6 +178,14 @@ describe("what is saved", () => {
 			false,
 			true,
 		]);
+	});
+});
+
+describe("after a save", () => {
+	test("projects that were there already are told", () => {
+		expect(savedText(["added"])).toBe("Your profile is saved");
+		expect(savedText(["added", "existing"])).toContain("1 project was");
+		expect(savedText(["existing", "existing"])).toContain("2 projects were");
 	});
 });
 

@@ -78,14 +78,20 @@ export function ConversationView({ initial }: { initial: ConversationDetail }) {
 	return (
 		// Below lg the field rests on the line it sticks to (reply-dock.tsx), not
 		// above the page's own bottom room: the Ask button stands above that line.
-		<div className="max-lg:-mb-7" ref={box}>
+		// A short conversation fills the screen down to it, for the same reason:
+		// 100dvh less the page's top room (32px) and that line (100px).
+		<div
+			className="max-lg:-mb-7 max-lg:flex max-lg:min-h-[calc(100dvh-132px)] max-lg:flex-col"
+			ref={box}
+		>
 			<ConversationHead
 				onBlock={askBlock}
 				onDelete={askDelete}
 				onUnblock={chat.unblock}
 				shown={shown}
 			/>
-			<div className="flex min-h-[50dvh] flex-col justify-end">
+			{/* Below lg the last message ends above the Ask button. */}
+			<div className="flex flex-col justify-end max-lg:flex-1 max-lg:pb-12 lg:min-h-[50dvh]">
 				{shown.hasOlder && messages.length > 0 && (
 					<button
 						className={`${SECONDARY_ACTION} mb-6 self-center`}

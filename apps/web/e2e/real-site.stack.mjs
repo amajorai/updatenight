@@ -20,6 +20,9 @@ const MONGO_PORT = 27_117;
 const ERROR_LINE =
 	/\b(error|exception|unhandled|rejection|E11000|failed|TypeError)\b/i;
 
+/** With the switch OUTSIDE, other sites are the made-up ones of outside.mjs. */
+const PRELOAD = path.join(REPO, "apps/web/e2e/outside.preload.mjs");
+
 const running = new Set();
 /** Everything the API and the website printed, for the report. */
 export const output = { api: [], web: [] };
@@ -118,7 +121,8 @@ async function startMongo() {
 let api;
 /** Starts the API. `switches` turns optional features on or off. */
 export async function startApi(switches = {}) {
-	api = keep("api", "bun", ["run", "apps/server/src/index.ts"], {
+	const preload = switches.OUTSIDE ? ["--preload", PRELOAD] : [];
+	api = keep("api", "bun", [...preload, "apps/server/src/index.ts"], {
 		cwd: REPO,
 		env: {
 			...process.env,
@@ -177,7 +181,8 @@ export async function startStack({ seed, switches }) {
 		return await seed();
 	})();
 	const [server, seeded] = await Promise.all([buildWeb(), data]);
-	keep("web", "node", ["server.js"], {
+	const before = switches.OUTSIDE ? ["--import", PRELOAD] : [];
+	keep("web", "node", [...before, "server.js"], {
 		cwd: server,
 		env: {
 			...process.env,

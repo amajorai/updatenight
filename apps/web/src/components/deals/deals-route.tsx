@@ -379,7 +379,7 @@ export async function DealsRoute(input: DealsRouteInput) {
 						)}
 						{grid.length > 0 && (
 							<section aria-label={`${campaign.name} deals`}>
-								<div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
+								<div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-3">
 									{grid.map((deal) => (
 										<DealCard
 											deal={deal}

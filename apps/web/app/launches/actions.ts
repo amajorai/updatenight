@@ -4,6 +4,7 @@ import { apiErrorText } from "@/src/lib/api-error";
 import {
 	type ActionResult,
 	errorMessage,
+	forgetKeptPages,
 	runAction,
 	runActionWith,
 	sendJson,
@@ -12,8 +13,12 @@ import { serverFetch } from "@/src/lib/server-api";
 
 const LAUNCHES = "/api/launches";
 
-/** The API's own words for a refused write, else the usual message. */
+/**
+ * The API's own words for a refused write, else the usual message. A refusal
+ * often means that the places of a day changed, so the page counts them again.
+ */
 function launchError(error: unknown, fallback: string): string {
+	forgetKeptPages();
 	return apiErrorText(error) ?? errorMessage(error, fallback);
 }
 
