@@ -65,20 +65,46 @@ type GithubRepo = z.infer<typeof repoSchema>;
 
 const UNREADABLE = "GitHub did not answer. Try again in a moment.";
 
+function askGithub(path: string, token?: string): Promise<Response> {
+	return fetch(`${GITHUB_API}${path}`, {
+		headers: {
+			Accept: "application/vnd.github+json",
+			"User-Agent": "UpdateNightBot/1.0",
+			...(token ? { Authorization: `Bearer ${token}` } : {}),
+		},
+		redirect: "error",
+		signal: AbortSignal.timeout(TIMEOUT_MS),
+	});
+}
+
+/** Only here does waiting help: any other 403 is a refusal. */
+function isRateLimited({ headers, status }: Response): boolean {
+	return (
+		status === 429 ||
+		(status === 403 &&
+			(headers.get("x-ratelimit-remaining") === "0" ||
+				headers.has("retry-after")))
+	);
+}
+
+/** GitHub does not take the token: it ran out, or the account refuses it. */
+function refusesToken(response: Response): boolean {
+	return (
+		response.status === 401 ||
+		(response.status === 403 && !isRateLimited(response))
+	);
+}
+
 async function readGithub<T>(path: string, schema: z.ZodType<T>): Promise<T> {
 	const token = process.env.GITHUB_PUBLIC_TOKEN?.trim();
 	let response: Response;
 	let body: unknown;
 	try {
-		response = await fetch(`${GITHUB_API}${path}`, {
-			headers: {
-				Accept: "application/vnd.github+json",
-				"User-Agent": "UpdateNightBot/1.0",
-				...(token ? { Authorization: `Bearer ${token}` } : {}),
-			},
-			redirect: "error",
-			signal: AbortSignal.timeout(TIMEOUT_MS),
-		});
+		response = await askGithub(path, token);
+		if (token && refusesToken(response)) {
+			// The data is public, so GitHub also gives it without the token.
+			response = await askGithub(path);
+		}
 		body = response.ok ? await response.json() : null;
 	} catch {
 		throw new GithubImportError(502, UNREADABLE);
@@ -89,10 +115,16 @@ async function readGithub<T>(path: string, schema: z.ZodType<T>): Promise<T> {
 			"There is no public GitHub profile with that name."
 		);
 	}
-	if (response.status === 403 || response.status === 429) {
+	if (isRateLimited(response)) {
 		throw new GithubImportError(
 			503,
 			"GitHub is busy with our requests. Try again in an hour."
+		);
+	}
+	if (response.status === 403) {
+		throw new GithubImportError(
+			502,
+			"GitHub does not let us read this profile. Fill in your profile yourself."
 		);
 	}
 	const parsed = schema.safeParse(body);

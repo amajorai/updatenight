@@ -261,11 +261,60 @@ describe("POST /profile/import/github", () => {
 	it("tells an unknown name from a busy GitHub", async () => {
 		const missing = await send("POST", "/github", { username: "nobody" });
 		expect(missing.status).toBe(404);
+		const limits = [
+			{ headers: { "x-ratelimit-remaining": "0" }, status: 403 },
+			{ headers: { "retry-after": "60" }, status: 403 },
+			{ status: 429 },
+		];
+		for (const limit of limits) {
+			githubFetch.mockClear();
+			github = {
+				"https://api.github.com/users/ada": new Response("{}", limit),
+			};
+			const busy = await send("POST", "/github", { username: "ada" });
+			expect(busy.status).toBe(503);
+			expect(await busy.text()).toContain("GitHub is busy");
+			expect(githubFetch).toHaveBeenCalledTimes(1);
+		}
+	});
+
+	it("reads a profile without the token when GitHub refuses the token", async () => {
+		for (const status of [401, 403]) {
+			githubFetch.mockClear();
+			githubFetch.mockImplementationOnce(() =>
+				Promise.resolve(
+					new Response("{}", {
+						headers: { "x-ratelimit-remaining": "4999" },
+						status,
+					})
+				)
+			);
+			github = { "https://api.github.com/users/ada": USER };
+			const response = await send("POST", "/github", { username: "ada" });
+			expect(response.status).toBe(200);
+			expect(githubFetch).toHaveBeenCalledTimes(2);
+			const [first, second] = githubFetch.mock.calls.map(
+				([, init]) => init?.headers
+			);
+			expect(first).toHaveProperty("Authorization");
+			expect(second).not.toHaveProperty("Authorization");
+		}
+	});
+
+	it("does not call GitHub busy when it refuses for good", async () => {
 		github = {
 			"https://api.github.com/users/ada": new Response("{}", { status: 403 }),
 		};
-		const busy = await send("POST", "/github", { username: "ada" });
-		expect(busy.status).toBe(503);
+		const refused = await send("POST", "/github", { username: "ada" });
+		expect(refused.status).toBe(502);
+		expect(await refused.text()).toContain("does not let us read");
+		expect(githubFetch).toHaveBeenCalledTimes(2);
+
+		delete process.env.GITHUB_PUBLIC_TOKEN;
+		githubFetch.mockClear();
+		const open = await send("POST", "/github", { username: "ada" });
+		expect(open.status).toBe(502);
+		expect(githubFetch).toHaveBeenCalledTimes(1);
 	});
 });
 
