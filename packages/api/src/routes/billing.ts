@@ -148,10 +148,10 @@ billing.post(
 			if (err instanceof CheckoutNotAvailableError) {
 				return c.json({ error: err.message }, 400);
 			}
-			return c.json(
-				{ error: err instanceof Error ? err.message : "Checkout failed" },
-				400
-			);
+			// What Polar or the database said stays here: it can name accounts.
+			const name = err instanceof Error ? err.name : typeof err;
+			console.error(`[billing] checkout failed: ${name}`);
+			return c.json({ error: "Checkout failed" }, 502);
 		}
 	}
 );

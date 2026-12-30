@@ -65,7 +65,7 @@ export default function SignInForm() {
 			footnote={
 				<AuthLink
 					className="text-muted-foreground underline-offset-4 hover:text-foreground hover:underline"
-					href="/forgot-password"
+					href={authPageHref("/forgot-password", redirect)}
 				>
 					Forgot password?
 				</AuthLink>

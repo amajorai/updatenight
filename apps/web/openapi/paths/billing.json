@@ -207,7 +207,7 @@
           }
         },
         "400": {
-          "description": "The body does not match the schema (any other `tier`, or Lifetime with `monthly`), or Polar or the database refused the checkout. The body then carries the message of that error.",
+          "description": "The body does not match the schema (any other `tier`, or Lifetime with `monthly`), or the plan is not for sale.",
           "content": {
             "application/json": {
               "schema": {
@@ -239,6 +239,19 @@
               "example": {
                 "error": "Founding Lifetime is sold out.",
                 "reason": "sold_out"
+              }
+            }
+          }
+        },
+        "502": {
+          "description": "Polar did not start the checkout.",
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/Error"
+              },
+              "example": {
+                "error": "Checkout failed"
               }
             }
           }

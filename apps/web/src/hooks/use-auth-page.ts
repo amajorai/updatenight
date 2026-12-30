@@ -40,6 +40,9 @@ export function useAuthPage() {
 }
 
 /** Link to the other auth page, keeping the redirect. */
-export function authPageHref(page: "/login" | "/signup", redirect?: string) {
+export function authPageHref(
+	page: "/login" | "/signup" | "/forgot-password",
+	redirect?: string
+) {
 	return redirect ? `${page}?redirect=${encodeURIComponent(redirect)}` : page;
 }

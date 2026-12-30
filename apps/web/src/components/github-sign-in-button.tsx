@@ -2,8 +2,9 @@
 
 import { GithubMark } from "@updatenight/icons/github";
 import { Button } from "@updatenight/ui/components/button";
-import { useRef, useState } from "react";
+import { useCallback, useRef, useState } from "react";
 import { toast } from "sonner";
+import { usePageRestored } from "@/src/hooks/use-page-restored";
 import { authClient } from "@/src/lib/auth-client";
 import { authRequestError, PROVIDER_PARAM } from "@/src/lib/auth-errors";
 import { requireConnection } from "@/src/lib/offline/use-online";
@@ -25,6 +26,14 @@ export function GitHubSignInButton({
 }) {
 	const [isPending, setIsPending] = useState(false);
 	const isAttemptActive = useRef(false);
+
+	// Back from GitHub can show this page as it was left, still connecting.
+	usePageRestored(
+		useCallback(() => {
+			isAttemptActive.current = false;
+			setIsPending(false);
+		}, [])
+	);
 
 	const handleClick = async () => {
 		if (isAttemptActive.current || !requireConnection()) {

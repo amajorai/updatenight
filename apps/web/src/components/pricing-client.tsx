@@ -25,11 +25,15 @@ import { Progress } from "@updatenight/ui/components/progress";
 import { SlidingNumber } from "@updatenight/ui/components/sliding-number";
 import { Check } from "lucide-react";
 import Link from "next/link";
-import { useState } from "react";
+import { useCallback, useState } from "react";
 import { ConnectionNotice } from "@/src/components/offline/offline-indicator";
 import { PricingFaq } from "@/src/components/pricing-faq";
-import { connectionMessage } from "@/src/lib/offline/online";
-import { createTierCheckout } from "@/src/lib/pricing-actions";
+import { usePageRestored } from "@/src/hooks/use-page-restored";
+import {
+	checkoutProblem,
+	createTierCheckout,
+	isSoldOut,
+} from "@/src/lib/pricing-actions";
 
 /** The perk line of Pro and Lifetime, shown only while the group is on. */
 const DISCORD_PERK = "Private Discord group";
@@ -255,25 +259,30 @@ export function PricingClient({
 	signedIn,
 	userTier,
 }: PricingClientProps) {
-	const remaining = count === null ? null : Math.max(0, LIFETIME_CAP - count);
 	const [billing, setBilling] = useState<"monthly" | "yearly">("yearly");
 	const [checkoutLoading, setCheckoutLoading] = useState<string | null>(null);
 	const [checkoutError, setCheckoutError] = useState<string | null>(null);
+	const [lifetimeSoldOut, setLifetimeSoldOut] = useState(false);
+
+	// Back from the checkout can show this page as it was left, still busy.
+	usePageRestored(useCallback(() => setCheckoutLoading(null), []));
+
+	const remaining =
+		count === null || lifetimeSoldOut
+			? null
+			: Math.max(0, LIFETIME_CAP - count);
 
 	async function handleCheckout(tier: Tier, period: "monthly" | "yearly") {
 		const key = `${tier}-${period}`;
 		setCheckoutLoading(key);
 		setCheckoutError(null);
 		try {
-			const result = await createTierCheckout(tier, period);
-			if (!result.url) {
-				throw new Error("Checkout response did not include a URL.");
+			window.location.href = await createTierCheckout(tier, period);
+		} catch (error) {
+			setCheckoutError(checkoutProblem(error));
+			if (isSoldOut(error)) {
+				setLifetimeSoldOut(true);
 			}
-			window.location.href = result.url;
-		} catch {
-			setCheckoutError(
-				connectionMessage("Checkout could not start. Please try again.")
-			);
 			setCheckoutLoading(null);
 		}
 	}

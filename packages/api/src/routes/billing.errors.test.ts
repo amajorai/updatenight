@@ -142,8 +142,8 @@ describe("checkout that fails at the payment provider", () => {
 		const response = await checkout({ tier: "pro" });
 		const body = (await response.json()) as Record<string, unknown>;
 
-		// An error answer, whatever its exact status: the buyer is not sent on.
-		expect(response.ok).toBe(false);
+		// The provider failed, not the request: trying again can help.
+		expect(response.status).toBe(502);
 		expect(body.url).toBeUndefined();
 		expect(typeof body.error).toBe("string");
 	});
@@ -153,7 +153,7 @@ describe("checkout that fails at the payment provider", () => {
 
 		const response = await checkout({ tier: "pro" });
 
-		expect(response.status).toBe(400);
+		expect(response.status).toBe(502);
 		expect(await response.json()).toEqual({ error: "Checkout failed" });
 	});
 
@@ -164,17 +164,14 @@ describe("checkout that fails at the payment provider", () => {
 
 		const response = await checkout({ tier: "lifetime" });
 
-		expect(response.status).toBe(400);
+		expect(response.status).toBe(502);
 		expect(await response.json()).toEqual({ error: "Checkout failed" });
 		expect(createCheckout).not.toHaveBeenCalled();
 	});
 
-	// BUG (reported for Security, see findings/tests-auth.md): the message of
-	// any other error is sent to the client as it is. An error of the Polar SDK
-	// carries the status and the response body of the provider. The storage
-	// routes were changed to keep provider text out; this one still sends it.
-	// Remove `.failing` with the fix.
-	it.failing("keeps the provider's error text out of the answer", async () => {
+	// An error of the Polar SDK carries the status and the response body of the
+	// provider.
+	it("keeps the provider's error text out of the answer", async () => {
 		createCheckout.mockImplementationOnce(() =>
 			Promise.reject(new Error(PROVIDER_TEXT))
 		);
