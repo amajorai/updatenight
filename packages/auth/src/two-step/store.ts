@@ -35,6 +35,8 @@ export interface TwoStepStore {
 	}) => Promise<void>;
 	countPasskeys: (userId: string) => Promise<number>;
 	countRecoveryCodes: (userId: string) => Promise<number>;
+	/** Forgets every method and proof of an account; its sessions stay. */
+	forgetMethods: (userId: string) => Promise<void>;
 	/** Gives a confirmed session the pass for one more action. */
 	grantPass: (
 		sessionId: string,
@@ -132,6 +134,26 @@ export function mongoTwoStepStore(
 		return null;
 	};
 
+	const forgetMethods = async (userId: string): Promise<void> => {
+		const database = await authDatabase();
+		// The notice goes first: an account that is reset must set up a new
+		// method before it gets back in.
+		await TwoStepPolicy.updateOne(
+			{ _id: POLICY_ID },
+			{ $pull: { noticeUserIds: userId } }
+		);
+		await database.update({
+			model: "user",
+			update: { twoFactorEnabled: false, updatedAt: new Date() },
+			where: [{ field: "id", value: userId }],
+		});
+		for (const model of ["twoFactor", "passkey"]) {
+			await database.deleteMany({ model, where: byUser(userId) });
+		}
+		await TwoStepAccount.deleteOne({ _id: userId });
+		await TwoStepProof.deleteMany({ userId });
+	};
+
 	return {
 		audit: async (entry) => {
 			await AuditLog.create(entry);
@@ -146,6 +168,7 @@ export function mongoTwoStepStore(
 			} | null;
 			return row?.recoveryCodes?.length ?? 0;
 		},
+		forgetMethods,
 		grantPass: async (sessionId, pass) => {
 			await TwoStepProof.updateOne({ _id: sessionId }, { $set: { pass } });
 		},
@@ -174,23 +197,8 @@ export function mongoTwoStepStore(
 			await TwoStepPolicy.deleteOne({ _id: POLICY_ID });
 		},
 		reset: async (userId) => {
+			await forgetMethods(userId);
 			const database = await authDatabase();
-			// The notice goes first: an account that is reset must set up a new
-			// method before it gets back in.
-			await TwoStepPolicy.updateOne(
-				{ _id: POLICY_ID },
-				{ $pull: { noticeUserIds: userId } }
-			);
-			await database.update({
-				model: "user",
-				update: { twoFactorEnabled: false, updatedAt: new Date() },
-				where: [{ field: "id", value: userId }],
-			});
-			for (const model of ["twoFactor", "passkey"]) {
-				await database.deleteMany({ model, where: byUser(userId) });
-			}
-			await TwoStepAccount.deleteOne({ _id: userId });
-			await TwoStepProof.deleteMany({ userId });
 			await database.deleteMany({ model: "session", where: byUser(userId) });
 		},
 		savePolicy: async ({ enforceAt, noticeUserIds }, now) => {

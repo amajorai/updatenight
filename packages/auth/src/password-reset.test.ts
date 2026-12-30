@@ -5,6 +5,7 @@ import {
 } from "./password-reset";
 
 function setUp(syncFails = false) {
+	const forgetMethods = mock(async (_userId: string) => undefined);
 	const markVerified = mock(async (_userId: string) => undefined);
 	const sendLink = mock((_user: { email: string }, _url: string) =>
 		Promise.resolve(0)
@@ -13,11 +14,12 @@ function setUp(syncFails = false) {
 		syncFails ? Promise.reject(new Error("Polar is down")) : Promise.resolve(0)
 	);
 	const options = passwordResetOptions({
+		forgetMethods,
 		markVerified,
 		sendLink,
 		syncCustomer,
 	});
-	return { markVerified, options, sendLink, syncCustomer };
+	return { forgetMethods, markVerified, options, sendLink, syncCustomer };
 }
 
 const ada = {
@@ -58,9 +60,26 @@ describe("passwordResetOptions", () => {
 		});
 	});
 
+	test("an opened link starts an unverified account without earlier methods", async () => {
+		const { forgetMethods, markVerified, options } = setUp();
+		await options.onPasswordReset({ user: { ...ada, emailVerified: false } });
+		expect(forgetMethods).toHaveBeenCalledWith("user-1");
+
+		// Not verified when the methods could not be removed.
+		markVerified.mockClear();
+		forgetMethods.mockImplementationOnce(() =>
+			Promise.reject(new Error("db down"))
+		);
+		await expect(
+			options.onPasswordReset({ user: { ...ada, emailVerified: false } })
+		).rejects.toThrow("db down");
+		expect(markVerified).not.toHaveBeenCalled();
+	});
+
 	test("a verified account is left as it is", async () => {
-		const { markVerified, options, syncCustomer } = setUp();
+		const { forgetMethods, markVerified, options, syncCustomer } = setUp();
 		await options.onPasswordReset({ user: { ...ada, emailVerified: true } });
+		expect(forgetMethods).not.toHaveBeenCalled();
 		expect(markVerified).not.toHaveBeenCalled();
 		expect(syncCustomer).not.toHaveBeenCalled();
 	});

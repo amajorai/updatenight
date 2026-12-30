@@ -9,7 +9,7 @@ import {
 import { newPasswordSchema } from "@updatenight/ui/lib/auth-form-schema";
 import { useSearchParams } from "next/navigation";
 import { toast } from "sonner";
-import { useAuthPage } from "@/src/hooks/use-auth-page";
+import { authPageHref, useAuthPage } from "@/src/hooks/use-auth-page";
 import { authClient } from "@/src/lib/auth-client";
 import { AUTH_DIALOG_LABELS } from "@/src/lib/auth-dialog-route";
 import { authRequestError } from "@/src/lib/auth-errors";
@@ -27,7 +27,8 @@ const LINK_CLASS = "text-primary underline-offset-4 hover:underline";
  * here with ?token when the link is good and with ?error when it is not.
  */
 export default function ResetPasswordForm() {
-	const { online, pending } = useAuthPage();
+	const { online, pending, redirect } = useAuthPage();
+	const signInHref = authPageHref("/login", redirect);
 	const params = useSearchParams();
 	const token = params.get("token");
 	const usable = Boolean(token) && !params.get("error");
@@ -56,7 +57,7 @@ export default function ResetPasswordForm() {
 			// Saving signs every device out, this one too: what was kept for
 			// offline use belongs to the visitor before.
 			await purgeUserData();
-			window.location.href = "/login";
+			window.location.href = signInHref;
 		},
 		validators: { onSubmit: newPasswordSchema },
 	});
@@ -73,12 +74,12 @@ export default function ResetPasswordForm() {
 				usable ? (
 					<ConnectionNotice className="mb-3" what="Saving the password" />
 				) : (
-					<ExpiredPasswordLink />
+					<ExpiredPasswordLink redirect={redirect} />
 				)
 			}
 			onSubmit={() => form.handleSubmit()}
 			pending={pending}
-			renderSwitchLink={(props) => <AuthLink href="/login" {...props} />}
+			renderSwitchLink={(props) => <AuthLink href={signInHref} {...props} />}
 			switchLabel="Sign in"
 			switchPrompt="Back to"
 		>
@@ -128,7 +129,7 @@ export default function ResetPasswordForm() {
 }
 
 /** Shown in place of the form when the link is missing, used or too old. */
-export function ExpiredPasswordLink() {
+export function ExpiredPasswordLink({ redirect }: { redirect?: string }) {
 	return (
 		<div className="space-y-3">
 			<AuthErrorPanel
@@ -139,7 +140,10 @@ export function ExpiredPasswordLink() {
 				)}
 			/>
 			<p className="text-sm">
-				<AuthLink className={LINK_CLASS} href="/forgot-password">
+				<AuthLink
+					className={LINK_CLASS}
+					href={authPageHref("/forgot-password", redirect)}
+				>
 					Email me a new link
 				</AuthLink>
 			</p>

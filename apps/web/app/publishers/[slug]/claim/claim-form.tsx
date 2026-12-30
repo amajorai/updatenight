@@ -1,23 +1,14 @@
 "use client";
 
 import { Button } from "@updatenight/ui/components/button";
-import {
-	NativeSelect,
-	NativeSelectOption,
-} from "@updatenight/ui/components/native-select";
 import { Textarea } from "@updatenight/ui/components/textarea";
 import { useRouter } from "next/navigation";
-import { useEffect, useState } from "react";
+import { useCallback, useEffect, useState } from "react";
 import { toast } from "sonner";
-import { ContentSkeleton } from "@/src/components/skeletons/content-skeleton";
 import { authClient } from "@/src/lib/auth-client";
 import { submitBrandClaimAction } from "./actions";
-
-interface Org {
-	id: string;
-	name: string;
-	slug: string;
-}
+import { ClaimTeamField } from "./claim-team-field";
+import { type ClaimTeam, loadClaimTeams } from "./claim-teams";
 
 interface ClaimFormProps {
 	publisherSlug: string;
@@ -25,24 +16,24 @@ interface ClaimFormProps {
 
 export function ClaimForm({ publisherSlug }: ClaimFormProps) {
 	const router = useRouter();
-	const [orgs, setOrgs] = useState<Org[]>([]);
+	// Null when they could not be read.
+	const [teams, setTeams] = useState<ClaimTeam[] | null>([]);
 	const [selectedOrgId, setSelectedOrgId] = useState("");
 	const [note, setNote] = useState("");
 	const [busy, setBusy] = useState(false);
-	const [orgsLoading, setOrgsLoading] = useState(true);
+	const [loading, setLoading] = useState(true);
+
+	const loadTeams = useCallback(async () => {
+		setLoading(true);
+		const found = await loadClaimTeams(() => authClient.organization.list());
+		setTeams(found);
+		setSelectedOrgId(found?.[0]?.id ?? "");
+		setLoading(false);
+	}, []);
 
 	useEffect(() => {
-		authClient.organization
-			.list()
-			.then((result) => {
-				const list = (result.data ?? []) as Org[];
-				setOrgs(list);
-				if (list.length > 0) {
-					setSelectedOrgId(list[0].id);
-				}
-			})
-			.finally(() => setOrgsLoading(false));
-	}, []);
+		loadTeams();
+	}, [loadTeams]);
 
 	async function handleSubmit(e: React.FormEvent) {
 		e.preventDefault();
@@ -81,37 +72,14 @@ export function ClaimForm({ publisherSlug }: ClaimFormProps) {
 				>
 					Publisher team
 				</label>
-				{orgsLoading && (
-					<ContentSkeleton label="Loading your publisher teams">
-						<div className="h-9 w-full rounded-3xl bg-frame" />
-					</ContentSkeleton>
-				)}
-				{!orgsLoading && orgs.length === 0 && (
-					<p className="text-foreground/60 text-sm">
-						You don&apos;t have a publisher team yet.{" "}
-						<a
-							className="text-foreground underline underline-offset-2"
-							href="/settings/organizations"
-						>
-							Create one first.
-						</a>
-					</p>
-				)}
-				{!orgsLoading && orgs.length > 0 && (
-					<NativeSelect
-						className="w-full"
-						disabled={busy}
-						id="org-select"
-						onChange={(e) => setSelectedOrgId(e.target.value)}
-						value={selectedOrgId}
-					>
-						{orgs.map((org) => (
-							<NativeSelectOption key={org.id} value={org.id}>
-								{org.name}
-							</NativeSelectOption>
-						))}
-					</NativeSelect>
-				)}
+				<ClaimTeamField
+					disabled={busy}
+					loading={loading}
+					onChange={setSelectedOrgId}
+					onRetry={loadTeams}
+					teams={teams}
+					value={selectedOrgId}
+				/>
 			</div>
 
 			<div className="space-y-1.5">
@@ -132,7 +100,7 @@ export function ClaimForm({ publisherSlug }: ClaimFormProps) {
 				/>
 			</div>
 
-			<Button disabled={busy || orgsLoading || !selectedOrgId} type="submit">
+			<Button disabled={busy || loading || !selectedOrgId} type="submit">
 				Submit claim request
 			</Button>
 		</form>

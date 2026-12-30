@@ -23,6 +23,31 @@ export async function isClaimed(brand: {
 	return Boolean(brand.orgId) && (await teamExists(String(brand.orgId)));
 }
 
+/** What a publisher has from its team, the badge aside. */
+const TEAM_FIELDS: ReadonlySet<string> = new Set([
+	"orgId",
+	"verifiedBy",
+	"verifiedDomain",
+]);
+
+type PublisherRow = Record<string, unknown> & { _id: unknown };
+
+/**
+ * The publisher as its page shows it. One that still names a deleted team is
+ * free: it has no team and no badge, as when the team is deleted today.
+ */
+export async function withoutDeletedTeam(
+	brand: PublisherRow
+): Promise<PublisherRow> {
+	if (!brand.orgId || (await isClaimed({ orgId: String(brand.orgId) }))) {
+		return brand;
+	}
+	const own = Object.entries(brand).filter(
+		([field]) => !TEAM_FIELDS.has(field)
+	);
+	return { ...Object.fromEntries(own), _id: brand._id, verified: false };
+}
+
 /**
  * Gives a free publisher to the team and verifies it. Every write names the
  * owner it takes over from, none or the deleted team, so of two claims only

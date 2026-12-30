@@ -16,7 +16,7 @@ import {
 	publishedStoryCount,
 	unlinkStoriesOf,
 } from "../lib/outlet-brands.ts";
-import { isClaimed } from "../lib/publisher-teams.ts";
+import { isClaimed, withoutDeletedTeam } from "../lib/publisher-teams.ts";
 import {
 	deleteR2ObjectQuietly,
 	newImageKey,
@@ -103,7 +103,8 @@ brands.get("/by-org/:orgId", requireUserMiddleware(), async (c) => {
 // GET /brands/:slug answers the brand with its published entry and news
 // story counts. An outlet the news linker made has a profile only while it
 // has something public on it: with no published story or entry, and no team
-// that claimed it, it answers 404, as the sitemap leaves it out.
+// that claimed it, it answers 404, as the sitemap leaves it out. A brand whose
+// team was deleted is shown as free, so its page offers the claim again.
 brands.get("/:slug", async (c) => {
 	const { Brand, Entry } = await connectedDb();
 	const { slug } = c.req.param();
@@ -113,7 +114,7 @@ brands.get("/:slug", async (c) => {
 	if (!found) {
 		return c.json({ error: "Not found" }, 404);
 	}
-	const { createdFrom, ...brand } = found;
+	const { createdFrom, ...brand } = await withoutDeletedTeam(found);
 	const [entryCount, newsCount] = await Promise.all([
 		Entry.countDocuments({ brandId: brand._id, status: "published" }),
 		publishedStoryCount(brand._id),
@@ -192,7 +193,10 @@ brands.post("/:slug/claim", requireUserMiddleware(), async (c) => {
 	}
 	const member = await assertOrgMember(user.id, body.orgId);
 	if (!(member && ["owner", "admin"].includes(member.role))) {
-		return c.json({ error: "Forbidden" }, 403);
+		return c.json(
+			{ error: "Only an owner or an admin of the team can claim a page." },
+			403
+		);
 	}
 	const { Brand, BrandClaim } = await connectedDb();
 	const brand = await Brand.findOne({ slug });

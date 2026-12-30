@@ -16,10 +16,10 @@ export default async function AcceptInvitationPage({
 	params: Promise<{ id: string }>;
 }) {
 	const { id } = await params;
+	const path = `/accept-invitation/${encodeURIComponent(id)}`;
 	const session = await getServerSession();
 	if (!session) {
-		const path = `/accept-invitation/${encodeURIComponent(id)}`;
 		redirect(`/login?redirect=${encodeURIComponent(path)}`);
 	}
-	return <AcceptInvitation id={id} />;
+	return <AcceptInvitation email={session.user.email} id={id} path={path} />;
 }

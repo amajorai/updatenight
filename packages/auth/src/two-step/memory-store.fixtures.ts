@@ -9,6 +9,7 @@ import type { NewProof, PolicyRecord, TwoStepStore } from "./store.ts";
 
 export interface MemoryTwoStep {
 	audits: Parameters<TwoStepStore["audit"]>[0][];
+	forgotten: string[];
 	passkeys: Map<string, number>;
 	policy: PolicyRecord | null;
 	proofs: Map<string, NewProof>;
@@ -22,6 +23,7 @@ export interface MemoryTwoStep {
 export function memoryTwoStep(): MemoryTwoStep {
 	const memory: Omit<MemoryTwoStep, "store"> = {
 		audits: [],
+		forgotten: [],
 		passkeys: new Map(),
 		policy: null,
 		proofs: new Map(),
@@ -39,6 +41,10 @@ export function memoryTwoStep(): MemoryTwoStep {
 			Promise.resolve(memory.passkeys.get(userId) ?? 0),
 		countRecoveryCodes: (userId) =>
 			Promise.resolve(memory.recoveryCodes.get(userId)?.length ?? 0),
+		forgetMethods: (userId) => {
+			memory.forgotten.push(userId);
+			return Promise.resolve();
+		},
 		grantPass: (sessionId, pass) => {
 			const proof = memory.proofs.get(sessionId);
 			if (proof) {

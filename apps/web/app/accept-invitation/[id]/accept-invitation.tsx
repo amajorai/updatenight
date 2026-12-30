@@ -1,20 +1,16 @@
 "use client";
 
 import { Button } from "@updatenight/ui/components/button";
-import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useEffect, useState } from "react";
-import {
-	NewsletterNotice,
-	NOTICE_LINK,
-} from "@/src/components/newsletter/newsletter-notice";
+import { NewsletterNotice } from "@/src/components/newsletter/newsletter-notice";
 import { NoticeSkeleton } from "@/src/components/skeletons/notice-skeleton";
 import { authClient } from "@/src/lib/auth-client";
 import {
-	INVITATION_PROBLEMS,
 	type InvitationProblem,
 	invitationProblem,
 } from "@/src/lib/invitation-problem";
+import { InvitationProblemNotice } from "./invitation-problem-notice";
 
 interface Invitation {
 	inviterEmail: string;
@@ -23,7 +19,17 @@ interface Invitation {
 }
 
 /** Shows who invites to which publisher, and joins on the button. */
-export function AcceptInvitation({ id }: { id: string }) {
+export function AcceptInvitation({
+	email,
+	id,
+	path,
+}: {
+	/** The address of the signed-in account. */
+	email: string;
+	id: string;
+	/** The address of this page, to come back to. */
+	path: string;
+}) {
 	const router = useRouter();
 	const [invitation, setInvitation] = useState<Invitation | null>(null);
 	const [problem, setProblem] = useState<InvitationProblem | null>(null);
@@ -82,13 +88,8 @@ export function AcceptInvitation({ id }: { id: string }) {
 	}
 
 	if (problem) {
-		const { text, title } = INVITATION_PROBLEMS[problem];
 		return (
-			<NewsletterNotice text={text} title={title}>
-				<Link className={`${NOTICE_LINK} text-sm`} href="/account">
-					Open your account
-				</Link>
-			</NewsletterNotice>
+			<InvitationProblemNotice email={email} path={path} problem={problem} />
 		);
 	}
 	if (!invitation) {

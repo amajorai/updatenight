@@ -2,8 +2,16 @@ import { authClient } from "@/src/lib/auth-client";
 import { authRequestError } from "@/src/lib/auth-errors";
 import { captchaFetchOptions } from "@/src/lib/turnstile";
 
-/** The page the emailed verification link ends on. */
+/** The page the emailed verification link ends on, unless a page asks. */
 export const VERIFIED_PAGE = "/account";
+
+/** The address the emailed link ends on: `returnPath` on this site. */
+export function verifiedPageUrl(
+	origin: string,
+	returnPath: string = VERIFIED_PAGE
+): string {
+	return `${origin}${returnPath}`;
+}
 
 export const VERIFICATION_WORDS = {
 	failed: "The email could not be sent. Try again in a moment.",
@@ -40,11 +48,16 @@ export function verificationFailureText(error: RequestFailure): string {
 export async function requestVerificationLink(
 	email: string,
 	/** The Turnstile token (src/lib/turnstile.ts), when the build has one. */
-	captchaToken?: string
+	captchaToken?: string,
+	/** The page of this site the link leads back to. */
+	returnPath?: string
 ): Promise<string | undefined> {
 	try {
 		const { error } = await authClient.sendVerificationEmail(
-			{ callbackURL: `${window.location.origin}${VERIFIED_PAGE}`, email },
+			{
+				callbackURL: verifiedPageUrl(window.location.origin, returnPath),
+				email,
+			},
 			captchaFetchOptions(captchaToken)
 		);
 		return error ? verificationFailureText(error) : undefined;

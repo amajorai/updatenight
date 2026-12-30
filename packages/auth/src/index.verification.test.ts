@@ -2,6 +2,7 @@ import { beforeEach, describe, expect, it, mock, spyOn } from "bun:test";
 import {
 	configure,
 	createCustomer,
+	deleted,
 	inserted,
 	listCustomers,
 	type Row,
@@ -202,6 +203,42 @@ describe("an account at the moment its address is proven", () => {
 		expect(setUser).not.toHaveBeenCalled();
 		// Linked to Polar only after the cleanup.
 		expect(updateCustomer).toHaveBeenCalledTimes(1);
+	});
+
+	it("starts without the two-step methods added before", async () => {
+		const removed = {
+			passkey: [{ field: "userId", value: USER_ID }],
+			TwoStepAccount: [{ _id: USER_ID }],
+			TwoStepProof: [{ userId: USER_ID }],
+			twoFactor: [{ field: "userId", value: USER_ID }],
+		};
+
+		await write({ emailVerified: true }, stored, requestContext());
+
+		expect(deleted).toEqual(removed);
+		expect(updated.user?.[0]).toMatchObject({
+			filter: { field: "id", value: USER_ID },
+			update: { twoFactorEnabled: false },
+		});
+	});
+
+	it("starts without them too when a new password proves the address, and a proven account keeps them", async () => {
+		const { onPasswordReset } = configure().auth.emailAndPassword;
+
+		await onPasswordReset({ user: stored });
+		expect(deleted).toEqual({});
+
+		await onPasswordReset({ user: { ...stored, emailVerified: false } });
+		expect(Object.keys(deleted).toSorted()).toEqual([
+			"TwoStepAccount",
+			"TwoStepProof",
+			"passkey",
+			"twoFactor",
+		]);
+		expect(updated.user?.map(({ update }) => update)).toMatchObject([
+			{ twoFactorEnabled: false },
+			{ emailVerified: true },
+		]);
 	});
 
 	it("loses them too by the link in the email, keeping only the session of who clicked", async () => {

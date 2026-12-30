@@ -10,7 +10,7 @@ import { authClient } from "@/src/lib/auth-client";
 import { authRequestError } from "@/src/lib/auth-errors";
 import { purgeUserData } from "@/src/lib/offline/messages";
 import { requireConnection } from "@/src/lib/offline/use-online";
-import { captchaFetchOptions } from "@/src/lib/turnstile";
+import { captchaFetchOptions, withCheckToken } from "@/src/lib/turnstile";
 import { AuthLink } from "./auth-dialog";
 import { AuthErrorNotice } from "./auth-error-notice";
 import { BarePageHeader } from "./bare-page-header";
@@ -92,22 +92,19 @@ export default function SignInForm() {
 					sonnerNotifier.error(blocked);
 					return;
 				}
-				return authClient.signIn.email(value, {
-					...captchaFetchOptions(captcha.token()),
-					...callbacks,
-					onError: (context) => {
-						// A token works once: the next try needs a new check.
-						captcha.reset();
-						callbacks.onError(context);
-					},
-					onSuccess: async ({ data }) => {
-						if (data?.twoFactorRedirect) {
-							setSecondStep(true);
-							return;
-						}
-						await callbacks.onSuccess();
-					},
-				});
+				return withCheckToken(captcha, (token) =>
+					authClient.signIn.email(value, {
+						...captchaFetchOptions(token),
+						...callbacks,
+						onSuccess: async ({ data }) => {
+							if (data?.twoFactorRedirect) {
+								setSecondStep(true);
+								return;
+							}
+							await callbacks.onSuccess();
+						},
+					})
+				);
 			}}
 			pending={pending}
 			renderSwitchLink={(props) => (

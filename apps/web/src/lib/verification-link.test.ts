@@ -3,6 +3,7 @@ import { authRedirectError } from "./auth-errors";
 import {
 	VERIFICATION_WORDS,
 	verificationFailureText,
+	verifiedPageUrl,
 } from "./verification-link";
 
 describe("a verification email that was not sent", () => {
@@ -21,6 +22,17 @@ describe("a verification email that was not sent", () => {
 	test("anything without words of its own gets the plain line", () => {
 		expect(verificationFailureText({ status: 500 })).toBe(
 			VERIFICATION_WORDS.failed
+		);
+	});
+});
+
+describe("where a verification link ends", () => {
+	const origin = "https://site.example.test";
+
+	test("on the account page, or on the page that asked for it", () => {
+		expect(verifiedPageUrl(origin)).toBe(`${origin}/account`);
+		expect(verifiedPageUrl(origin, "/accept-invitation/one")).toBe(
+			`${origin}/accept-invitation/one`
 		);
 	});
 });

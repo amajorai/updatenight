@@ -11,6 +11,8 @@ interface ResetUser {
 }
 
 interface PasswordResetDependencies {
+	/** Removes the authenticator app, passkeys and recovery codes of an account. */
+	forgetMethods: (userId: string) => Promise<unknown>;
 	/** Marks the address verified without the user update hooks, which would remove the password just set (verified-address.ts). */
 	markVerified: (userId: string) => Promise<unknown>;
 	/** Mails the link. */
@@ -38,9 +40,12 @@ export const PASSWORD_LINK_LIFETIME_SECONDS = 60 * 60;
  * An account made with a password is not verified until its address is
  * proven, and opening this link proves it. It is marked verified here, past
  * the hooks, so a provider that joins it later finds it verified and leaves
- * the new password in place.
+ * the new password in place. The two-step methods added before that moment may
+ * belong to anybody who typed the address, so they go first. A verified
+ * account keeps its methods.
  */
 export function passwordResetOptions({
+	forgetMethods,
 	markVerified,
 	sendLink,
 	syncCustomer,
@@ -61,6 +66,7 @@ export function passwordResetOptions({
 			if (user.emailVerified === true) {
 				return;
 			}
+			await forgetMethods(user.id);
 			await markVerified(user.id);
 			try {
 				await syncCustomer({

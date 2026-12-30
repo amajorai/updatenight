@@ -169,6 +169,12 @@ const Entry = {
 
 mock.module("@updatenight/db", () => ({
 	Brand,
+	// The team of every claimed publisher is still there.
+	client: {
+		db: () => ({
+			collection: () => ({ findOne: () => Promise.resolve({ _id: "team" }) }),
+		}),
+	},
 	connectMongo: () => Promise.resolve(),
 	Entry,
 	News,

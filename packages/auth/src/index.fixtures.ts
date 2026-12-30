@@ -93,6 +93,7 @@ export interface AuthOptions {
 	};
 	emailAndPassword: {
 		enabled: boolean;
+		onPasswordReset: (input: { user: Row }) => Promise<void>;
 		revokeSessionsOnPasswordReset?: boolean;
 		sendResetPassword: (input: {
 			url: string;
@@ -191,6 +192,42 @@ mock.module("@updatenight/email", () => ({
 	sendPasswordLink,
 	sendWelcome,
 }));
+// The rows of the two-step rules, which mongoose keeps.
+const twoStepModel = (name: string) => {
+	const remove = (filter: Row) => {
+		deleted[name] = [...(deleted[name] ?? []), filter];
+		return Promise.resolve({ deletedCount: 1 });
+	};
+	return {
+		deleteMany: remove,
+		deleteOne: remove,
+		updateOne: () => Promise.resolve({ matchedCount: 0 }),
+	};
+};
+mock.module("@updatenight/db/models/two-step.model", () => ({
+	TwoStepAccount: twoStepModel("TwoStepAccount"),
+	TwoStepPolicy: twoStepModel("TwoStepPolicy"),
+	TwoStepProof: twoStepModel("TwoStepProof"),
+}));
+// The database of the auth server itself, as its own code reaches it.
+interface AdapterCall {
+	model: string;
+	update?: Row;
+	where: Row[];
+}
+const authAdapter = {
+	deleteMany: ({ model, where }: AdapterCall) => {
+		deleted[model] = [...(deleted[model] ?? []), ...where];
+		return Promise.resolve(1);
+	},
+	update: ({ model, update = {}, where }: AdapterCall) => {
+		updated[model] = [
+			...(updated[model] ?? []),
+			{ filter: where[0] ?? {}, update },
+		];
+		return Promise.resolve(null);
+	},
+};
 mock.module("@polar-sh/sdk", () => ({ Polar: TestPolar }));
 mock.module("@polar-sh/better-auth", () => ({
 	checkout: (options: Row) => {
@@ -216,7 +253,11 @@ mock.module("@better-auth/expo", () => ({ expo: () => ({}) }));
 mock.module("better-auth", () => ({
 	betterAuth: (options: AuthOptions) => {
 		authOptions = options;
-		return { api: { getSession }, options };
+		return {
+			$context: Promise.resolve({ adapter: authAdapter }),
+			api: { getSession },
+			options,
+		};
 	},
 }));
 mock.module("better-auth/adapters/mongodb", () => ({

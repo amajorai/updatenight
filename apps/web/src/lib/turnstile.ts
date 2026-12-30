@@ -38,6 +38,22 @@ export function captchaFetchOptions(token: string | null | undefined): {
 	return token ? { headers: { [CAPTCHA_HEADER]: token } } : {};
 }
 
+/**
+ * Sends one request with the token of the check, then starts a new check,
+ * whether the request worked or not: a token works once, and the form can
+ * come back after one that worked ("Use another address", "Start again").
+ */
+export async function withCheckToken<T>(
+	check: { reset: () => void; token: () => string | undefined },
+	send: (token: string | undefined) => Promise<T>
+): Promise<T> {
+	try {
+		return await send(check.token());
+	} finally {
+		check.reset();
+	}
+}
+
 /** The widget's theme for the site's resolved theme. */
 export function turnstileTheme(
 	resolvedTheme: string | undefined

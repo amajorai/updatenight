@@ -14,6 +14,7 @@ import { authPageHref, useAuthPage } from "@/src/hooks/use-auth-page";
 import { AUTH_DIALOG_LABELS } from "@/src/lib/auth-dialog-route";
 import { requireConnection } from "@/src/lib/offline/use-online";
 import { requestPasswordLink } from "@/src/lib/password-link";
+import { withCheckToken } from "@/src/lib/turnstile";
 import { AuthLink } from "./auth-dialog";
 import { BarePageHeader } from "./bare-page-header";
 import { ConnectionNotice } from "./offline/offline-indicator";
@@ -40,10 +41,10 @@ export default function ForgotPasswordForm() {
 				return;
 			}
 			const email = value.email.trim();
-			const failure = await requestPasswordLink(email, captcha.token());
+			const failure = await withCheckToken(captcha, (token) =>
+				requestPasswordLink(email, token, redirect)
+			);
 			if (failure) {
-				// A token works once: the next try needs a new check.
-				captcha.reset();
 				toast.error(failure);
 				return;
 			}

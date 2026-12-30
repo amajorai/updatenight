@@ -29,6 +29,8 @@ interface VerifiedAccount {
 }
 
 interface VerifiedAddressDependencies {
+	/** Removes the authenticator app, passkeys and recovery codes of an account. */
+	forgetMethods: (userId: string) => Promise<unknown>;
 	/** Ties the account to the Polar customer of its now proven address. */
 	syncCustomer: (user: {
 		email: string;
@@ -43,21 +45,24 @@ interface VerifiedAddressDependencies {
 // data; better-auth hands both the same context object of the request.
 const verifyingRequests = new WeakSet<object>();
 
-// An account made with email and password is not verified, so its password
-// and its sessions may belong to anybody who typed the address. When the
-// address is proven (the link in the verification email, or a provider
-// sign-in that vouches for it), that password is removed and every session
-// is revoked except the one this request has just given to whoever proved
-// it. If that fails, the account is set back to unverified and the request
-// fails, so it is never left verified with the old password valid.
+// An account made with email and password is not verified, so its password,
+// its two-step methods and its sessions may belong to anybody who typed the
+// address. When the address is proven (the link in the verification email, or
+// a provider sign-in that vouches for it), that password and those methods
+// are removed and every session is revoked except the one this request has
+// just given to whoever proved it. If that fails, the account is set back to
+// unverified and the request fails, so it is never left verified with the old
+// password valid.
 async function secureNewlyVerifiedAccount(
 	userId: string,
-	request: VerificationContext
+	request: VerificationContext,
+	forgetMethods: VerifiedAddressDependencies["forgetMethods"]
 ): Promise<void> {
 	const adapter = request.context.internalAdapter;
 	const kept = request.context.newSession?.session;
 	const keptToken = kept?.userId === userId ? kept.token : undefined;
 	try {
+		await forgetMethods(userId);
 		for (const account of await adapter.findAccounts(userId)) {
 			if (account.providerId === "credential") {
 				await adapter.deleteAccount(account.id);
@@ -71,7 +76,7 @@ async function secureNewlyVerifiedAccount(
 		}
 	} catch (error) {
 		console.error(
-			`[auth] removing the password and sessions of user ${userId} at email verification failed; setting the account back to unverified`
+			`[auth] removing the password, two-step methods and sessions of user ${userId} at email verification failed; setting the account back to unverified`
 		);
 		try {
 			await adapter.updateUser(userId, { emailVerified: false });
@@ -98,10 +103,12 @@ async function secureNewlyVerifiedAccount(
  * is refused.
  *
  * The emailed password link also proves the address. It replaces the
- * password and revokes the sessions itself, and marks the account verified
- * without these hooks (password-reset.ts), so the new password is kept.
+ * password, forgets the two-step methods and revokes the sessions itself, and
+ * marks the account verified without these hooks (password-reset.ts), so the
+ * new password is kept.
  */
 export function verifiedAddressHooks({
+	forgetMethods,
 	syncCustomer,
 }: VerifiedAddressDependencies) {
 	return {
@@ -136,9 +143,11 @@ export function verifiedAddressHooks({
 				verifyingRequests.has(context)
 			) {
 				verifyingRequests.delete(context);
-				await secureNewlyVerifiedAccount(user.id, {
-					context: context.context,
-				});
+				await secureNewlyVerifiedAccount(
+					user.id,
+					{ context: context.context },
+					forgetMethods
+				);
 			}
 			if (!(user?.emailVerified === true && user.email && user.id)) {
 				return;

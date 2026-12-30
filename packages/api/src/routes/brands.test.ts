@@ -98,6 +98,31 @@ afterEach(() => {
 });
 
 describe("publisher directory workflows", () => {
+	it("shows a publisher whose team was deleted as free, so it can be claimed", async () => {
+		currentBrand = {
+			_id: "brand-1",
+			name: "Vector Atlas",
+			orgId: "team-1",
+			slug: "vector-atlas",
+			verified: true,
+			verifiedBy: "domain",
+			verifiedDomain: "atlas.example.test",
+		};
+		const read = async () => (await brands.request("/vector-atlas")).json();
+
+		expect(await read()).toMatchObject({ orgId: "team-1", verified: true });
+
+		teamExists = false;
+		expect(await read()).toEqual({
+			_id: "brand-1",
+			entryCount: 2,
+			name: "Vector Atlas",
+			newsCount: 5,
+			slug: "vector-atlas",
+			verified: false,
+		});
+	});
+
 	it("returns public publisher details with only published entry and story counts", async () => {
 		const response = await brands.request("/vector-atlas");
 
@@ -209,7 +234,11 @@ describe("publisher directory workflows", () => {
 		});
 
 		currentMembership = { role: "member" };
-		expect((await claim()).status).toBe(403);
+		const refused = await claim();
+		expect(refused.status).toBe(403);
+		expect(await refused.json()).toEqual({
+			error: "Only an owner or an admin of the team can claim a page.",
+		});
 
 		expect(findBrand).not.toHaveBeenCalled();
 		expect(createClaim).not.toHaveBeenCalled();

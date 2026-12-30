@@ -193,9 +193,11 @@ export function createAuth() {
 				delete: {
 					before: (user) => removeAccountData(client.db(), user.id),
 				},
-				// Removes an unproven password and the sessions when an address
-				// becomes verified (verified-address.ts).
+				// Removes an unproven password, the two-step methods and the
+				// sessions when an address becomes verified
+				// (verified-address.ts).
 				update: verifiedAddressHooks({
+					forgetMethods: twoStepStore.forgetMethods,
 					syncCustomer: (user) =>
 						syncPolarCustomer(user, { createMissing: false }),
 				}),
@@ -212,6 +214,7 @@ export function createAuth() {
 			// The emailed link of "Forgot password" and of "Set a password"
 			// for an account made with a provider (password-reset.ts).
 			...passwordResetOptions({
+				forgetMethods: twoStepStore.forgetMethods,
 				markVerified: async (userId) => {
 					const { adapter } = await contextOfServer();
 					await adapter.update({

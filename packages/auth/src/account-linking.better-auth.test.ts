@@ -37,6 +37,12 @@ function makeServer() {
 		verification: [],
 	};
 	const mailed: string[] = [];
+	// The accounts whose two-step methods were removed.
+	const forgotten: string[] = [];
+	const forgetMethods = (userId: string) => {
+		forgotten.push(userId);
+		return Promise.resolve();
+	};
 	const github: { profile: GitHubProfile } = {
 		profile: { email: ADDRESS, emailVerified: true, id: "4242" },
 	};
@@ -58,11 +64,17 @@ function makeServer() {
 		baseURL: API,
 		database: memoryAdapter(db),
 		databaseHooks: {
-			user: { update: verifiedAddressHooks({ syncCustomer: async () => 0 }) },
+			user: {
+				update: verifiedAddressHooks({
+					forgetMethods,
+					syncCustomer: async () => 0,
+				}),
+			},
 		},
 		emailAndPassword: {
 			enabled: true,
 			...passwordResetOptions({
+				forgetMethods,
 				markVerified: async (userId) => {
 					const auth = await database?.();
 					await auth?.adapter.update({
@@ -101,7 +113,7 @@ function makeServer() {
 		user: { validateUserInfo: validateSocialUserInfo },
 	});
 	database = () => server.$context;
-	return { db, github, mailed, server };
+	return { db, forgotten, github, mailed, server };
 }
 
 type Server = ReturnType<typeof makeServer>;
@@ -193,6 +205,7 @@ describe("GitHub sign-in with the address of an account made with a password", (
 		expect(usersOf(server)).toHaveLength(1);
 		expect(usersOf(server)[0]?.emailVerified).toBe(true);
 		expect(providersOf(server)).toContain("github");
+		expect(server.forgotten).toEqual([String(usersOf(server)[0]?.id)]);
 	});
 
 	test("removes the unproven password and signs out every earlier session", async () => {
@@ -279,6 +292,7 @@ describe("an account made with GitHub", () => {
 		expect(reset.status).toBe(200);
 
 		expect(await signIn(server, NEW_PASSWORD)).toBe(200);
+		expect(server.forgotten).toEqual([]);
 		expect(providersOf(server)).toEqual(["credential", "github"]);
 		const { location } = await continueWithGitHub(server);
 		expect(location.pathname).toBe("/");
@@ -307,9 +321,12 @@ describe("an account made with a password that sets a new one by the emailed lin
 			) ?? "";
 		await post(server, "/reset-password", { newPassword: NEW_PASSWORD, token });
 		expect(usersOf(server)[0]?.emailVerified).toBe(true);
+		expect(server.forgotten).toEqual([String(usersOf(server)[0]?.id)]);
 
 		await continueWithGitHub(server);
 
+		// The address was proven before, so nothing more is removed.
+		expect(server.forgotten).toHaveLength(1);
 		expect(providersOf(server)).toEqual(["credential", "github"]);
 		expect(await signIn(server, NEW_PASSWORD)).toBe(200);
 		expect(await signIn(server, PASSWORD)).toBe(401);

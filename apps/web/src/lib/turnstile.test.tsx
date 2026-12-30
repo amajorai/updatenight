@@ -13,6 +13,7 @@ import {
 	type TurnstileOptions,
 	turnstileSiteKey,
 	turnstileTheme,
+	withCheckToken,
 } from "./turnstile";
 import { canRetry, drawCheck, RETRY_DELAYS_MS } from "./turnstile-check";
 
@@ -44,6 +45,33 @@ describe("captchaFetchOptions", () => {
 		expect(captchaFetchOptions(undefined)).toEqual({});
 		expect(captchaFetchOptions(null)).toEqual({});
 		expect(captchaFetchOptions("")).toEqual({});
+	});
+});
+
+describe("withCheckToken", () => {
+	function oneCheck() {
+		let token: string | undefined = "a-token";
+		return {
+			reset: () => {
+				token = undefined;
+			},
+			token: () => token,
+		};
+	}
+
+	test("a request that worked used the token up", async () => {
+		const check = oneCheck();
+		const sent = await withCheckToken(check, (token) => Promise.resolve(token));
+		expect(sent).toBe("a-token");
+		expect(check.token()).toBeUndefined();
+	});
+
+	test("so did a request that failed", async () => {
+		const check = oneCheck();
+		await expect(
+			withCheckToken(check, () => Promise.reject(new Error("no answer")))
+		).rejects.toThrow("no answer");
+		expect(check.token()).toBeUndefined();
 	});
 });
 

@@ -21,9 +21,9 @@ type SendState =
 
 /** What opening the link does, as the email itself says it. */
 export const VERIFY_EFFECT =
-	"Opening the link removes the password set before and signs out your other devices. You can set a new password here after.";
+	"Opening the link removes the password and the two-step sign-in set before, and signs out your other devices. You can set a new password here after.";
 
-function useVerificationLink(email: string) {
+function useVerificationLink(email: string, returnPath?: string) {
 	const [state, setState] = useState<SendState>({ step: "idle" });
 	// Loads when the button is pressed, and is hidden unless Cloudflare needs
 	// a click; nothing without a site key.
@@ -37,7 +37,11 @@ function useVerificationLink(email: string) {
 			setState({ step: "failed", words: blocked });
 			return;
 		}
-		const failure = await requestVerificationLink(email, captcha.token());
+		const failure = await requestVerificationLink(
+			email,
+			captcha.token(),
+			returnPath
+		);
 		// A token works once: the next email needs a new check.
 		captcha.reset();
 		setState(failure ? { step: "failed", words: failure } : { step: "sent" });
@@ -99,15 +103,18 @@ export function VerifyEmailPanel({ email }: { email: string }) {
 	);
 }
 
-/** The same button as one small line, under a digest signup field. */
+/** The same button as one small line, such as under a digest signup field. */
 export function VerifyEmailLine({
 	className,
 	email,
+	returnPath,
 }: {
 	className?: string;
 	email: string;
+	/** Where the emailed link leads back to; the account page without it. */
+	returnPath?: string;
 }) {
-	const { send, state, widget } = useVerificationLink(email);
+	const { send, state, widget } = useVerificationLink(email, returnPath);
 	return (
 		<div className={cn("mt-2 text-[13.5px] text-foreground/60", className)}>
 			<p>
