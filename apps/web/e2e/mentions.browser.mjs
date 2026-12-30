@@ -208,6 +208,12 @@ describe("mentions", { concurrency: 1 }, () => {
 			for (const words of ["Ada Lovelace", "@ada", "Writes the first"]) {
 				assert.ok(rows[0].includes(words), `no "${words}" in ${rows[0]}`);
 			}
+			// The first person is marked already, and shows a card as well.
+			const card = page.getByRole("link", { name: "View profile" });
+			assert.equal(await card.count(), 0, "no card before the mouse rests");
+			await optionOf(page, "Ada Lovelace").hover();
+			await card.waitFor();
+			await page.mouse.move(1, 1);
 			await watch.step("the open list rests", QUIET, () =>
 				page.waitForTimeout(2000)
 			);

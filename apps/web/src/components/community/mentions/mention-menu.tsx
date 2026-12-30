@@ -171,7 +171,7 @@ function SideCard({
 			className={cn(
 				"absolute pointer-coarse:hidden w-80 overflow-hidden rounded-3xl bg-popover text-popover-foreground text-sm shadow-lg ring-1 ring-foreground/5 dark:ring-foreground/10",
 				side === "left" ? "right-[calc(100%+8px)]" : "left-[calc(100%+8px)]",
-				"in-data-above:bottom-0 not-in-data-above:top-0"
+				"not-in-data-above:top-0 in-data-above:bottom-0"
 			)}
 			onMouseDown={keepFocus}
 		>
@@ -230,7 +230,13 @@ export function MentionMenu() {
 	const shown = open && place !== null;
 	useActiveOption(editor, shown ? id : null, current?.handle);
 
-	const move = (index: number) => setActive({ index, moved: true, typed });
+	// The mouse tells this on every move: the same row again draws nothing.
+	const move = (index: number) =>
+		setActive((now) =>
+			now.moved && now.index === index && now.typed === typed
+				? now
+				: { index, moved: true, typed }
+		);
 	const pick = (person: MentionPerson | undefined) => {
 		if (!(person && insertMention(editor, person))) {
 			return false;

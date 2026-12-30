@@ -45,7 +45,7 @@ function PersonRow({
 			id={id}
 			onClick={onPick}
 			onMouseDown={keepFocus}
-			onMouseMove={active ? undefined : onHover}
+			onMouseMove={onHover}
 			role="option"
 			tabIndex={-1}
 		>
