@@ -1,4 +1,5 @@
 import { auth } from "@updatenight/auth";
+import { withVisitorAddress } from "@updatenight/auth/rate-limit";
 import { Hono } from "hono";
 import { bodyLimit } from "hono/body-limit";
 import { sessionMiddleware } from "./middleware/auth.ts";
@@ -93,7 +94,9 @@ app.use("/auth/*", planCheckoutGuard());
 // Admin routes of the auth server, and changes to the own sign-in, ask for a
 // second step (middleware/two-step-auth.ts).
 app.use("/auth/*", twoStepAuthGuard());
-app.on(["POST", "GET"], "/auth/*", (c) => auth.handler(c.req.raw));
+app.on(["POST", "GET"], "/auth/*", (c) =>
+	auth.handler(withVisitorAddress(c.req.raw))
+);
 
 app.get("/health", (c) => c.json({ ok: true }));
 

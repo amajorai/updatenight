@@ -113,6 +113,17 @@ describe("auth server mount", () => {
 		expect(getSession).not.toHaveBeenCalled();
 	});
 
+	it("takes out an address a caller names as already checked", async () => {
+		await post(
+			"/auth/sign-in/email",
+			{ email: "ada@example.com" },
+			{ "x-checked-visitor-address": "203.0.113.99" }
+		);
+
+		const [request] = authHandler.mock.calls[0] ?? [];
+		expect(request?.headers.has("x-checked-visitor-address")).toBe(false);
+	});
+
 	it("passes a sign-in request on with its body intact", async () => {
 		const credentials = {
 			email: "ada@example.com",
