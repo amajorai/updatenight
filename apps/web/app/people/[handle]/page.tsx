@@ -5,6 +5,7 @@ import type {
 } from "@updatenight/types";
 import type { TodoListResult } from "@updatenight/types/todos";
 import { UserAvatar } from "@updatenight/ui/components/user-avatar";
+import { cn } from "@updatenight/ui/lib/utils";
 import { ArrowUpRight, Globe2, Lock, Sparkles } from "lucide-react";
 import type { Metadata } from "next";
 import Link from "next/link";
@@ -234,7 +235,7 @@ function PersonRail({ profile }: { profile: PublicPersonResult["profile"] }) {
 						<h2 className={SECTION_TITLE}>Skills</h2>
 						<div className="mt-2.5 flex flex-wrap gap-1.5">
 							{profile.skills.map((skill) => (
-								<span className={`${TAG} bg-background`} key={skill}>
+								<span className={cn(TAG, "bg-background")} key={skill}>
 									{skill}
 								</span>
 							))}
@@ -276,7 +277,7 @@ function PersonTags({
 		<div className="mt-5 flex flex-wrap items-center gap-1.5">
 			{own && !profile.isPublic && <OnlyYouTag />}
 			{profile.openToWork && (
-				<span className={`${TAG} bg-foreground text-background`}>
+				<span className={cn(TAG, "bg-foreground text-background")}>
 					<span className="size-1.5 rounded-full bg-emerald-400" />
 					Open to work
 				</span>

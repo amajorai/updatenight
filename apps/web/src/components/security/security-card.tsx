@@ -17,7 +17,7 @@ import { outboundRel } from "@/src/lib/seo/links";
 
 const SHOWN_PACKAGES = 3;
 const SERIOUS: readonly AdvisorySeverity[] = ["critical", "high"];
-const CARD_TAG = `${TAG} bg-background`;
+const CARD_TAG = cn(TAG, "bg-background");
 
 function Packages({ packages }: { packages: readonly AdvisoryPackage[] }) {
 	const more = packages.length - SHOWN_PACKAGES;

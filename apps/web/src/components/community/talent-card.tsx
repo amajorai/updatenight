@@ -1,4 +1,5 @@
 import type { PublicBuilderProfile } from "@updatenight/types";
+import { cn } from "@updatenight/ui/lib/utils";
 import { MapPin } from "lucide-react";
 import Link from "next/link";
 import {
@@ -17,7 +18,7 @@ export function TalentCard({ profile }: { profile: PublicBuilderProfile }) {
 		<article className={`${PANEL_HOVER} relative flex flex-col p-5 sm:p-6`}>
 			<div className="flex items-start justify-between gap-3">
 				<span
-					className={`${AVATAR} size-14 bg-background font-display text-2xl`}
+					className={cn(AVATAR, "size-14 bg-background font-display text-2xl")}
 				>
 					{profile.displayName.slice(0, 1).toUpperCase()}
 				</span>
@@ -53,7 +54,7 @@ export function TalentCard({ profile }: { profile: PublicBuilderProfile }) {
 			</p>
 			<div className="mt-4 flex flex-wrap gap-1.5">
 				{skills.map((skill) => (
-					<span className={`${TAG} bg-background`} key={skill}>
+					<span className={cn(TAG, "bg-background")} key={skill}>
 						{skill}
 					</span>
 				))}

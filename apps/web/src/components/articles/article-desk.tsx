@@ -2,6 +2,7 @@
 
 import type { ArticleForEditing } from "@updatenight/types";
 import { Skeleton } from "@updatenight/ui/components/skeleton";
+import { cn } from "@updatenight/ui/lib/utils";
 import { FileText } from "lucide-react";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
@@ -121,14 +122,14 @@ function SavedArticle({ id }: { id: string }) {
 					</p>
 					{loaded.problem.link ? (
 						<Link
-							className={`${SECONDARY_ACTION} mt-4 bg-background`}
+							className={cn(SECONDARY_ACTION, "mt-4 bg-background")}
 							href={loaded.problem.link.href}
 						>
 							{loaded.problem.link.label}
 						</Link>
 					) : (
 						<button
-							className={`${SECONDARY_ACTION} mt-4 bg-background`}
+							className={cn(SECONDARY_ACTION, "mt-4 bg-background")}
 							onClick={() => setAttempt((count) => count + 1)}
 							type="button"
 						>

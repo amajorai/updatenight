@@ -1,5 +1,6 @@
 import type { BuildEvent } from "@updatenight/types";
 import { LocalTime } from "@updatenight/ui/components/time-zone";
+import { cn } from "@updatenight/ui/lib/utils";
 import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound } from "next/navigation";
@@ -110,7 +111,7 @@ export default async function EventPage({
 							Hosted by
 						</h2>
 						<div className="flex items-center gap-3 px-2.5 py-2">
-							<span className={`${AVATAR} size-10 bg-background text-sm`}>
+							<span className={cn(AVATAR, "size-10 bg-background text-sm")}>
 								{event.organizer.name.slice(0, 1).toUpperCase()}
 							</span>
 							<RowText

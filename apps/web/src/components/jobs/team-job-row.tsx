@@ -2,6 +2,7 @@
 
 import { JOB_TYPE_LABELS } from "@updatenight/types/jobs";
 import { LocalTime } from "@updatenight/ui/components/time-zone";
+import { cn } from "@updatenight/ui/lib/utils";
 import Link from "next/link";
 import { PANEL_ACTION, TAG } from "@/src/components/gallery/gallery-classes";
 import { jobPath, jobPlace } from "@/src/lib/jobs";
@@ -66,7 +67,7 @@ export function TeamJobRow({
 						</p>
 					)}
 				</div>
-				<span className={`${TAG} shrink-0 bg-background`}>
+				<span className={cn(TAG, "shrink-0 bg-background")}>
 					{STANDING_LABEL[standing]}
 				</span>
 			</div>

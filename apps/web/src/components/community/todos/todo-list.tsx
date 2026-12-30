@@ -4,6 +4,7 @@ import type { TodoEntry, TodoListResult } from "@updatenight/types/todos";
 import { useConfirm } from "@updatenight/ui/components/confirm-dialog";
 import { useTimeZone } from "@updatenight/ui/components/time-zone";
 import { formatTime } from "@updatenight/ui/lib/time-zone";
+import { cn } from "@updatenight/ui/lib/utils";
 import type { ReactNode } from "react";
 import {
 	PANEL,
@@ -45,7 +46,7 @@ export function TodoList({
 			<Note>
 				<p>The todos could not load.</p>
 				<button
-					className={`${SECONDARY_ACTION} mt-4 bg-background`}
+					className={cn(SECONDARY_ACTION, "mt-4 bg-background")}
 					disabled={loading}
 					onClick={todos.reload}
 					type="button"

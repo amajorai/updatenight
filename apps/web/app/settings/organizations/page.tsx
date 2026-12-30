@@ -1,6 +1,7 @@
 import { Card, CardContent } from "@updatenight/ui/components/card";
 import { EmptyState } from "@updatenight/ui/components/empty";
 import { getDiceBearUrl } from "@updatenight/ui/lib/avatar";
+import { cn } from "@updatenight/ui/lib/utils";
 import type { Metadata } from "next";
 import Image from "next/image";
 import Link from "next/link";
@@ -140,7 +141,7 @@ function PublisherRow({
 				</div>
 				<div className="flex items-center gap-2">
 					<Link
-						className={`${SECONDARY_ACTION} h-9 bg-background`}
+						className={cn(SECONDARY_ACTION, "h-9 bg-background")}
 						href={
 							page
 								? `/publishers/${encodeURIComponent(page.slug)}`
@@ -150,7 +151,7 @@ function PublisherRow({
 						{page ? "View page" : "Claim a page"}
 					</Link>
 					<Link
-						className={`${SECONDARY_ACTION} h-9 bg-background`}
+						className={cn(SECONDARY_ACTION, "h-9 bg-background")}
 						href={`/org/${encodeURIComponent(organization.slug)}`}
 					>
 						Manage

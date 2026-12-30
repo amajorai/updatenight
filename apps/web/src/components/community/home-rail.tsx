@@ -5,6 +5,7 @@ import type {
 } from "@updatenight/types";
 import { LocalTime } from "@updatenight/ui/components/time-zone";
 import { VerifiedMark } from "@updatenight/ui/components/verified-badge";
+import { cn } from "@updatenight/ui/lib/utils";
 import Link from "next/link";
 import { AVATAR } from "@/src/components/gallery/gallery-classes";
 import { HoverPreview } from "@/src/components/hover-cards/hover-preview";
@@ -83,7 +84,7 @@ export function HomeRail({
 							side="left"
 							target={{ handle: profile.handle, type: "person" }}
 						>
-							<span className={`${AVATAR} size-9 bg-background text-[13px]`}>
+							<span className={cn(AVATAR, "size-9 bg-background text-[13px]")}>
 								{profile.displayName.slice(0, 1).toUpperCase()}
 							</span>
 							<RowText

@@ -1,4 +1,5 @@
 import type { ShowcaseProject } from "@updatenight/types";
+import { cn } from "@updatenight/ui/lib/utils";
 import { ArrowUpRight, Code2 } from "lucide-react";
 import type { Metadata } from "next";
 import Link from "next/link";
@@ -84,7 +85,7 @@ export default async function ProjectPage({
 							Built by
 						</h2>
 						<Link className={ROW} href={`/people/${project.owner.handle}`}>
-							<span className={`${AVATAR} size-10 bg-background text-sm`}>
+							<span className={cn(AVATAR, "size-10 bg-background text-sm")}>
 								{project.owner.name.slice(0, 1).toUpperCase()}
 							</span>
 							<RowText
