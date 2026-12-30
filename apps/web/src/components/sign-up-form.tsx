@@ -50,7 +50,12 @@ export default function SignUpForm() {
 			}
 			captcha={captcha.widget}
 			consent={<ConsentLine action="creating an account" />}
-			header={<BarePageHeader title="Create account" />}
+			header={
+				<BarePageHeader
+					subtitle="Post your progress. Meet the people who care."
+					title="Create account"
+				/>
+			}
 			notice={
 				<>
 					<AuthErrorNotice />

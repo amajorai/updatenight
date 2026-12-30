@@ -134,7 +134,7 @@ export default async function NewLaunchPage({
 						Launches
 					</Link>
 				}
-				subtitle="Pick a project and the day it launches."
+				subtitle="Ship in public. Get found. Pick a project and the day it launches."
 				title="Schedule a launch"
 			/>
 			{paid === "1" && waiting && (

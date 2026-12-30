@@ -70,7 +70,12 @@ export default function SignInForm() {
 					Forgot password?
 				</AuthLink>
 			}
-			header={<BarePageHeader title="Welcome back" />}
+			header={
+				<BarePageHeader
+					subtitle="Discover what builders are shipping, and share your own."
+					title="Welcome back"
+				/>
+			}
 			notice={
 				<>
 					<AuthErrorNotice />
