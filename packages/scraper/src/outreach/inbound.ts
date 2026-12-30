@@ -5,7 +5,8 @@
  * puts the message in the notification itself. Either way the raw mail is
  * read, parsed, sorted into GTM's reply categories, and kept with the fewest
  * fields the inbox needs. Opt-outs and the like suppress at once; the rest
- * wait for GTM.
+ * wait for GTM. A reply from an address we never wrote to is matched to its
+ * project first (mail-match.ts).
  */
 import {
 	emailDomain,
@@ -16,6 +17,7 @@ import {
 	splitAddress,
 } from "./address.ts";
 import { applyFeedback } from "./feedback.ts";
+import { placeReply } from "./mail-match.ts";
 import { headerAddress, parseMime } from "./mime.ts";
 import { enforceAutoPause } from "./pause-check.ts";
 import {
@@ -152,7 +154,7 @@ export async function ingestReceived(
 		text: parsed.text,
 	});
 	const fromHash = hashEmail(from);
-	const target =
+	const known =
 		category === "bounce" ? null : await store.findTargetByHash(fromHash);
 	const actions: string[] = mail.spam ? ["ses-spam-verdict"] : [];
 
@@ -183,6 +185,12 @@ export async function ingestReceived(
 		});
 		actions.push(`suppressed ${maskEmail(from)} and ${emailDomain(from)}`);
 	}
+	const place =
+		known || !countsAsReply(category)
+			? { actions: [], heldTargetIds: [], needsPerson: false, target: known }
+			: await placeReply(store, { from, mail: parsed, now, reason });
+	const { target } = place;
+	actions.push(...place.actions);
 	if (
 		target &&
 		countsAsReply(category) &&
@@ -204,6 +212,8 @@ export async function ingestReceived(
 		references: parsed.references,
 		category,
 		targetId: target?.id ?? null,
+		heldTargetIds: place.heldTargetIds,
+		needsPerson: place.needsPerson,
 		actions,
 	});
 	await store.logEvent("reply", `${reply.fromMasked}: ${category}`);

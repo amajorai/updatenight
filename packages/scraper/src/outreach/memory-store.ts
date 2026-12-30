@@ -73,6 +73,9 @@ export function createMemoryOutreachStore(seed: MemoryStoreSeed = {}) {
 	// 24 hex digits like a Mongo id, so an id can go into a signed link.
 	const nextId = () => (++ids).toString(16).padStart(24, "0");
 
+	const newestFirst = (rows: OutreachMessageRecord[]) =>
+		rows.sort((a, b) => b.sentAt.getTime() - a.sentAt.getTime());
+
 	const store: OutreachStore = {
 		acquireLease(owner, until, at) {
 			if (
@@ -149,6 +152,18 @@ export function createMemoryOutreachStore(seed: MemoryStoreSeed = {}) {
 				messages.find((message) => message.providerId === providerId) ?? null
 			);
 		},
+		findMessagesByMailIds(mailIds, limit) {
+			const found = messages.filter(
+				(message) => message.mailId && mailIds.includes(message.mailId)
+			);
+			return Promise.resolve(newestFirst(found).slice(0, limit));
+		},
+		findMessagesBySubject(subject, limit) {
+			const found = messages.filter(
+				(message) => message.kind !== "reply" && message.subject === subject
+			);
+			return Promise.resolve(newestFirst(found).slice(0, limit));
+		},
 		getReply(id) {
 			return Promise.resolve(replies.find((reply) => reply.id === id) ?? null);
 		},
@@ -160,6 +175,12 @@ export function createMemoryOutreachStore(seed: MemoryStoreSeed = {}) {
 						!["bounce", "out-of-office"].includes(reply.category)
 				)
 			);
+		},
+		heldTargetIds() {
+			const held = replies
+				.filter((reply) => !reply.handled)
+				.flatMap((reply) => reply.heldTargetIds);
+			return Promise.resolve([...new Set(held)]);
 		},
 		getState() {
 			return Promise.resolve({ ...state });
@@ -176,6 +197,8 @@ export function createMemoryOutreachStore(seed: MemoryStoreSeed = {}) {
 		},
 		insertReply(reply: NewInboxReply) {
 			const row: InboxReply = {
+				heldTargetIds: [],
+				needsPerson: false,
 				...reply,
 				answeredAt: null,
 				answeredWith: null,
@@ -226,7 +249,7 @@ export function createMemoryOutreachStore(seed: MemoryStoreSeed = {}) {
 				.sort((a, b) => b.sentAt.getTime() - a.sentAt.getTime());
 			return Promise.resolve(sent[0] ?? null);
 		},
-		listFollowUpsDue(sentBefore, limit) {
+		listFollowUpsDue(sentBefore, limit, except = []) {
 			return Promise.resolve(
 				targets
 					.filter(
@@ -234,7 +257,8 @@ export function createMemoryOutreachStore(seed: MemoryStoreSeed = {}) {
 							target.status === "contacted" &&
 							target.followUpSentAt === null &&
 							target.firstSentAt !== null &&
-							target.firstSentAt.getTime() <= sentBefore.getTime()
+							target.firstSentAt.getTime() <= sentBefore.getTime() &&
+							!except.includes(target.id)
 					)
 					.slice(0, limit)
 			);

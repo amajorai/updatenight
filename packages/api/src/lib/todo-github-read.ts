@@ -13,8 +13,13 @@ import {
 
 const GITHUB_API = "https://api.github.com";
 const TIMEOUT_MS = 15_000;
-/** Newest results of each search. One run looks back a few hours. */
+/** Results of each search in one request. One request is enough most times. */
 const PER_SEARCH = 50;
+/**
+ * Requests for one person in one run. The token's hourly limit is shared by
+ * all members, so a long backlog is spread over several runs.
+ */
+export const MAX_PAGES = 5;
 /** Repositories GitHub looks up in one request. */
 const REPOS_PER_REQUEST = 100;
 const LOGIN = /^[A-Za-z0-9_-]{1,64}$/;
@@ -40,9 +45,22 @@ export interface GithubDone {
 	url: string;
 }
 
+export interface DoneRead {
+	items: GithubDone[];
+	/** Set when the limit was reached: the next run reads on from here. */
+	readOnFrom: Date | null;
+}
+
 export interface TodoGithubReader {
-	/** Finished since then; null when the GitHub account is gone. */
-	doneSince: (githubId: string, since: Date) => Promise<GithubDone[] | null>;
+	/**
+	 * Finished since then, null when the GitHub account is gone. Pass the
+	 * `readOnFrom` of the last run to go on where that one stopped.
+	 */
+	doneSince: (
+		githubId: string,
+		since: Date,
+		readOnFrom?: Date | null
+	) => Promise<DoneRead | null>;
 	/** Which of these repositories are public right now. */
 	publicRepos: (repoIds: string[]) => Promise<Set<string>>;
 }
@@ -67,43 +85,62 @@ export interface ResultNode {
 	repository?: RepoNode | null;
 	timelineItems?: { nodes?: ({ actor?: PersonNode | null } | null)[] | null };
 	title?: string;
+	updatedAt?: string;
 	url?: string;
 }
 
 const REPO_FIELDS = "repository { id isPrivate nameWithOwner }";
 
-// Issues opened by them, assigned to them, or in their own repositories; the
-// last ClosedEvent then says whether they are the one who closed it.
-const DONE_QUERY = `query ($merged: String!, $opened: String!, $assigned: String!, $owned: String!) {
-	merged: search(type: ISSUE, query: $merged, first: ${PER_SEARCH}) {
-		nodes { __typename ... on PullRequest {
-			id title url merged mergedAt author { ... on User { databaseId } } ${REPO_FIELDS}
-		} }
-	}
-	opened: search(type: ISSUE, query: $opened, first: ${PER_SEARCH}) { ...Issues }
-	assigned: search(type: ISSUE, query: $assigned, first: ${PER_SEARCH}) { ...Issues }
-	owned: search(type: ISSUE, query: $owned, first: ${PER_SEARCH}) { ...Issues }
-}
-fragment Issues on SearchResultItemConnection {
-	nodes { __typename ... on Issue {
-		id title url closedAt ${REPO_FIELDS}
-		timelineItems(last: 1, itemTypes: [CLOSED_EVENT]) {
-			nodes { ... on ClosedEvent { actor { ... on User { databaseId } } } }
-		}
-	} }
+const PULL_FIELDS = `... on PullRequest {
+	id title url updatedAt merged mergedAt
+	author { ... on User { databaseId } } ${REPO_FIELDS}
 }`;
+// The last ClosedEvent says whether they are the one who closed it.
+const ISSUE_FIELDS = `... on Issue {
+	id title url updatedAt closedAt ${REPO_FIELDS}
+	timelineItems(last: 1, itemTypes: [CLOSED_EVENT]) {
+		nodes { ... on ClosedEvent { actor { ... on User { databaseId } } } }
+	}
+}`;
+
+/** Issues opened by them, assigned to them, or in their own repositories. */
+const SEARCHES = ["merged", "opened", "assigned", "owned"] as const;
+type SearchName = (typeof SEARCHES)[number];
+
+/** One request with these searches side by side. */
+function doneQuery(names: SearchName[]): string {
+	const inputs = names.map(
+		(name) => `$${name}: String!, $${name}After: String`
+	);
+	const searches = names.map(
+		(name) => `${name}: search(
+		type: ISSUE, query: $${name}, first: ${PER_SEARCH}, after: $${name}After
+	) {
+		pageInfo { hasNextPage endCursor }
+		nodes { __typename ${name === "merged" ? PULL_FIELDS : ISSUE_FIELDS} }
+	}`
+	);
+	return `query (${inputs.join(", ")}) {\n${searches.join("\n")}\n}`;
+}
 
 const REPOS_QUERY = `query ($ids: [ID!]!) {
 	nodes(ids: $ids) { ... on Repository { id isPrivate } }
 }`;
 
-/** The searches of one person, by their login of right now. */
+/** A time the way GitHub's search wants it, in whole seconds. */
+const searchTime = (at: Date) => `${at.toISOString().slice(0, 19)}Z`;
+
+/**
+ * The searches of one person, by their login of right now. The one changed
+ * longest ago comes first, so a run that stops half way has read everything
+ * up to one moment, and what changes meanwhile only moves behind it.
+ */
 export function doneSearches(login: string, since: Date) {
-	const from = `${since.toISOString().slice(0, 19)}Z`;
-	const closed = `is:issue is:closed reason:completed is:public closed:>=${from} sort:updated-desc`;
+	const from = searchTime(since);
+	const closed = `is:issue is:closed reason:completed is:public closed:>=${from} sort:updated-asc`;
 	return {
 		assigned: `${closed} assignee:${login}`,
-		merged: `is:pr is:merged is:public merged:>=${from} author:${login} sort:updated-desc`,
+		merged: `is:pr is:merged is:public merged:>=${from} author:${login} sort:updated-asc`,
 		opened: `${closed} author:${login}`,
 		owned: `${closed} user:${login}`,
 	};
@@ -147,6 +184,36 @@ export function doneItem(
 		title,
 		url: node.url ?? "",
 	};
+}
+
+interface SearchPage {
+	nodes?: (ResultNode | null)[] | null;
+	pageInfo?: { endCursor?: string | null; hasNextPage?: boolean } | null;
+}
+
+/** How far one search is. */
+interface Place {
+	/** Only set inside one second that has more results than a page. */
+	after: string | null;
+	from: Date | null;
+	name: SearchName;
+}
+
+/**
+ * Where a search goes on after this page, null when it is done. It starts
+ * again at the last change it saw instead of counting on: an item that
+ * changes meanwhile leaves its place, and a count would then skip another.
+ */
+function nextPlace(place: Place, page: SearchPage): Place | null {
+	const { endCursor, hasNextPage } = page.pageInfo ?? {};
+	if (!hasNextPage) {
+		return null;
+	}
+	const last = new Date(page.nodes?.at(-1)?.updatedAt ?? "");
+	if (last.getTime() > (place.from?.getTime() ?? 0)) {
+		return { after: null, from: last, name: place.name };
+	}
+	return endCursor ? { ...place, after: endCursor } : null;
 }
 
 interface GraphqlAnswer {
@@ -225,25 +292,55 @@ export function todoGithubReader(
 	}
 
 	return {
-		async doneSince(githubId, since) {
+		async doneSince(githubId, since, readOnFrom = null) {
 			const login = await loginOf(githubId);
 			if (!login) {
 				return null;
 			}
-			const data = await graphql(DONE_QUERY, doneSearches(login, since));
+			const searches = doneSearches(login, since);
 			const found = new Map<string, GithubDone>();
-			for (const search of ["merged", "opened", "assigned", "owned"]) {
-				const { nodes } = (data[search] ?? {}) as {
-					nodes?: (ResultNode | null)[];
-				};
-				for (const node of nodes ?? []) {
-					const item = doneItem(node, githubId, since);
-					if (item) {
-						found.set(item.key, item);
-					}
+			let places: Place[] = SEARCHES.map((name) => ({
+				after: null,
+				from: readOnFrom,
+				name,
+			}));
+			for (let page = 1; places.length > 0; page += 1) {
+				// Past the limit only a second that is half read is finished, because
+				// the next run can start at a second and not inside one.
+				const asked =
+					page > MAX_PAGES ? places.filter(({ after }) => after) : places;
+				if (asked.length === 0) {
+					break;
 				}
+				const variables: Record<string, string | null> = {};
+				for (const { after, from, name } of asked) {
+					const changed = from ? ` updated:>=${searchTime(from)}` : "";
+					variables[name] = `${searches[name]}${changed}`;
+					variables[`${name}After`] = after;
+				}
+				const data = await graphql(
+					doneQuery(asked.map(({ name }) => name)),
+					variables
+				);
+				places = places.flatMap((place) => {
+					if (!asked.includes(place)) {
+						return [place];
+					}
+					const answer = (data[place.name] ?? {}) as SearchPage;
+					for (const node of answer.nodes ?? []) {
+						const item = doneItem(node, githubId, since);
+						if (item) {
+							found.set(item.key, item);
+						}
+					}
+					return nextPlace(place, answer) ?? [];
+				});
 			}
-			return [...found.values()];
+			const left = places.map(({ from }) => (from ?? since).getTime());
+			return {
+				items: [...found.values()],
+				readOnFrom: left.length > 0 ? new Date(Math.min(...left)) : null,
+			};
 		},
 		async publicRepos(repoIds) {
 			const open = new Set<string>();

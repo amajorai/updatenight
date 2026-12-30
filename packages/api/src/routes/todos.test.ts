@@ -360,7 +360,13 @@ describe("the GitHub switch", () => {
 		expect(await response.json()).toMatchObject({
 			github: { enabled: true, imported: 0, lastSyncedAt: null, linked: true },
 		});
-		expect(switches[0]).toMatchObject({ githubId: "583231", userId: "ada" });
+		expect(switches[0]).toMatchObject({
+			// No place left over from an earlier import.
+			behindFrom: null,
+			behindSince: null,
+			githubId: "583231",
+			userId: "ada",
+		});
 		const { enabledAt } = switches[0] as { enabledAt: Date };
 		expect(enabledAt.getTime()).toBeGreaterThanOrEqual(before);
 		// Asking again keeps the moment it started.

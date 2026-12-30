@@ -197,6 +197,9 @@ function ReplyRow({
 					{REPLY_CATEGORY_LABELS[reply.category] ?? reply.category}
 				</Badge>
 				<span className="text-foreground text-sm">{reply.fromMasked}</span>
+				{reply.needsPerson && !reply.handled && (
+					<Badge variant="destructive">Needs a look</Badge>
+				)}
 				{reply.handled && <Badge variant="secondary">Handled</Badge>}
 				<span className="ml-auto text-foreground/60 text-xs">
 					<LocalTime
@@ -213,6 +216,15 @@ function ReplyRow({
 			{reply.actions.length > 0 && (
 				<p className="text-foreground/60 text-xs">
 					Done at once: {reply.actions.join("; ")}.
+				</p>
+			)}
+			{reply.needsPerson && !reply.handled && (
+				<p className="text-foreground/70 text-sm">
+					This came from an address we did not write to, and we could not tell
+					which project it is about.
+					{reply.held > 0 &&
+						" The follow-ups above wait until you mark it handled."}{" "}
+					If it is a no, first add the project's domain to the opt-outs.
 				</p>
 			)}
 			{!reply.handled && (

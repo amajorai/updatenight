@@ -75,6 +75,22 @@ admin button takes it back.
 The link itself has no live test yet: links exist only in mails that were sent,
 and sending is off. The tests cover it. Check it on the first real mail.
 
+## A reply from another address
+
+People also answer from a mailbox we did not write to. The app looks for the
+project by the mail that the reply answers, then by the subject. When exactly one
+project fits, the reply counts as its own: a no stops that project and its domain,
+and any other answer cancels the follow-up.
+
+When none or several fit, the reply shows "Needs a look" in Admin, Outreach. The
+follow-ups that it could be about wait, at most five for one reply, and the reply
+names them. If it is a no, add the domain of the project to the opt-outs. Then
+choose "Mark handled": that lets the other follow-ups go on.
+
+useSend does not tell us the Message-ID of a sent mail. SES does, in its notices
+to `/api/outreach/webhooks/ses`, so the match by the answered mail needs the topics
+in `OUTREACH_SNS_TOPIC_ARNS`. Without them only the subject counts.
+
 ## When the app is down
 
 The Worker tries twice, then forwards the mail with the header

@@ -11,6 +11,7 @@ import {
 	newTarget,
 } from "@updatenight/scraper/outreach/memory-fixtures";
 import { createMemoryOutreachStore } from "@updatenight/scraper/outreach/memory-store";
+import type { SnsVerdict } from "@updatenight/scraper/outreach/sns";
 import { createOutreachWebhooks } from "./outreach-webhooks.ts";
 
 const SECRET = "outreach-inbound-test-secret-0123456789";
@@ -27,15 +28,29 @@ const VECTOR_SIGNATURE =
 
 let memory = createMemoryOutreachStore({ now: () => FIXED_NOW });
 
+/** What the signed SES notice of a test says. */
+let notice: unknown = null;
+
 function app(secret: string | undefined = SECRET) {
 	const unused = () => Promise.reject(new Error("not used by this route"));
 	return createOutreachWebhooks({
-		config: () => outreachConfigFromEnv({ OUTREACH_INBOUND_SECRET: secret }),
+		config: () =>
+			outreachConfigFromEnv({
+				OUTREACH_INBOUND_SECRET: secret,
+				OUTREACH_SNS_TOPIC_ARNS: "arn:aws:sns:us-east-1:000000000000:outreach",
+			}),
 		confirmSubscription: unused,
 		inbound: () => null,
 		now: () => FIXED_NOW,
 		store: () => Promise.resolve(memory.store),
-		verifySns: () => unused,
+		verifySns: () => () =>
+			Promise.resolve({
+				message: {
+					Message: JSON.stringify(notice),
+					Type: "Notification",
+				} as Extract<SnsVerdict, { ok: true }>["message"],
+				ok: true,
+			}),
 	});
 }
 
@@ -86,6 +101,52 @@ function countedBody(totalBytes: number) {
 
 beforeEach(() => {
 	memory = createMemoryOutreachStore({ now: () => FIXED_NOW });
+});
+
+describe("a notice of SES about a mail we sent", () => {
+	it("tells the Message-ID, so an answer from elsewhere finds its project", async () => {
+		const target = await memory.store.insertTarget(newTarget(PROSPECT));
+		await memory.store.updateTarget(target.id, { status: "contacted" });
+		await memory.store.insertMessage({
+			domain: target.domain,
+			kind: "first",
+			providerId: "p-1",
+			segment: "P2",
+			sentAt: FIXED_NOW,
+			sentBy: null,
+			status: "sent",
+			subject: "Adding Example to Update Night?",
+			targetId: target.id,
+			templateId: "P2-first",
+			toHash: target.emailHash,
+			toMasked: target.emailMasked,
+		});
+		notice = {
+			eventType: "Send",
+			mail: {
+				destination: [PROSPECT],
+				headers: [{ name: "X-Usesend-Email-ID", value: "p-1" }],
+				messageId: "0100018F00000000-Test-000000",
+				timestamp: FIXED_NOW.toISOString(),
+			},
+		};
+		const told = await app().request("/ses", { body: "{}", method: "POST" });
+		expect(told.status).toBe(200);
+		expect(memory.messages[0]?.mailId).toBe("0100018f00000000-test-000000");
+
+		const answer = [
+			"From: Founder <me@other-mailbox.example>",
+			"Subject: A new subject",
+			"Message-ID: <reply-2@other-mailbox.example>",
+			"In-Reply-To: <0100018f00000000-test-000000@email.amazonses.com>",
+			"",
+			"No thanks.",
+			"",
+		].join("\r\n");
+		await app().request("/mail", signed(answer));
+		expect(memory.targets[0]?.status).toBe("stopped");
+		expect(memory.replies[0]?.targetId).toBe(target.id);
+	});
 });
 
 describe("mail from the Email Worker", () => {

@@ -54,7 +54,10 @@ export interface OutreachLists {
 		category: string;
 		fromMasked: string;
 		handled: boolean;
+		/** Follow-ups that wait until this reply is handled. */
+		held: number;
 		id: string;
+		needsPerson: boolean;
 		receivedAt: string;
 		subject: string;
 		text: string;

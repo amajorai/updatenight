@@ -93,6 +93,8 @@ export interface OutreachMessageRecord {
 	domain: string;
 	id: string;
 	kind: MessageKind;
+	/** The id in its Message-ID header, once SES has told it. */
+	mailId?: string | null;
 	providerId: string | null;
 	segment: Segment;
 	sentAt: Date;

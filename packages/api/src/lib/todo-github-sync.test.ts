@@ -1,7 +1,7 @@
 import { beforeEach, describe, expect, it, mock } from "bun:test";
 import type { Doc } from "@updatenight/db/testing/memory-mongo";
 import { importedTodo, todoModels } from "../../test-fixtures/todo-models.ts";
-import type { GithubDone } from "./todo-github-read.ts";
+import type { DoneRead, GithubDone } from "./todo-github-read.ts";
 
 const models = todoModels();
 const { items, switches } = models;
@@ -34,7 +34,11 @@ let publicIds: string[] = [];
 let now = NOW;
 const log = mock((_line: string) => undefined);
 const doneSince = mock(
-	async (_id: string, _since: Date): Promise<GithubDone[] | null> => [PULL]
+	async (
+		_id: string,
+		_since: Date,
+		_readOnFrom?: Date | null
+	): Promise<DoneRead | null> => ({ items: [PULL], readOnFrom: null })
 );
 const deps = {
 	github: {
@@ -74,7 +78,10 @@ beforeEach(() => {
 	now = NOW;
 	log.mockClear();
 	doneSince.mockReset();
-	doneSince.mockImplementation(async () => [PULL]);
+	doneSince.mockImplementation(async () => ({
+		items: [PULL],
+		readOnFrom: null,
+	}));
 });
 
 describe("the todo import", () => {
@@ -116,6 +123,49 @@ describe("the todo import", () => {
 		expect(readFrom(ENABLED_AT, NOW)).toEqual(
 			new Date(NOW.getTime() - OVERLAP_MS)
 		);
+	});
+
+	it("goes on where a run stopped, and starts fresh once it is through", async () => {
+		const row = member({ lastSyncedAt: new Date("2026-03-02T09:00:00.000Z") });
+		const since = new Date("2026-03-02T07:00:00.000Z");
+		const stop = new Date("2026-03-02T10:00:00.000Z");
+		doneSince.mockImplementationOnce(async () => ({
+			items: [PULL],
+			readOnFrom: stop,
+		}));
+		await syncDueTodos(deps);
+		expect(doneSince.mock.calls[0]).toEqual(["583231", since, null]);
+		expect(row).toMatchObject({
+			behindFrom: stop,
+			behindSince: since,
+			lastSyncedAt: NOW,
+		});
+		later();
+		doneSince.mockImplementationOnce(async () => ({
+			items: [{ ...PULL, key: "PR_2" }],
+			readOnFrom: null,
+		}));
+		await syncDueTodos(deps);
+		// The same start as before: nothing between the two runs is left out.
+		expect(doneSince.mock.calls[1]).toEqual(["583231", since, stop]);
+		expect(row).toMatchObject({ behindFrom: null, behindSince: null });
+		expect(items.map(({ sourceKey }) => sourceKey)).toEqual(["PR_1", "PR_2"]);
+		const last = now;
+		later();
+		await syncDueTodos(deps);
+		expect(doneSince.mock.calls[2]).toEqual([
+			"583231",
+			readFrom(ENABLED_AT, last),
+			null,
+		]);
+	});
+
+	it("keeps its place when a run fails", async () => {
+		const stop = new Date("2026-03-02T10:00:00.000Z");
+		const row = member({ behindFrom: stop, behindSince: ENABLED_AT });
+		doneSince.mockImplementationOnce(() => Promise.reject(new Error("502")));
+		await syncDueTodos(deps);
+		expect(row).toMatchObject({ behindFrom: stop, behindSince: ENABLED_AT });
 	});
 
 	it("leaves members alone who have it off", async () => {

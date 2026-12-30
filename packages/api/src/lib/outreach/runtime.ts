@@ -19,6 +19,7 @@ import type { MailProvider } from "@updatenight/scraper/outreach/usesend";
 import { connectedDb } from "../connected-db.ts";
 import { mongoOutreachDirectory } from "./mongo-directory.ts";
 import {
+	HOLDING_REPLIES,
 	messageFromRow,
 	mongoOutreachStore,
 	replyFromRow,
@@ -100,7 +101,8 @@ export async function readOutreachLists(): Promise<{
 	const [
 		events,
 		rejected,
-		replies,
+		newestReplies,
+		holdingReplies,
 		sends,
 		suppressions,
 		suppressionTotal,
@@ -112,11 +114,23 @@ export async function readOutreachLists(): Promise<{
 			.limit(LIST_LIMIT)
 			.lean(),
 		OutreachReply.find().sort({ receivedAt: -1 }).limit(LIST_LIMIT).lean(),
+		// A reply that holds a follow-up stays in the list, however old it is.
+		OutreachReply.find(HOLDING_REPLIES)
+			.sort({ receivedAt: -1 })
+			.limit(LIST_LIMIT)
+			.lean(),
 		OutreachMessage.find().sort({ sentAt: -1 }).limit(LIST_LIMIT).lean(),
 		OutreachSuppression.find().sort({ at: -1 }).limit(LIST_LIMIT).lean(),
 		OutreachSuppression.countDocuments(),
 		OutreachTarget.countDocuments({ status: "queued" }),
 	]);
+	const listed = new Set(
+		(newestReplies as Row[]).map(({ _id }) => String(_id))
+	);
+	const replies = [
+		...(newestReplies as Row[]),
+		...(holdingReplies as Row[]).filter(({ _id }) => !listed.has(String(_id))),
+	];
 	return {
 		queuedTotal,
 		lists: {
@@ -131,14 +145,16 @@ export async function readOutreachLists(): Promise<{
 				// The admin view never needs the full address.
 				return { ...target, email: target.emailMasked };
 			}),
-			replies: (replies as Row[]).map((row) => {
+			replies: replies.map((row) => {
 				const reply = replyFromRow(row);
 				return {
 					actions: reply.actions,
 					category: reply.category,
 					fromMasked: reply.fromMasked,
 					handled: reply.handled,
+					held: reply.heldTargetIds.length,
 					id: reply.id,
+					needsPerson: reply.needsPerson,
 					receivedAt: reply.receivedAt.toISOString(),
 					subject: reply.subject,
 					text: reply.text.slice(0, 2000),

@@ -82,6 +82,7 @@ export function messageFromRow(row: Row): OutreachMessageRecord {
 		domain: row.domain,
 		id: id(row),
 		kind: row.kind,
+		mailId: row.mailId ?? null,
 		providerId: row.providerId ?? null,
 		segment: row.segment,
 		sentAt: row.sentAt,
@@ -105,9 +106,11 @@ export function replyFromRow(row: Row): InboxReply {
 		fromMasked: row.fromMasked,
 		handled: Boolean(row.handled),
 		handledBy: row.handledBy ?? null,
+		heldTargetIds: row.heldTargetIds ?? [],
 		id: id(row),
 		inboundId: row.inboundId,
 		messageIdHeader: row.messageIdHeader ?? null,
+		needsPerson: Boolean(row.needsPerson),
 		receivedAt: row.receivedAt,
 		references: row.references ?? null,
 		subject: row.subject ?? "",
@@ -115,6 +118,12 @@ export function replyFromRow(row: Row): InboxReply {
 		text: row.text ?? "",
 	};
 }
+
+/** Replies that nobody has handled and that hold a follow-up. */
+export const HOLDING_REPLIES = {
+	"heldTargetIds.0": { $exists: true },
+	handled: false,
+};
 
 function stateFromRow(row: Row | null): OutreachState {
 	const state = initialOutreachState();
@@ -252,6 +261,23 @@ export async function mongoOutreachStore(): Promise<OutreachStore> {
 			}).lean()) as Row | null;
 			return row ? messageFromRow(row) : null;
 		},
+		async findMessagesByMailIds(mailIds, limit) {
+			const rows = (await OutreachMessage.find({ mailId: { $in: mailIds } })
+				.sort({ sentAt: -1 })
+				.limit(limit)
+				.lean()) as Row[];
+			return rows.map(messageFromRow);
+		},
+		async findMessagesBySubject(subject, limit) {
+			const rows = (await OutreachMessage.find({
+				subject,
+				kind: { $in: ["first", "followup"] },
+			})
+				.sort({ sentAt: -1 })
+				.limit(limit)
+				.lean()) as Row[];
+			return rows.map(messageFromRow);
+		},
 		async getReply(replyId) {
 			if (!isObjectId(replyId)) {
 				return null;
@@ -265,6 +291,13 @@ export async function mongoOutreachStore(): Promise<OutreachStore> {
 				category: { $nin: NOT_HUMAN },
 			});
 			return Boolean(found);
+		},
+		async heldTargetIds() {
+			const held = await OutreachReply.distinct(
+				"heldTargetIds",
+				HOLDING_REPLIES
+			);
+			return held.map(String).filter(isObjectId);
 		},
 		async getState() {
 			const row = (await StateModel.findOne({
@@ -325,11 +358,12 @@ export async function mongoOutreachStore(): Promise<OutreachStore> {
 				.lean()) as Row | null;
 			return row ? messageFromRow(row) : null;
 		},
-		async listFollowUpsDue(sentBefore, limit) {
+		async listFollowUpsDue(sentBefore, limit, except = []) {
 			const rows = (await TargetModel.find({
 				status: "contacted",
 				followUpSentAt: null,
 				firstSentAt: { $ne: null, $lte: sentBefore },
+				...(except.length > 0 ? { _id: { $nin: except } } : {}),
 			})
 				.sort({ firstSentAt: 1 })
 				.limit(limit)

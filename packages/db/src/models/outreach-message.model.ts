@@ -32,6 +32,9 @@ const outreachMessageSchema = new Schema(
 			required: true,
 		},
 		providerId: { type: String, default: null },
+		// SES's id of the mail, which its Message-ID is made of. Not known until
+		// SES reports on the mail.
+		mailId: { type: String },
 		sentAt: { type: Date, required: true },
 		sentBy: { type: String, default: null },
 	},
@@ -40,6 +43,8 @@ const outreachMessageSchema = new Schema(
 
 outreachMessageSchema.index({ sentAt: -1 });
 outreachMessageSchema.index({ providerId: 1 }, { sparse: true });
+outreachMessageSchema.index({ mailId: 1 }, { sparse: true });
+outreachMessageSchema.index({ subject: 1, sentAt: -1 });
 outreachMessageSchema.index({ toHash: 1, sentAt: -1 });
 outreachMessageSchema.index({ domain: 1, kind: 1, sentAt: -1 });
 

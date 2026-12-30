@@ -14,7 +14,8 @@ import {
  * imported items whose repository is no longer public. Each member is looked
  * at again after half an hour. A member is claimed before the work, so two
  * servers never do the same one, and each item has a unique key, so reading
- * the same hours twice adds nothing twice. Nothing is posted to the feed.
+ * the same hours twice adds nothing twice. A backlog too long for one run is
+ * read on by the next ones. Nothing is posted to the feed.
  */
 
 export const SYNC_EVERY_MS = 30 * 60 * 1000;
@@ -40,7 +41,14 @@ export interface TodoSyncStats {
 
 type Row = Pick<
 	TodoGithubRecord,
-	"enabled" | "enabledAt" | "githubId" | "lastSyncedAt" | "nextRunAt" | "userId"
+	| "behindFrom"
+	| "behindSince"
+	| "enabled"
+	| "enabledAt"
+	| "githubId"
+	| "lastSyncedAt"
+	| "nextRunAt"
+	| "userId"
 >;
 
 /** The switch exactly as this run found it. */
@@ -97,19 +105,29 @@ async function importDone(row: Row, deps: TodoSyncDeps): Promise<number> {
 		return 0;
 	}
 	const startedAt = deps.now();
-	const since = readFrom(row.enabledAt, row.lastSyncedAt ?? null);
-	const done = await deps.github.doneSince(row.githubId, since);
+	// While behind, the start stays where the backlog began.
+	const since =
+		row.behindSince ?? readFrom(row.enabledAt, row.lastSyncedAt ?? null);
+	const done = await deps.github.doneSince(
+		row.githubId,
+		since,
+		row.behindFrom ?? null
+	);
 	if (!(done && (await TodoGithub.exists(stillOn(row))))) {
 		return 0;
 	}
 	const added: string[] = [];
-	for (const item of done) {
+	for (const item of done.items) {
 		if (await addDone(row.userId, item)) {
 			added.push(item.key);
 		}
 	}
 	const kept = await TodoGithub.updateOne(stillOn(row), {
-		$set: { lastSyncedAt: startedAt },
+		$set: {
+			behindFrom: done.readOnFrom,
+			behindSince: done.readOnFrom ? since : null,
+			lastSyncedAt: startedAt,
+		},
 	});
 	if (kept.matchedCount === 0) {
 		// Switched off while this ran: what this run added goes again.

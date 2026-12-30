@@ -66,9 +66,13 @@ export interface InboxReply {
 	fromMasked: string;
 	handled: boolean;
 	handledBy: string | null;
+	/** Targets whose follow-up waits until this reply is handled. */
+	heldTargetIds: string[];
 	id: string;
 	inboundId: string;
 	messageIdHeader: string | null;
+	/** No single project fits, so a person has to look at it. */
+	needsPerson: boolean;
 	receivedAt: Date;
 	references: string | null;
 	subject: string;
@@ -78,8 +82,15 @@ export interface InboxReply {
 
 export type NewInboxReply = Omit<
 	InboxReply,
-	"answeredAt" | "answeredWith" | "handled" | "handledBy" | "id"
->;
+	| "answeredAt"
+	| "answeredWith"
+	| "handled"
+	| "handledBy"
+	| "heldTargetIds"
+	| "id"
+	| "needsPerson"
+> &
+	Partial<Pick<InboxReply, "heldTargetIds" | "needsPerson">>;
 
 export interface OutreachStore {
 	acquireLease(owner: string, until: Date, now: Date): Promise<boolean>;
@@ -95,6 +106,16 @@ export interface OutreachStore {
 	findMessageByProviderId(
 		providerId: string
 	): Promise<OutreachMessageRecord | null>;
+	/** Sent mails by the ids in their Message-ID, newest first. */
+	findMessagesByMailIds(
+		mailIds: string[],
+		limit: number
+	): Promise<OutreachMessageRecord[]>;
+	/** First emails and follow-ups with exactly this subject, newest first. */
+	findMessagesBySubject(
+		subject: string,
+		limit: number
+	): Promise<OutreachMessageRecord[]>;
 	findReplyByInboundId(inboundId: string): Promise<InboxReply | null>;
 	findTargetByHash(emailHash: string): Promise<OutreachTarget | null>;
 	getReply(id: string): Promise<InboxReply | null>;
@@ -102,6 +123,8 @@ export interface OutreachStore {
 	getTarget(id: string): Promise<OutreachTarget | null>;
 	/** True when the target answered by hand (not out-of-office or bounce). */
 	hasHumanReply(targetId: string): Promise<boolean>;
+	/** Targets held by a reply that nobody has handled yet. */
+	heldTargetIds(): Promise<string[]>;
 	insertMessage(
 		message: Omit<OutreachMessageRecord, "id">
 	): Promise<OutreachMessageRecord>;
@@ -114,7 +137,12 @@ export interface OutreachStore {
 	latestMessageTo(toHash: string): Promise<OutreachMessageRecord | null>;
 	/** The newest first emails and follow-ups, newest first. */
 	latestOutbound(limit: number): Promise<OutreachMessageRecord[]>;
-	listFollowUpsDue(sentBefore: Date, limit: number): Promise<OutreachTarget[]>;
+	listFollowUpsDue(
+		sentBefore: Date,
+		limit: number,
+		/** Target ids to leave out. */
+		except?: string[]
+	): Promise<OutreachTarget[]>;
 	listQueued(limit: number): Promise<OutreachTarget[]>;
 	logEvent(
 		type: string,
@@ -130,7 +158,9 @@ export interface OutreachStore {
 	stopTargets(match: { domain?: string; emailHash?: string }): Promise<number>;
 	updateMessage(
 		id: string,
-		patch: Partial<Pick<OutreachMessageRecord, "providerId" | "status">>
+		patch: Partial<
+			Pick<OutreachMessageRecord, "mailId" | "providerId" | "status">
+		>
 	): Promise<void>;
 	updateReply(
 		id: string,

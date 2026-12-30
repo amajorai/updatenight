@@ -184,9 +184,11 @@ export async function pickCandidate(
 	const sendable = (target: OutreachTarget) =>
 		options.allows(target) &&
 		segmentBlock(target.segment, options.now, options.state) === null;
+	// A follow-up waits while a reply that could be about it needs a person.
 	const followUps = await deps.store.listFollowUpsDue(
 		options.followUpBefore,
-		FOLLOW_UP_BATCH
+		FOLLOW_UP_BATCH,
+		await deps.store.heldTargetIds()
 	);
 	for (const target of followUps.filter(sendable)) {
 		const candidate = await followUpCandidate(deps, target, options);

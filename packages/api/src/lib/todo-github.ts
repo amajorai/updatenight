@@ -84,6 +84,8 @@ export async function switchTodoGithubOn(userId: string): Promise<boolean> {
 	const now = new Date();
 	const start = {
 		$set: {
+			behindFrom: null,
+			behindSince: null,
 			enabled: true,
 			enabledAt: now,
 			githubId,

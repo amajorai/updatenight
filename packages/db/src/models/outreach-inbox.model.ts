@@ -14,6 +14,10 @@ const outreachReplySchema = new Schema(
 		fromHash: { type: String, required: true },
 		fromMasked: { type: String, required: true },
 		targetId: { type: String, default: null },
+		// No single project fits the reply, so a person has to look at it. The
+		// follow-ups of these targets wait until it is handled.
+		needsPerson: { type: Boolean, default: false },
+		heldTargetIds: { type: [String], default: [] },
 		subject: { type: String, default: "" },
 		text: { type: String, default: "" },
 		messageIdHeader: { type: String, default: null },
@@ -32,6 +36,7 @@ const outreachReplySchema = new Schema(
 outreachReplySchema.index({ inboundId: 1 }, { unique: true });
 outreachReplySchema.index({ receivedAt: -1 });
 outreachReplySchema.index({ category: 1, receivedAt: -1 });
+outreachReplySchema.index({ handled: 1, heldTargetIds: 1 });
 
 const OutreachReply =
 	mongoose.models.OutreachReply ??

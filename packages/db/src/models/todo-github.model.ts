@@ -16,6 +16,11 @@ const todoGithubSchema = new Schema(
 		enabled: { type: Boolean, required: true, default: false },
 		enabledAt: { type: Date, default: null },
 		githubId: { type: String, default: null },
+		// Set while a run had more to read than its limit: the next run looks for
+		// items finished since `behindSince` and goes on at the ones changed from
+		// `behindFrom`.
+		behindFrom: { type: Date, default: null },
+		behindSince: { type: Date, default: null },
 		lastSyncedAt: { type: Date, default: null },
 		nextRunAt: { type: Date, default: null },
 		// The GitHub link went away, so the sync switched itself off.

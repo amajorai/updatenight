@@ -26,6 +26,7 @@ import {
 	readMailBody,
 	verifyMailSignature,
 } from "@updatenight/scraper/outreach/inbound-mail";
+import { noteSentMailId } from "@updatenight/scraper/outreach/mail-match";
 import {
 	confirmSnsSubscription,
 	fetchPemCertificate,
@@ -130,6 +131,7 @@ async function handleSesNotification(
 	now: Date
 ): Promise<WebhookAnswer> {
 	const store = await deps.store();
+	await noteSentMailId(store, notification);
 	const feedback = sesFeedback(notification);
 	if (feedback) {
 		const result = await applyFeedback(store, feedback, now);

@@ -2,6 +2,7 @@ import { describe, expect, it } from "bun:test";
 import {
 	doneItem,
 	doneSearches,
+	MAX_PAGES,
 	type ResultNode,
 	TodoGithubLimitError,
 	todoGithubReader,
@@ -111,9 +112,12 @@ describe("reading GitHub", () => {
 			}),
 		]);
 		const done = await github.doneSince(ME, SINCE);
-		expect(done?.map(({ key }) => key)).toEqual(["PR_1", "I_1"]);
+		expect(done?.items.map(({ key }) => key)).toEqual(["PR_1", "I_1"]);
 		expect(calls[0]?.url).toBe("https://api.github.com/user/583231");
 		expect(calls[1]?.body).toContain("author:ada-now");
+		// The usual small run is one search request, and it is done.
+		expect(calls).toHaveLength(2);
+		expect(done?.readOnFrom).toBeNull();
 	});
 
 	it("answers null for an account that is gone", async () => {
@@ -145,5 +149,95 @@ describe("reading GitHub", () => {
 		);
 		const broken = reader([new Response("", { status: 502 })]);
 		await expect(broken.github.publicRepos(["R_1"])).rejects.toThrow("502");
+	});
+});
+
+const USER = () => Response.json({ id: 583_231, login: "ada" });
+
+/** A page of merged pull requests; each changed at the time given. */
+function page(changes: string[], next: string | null) {
+	return {
+		nodes: changes.map((updatedAt) =>
+			pull({ id: `PR_${updatedAt}`, updatedAt })
+		),
+		pageInfo: { endCursor: next, hasNextPage: next !== null },
+	};
+}
+
+const answer = (data: Record<string, unknown>) => Response.json({ data });
+
+function variablesOf(call: Call | undefined): Record<string, string | null> {
+	return JSON.parse(call?.body ?? "{}").variables;
+}
+
+describe("reading more than one page", () => {
+	it("goes on at the last change, and asks only what has more", async () => {
+		const { calls, github } = reader([
+			USER(),
+			answer({
+				merged: page(["2026-03-02T09:00:00Z", "2026-03-02T10:00:00Z"], "c1"),
+				opened: { nodes: [issue(583_231)], pageInfo: { hasNextPage: false } },
+			}),
+			answer({
+				merged: page(["2026-03-02T10:00:00Z", "2026-03-02T11:00:00Z"], null),
+			}),
+		]);
+		const done = await github.doneSince(ME, SINCE);
+		expect(done?.items).toHaveLength(4);
+		expect(done?.readOnFrom).toBeNull();
+		expect(calls).toHaveLength(3);
+		const first = variablesOf(calls[1]);
+		expect(first.merged).toContain("sort:updated-asc");
+		expect(first.merged).not.toContain("updated:>=");
+		const second = variablesOf(calls[2]);
+		expect(Object.keys(second)).toEqual(["merged", "mergedAfter"]);
+		expect(second.merged).toContain("merged:>=2026-03-01T00:00:00Z");
+		expect(second.merged).toContain("updated:>=2026-03-02T10:00:00Z");
+		expect(second.mergedAfter).toBeNull();
+	});
+
+	it("stops at the limit and says where to go on", async () => {
+		const hour = (at: number) =>
+			`2026-03-02T${String(at).padStart(2, "0")}:00:00Z`;
+		const { calls, github } = reader([
+			USER(),
+			...Array.from({ length: MAX_PAGES }, (_, index) =>
+				answer({
+					merged: page([hour(index + 1)], "more"),
+					// This one is further, so the merged ones decide.
+					opened: page([hour(index + 10)], "more"),
+				})
+			),
+			USER(),
+			answer({ merged: page([hour(MAX_PAGES), hour(20)], null) }),
+		]);
+		const done = await github.doneSince(ME, SINCE);
+		expect(calls).toHaveLength(1 + MAX_PAGES);
+		expect(done?.readOnFrom).toEqual(new Date(hour(MAX_PAGES)));
+		const rest = await github.doneSince(ME, SINCE, done?.readOnFrom);
+		expect(rest?.readOnFrom).toBeNull();
+		expect(rest?.items.map(({ key }) => key)).toContain(`PR_${hour(20)}`);
+		const { merged, owned } = variablesOf(calls.at(-1));
+		for (const search of [merged, owned]) {
+			expect(search).toContain(`updated:>=${hour(MAX_PAGES)}`);
+			expect(search).toContain(">=2026-03-01T00:00:00Z");
+		}
+	});
+
+	it("reads a second with more than a page to its end", async () => {
+		const same = "2026-03-02T09:00:00Z";
+		const full = Array.from({ length: MAX_PAGES + 1 }, (_, index) =>
+			answer({ merged: page([same], `c${index + 1}`) })
+		);
+		const { calls, github } = reader([
+			USER(),
+			...full,
+			answer({ merged: page(["2026-03-02T09:00:01Z"], "c9") }),
+		]);
+		const done = await github.doneSince(ME, SINCE);
+		expect(calls).toHaveLength(MAX_PAGES + 3);
+		expect(variablesOf(calls[2]).mergedAfter).toBeNull();
+		expect(variablesOf(calls[3]).mergedAfter).toBe("c2");
+		expect(done?.readOnFrom).toEqual(new Date("2026-03-02T09:00:01Z"));
 	});
 });
