@@ -42,6 +42,12 @@ type ListedEntry = Record<string, unknown> & {
 	brandId?: unknown;
 };
 
+/** What each value of `fields` reads: "full" is all but the internal fields. */
+const LISTED_FIELDS = {
+	full: ENTRY_DETAIL_EXCLUDED_FIELDS,
+	list: ENTRY_LIST_FIELDS,
+} as const;
+
 // The category sponsors of a kind that run right now, for the first page of
 // the list of that kind. They are a list of their own: the organic query, its
 // order and its total are not touched, and a sponsored entry keeps its
@@ -61,6 +67,7 @@ async function categorySponsors(
 	})
 		.sort({ categorySponsorUntil: 1, _id: 1 })
 		.limit(SPONSORSHIP_TIERS.starter.maxSlots)
+		.select(ENTRY_DETAIL_EXCLUDED_FIELDS)
 		.lean()) as Record<string, unknown>[];
 	return rows.map((row) => ({
 		...row,
@@ -83,11 +90,9 @@ async function mixedComponentPage(
 	if (order.length === 0) {
 		return [];
 	}
-	const rowsQuery = Entry.find({ _id: { $in: order.map((row) => row._id) } });
-	if (fields === "list") {
-		rowsQuery.select(ENTRY_LIST_FIELDS);
-	}
-	const rows = (await rowsQuery.lean()) as ListedEntry[];
+	const rows = (await Entry.find({ _id: { $in: order.map((row) => row._id) } })
+		.select(LISTED_FIELDS[fields])
+		.lean()) as ListedEntry[];
 	const byId = new Map(rows.map((row) => [String(row._id), row]));
 	return order.flatMap((row) => byId.get(String(row._id)) ?? []);
 }
@@ -100,14 +105,12 @@ async function sortedPage(
 	order: Record<string, 1 | -1>
 ): Promise<ListedEntry[]> {
 	const { Entry } = await import("@updatenight/db");
-	const listQuery = Entry.find(filter)
+	return (await Entry.find(filter)
 		.sort(order)
 		.skip(page.skip)
-		.limit(page.limit);
-	if (fields === "list") {
-		listQuery.select(ENTRY_LIST_FIELDS);
-	}
-	return (await listQuery.lean()) as ListedEntry[];
+		.limit(page.limit)
+		.select(LISTED_FIELDS[fields])
+		.lean()) as ListedEntry[];
 }
 
 const ENTRY_SLUG = /^[a-z0-9][a-z0-9._-]*$/i;
@@ -346,12 +349,13 @@ entries.get("/component/:librarySlug/:componentSlug", async (c) => {
 		componentSlug,
 		status: "published",
 	})
+		.select(ENTRY_DETAIL_EXCLUDED_FIELDS)
 		.limit(1)
 		.lean();
 	if (!entry) {
 		return c.json({ error: "Not found" }, 404);
 	}
-	return c.json({ ...entry, componentLibrarySlug: librarySlug });
+	return c.json({ ...withOrigin(entry), componentLibrarySlug: librarySlug });
 });
 
 entries.post(

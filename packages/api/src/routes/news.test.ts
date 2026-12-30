@@ -1,4 +1,5 @@
 import { beforeEach, describe, expect, it } from "bun:test";
+import { NEWS_EXCLUDED_FIELDS } from "../lib/news-list.ts";
 import {
 	aggregateNews,
 	budgets,
@@ -149,7 +150,19 @@ describe("public news list payload and bounds", () => {
 		const response = await news.request("/?fields=full");
 
 		expect(response.status).toBe(200);
-		expect(newsLog.select).toBeUndefined();
+		expect(newsLog.select).toBe(NEWS_EXCLUDED_FIELDS);
+		expect(NEWS_EXCLUDED_FIELDS.split(" ").sort()).toEqual([
+			"-aiModel",
+			"-aiProcessed",
+			"-aiProcessedAt",
+			"-imageCheckedAt",
+			"-imageOrigin",
+			"-imageSkip",
+			"-imageSource",
+			"-mediaCheckedAt",
+			"-source.ref",
+			"-sourceKey",
+		]);
 	});
 
 	it.each([

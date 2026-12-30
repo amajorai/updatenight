@@ -76,12 +76,18 @@ export interface McpApplicationOptions {
 	requestApi: PublicApiRequest;
 }
 
+// The API answers 404 for an entry that is not there and for one without files;
+// only the `error` text tells them apart.
+const NO_FILES_ERROR = "No installable files";
+
 class PublicApiError extends Error {
+	readonly reason: unknown;
 	readonly status: number;
 
-	constructor(status: number) {
+	constructor(status: number, reason: unknown) {
 		super(`Public API returned ${status}`);
 		this.status = status;
+		this.reason = reason;
 	}
 }
 
@@ -114,7 +120,11 @@ async function readApiJson(
 ): Promise<unknown> {
 	const response = await requestApi(apiRequest(path));
 	if (!response.ok) {
-		throw new PublicApiError(response.status);
+		const body: unknown = await response.json().catch(() => null);
+		throw new PublicApiError(
+			response.status,
+			isRecord(body) ? body.error : undefined
+		);
 	}
 
 	const value: unknown = await response.json();
@@ -132,14 +142,18 @@ function jsonResult(value: unknown) {
 	};
 }
 
-function errorResult(error: unknown) {
-	const message =
-		error instanceof PublicApiError && error.status === 404
-			? "No published catalog entry was found."
-			: "The public catalog API could not complete this request.";
+function errorMessage(error: unknown): string {
+	if (!(error instanceof PublicApiError && error.status === 404)) {
+		return "The public catalog API could not complete this request.";
+	}
+	return error.reason === NO_FILES_ERROR
+		? "This catalog entry has no installable files."
+		: "No published catalog entry was found.";
+}
 
+function errorResult(error: unknown) {
 	return {
-		content: [{ type: "text" as const, text: message }],
+		content: [{ type: "text" as const, text: errorMessage(error) }],
 		isError: true,
 	};
 }

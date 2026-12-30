@@ -65,7 +65,7 @@
           "name": "fields",
           "in": "query",
           "required": false,
-          "description": "`full` returns every stored field of a story. Applies to the list without `q`.",
+          "description": "`full` returns every public field of a story. Applies to the list without `q`.",
           "schema": {
             "type": "string",
             "enum": ["list", "full"],

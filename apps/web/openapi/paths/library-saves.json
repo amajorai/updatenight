@@ -92,7 +92,7 @@
           "name": "entryId",
           "in": "query",
           "required": false,
-          "description": "Id of the entry. The query is not validated: without it, and without `entryIds`, the answer is `{ \"saved\": false }`.",
+          "description": "Id of the entry. Without it, and without `entryIds`, the answer is `{ \"saved\": false }`.",
           "schema": {
             "type": "string",
             "pattern": "^[a-fA-F0-9]{24}$",
@@ -104,7 +104,7 @@
           "name": "entryIds",
           "in": "query",
           "required": false,
-          "description": "Ids of up to 60 entries, with commas between them. Ids that are not valid are left out. When this is given, `entryId` is not read.",
+          "description": "Ids of up to 60 entries, with commas between them. Ids that are not valid are left out. When this is given, `entryId` is not used.",
           "schema": {
             "type": "string",
             "maxLength": 2000
@@ -195,16 +195,6 @@
         },
         "401": {
           "$ref": "#/components/responses/Unauthorized"
-        },
-        "500": {
-          "description": "`entryId` is not a valid id (a `CastError`).",
-          "content": {
-            "application/json": {
-              "schema": {
-                "$ref": "#/components/schemas/ServerError"
-              }
-            }
-          }
         }
       }
     }
@@ -305,9 +295,6 @@
               }
             }
           }
-        },
-        "500": {
-          "$ref": "#/components/responses/BadObjectId"
         }
       }
     },
@@ -352,14 +339,14 @@
             }
           }
         },
+        "400": {
+          "$ref": "#/components/responses/ValidationFailed"
+        },
         "401": {
           "$ref": "#/components/responses/Unauthorized"
         },
         "403": {
           "$ref": "#/components/responses/UntrustedOrigin"
-        },
-        "500": {
-          "$ref": "#/components/responses/BadObjectId"
         }
       }
     }
@@ -406,14 +393,14 @@
             }
           }
         },
+        "400": {
+          "$ref": "#/components/responses/ValidationFailed"
+        },
         "401": {
           "$ref": "#/components/responses/Unauthorized"
         },
         "403": {
           "$ref": "#/components/responses/UntrustedOrigin"
-        },
-        "500": {
-          "$ref": "#/components/responses/BadObjectId"
         }
       }
     }

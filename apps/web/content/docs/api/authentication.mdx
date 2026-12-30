@@ -50,7 +50,7 @@ CLI tools and programmatic integrations use the **Device Authorization Flow** ([
       "device_code": "GmRhmhcxhwAzkoEqiMEg_DnyEIvmamNpM...",
       "user_code": "ABCD-1234",
       "verification_uri": "https://app.updatenight.com/device",
-      "expires_in": 300,
+      "expires_in": 1800,
       "interval": 5
     }
     ```
@@ -63,14 +63,15 @@ CLI tools and programmatic integrations use the **Device Authorization Flow** ([
   <Step>
     **Poll for the access token**
 
-    Poll every `interval` seconds using the `device_code`:
+    Poll every `interval` seconds using the `device_code` and the same `client_id`:
 
     ```bash
     curl -X POST https://api.updatenight.com/api/auth/device/token \
       -H "Content-Type: application/json" \
       -d '{
         "device_code": "GmRhmhcxhwAzkoEqiMEg_DnyEIvmamNpM...",
-        "grant_type": "urn:ietf:params:oauth:grant-type:device_code"
+        "grant_type": "urn:ietf:params:oauth:grant-type:device_code",
+        "client_id": "updatenight-cli"
       }'
     ```
 
@@ -103,7 +104,7 @@ CLI tools and programmatic integrations use the **Device Authorization Flow** ([
 </Steps>
 
 <Callout type="warning">
-  Device codes expire after 5 minutes (`expires_in: 300`). If the user does not approve in time, restart the flow.
+  Device codes expire after 30 minutes (`expires_in: 1800`). If the user does not approve in time, restart the flow.
 </Callout>
 
 ---
@@ -119,7 +120,7 @@ Some endpoints are available without authentication:
 | `GET /api/news` | Yes |
 | `POST /api/search` | Yes |
 | `GET /api/library` | No |
-| `POST /api/library` | No |
+| `POST /api/library/saves` | No |
 
 <Callout type="info">
   Search needs no account. Keyword search is free for everybody; semantic search, on a server that has it, is counted per network address for visitors and against the plan for accounts. See [Search](/docs/api/search).

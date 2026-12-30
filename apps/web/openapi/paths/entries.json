@@ -160,7 +160,7 @@
           "name": "fields",
           "in": "query",
           "required": false,
-          "description": "`full` returns every stored field, including heavy ones such as `body` and `screenshots`.",
+          "description": "`full` returns every public field, including heavy ones such as `body` and `screenshots`.",
           "schema": {
             "type": "string",
             "enum": ["list", "full"],

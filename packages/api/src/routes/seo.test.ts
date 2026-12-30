@@ -52,6 +52,8 @@ const findProfiles = mock((filter: Record<string, unknown>) => {
 });
 const countProfiles = mock(async () => 4);
 const countNews = mock(async (_filter: Record<string, unknown>) => 2500);
+// The story of the news feed. A test sets the parts it is about.
+let story = { sourceUrl: "https://example.com/a", title: "Title" };
 const findNews = mock((filter: Record<string, unknown>) => {
 	newsFilter = filter;
 	newsCalls = {};
@@ -62,9 +64,8 @@ const findNews = mock((filter: Record<string, unknown>) => {
 				postedAt: new Date("2026-01-01T00:00:00.000Z"),
 				updatedAt: new Date("2026-01-02T00:00:00.000Z"),
 				sourceName: "Wire",
-				sourceUrl: "https://example.com/a",
 				summary: "Summary",
-				title: "Title",
+				...story,
 			},
 		],
 		newsCalls
@@ -126,6 +127,7 @@ beforeEach(() => {
 	entryCalls = {};
 	entryFilter = undefined;
 	profileFilter = undefined;
+	story = { sourceUrl: "https://example.com/a", title: "Title" };
 });
 
 describe("public SEO feeds", () => {
@@ -158,6 +160,16 @@ describe("public SEO feeds", () => {
 			"title",
 		]);
 		expect(await response.text()).toContain("<title>Title</title>");
+	});
+
+	it("keeps the query of a story link and leaves out control characters", async () => {
+		story = { sourceUrl: "https://example.com/watch?v=abc", title: "A\u0007B" };
+		const xml = await (await seo.request("/news.xml")).text();
+
+		expect(xml).toContain(
+			'<link href="https://example.com/watch?v=abc&amp;ref=updatenight"/>'
+		);
+		expect(xml).toContain("<title>AB</title>");
 	});
 });
 

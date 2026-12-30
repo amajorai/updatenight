@@ -5,6 +5,7 @@ import {
 } from "@updatenight/types/entry-path";
 import { Hono } from "hono";
 import { connectedDb } from "../lib/connected-db.ts";
+import { escapeXml, withRef } from "../lib/feed-xml.ts";
 import { PUBLISHED_NEWS } from "../lib/news-list.ts";
 import { ARTICLE_POSTS, LISTED } from "./community-visibility.ts";
 
@@ -406,7 +407,7 @@ seo.get("/news.xml", async (c) => {
 		.map(
 			(n) => `  <entry>
     <title>${escapeXml(n.title)}</title>
-    <link href="${escapeXml(n.sourceUrl)}?ref=updatenight"/>
+    <link href="${escapeXml(withRef(n.sourceUrl))}"/>
     <id>${base}/news#${n._id}</id>
     <summary>${escapeXml(n.summary)}</summary>
     <updated>${n.postedAt.toISOString()}</updated>
@@ -430,14 +431,5 @@ ${feedEntries}
 		"content-type": "application/atom+xml; charset=utf-8",
 	});
 });
-
-function escapeXml(str: string): string {
-	return str
-		.replace(/&/g, "&amp;")
-		.replace(/</g, "&lt;")
-		.replace(/>/g, "&gt;")
-		.replace(/"/g, "&quot;")
-		.replace(/'/g, "&apos;");
-}
 
 export { seo };

@@ -9,6 +9,9 @@ import {
 	deletePersonalCollection,
 	deletePersonalSave,
 	LibraryLimitError,
+	personalEntryParam,
+	personalFolderInput,
+	personalItemParam,
 	personalSaveInput,
 	personalSaveUpdate,
 	updatePersonalSave,
@@ -22,8 +25,7 @@ import {
 import { requireUserMiddleware } from "../middleware/guards.ts";
 import type { AppEnv } from "../types.ts";
 
-const saveCheckQuery = z.object({
-	entryId: z.string().optional(),
+const saveCheckQuery = personalEntryParam.partial().extend({
 	entryIds: z.string().max(MAX_SAVE_STATES_QUERY).optional(),
 });
 
@@ -60,7 +62,7 @@ library.get("/collections", async (c) => {
 
 library.post(
 	"/collections",
-	zValidator("json", z.object({ name: z.string().min(1).max(100) })),
+	zValidator("json", personalFolderInput),
 	async (c) => {
 		const user = c.get("user") as { id: string };
 		const { name } = c.req.valid("json");
@@ -76,11 +78,15 @@ library.post(
 	}
 );
 
-library.delete("/collections/:id", async (c) => {
-	const user = c.get("user") as { id: string };
-	await deletePersonalCollection(user.id, c.req.param("id"));
-	return c.json({ ok: true });
-});
+library.delete(
+	"/collections/:id",
+	zValidator("param", personalItemParam),
+	async (c) => {
+		const user = c.get("user") as { id: string };
+		await deletePersonalCollection(user.id, c.req.valid("param").id);
+		return c.json({ ok: true });
+	}
+);
 
 library.post("/saves", zValidator("json", personalSaveInput), async (c) => {
 	const user = c.get("user") as { id: string };
@@ -98,6 +104,7 @@ library.post("/saves", zValidator("json", personalSaveInput), async (c) => {
 
 library.patch(
 	"/saves/:id",
+	zValidator("param", personalItemParam),
 	zValidator("json", personalSaveUpdate),
 	async (c) => {
 		const user = c.get("user") as { id: string };
@@ -105,7 +112,7 @@ library.patch(
 		try {
 			save = await updatePersonalSave(
 				user.id,
-				c.req.param("id"),
+				c.req.valid("param").id,
 				c.req.valid("json")
 			);
 		} catch (error) {
@@ -121,11 +128,15 @@ library.patch(
 	}
 );
 
-library.delete("/saves/:id", async (c) => {
-	const user = c.get("user") as { id: string };
-	await deletePersonalSave(user.id, { saveId: c.req.param("id") });
-	return c.json({ ok: true });
-});
+library.delete(
+	"/saves/:id",
+	zValidator("param", personalItemParam),
+	async (c) => {
+		const user = c.get("user") as { id: string };
+		await deletePersonalSave(user.id, { saveId: c.req.valid("param").id });
+		return c.json({ ok: true });
+	}
+);
 
 // One entry (`entryId`), or all the cards of a page at once (`entryIds`).
 library.get("/saves/check", zValidator("query", saveCheckQuery), async (c) => {
@@ -154,10 +165,15 @@ library.get("/saves/check", zValidator("query", saveCheckQuery), async (c) => {
 	});
 });
 
-library.delete("/saves/by-entry/:entryId", async (c) => {
-	const user = c.get("user") as { id: string };
-	await deletePersonalSave(user.id, { entryId: c.req.param("entryId") });
-	return c.json({ ok: true });
-});
+library.delete(
+	"/saves/by-entry/:entryId",
+	zValidator("param", personalEntryParam),
+	async (c) => {
+		const user = c.get("user") as { id: string };
+		const { entryId } = c.req.valid("param");
+		await deletePersonalSave(user.id, { entryId });
+		return c.json({ ok: true });
+	}
+);
 
 export { library };

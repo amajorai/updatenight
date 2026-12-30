@@ -44,7 +44,7 @@ export interface EntryListPage {
  * only to answer the entry's `origin`; `source` itself is never sent. Every
  * other field here is read
  * by at least one list caller (web, CLI, native, MCP). Heavy fields such as
- * `body` and `screenshots` and internal fields need `fields=full`.
+ * `body` and `screenshots` need `fields=full`.
  */
 export const ENTRY_LIST_FIELDS =
 	"kind slug name tagline description homepageUrl repoUrl docsUrl installSnippet categories tags pricing ogImage logo sponsored featured status brandId publishedAt sharedAt parentLibraryId componentLibrarySlug componentSlug componentPreview componentChangedAt github.changedAt github.pushedAt github.stars source.kind";
@@ -57,7 +57,8 @@ export const ENTRY_LIST_FIELDS =
 export const FEED_ENTRY_FIELDS = `${ENTRY_LIST_FIELDS} screenshots media`;
 
 /**
- * Internal fields the public detail response leaves out. `source.kind` stays
+ * Internal fields every public answer with whole entries leaves out: the
+ * detail, the sponsors and a list with `fields=full`. `source.kind` stays
  * only to answer the entry's `origin`, and is dropped before sending.
  */
 export const ENTRY_DETAIL_EXCLUDED_FIELDS =

@@ -318,6 +318,34 @@ describe("personal Library workflows", () => {
 		);
 	});
 
+	it("answers 400 for an id that is not one, before any write", async () => {
+		const update = await library.request("/saves/abc", {
+			method: "PATCH",
+			headers: { "Content-Type": "application/json" },
+			body: JSON.stringify({ note: "Keep this" }),
+		});
+		expect(update.status).toBe(400);
+		for (const path of [
+			"/saves/abc",
+			"/saves/by-entry/abc",
+			"/collections/abc",
+		]) {
+			const response = await library.request(path, { method: "DELETE" });
+			expect(response.status).toBe(400);
+		}
+
+		expect(findAndUpdateSave).not.toHaveBeenCalled();
+		expect(findAndDeleteSave).not.toHaveBeenCalled();
+		expect(deleteCollection).not.toHaveBeenCalled();
+	});
+
+	it("answers 400 for a folder name of only spaces", async () => {
+		const response = await postJson("/collections", { name: "   " });
+
+		expect(response.status).toBe(400);
+		expect(createCollection).not.toHaveBeenCalled();
+	});
+
 	it("stays in the transaction on a deployment that has one, whatever a write fails with", async () => {
 		const first = await postJson("/saves", { entryId });
 		expect(first.status).toBe(201);

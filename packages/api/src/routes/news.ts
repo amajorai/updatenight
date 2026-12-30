@@ -6,6 +6,7 @@ import { z } from "zod";
 import { ITEM_ORIGINS, originFilter } from "../lib/item-origin.ts";
 import { planKeywordSearch, TEXT_SCORE } from "../lib/keyword-search.ts";
 import {
+	NEWS_EXCLUDED_FIELDS,
 	NEWS_ITEM_SELECT,
 	newsPage,
 	newsPageParams,
@@ -62,6 +63,7 @@ async function searchNews(q: string, base: Filter, { limit, skip }: Page) {
 			.sort({ score: TEXT_SCORE, postedAt: -1 })
 			.skip(skip)
 			.limit(limit)
+			.select(NEWS_EXCLUDED_FIELDS)
 			.lean();
 		return { items, total };
 	}
@@ -70,7 +72,12 @@ async function searchNews(q: string, base: Filter, { limit, skip }: Page) {
 		title: { $regex: plan.prefixPattern, $options: "i" },
 	};
 	const [items, titleTotal] = await Promise.all([
-		News.find(byTitle).sort({ postedAt: -1 }).skip(skip).limit(limit).lean(),
+		News.find(byTitle)
+			.sort({ postedAt: -1 })
+			.skip(skip)
+			.limit(limit)
+			.select(NEWS_EXCLUDED_FIELDS)
+			.lean(),
 		News.countDocuments(byTitle),
 	]);
 	return { items, total: titleTotal };

@@ -42,12 +42,21 @@ REST routes are prefixed with `/api`. The streaming AI chat endpoint is `POST /a
 
 ## Error Format
 
-All error responses follow this shape:
+Error responses carry `error`, a code or a short text. Some also carry `message`, `reason` or `upgrade`:
 
 ```json
 {
   "error": "error_code",
   "message": "Human-readable description"
+}
+```
+
+A request that does not match the schema gets `400` with the validation issues in `error` instead:
+
+```json
+{
+  "success": false,
+  "error": { "name": "ZodError", "message": "[{ \"path\": [\"limit\"], ... }]" }
 }
 ```
 

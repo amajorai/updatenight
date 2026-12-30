@@ -1,6 +1,9 @@
 import { beforeEach, describe, expect, it, mock } from "bun:test";
 import { fakeQuery, type QueryLog } from "@updatenight/db/testing/fake-query";
-import { entryListSort } from "../lib/entry-list-query.ts";
+import {
+	ENTRY_DETAIL_EXCLUDED_FIELDS,
+	entryListSort,
+} from "../lib/entry-list-query.ts";
 
 let listItems: Record<string, unknown>[] = [];
 let detailEntry: Record<string, unknown> | null = null;
@@ -159,6 +162,7 @@ describe("published catalog browsing", () => {
 		});
 		expect(sponsorLog.sort).toEqual({ categorySponsorUntil: 1, _id: 1 });
 		expect(sponsorLog.limit).toBe(5);
+		expect(sponsorLog.select).toBe(ENTRY_DETAIL_EXCLUDED_FIELDS);
 	});
 
 	it("returns no sponsors after the first page or without a kind", async () => {
@@ -327,7 +331,7 @@ describe("catalog list payload", () => {
 		const response = await entries.request("/?kind=component&fields=full");
 
 		expect(response.status).toBe(200);
-		expect(listLog.select).toBeUndefined();
+		expect(listLog.select).toBe(ENTRY_DETAIL_EXCLUDED_FIELDS);
 		expect(listFilter).toMatchObject({ status: "published" });
 	});
 

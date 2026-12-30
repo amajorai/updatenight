@@ -1,8 +1,13 @@
 import { beforeEach, describe, expect, it, mock } from "bun:test";
-import { fakeQuery } from "@updatenight/db/testing/fake-query";
+import { fakeQuery, type QueryLog } from "@updatenight/db/testing/fake-query";
+import { ENTRY_DETAIL_EXCLUDED_FIELDS } from "../lib/entry-list-query.ts";
 
 // Which list filter the entries route builds for single components.
 let listFilter: Record<string, unknown> | undefined;
+// The rows of the one component page: its library, then the component.
+let library: Record<string, unknown>[] = [];
+let component: Record<string, unknown>[] = [];
+let componentLog: QueryLog = {};
 
 mock.module("@updatenight/db", () => ({
 	Brand: { findById: mock(() => fakeQuery(() => null, {})) },
@@ -13,6 +18,12 @@ mock.module("@updatenight/db", () => ({
 			return 0;
 		}),
 		find: mock((filter: Record<string, unknown>) => {
+			if ("parentLibraryId" in filter) {
+				return fakeQuery(() => component, componentLog);
+			}
+			if (filter.kind === "component-library") {
+				return fakeQuery(() => library, {});
+			}
 			if (!("categorySponsorUntil" in filter)) {
 				listFilter = filter;
 			}
@@ -26,6 +37,39 @@ const { entries } = await import("./entries.ts");
 
 beforeEach(() => {
 	listFilter = undefined;
+	library = [{ _id: "library-1" }];
+	component = [];
+	componentLog = {};
+});
+
+describe("one component page", () => {
+	it("answers the public fields of the component", async () => {
+		component = [
+			{
+				_id: "component-1",
+				kind: "component",
+				name: "Button",
+				source: { kind: "manual" },
+			},
+		];
+		const response = await entries.request("/component/magic-ui/button");
+
+		expect(response.status).toBe(200);
+		expect(componentLog.select).toBe(ENTRY_DETAIL_EXCLUDED_FIELDS);
+		expect(await response.json()).toEqual({
+			_id: "component-1",
+			componentLibrarySlug: "magic-ui",
+			kind: "component",
+			name: "Button",
+			origin: "curated",
+		});
+	});
+
+	it("answers 404 for a component the library does not have", async () => {
+		const response = await entries.request("/component/magic-ui/missing");
+
+		expect(response.status).toBe(404);
+	});
 });
 
 describe("components in lists", () => {

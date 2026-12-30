@@ -160,4 +160,11 @@ describe("whether one entry is saved", () => {
 
 		expect(await response.json()).toEqual({ saved: false });
 	});
+
+	it("answers 400 for an id that is not one, before any lookup", async () => {
+		for (const wrong of ["abc", "", `${TOOL}0`]) {
+			expect((await check(`entryId=${wrong}`)).status).toBe(400);
+		}
+		expect(findOne).not.toHaveBeenCalled();
+	});
 });

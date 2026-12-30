@@ -21,22 +21,38 @@ Returns a paginated list of catalog entries. Supports text search and filtering.
 |-----------|------|---------|-------------|
 | `q` | string | — | Text search query |
 | `kind` | string | — | Filter by `tool`, `skill`, `mcp`, `component-library`, or `component` |
-| `componentLibrarySlug` | string | — | Restrict `kind=component` results to a library slug |
-| `category` | string | — | Filter by category slug (e.g. `agent-framework`, `vector-db`) |
-| `pricing` | string | — | Filter by pricing type: `free`, `freemium`, `paid`, `open-source` |
-| `status` | string | `published` | Entry status (`published` or `draft`) |
-| `limit` | number | `24` | Results per page |
+| `componentLibrarySlug` | string | — | Only the components of this library slug. `library` is a short form |
+| `includeComponents` | string | `false` | `true` keeps single components in a list without `kind` |
+| `category` | string | — | Category slug, or several separated by commas (e.g. `agent-framework,vector-db`) |
+| `tags` | string | — | Tag, or several separated by commas |
+| `slugs` | string | — | Only the entries with these slugs, separated by commas |
+| `pricing` | string | — | Filter by pricing type: `free`, `freemium`, `paid`, `open-source`, `unknown` |
+| `origin` | string | — | `curated` for entries a person picked, `auto` for entries the automation found |
+| `picture` | string | — | `real` keeps only entries with a real picture |
+| `sort` | string | `newest` | `newest`, `updated`, `stars`, or `mix` (only with `kind=component`) |
+| `limit` | number | `24` | Results per page, from 1 to 200 |
 | `page` | number | `1` | Page number |
+| `offset` | number | — | Rows to skip. Takes the place of `page` when set |
+| `fields` | string | `list` | `full` also returns heavy fields such as `body` and `screenshots` |
+| `withTotal` | string | `true` | `false` leaves out `total` and `pages` |
+
+Only published entries are returned. A value outside these limits gets HTTP `400`.
 
 ### Response
 
 ```json
 {
-  "entries": [...],
+  "items": [...],
+  "sponsored": [],
   "total": 342,
-  "page": 1
+  "page": 1,
+  "limit": 24,
+  "offset": 0,
+  "pages": 15
 }
 ```
+
+`sponsored` holds the running category sponsors on the first page of a list with a `kind`. They also keep their ordinary place in `items`.
 
 ### Examples
 
@@ -49,8 +65,8 @@ Returns a paginated list of catalog entries. Supports text search and filtering.
     # Search for agent frameworks
     curl "https://api.updatenight.com/api/entries?q=agent+framework&kind=tool"
 
-    # Browse MCP servers in the database category
-    curl "https://api.updatenight.com/api/entries?kind=mcp&category=database"
+    # Browse MCP servers in the data category
+    curl "https://api.updatenight.com/api/entries?kind=mcp&category=data"
 
     # Free tools, page 2
     curl "https://api.updatenight.com/api/entries?pricing=free&page=2&limit=10"
@@ -67,7 +83,7 @@ Returns a paginated list of catalog entries. Supports text search and filtering.
     const res = await fetch(
       `https://api.updatenight.com/api/entries?${params}`
     );
-    const { entries, total } = await res.json();
+    const { items, total } = await res.json();
     ```
   </Tab>
   <Tab value="Python">
@@ -79,7 +95,7 @@ Returns a paginated list of catalog entries. Supports text search and filtering.
       params={"q": "agent framework", "kind": "tool", "limit": 10},
     )
     data = res.json()
-    entries = data["entries"]
+    items = data["items"]
     total = data["total"]
     ```
   </Tab>
@@ -155,9 +171,12 @@ For example, `GET /api/entries/component/shadcn-ui/button` returns the individua
   kind: "tool" | "skill" | "mcp" | "component-library" | "component"
   tagline: string
   description: string
-  category: string
-  pricing: "free" | "freemium" | "paid" | "open-source"
-  homepage: string
+  categories: string[]
+  tags: string[]
+  pricing: "free" | "freemium" | "paid" | "open-source" | "unknown"
+  homepageUrl?: string
+  repoUrl?: string
+  docsUrl?: string
   installSnippet?: string
   parentLibraryId?: string
   componentLibrarySlug?: string
@@ -166,9 +185,10 @@ For example, `GET /api/entries/component/shadcn-ui/button` returns the individua
     | { type: "demo", demoId: string }
     | { type: "image", url: string }
     | { type: "video", url: string }
-  status: "published" | "draft"
+  origin: "curated" | "auto"
+  status: "published"
   publishedAt: string   // ISO 8601
-  updatedAt: string     // ISO 8601
+  updatedAt: string     // ISO 8601, only in the single entry and with fields=full
 }
 ```
 
@@ -176,7 +196,7 @@ For example, `GET /api/entries/component/shadcn-ui/button` returns the individua
 
 - **`kind`** — `tool`, `skill`, `mcp`, `component-library` (gallery parent), or `component` (one component page)
 - **`componentPreview`** — an allowlisted local demo or an HTTPS image/video URL; remote executable code is not accepted
-- **`category`** — Slug of the category. Common values: `agent-framework`, `llm`, `vector-db`, `rag`, `observability`, `code-gen`, `data-pipeline`, `browser-automation`
+- **`categories`** — Slugs of the categories, see [Category Slugs](#category-slugs)
 - **`pricing`** — Billing model at the time of cataloging
 - **`installSnippet`** — Shell command or config snippet for installing/adding the entry, when available
 
@@ -187,15 +207,25 @@ For example, `GET /api/entries/component/shadcn-ui/button` returns the individua
 | Slug | Description |
 |------|-------------|
 | `agent-framework` | Multi-agent orchestration and agent loop frameworks |
+| `typescript` | Tools for TypeScript projects |
+| `python` | Tools for Python projects |
 | `llm` | Language model providers and APIs |
+| `embedding` | Embedding models and tools |
 | `vector-db` | Vector databases and embedding stores |
 | `rag` | Retrieval-augmented generation toolkits |
+| `mcp-server` | Model Context Protocol servers |
+| `cli` | Command line tools |
+| `sdk` | Client libraries and SDKs |
+| `ui` | User interface tools and components |
+| `testing` | Testing tools |
 | `observability` | Tracing, monitoring, and eval for AI systems |
-| `code-gen` | AI-powered code generation tools |
-| `browser-automation` | Web browser control and scraping |
-| `data-pipeline` | Data ingestion and ETL for AI |
-| `memory` | Long-term memory systems for agents |
 | `deployment` | Model serving and inference infrastructure |
+| `fine-tuning` | Model training and fine-tuning |
+| `data` | Data ingestion, storage, and ETL for AI |
+| `multimodal` | Image, video, and other multimodal tools |
+| `voice` | Speech and voice tools |
+| `code-gen` | AI-powered code generation tools |
+| `search` | Search tools and APIs |
 
 ---
 

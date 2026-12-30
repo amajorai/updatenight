@@ -148,16 +148,6 @@
             }
           }
         }
-      },
-      "BadObjectId": {
-        "description": "The id in the path is not 24 hexadecimal characters. The id is not checked before use, so the server answers with an unhandled error: `error` is `\"ZodError\"` and `message` is the list of validation issues as JSON text.",
-        "content": {
-          "application/json": {
-            "schema": {
-              "$ref": "#/components/schemas/ServerError"
-            }
-          }
-        }
       }
     },
     "headers": {

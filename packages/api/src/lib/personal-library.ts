@@ -8,6 +8,12 @@ const id = z
 	.string()
 	.regex(/^[a-fA-F0-9]{24}$/)
 	.transform((value) => value.toLowerCase());
+const folderName = z.string().trim().min(1).max(100);
+/** The path of one save or one folder. */
+export const personalItemParam = z.object({ id });
+/** The path or the query that names one saved entry. */
+export const personalEntryParam = z.object({ entryId: id });
+export const personalFolderInput = z.object({ name: folderName });
 export const personalSaveInput = z.object({
 	entryId: id,
 	tags: z.array(z.string().max(100)).max(100).default([]),
@@ -338,7 +344,7 @@ export async function deletePersonalSave(
 }
 
 export async function createPersonalCollection(userId: string, name: string) {
-	const normalized = z.string().trim().min(1).max(100).parse(name);
+	const normalized = folderName.parse(name);
 	// Free accounts hold up to QUOTAS.freeFolderMax folders. Any plan that is
 	// not a running paid plan resolves to free, so it is limited too.
 	if ((await userTier(userId)) === "free") {

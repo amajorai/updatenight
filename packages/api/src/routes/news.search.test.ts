@@ -6,6 +6,7 @@ import {
 	expectRaceHeldToLimit,
 	sendInTurn,
 } from "../../test-fixtures/rate-limits.ts";
+import { NEWS_EXCLUDED_FIELDS } from "../lib/news-list.ts";
 import {
 	budgets,
 	countFilters,
@@ -47,6 +48,7 @@ describe("keyword search in the news", () => {
 		});
 		expect(newsLog.skip).toBe(5);
 		expect(newsLog.limit).toBe(5);
+		expect(newsLog.select).toBe(NEWS_EXCLUDED_FIELDS);
 		expect(result).toEqual({
 			items: stubs.newsItems,
 			total: 12,
@@ -101,6 +103,7 @@ describe("keyword search in the news", () => {
 		});
 		expect(newsLog.sort).toEqual({ postedAt: -1 });
 		expect(newsLog.limit).toBe(5);
+		expect(newsLog.select).toBe(NEWS_EXCLUDED_FIELDS);
 		expect(result.total).toBe(2);
 		expect(result.mode).toBe("keyword");
 	});

@@ -157,7 +157,7 @@
   },
   "Entry": {
     "type": "object",
-    "description": "A catalog entry as the lists answer it. With `fields=full` every stored field is returned, so more fields can appear.",
+    "description": "A catalog entry as the lists answer it. With `fields=full` every public field is returned, so more fields can appear.",
     "properties": {
       "_id": {
         "type": "string",

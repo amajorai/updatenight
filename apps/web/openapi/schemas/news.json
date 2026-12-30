@@ -17,7 +17,7 @@
   },
   "NewsItem": {
     "type": "object",
-    "description": "A published news story. Search results and `fields=full` carry every stored field, so more fields can appear.",
+    "description": "A published news story. Search results and `fields=full` carry every public field, so more fields can appear.",
     "properties": {
       "_id": {
         "type": "string",

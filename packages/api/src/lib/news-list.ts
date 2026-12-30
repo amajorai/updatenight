@@ -13,7 +13,8 @@ type Filter = Record<string, unknown>;
 export const PUBLISHED_NEWS: Filter = { status: "published" };
 
 /**
- * Fields a news list item carries by default; `fields=full` returns all.
+ * Fields a news list item carries by default; `fields=full` returns all
+ * but the internal ones (NEWS_EXCLUDED_FIELDS).
  * `source.kind` is read only to answer the story's `origin`; `source` itself
  * is never sent.
  */
@@ -23,6 +24,14 @@ export const NEWS_LIST_FIELDS =
 // What a list query reads: the list fields and the reference to the outlet,
 // which the answer swaps for the outlet's profile.
 const NEWS_LIST_SELECT = `${NEWS_LIST_FIELDS} brandId`;
+
+/**
+ * Internal fields every public answer with whole stories leaves out: the
+ * search and a list with `fields=full`. `source.kind` stays only to answer
+ * the story's `origin`, and is dropped before sending.
+ */
+export const NEWS_EXCLUDED_FIELDS =
+	"-source.ref -sourceKey -aiModel -aiProcessed -aiProcessedAt -imageSource -imageCheckedAt -imageSkip -imageOrigin -mediaCheckedAt";
 
 /**
  * What the page of one story reads (`GET /api/news/:id`): the list fields,
@@ -43,7 +52,7 @@ export function newsPageParams(defaultLimit: number) {
 }
 
 interface NewsPageOptions {
-	/** "full" returns every stored field of a story but the outlet reference. */
+	/** "full" returns every field of a story but the internal ones. */
 	fields?: "full" | "list";
 	/**
 	 * The publishers of the stories when the caller already holds them (the
@@ -65,10 +74,10 @@ export async function newsPage(
 	const listQuery = News.find(filter)
 		.sort({ postedAt: -1 })
 		.skip(pageSkip(query))
-		.limit(query.limit);
-	if (options.fields !== "full") {
-		listQuery.select(NEWS_LIST_SELECT);
-	}
+		.limit(query.limit)
+		.select(
+			options.fields === "full" ? NEWS_EXCLUDED_FIELDS : NEWS_LIST_SELECT
+		);
 	const [stories, total] = await Promise.all([
 		listQuery.lean() as Promise<Record<string, unknown>[]>,
 		News.countDocuments(filter),
