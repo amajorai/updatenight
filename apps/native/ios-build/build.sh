@@ -79,11 +79,25 @@ xcrun simctl boot "$device"
 xcrun simctl bootstatus "$device" -b
 xcrun simctl install "$device" "$app"
 
+# Prints why the app stopped: its own error lines and the newest crash report.
+why_stopped() {
+	local name report
+	name=$(basename "$app" .app)
+	xcrun simctl spawn "$device" log show --last 2m --style compact \
+		--predicate "process == \"$name\" AND (messageType == error OR messageType == fault OR subsystem == \"com.facebook.react.log\")" |
+		tail -40 | cut -c1-600 || true
+	report=$(ls -t "$HOME/Library/Logs/DiagnosticReports/$name"*.ips 2>/dev/null | head -1 || true)
+	if [ -n "$report" ]; then
+		head -c 6000 "$report"
+	fi
+}
+
 # Fails when the app is not running any more, so a crash is not a green run.
 picture() {
 	sleep 25
 	if ! xcrun simctl spawn "$device" launchctl list | grep "$app_id" >/dev/null; then
 		echo "the app stopped before $1" >&2
+		why_stopped >&2
 		exit 1
 	fi
 	xcrun simctl io "$device" screenshot "build/out/$1"
