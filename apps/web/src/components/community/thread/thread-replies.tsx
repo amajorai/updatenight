@@ -313,19 +313,8 @@ export function ThreadReplies({
 		}
 	}
 
-	return (
+	const listAndBar = (
 		<>
-			{(showEmptyHeading || page.items.length > 0) && (
-				<RepliesHeading
-					action={headingAction}
-					className={headingClassName}
-					count={shownCount}
-					onChoose={choose}
-					path={returnTo}
-					showSort={page.total > 1}
-					sort={sort}
-				/>
-			)}
 			{page.items.length > 0 && (
 				<ol
 					aria-busy={loading && !stored}
@@ -363,6 +352,25 @@ export function ThreadReplies({
 				returnTo={returnTo}
 				viewer={viewer}
 			/>
+		</>
+	);
+
+	return (
+		<>
+			{(showEmptyHeading || page.items.length > 0) && (
+				<RepliesHeading
+					action={headingAction}
+					className={headingClassName}
+					count={shownCount}
+					onChoose={choose}
+					path={returnTo}
+					showSort={page.total > 1}
+					sort={sort}
+				/>
+			)}
+			{/* Under an item the bar sticks below the heading only, so it never lies
+			    on it. Under a post it sticks beside the post too. */}
+			{source.kind === "item" ? <div>{listAndBar}</div> : listAndBar}
 		</>
 	);
 }

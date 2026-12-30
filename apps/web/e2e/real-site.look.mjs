@@ -63,6 +63,10 @@ function faults() {
 		links: [...document.querySelectorAll("a[href]")].map((a) => a.href),
 		nameless: [...document.querySelectorAll("a[href], button")]
 			.filter((element) => seen(element) && !name(element))
+			// For the mouse only: neither the Tab key nor a screen reader gets there.
+			.filter(
+				(element) => !element.matches('[aria-hidden="true"][tabindex="-1"]')
+			)
 			.map((element) => element.outerHTML.slice(0, 160)),
 		sideways: main.scrollWidth - main.clientWidth,
 		text: main.innerText,
@@ -113,7 +117,8 @@ export function listen(page) {
 		// The words are cut at their first colon into a name and a message, so
 		// only the whole text can be compared.
 		// WebKit leaves the stack empty for an error without a place in a script.
-		const text = error.stack || String(error);
+		const words = error.stack?.trim() || String(error).trim();
+		const text = words || `no words, "${error.name}", on ${page.url()}`;
 		if (!(DROPPED.test(text) || MEASURED_LATER.test(text))) {
 			problems.add(`script error: ${text.slice(0, 400)}`);
 		}

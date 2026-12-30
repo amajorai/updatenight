@@ -114,7 +114,8 @@ export default function Footer({
 						))}
 					</div>
 				</div>
-				<div className="mt-14 flex flex-wrap items-center justify-between gap-x-6 gap-y-1 text-[12.5px] text-foreground/45 tabular-nums">
+				{/* Below lg the round Ask button stands at the right of this line. */}
+				<div className="mt-14 flex flex-wrap items-center justify-between gap-x-6 gap-y-1 text-[12.5px] text-foreground/45 tabular-nums max-lg:pr-16">
 					<div className="flex flex-wrap items-center gap-x-5 gap-y-1">
 						<p>&copy; {new Date().getFullYear()} Update Night</p>
 						<nav aria-label="Legal" className="flex gap-x-5">
