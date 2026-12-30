@@ -46,6 +46,7 @@ jobs:
               --build-arg NEXT_PUBLIC_SERVER_URL=https://api.updatenight.com
               --build-arg NEXT_PUBLIC_SITE_URL=https://updatenight.com
               --build-arg NEXT_PUBLIC_TURNSTILE_SITE_KEY=0x4AAAAAAGiaVWJq8YmjsWBD
+              --build-arg NEXT_PUBLIC_POST_PHOTOS=${{ vars.NEXT_PUBLIC_POST_PHOTOS }}
     env:
       APP: ${{ matrix.app }}
       BUILT: ${{ matrix.built }}

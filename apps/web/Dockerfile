@@ -14,6 +14,10 @@ ENV NEXT_PUBLIC_SITE_URL=$NEXT_PUBLIC_SITE_URL
 # set TURNSTILE_SECRET_KEY on the API server only together with this.
 ARG NEXT_PUBLIC_TURNSTILE_SITE_KEY
 ENV NEXT_PUBLIC_TURNSTILE_SITE_KEY=$NEXT_PUBLIC_TURNSTILE_SITE_KEY
+# "1" shows the Add photos button on posts. Next.js writes it into the build.
+# Unset or empty keeps it hidden; turn on POST_PHOTOS_ENABLED on the API first.
+ARG NEXT_PUBLIC_POST_PHOTOS
+ENV NEXT_PUBLIC_POST_PHOTOS=$NEXT_PUBLIC_POST_PHOTOS
 ENV SKIP_ENV_VALIDATION=1
 COPY . .
 RUN bun install --frozen-lockfile
