@@ -100,12 +100,13 @@ jobs:
         if: contains(inputs.parts, matrix.part)
         env:
           FEATURES: ${{ inputs.features }}
+          FEATURES_PART: ${{ matrix.third }}
         run: ${{ matrix.run }}
       - name: Keep the pictures
         if: always() && contains('site features apps', matrix.part) && contains(inputs.parts, matrix.part)
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
-          name: ${{ matrix.name }}
+          name: ${{ matrix.name }}${{ matrix.third && format(' {0}', matrix.third) }}
           path: screenshots/site
           retention-days: 7
           if-no-files-found: ignore
@@ -145,19 +146,24 @@ jobs:
             part: site
             run: bun x playwright install --with-deps webkit && WEB_E2E_BROWSER=webkit node --test --test-force-exit apps/web/e2e/real-site.browser.mjs
     steps: *steps
+  # All the features take three jobs for each engine, a few named ones take one.
   features:
-    name: ${{ matrix.name }}
+    name: ${{ matrix.name }} ${{ matrix.third }}
     if: contains(inputs.parts, 'features')
     runs-on: ubuntu-24.04
     timeout-minutes: 45
     strategy:
       fail-fast: false
       matrix:
+        engine: [chromium, webkit]
+        third: ${{ fromJSON(inputs.features == '' && '["1 of 3", "2 of 3", "3 of 3"]' || '["1 of 1"]') }}
         include:
-          - name: Newest features in Chromium
+          - engine: chromium
+            name: Newest features in Chromium
             part: features
             run: bun x playwright install --with-deps chromium && node --test --test-force-exit apps/web/e2e/features.browser.mjs
-          - name: Newest features in WebKit
+          - engine: webkit
+            name: Newest features in WebKit
             part: features
             run: bun x playwright install --with-deps webkit && WEB_E2E_BROWSER=webkit node --test --test-force-exit apps/web/e2e/features.browser.mjs
     steps: *steps

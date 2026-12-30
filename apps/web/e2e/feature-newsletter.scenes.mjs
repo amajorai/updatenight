@@ -67,6 +67,14 @@ async function signUp(page, address) {
 	await page.getByText("Check your inbox to confirm").first().waitFor();
 }
 
+/** While the page loads, its text can be there twice, once out of sight. */
+const linkNeeded = (page) =>
+	page
+		.getByText("Open this page from your email")
+		.filter({ visible: true })
+		.first()
+		.waitFor();
+
 export const scenes = [
 	{
 		name: "archive-empty",
@@ -96,7 +104,7 @@ export const scenes = [
 			assert.equal(reader(address).status, "active");
 			assert.ok(!page.url().includes("token"), page.url());
 			await page.reload();
-			await page.getByText("Open this page from your email").waitFor();
+			await linkNeeded(page);
 			await shot("5-reloaded");
 			await open("/newsletter/confirm?token=made-up");
 			await page.getByText("is not valid").first().waitFor();
@@ -197,7 +205,7 @@ export const scenes = [
 			await page.goBack();
 			await shot("6-after-back");
 			await page.reload();
-			await page.getByText("Open this page from your email").waitFor();
+			await linkNeeded(page);
 		},
 	},
 	{

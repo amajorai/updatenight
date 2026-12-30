@@ -61,6 +61,10 @@ export async function prepare({ people }) {
 const TITLE = "Title";
 const TEXT = "Text of the article";
 
+/** Two saves are up to 31 seconds apart. */
+const saved = (page) =>
+	page.getByText("Draft saved").waitFor({ timeout: 45_000 });
+
 export const scenes = [
 	{
 		as: "ada",
@@ -128,7 +132,7 @@ export const scenes = [
 				.fill(`${PICTURES}/cover.png`);
 			await dialog.getByRole("button", { name: "Use as cover" }).click();
 			await page.getByRole("button", { name: "Remove cover" }).waitFor();
-			await page.getByText("Draft saved").waitFor();
+			await saved(page);
 			await page.waitForURL(/\/articles\/[a-f\d]{24}\/edit/);
 			const written = await text.inputValue();
 			for (const words of [
@@ -199,7 +203,7 @@ export const scenes = [
 			await page.locator("a[href='/articles/new']:visible").first().click();
 			await page.waitForURL(/\/articles\/new/);
 			await page.getByLabel(TITLE, { exact: true }).fill(`Offline, ${stamp}`);
-			await page.getByText("Draft saved").waitFor();
+			await saved(page);
 			await context.setOffline(true);
 			await page.getByLabel(TEXT).fill("Written without a connection.");
 			await page.getByLabel(TEXT).press("Control+s");
@@ -207,7 +211,7 @@ export const scenes = [
 			await shot("1-offline");
 			await context.setOffline(false);
 			await page.getByLabel(TEXT).press("Control+s");
-			await page.getByText("Draft saved").waitFor();
+			await saved(page);
 			// Typed and left at once: the words are in the draft.
 			await page.getByLabel(TEXT).fill("The last words before leaving.");
 			await page.getByRole("button", { name: /back/i }).first().click();

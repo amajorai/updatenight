@@ -11,6 +11,7 @@ import {
 import {
 	DAMAGED,
 	HUGE,
+	holdTheEnd,
 	MODEL,
 	SMALL,
 	startModel,
@@ -303,6 +304,8 @@ export const scenes = [
 			const question = `Compare them in a LONG answer. ${"I read long logs every day and want to know what went wrong. ".repeat(6)}See https://example.com/${"a-long-address-".repeat(8)}`;
 			await field(page).fill(question);
 			await shot("long-1-question");
+			// On a busy machine the answer would be over before the look at it.
+			const letGo = holdTheEnd();
 			await ask(page, view, question);
 			await said(page, "What to look at").waitFor();
 			must(
@@ -314,6 +317,7 @@ export const scenes = [
 				"the answer comes in one piece, not word by word"
 			);
 			await shot("long-2-while-it-writes");
+			letGo();
 			await said(page, "THE END").waitFor();
 			await over(page);
 			await shot("long-3-end");

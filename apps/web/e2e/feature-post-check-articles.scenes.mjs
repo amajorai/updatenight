@@ -24,6 +24,9 @@ export const switches = {
 	POST_CHECK_ENABLED: "true",
 };
 
+/** The check would read, and hold back the mails of, what others write. */
+export const alone = true;
+
 const FEATURE = "post-check-articles";
 const CHECK_MS = 200_000;
 const ASK_EVERY_MS = 3000;

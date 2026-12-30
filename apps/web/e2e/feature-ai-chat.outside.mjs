@@ -107,6 +107,15 @@ const SLOWLY = [
 	["LONG", 80],
 ];
 const BROKEN = /BROKEN.*/;
+/** The last pieces of the long answer, which `holdTheEnd` keeps back. */
+const LAST = LONG.length - 48;
+let mayEnd = null;
+/** The long answer stops shortly before its end until the caller lets go. */
+export function holdTheEnd() {
+	const { promise, resolve } = Promise.withResolvers();
+	mayEnd = promise;
+	return resolve;
+}
 /** Pieces of a few words, as a model sends them. */
 const pieces = (text) => text.match(PIECE) ?? [];
 const line = (value) => `data: ${JSON.stringify(value)}\n\n`;
@@ -182,11 +191,17 @@ async function chat(body, outgoing) {
 		await wait(60_000);
 	}
 	const pause = SLOWLY.find(([word]) => text.includes(word))?.[1] ?? 25;
-	for (const piece of pieces(answerTo(question))) {
+	const answer = answerTo(question);
+	let sent = 0;
+	for (const piece of pieces(answer)) {
+		if (answer === LONG && sent > LAST) {
+			await mayEnd;
+		}
 		if (!open) {
 			return;
 		}
 		outgoing.write(words(piece));
+		sent += piece.length;
 		await wait(pause);
 	}
 	if (text.includes("HALFWAY")) {

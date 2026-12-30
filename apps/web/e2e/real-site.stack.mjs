@@ -179,14 +179,17 @@ async function buildWeb(switches) {
 	return server;
 }
 
-/** Builds and starts everything; the build and the data go at once. */
-export async function startStack({ seed, switches }) {
+/**
+ * Builds and starts everything; the build and the data go at once. The API
+ * can start again with other switches, the website keeps its own.
+ */
+export async function startStack({ seed, switches, webSwitches = switches }) {
 	const data = (async () => {
 		await startMongo();
 		await startApi(switches);
 		return await seed();
 	})();
-	const [server, seeded] = await Promise.all([buildWeb(switches), data]);
+	const [server, seeded] = await Promise.all([buildWeb(webSwitches), data]);
 	const before = switches.OUTSIDE ? ["--import", PRELOAD] : [];
 	keep("web", "node", [...before, "server.js"], {
 		cwd: server,
@@ -196,7 +199,7 @@ export async function startStack({ seed, switches }) {
 			NEXT_PUBLIC_SERVER_URL: API,
 			NODE_ENV: "production",
 			PORT: "3001",
-			...switches,
+			...webSwitches,
 		},
 	});
 	await waitFor(`${WEB}/version.json`, "The website");

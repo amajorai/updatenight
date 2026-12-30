@@ -8,6 +8,7 @@ import { mongo, mongoJson } from "./real-site.stack.mjs";
 
 const SECRET = "made-up-deals-secret-for-the-tests-0001";
 
+export const alone = true; // it empties lists that others fill
 export const switches = {
 	DEALS_CHECKOUT_ENABLED: "true",
 	DEALS_TOKEN_SECRET: SECRET,

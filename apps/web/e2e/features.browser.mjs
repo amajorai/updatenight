@@ -6,7 +6,10 @@
 // A scene opens a page, does something and takes pictures.
 // real-site.browser.mjs opens every page; this opens what is behind a button.
 // It never talks to another site (outside.mjs).
-// FEATURES="launches,media" plays only those.
+// FEATURES="launches,media" plays only those, FEATURES_PART="1 of 3" every third.
+// The features play at the same time on one site. One that cannot have others
+// beside it, because its switches or its clean-up change what they see,
+// exports `alone = true`: it plays at the end, with its switches only then.
 
 import assert from "node:assert/strict";
 import { mkdirSync, readdirSync } from "node:fs";
@@ -21,7 +24,9 @@ import {
 	mongo,
 	output,
 	REPO,
+	startApi,
 	startStack,
+	stopApi,
 	stopStack,
 	WEB,
 } from "./real-site.stack.mjs";
@@ -33,6 +38,11 @@ const SCENES_FILE = /^feature-(.+)\.scenes\.mjs$/;
 // error reports. The failure that was not reported is still a problem here.
 const REPORTS_FULL = "/api/client-errors answered 429";
 const ONLY = process.env.FEATURES?.match(/[\w-]+/g);
+const [PART, PARTS] = (process.env.FEATURES_PART?.match(/\d+/g) ?? [1, 1]).map(
+	Number
+);
+/** The longest take ten minutes when others play beside them. */
+const FEATURE_MS = 1_200_000;
 const SETTLE_MS = 700;
 const VIEWS = [
 	{ colorScheme: "light", height: 900, name: "1440-light", width: 1440 },
@@ -51,16 +61,28 @@ const ON = {
 	USAGE_SYNC_ENABLED: "true",
 };
 
-const features = [];
+const all = [];
 for (const file of readdirSync(import.meta.dirname).sort()) {
 	const name = file.match(SCENES_FILE)?.[1];
 	if (name && (ONLY?.includes(name) ?? true)) {
-		features.push({ name, ...(await import(`./${file}`)) });
+		all.push({ name, ...(await import(`./${file}`)) });
 	}
 }
 
-for (const feature of features) {
+// The lone ones are dealt out first, so that every part gets some of them.
+const features = [
+	...all.filter(({ alone }) => alone),
+	...all.filter(({ alone }) => !alone),
+].filter((_, index) => index % PARTS === PART - 1);
+const together = features.filter(({ alone }) => !alone);
+const lone = features.filter(({ alone }) => alone);
+
+for (const feature of together) {
 	Object.assign(ON, feature.switches);
+}
+const webSwitches = { ...ON };
+for (const feature of lone) {
+	Object.assign(webSwitches, feature.switches);
 }
 
 assert.ok(features.length > 0, `no feature is called ${ONLY}`);
@@ -150,11 +172,31 @@ async function play(feature, scene, view) {
 	);
 }
 
-describe(`the newest features in ${ENGINE}`, { concurrency: 6 }, () => {
+async function playAll(feature) {
+	const problems = [];
+	// One view after the other: a scene changes what the next one sees.
+	for (const view of VIEWS) {
+		// One hour of writing holds one view, not four.
+		mongo("db.public_write_budgets.deleteMany({})");
+		for (const scene of feature.scenes) {
+			const found = await play(feature, scene, view);
+			problems.push(
+				...found.map((one) => `${view.name} ${scene.name}: ${one}`)
+			);
+		}
+	}
+	assert.equal(problems.length, 0, `\n${problems.join("\n")}\n`);
+}
+
+describe(`the newest features in ${ENGINE}`, { concurrency: 1 }, () => {
 	before(
 		async () => {
 			await startOutside();
-			site = await startStack({ seed, switches: ON }).catch((error) => {
+			site = await startStack({
+				seed,
+				switches: ON,
+				webSwitches,
+			}).catch((error) => {
 				// Why it stopped is in what the API printed last.
 				console.log(output.api.slice(-60).join("\n"));
 				throw error;
@@ -177,21 +219,19 @@ describe(`the newest features in ${ENGINE}`, { concurrency: 6 }, () => {
 		stopOutside();
 	});
 
-	for (const feature of features) {
-		it(feature.name, { timeout: 900_000 }, async () => {
-			const problems = [];
-			// One view after the other: a scene changes what the next one sees.
-			for (const view of VIEWS) {
-				// One hour of writing holds one view, not four.
-				mongo("db.public_write_budgets.deleteMany({})");
-				for (const scene of feature.scenes) {
-					const found = await play(feature, scene, view);
-					problems.push(
-						...found.map((one) => `${view.name} ${scene.name}: ${one}`)
-					);
-				}
-			}
-			assert.equal(problems.length, 0, `\n${problems.join("\n")}\n`);
-		});
-	}
+	describe("beside each other", { concurrency: 6 }, () => {
+		for (const feature of together) {
+			it(feature.name, { timeout: FEATURE_MS }, () => playAll(feature));
+		}
+	});
+
+	describe("alone", { concurrency: 1 }, () => {
+		for (const feature of lone) {
+			it(feature.name, { timeout: FEATURE_MS }, async () => {
+				await stopApi();
+				await startApi({ ...ON, ...feature.switches });
+				await playAll(feature);
+			});
+		}
+	});
 });

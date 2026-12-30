@@ -27,6 +27,9 @@ export const switches = {
 	USESEND_URL: `https://${MAIL_HOST}`,
 };
 
+/** The check would read, and hold back the mails of, what others write. */
+export const alone = true;
+
 const AUTHOR = "wyn-orchard";
 const CHECK_MS = 150_000;
 const ASK_EVERY_MS = 3000;
@@ -329,6 +332,7 @@ export const scenes = [
 				assert.deepEqual(await card.getByRole("button").allTextContents(), [
 					"Show again",
 					"Keep hidden",
+					"Edit history",
 				]);
 			}
 			for (const post of [plain, riddle, down]) {
@@ -346,6 +350,7 @@ export const scenes = [
 			assert.deepEqual(await deleted.getByRole("button").allTextContents(), [
 				"Dismiss",
 				"Resolve",
+				"Edit history",
 			]);
 			await shot("7b-admin-deleted");
 			await press(
