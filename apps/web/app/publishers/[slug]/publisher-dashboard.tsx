@@ -152,7 +152,7 @@ export function PublisherDashboard({ orgId }: PublisherDashboardProps) {
 			{confirmDialog}
 			<p className={EYEBROW}>Your publisher team</p>
 			<h2 className={`${MEMBER_PANEL_TITLE} mt-2`}>Private tools</h2>
-			<p className="mt-3 mb-6 max-w-xl text-[15px] text-foreground/55 leading-relaxed">
+			<p className="mt-3 mb-6 max-w-xl text-[15px] text-foreground/60 leading-relaxed">
 				Tools only visible to your team. Submit any of them publicly to add to
 				the directory.
 			</p>
@@ -224,13 +224,13 @@ export function PublisherDashboard({ orgId }: PublisherDashboardProps) {
 									{tool.name ?? tool.url}
 								</p>
 								{tool.tagline && (
-									<p className="truncate text-[13px] text-foreground/55">
+									<p className="truncate text-[13px] text-foreground/60">
 										{tool.tagline}
 									</p>
 								)}
 								<div className="mt-0.5 flex items-center gap-2">
 									<a
-										className="truncate text-[12.5px] text-foreground/40 hover:text-foreground/70"
+										className="truncate text-[12.5px] text-foreground/60 hover:text-foreground/70"
 										href={tool.url}
 										rel="noopener noreferrer"
 										target="_blank"
@@ -244,7 +244,7 @@ export function PublisherDashboard({ orgId }: PublisherDashboardProps) {
 							</div>
 							<div className="flex shrink-0 items-center gap-2">
 								{tool.submittedPublicly ? (
-									<span className="text-[12.5px] text-foreground/45">
+									<span className="text-[12.5px] text-foreground/60">
 										Submitted for review
 									</span>
 								) : (

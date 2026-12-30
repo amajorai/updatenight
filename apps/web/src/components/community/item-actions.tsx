@@ -7,7 +7,6 @@ import type { ReactNode } from "react";
 import { toast } from "sonner";
 import { LikeHeart } from "@/src/components/motion/like-heart";
 import { RollingCount } from "@/src/components/motion/rolling-count";
-import { apiPost } from "@/src/lib/api";
 import { ApiError, problemText } from "@/src/lib/api-error";
 import { recordSignal } from "@/src/lib/for-you-signals";
 import {
@@ -21,6 +20,7 @@ import {
 import { likeLabel } from "@/src/lib/like-label";
 import { useCountsOnScreen } from "@/src/lib/live-counts";
 import { postReplyCounts, useLiveState } from "@/src/lib/live-state";
+import { pressedLike, sendLike } from "@/src/lib/send-like";
 import type { ShareSubject } from "@/src/lib/share/captions";
 import {
 	ItemShareButton,
@@ -73,28 +73,22 @@ export function ItemActions({
 			return;
 		}
 		// The heart answers the tap at once; the server's count settles it.
-		const before = itemReactionOf(key);
-		const base = before ?? { liked, likeCount, replyCount: 0 };
-		setItemReaction(key, {
-			...base,
-			liked: !base.liked,
-			likeCount: Math.max(0, base.likeCount + (base.liked ? -1 : 1)),
-		});
+		const before = itemReactionOf(key) ?? { liked, likeCount, replyCount: 0 };
+		const pressed = pressedLike(before);
+		setItemReaction(key, { ...before, ...pressed });
 		try {
-			const result = await apiPost<{ liked: boolean; likeCount: number }>(
-				`${itemReactionPath(type, id)}/like`
+			await sendLike(
+				`${itemReactionPath(type, id)}/like`,
+				before,
+				pressed.liked,
+				(saved) =>
+					setItemReaction(key, {
+						...(itemReactionOf(key) ?? before),
+						liked: saved.liked,
+						likeCount: saved.likeCount,
+					})
 			);
-			setItemReaction(key, {
-				...(itemReactionOf(key) ?? base),
-				liked: result.liked,
-				likeCount: result.likeCount,
-			});
 		} catch (error) {
-			setItemReaction(key, {
-				...(itemReactionOf(key) ?? base),
-				liked: base.liked,
-				likeCount: base.likeCount,
-			});
 			// The session ended, or was not known yet at the tap.
 			if (error instanceof ApiError && error.status === 401) {
 				router.push(loginHref(returnTo));
@@ -119,7 +113,7 @@ export function ItemActions({
 					POST_ACTION,
 					liked
 						? "text-rose-600 hover:text-rose-600"
-						: "text-foreground/50 hover:text-foreground"
+						: "text-foreground/60 hover:text-foreground"
 				)}
 				onClick={toggleLike}
 				type="button"

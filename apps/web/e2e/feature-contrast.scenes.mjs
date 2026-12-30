@@ -4,6 +4,7 @@
 // keep the colours they had.
 
 import assert from "node:assert/strict";
+import { checkTexts, least, read } from "./page-contrast.mjs";
 import { API, mongoJson } from "./real-site.stack.mjs";
 
 export const switches = {
@@ -11,8 +12,7 @@ export const switches = {
 	NEWSLETTER_PUBLIC_ENABLED: "true",
 };
 
-/** The least contrast of WCAG AA: of small text, and of a part of a chart. */
-const TEXT = 4.5;
+/** The least contrast of WCAG AA for a part of a chart. */
 const MARK = 3;
 /** The colours of the charts; those of dark are from before #378. */
 const COLORS = {
@@ -86,64 +86,6 @@ export function prepare({ catalog, news, post }) {
 	`);
 }
 
-/**
- * Runs in the page: the contrast of these elements with all that is painted
- * behind them. With `texts`, of every small text inside them.
- */
-function read(roots, { property, texts }) {
-	const context = document.createElement("canvas").getContext("2d", {
-		willReadFrequently: true,
-	});
-	const paint = (color) => {
-		context.fillStyle = color;
-		context.fillRect(0, 0, 1, 1);
-		return [...context.getImageData(0, 0, 1, 1).data].slice(0, 3);
-	};
-	const light = (parts) => {
-		const [red, green, blue] = parts
-			.map((part) => part / 255)
-			.map((part) =>
-				part <= 0.040_45 ? part / 12.92 : ((part + 0.055) / 1.055) ** 2.4
-			);
-		return 0.2126 * red + 0.7152 * green + 0.0722 * blue;
-	};
-	const isText = (node) =>
-		[...node.childNodes].some(
-			(child) => child.nodeType === Node.TEXT_NODE && child.data.trim()
-		) && Number.parseFloat(getComputedStyle(node).fontSize) < 24;
-	// Words for a screen reader alone are in a box of one pixel.
-	const isSeen = (node) =>
-		[...node.getClientRects()].some((box) => box.width > 1 && box.height > 1);
-	const nodes = texts
-		? roots
-				.flatMap((root) => [root, ...root.querySelectorAll("*")])
-				.filter((node) => isText(node) && isSeen(node))
-		: roots;
-	return nodes.map((node) => {
-		const behind = [];
-		for (let at = node; at; at = at.parentElement) {
-			behind.unshift(getComputedStyle(at).backgroundColor);
-		}
-		if (property === "backgroundColor") {
-			behind.pop();
-		}
-		const ink = node instanceof SVGElement ? "fill" : "color";
-		const ground = light(["#fff", ...behind].map(paint).at(-1));
-		const color = paint(getComputedStyle(node)[property ?? ink]);
-		const { bottom, left } = node.getBoundingClientRect();
-		const [low, high] = [ground, light(color)].sort((a, b) => a - b);
-		return {
-			bottom,
-			color: `#${color.map((part) => part.toString(16).padStart(2, "0")).join("")}`,
-			contrast: (high + 0.05) / (low + 0.05),
-			left,
-			text: node.textContent.trim().slice(0, 40),
-		};
-	});
-}
-
-const least = (found) => Math.min(...found.map((one) => one.contrast));
-
 /** The chart has these colours and no others, each clear on its panel. */
 async function checkMarks({ chart, marks, name, names, property, view }) {
 	const drawn = chart.locator(marks);
@@ -158,21 +100,6 @@ async function checkMarks({ chart, marks, name, names, property, view }) {
 	console.log(`${view.name} ${name}: ${least(found).toFixed(2)}`);
 	assert.ok(least(found) >= MARK, `${name} has only ${least(found)}`);
 	return found;
-}
-
-/** Every small text inside `place` is clear. */
-async function checkTexts({ name, place, view }) {
-	await place.first().waitFor();
-	const found = await place.evaluateAll(read, { texts: true });
-	assert.ok(found.length > 0, `no small text in ${name}`);
-	console.log(`${view.name} text of ${name}: ${least(found).toFixed(2)}`);
-	assert.deepEqual(
-		found
-			.filter((one) => one.contrast < TEXT)
-			.map((one) => `${one.contrast.toFixed(2)} ${one.text}`),
-		[],
-		`text of ${name} that is hard to read`
-	);
 }
 
 const chartOf = (page, name) => page.getByRole("img", { exact: true, name });

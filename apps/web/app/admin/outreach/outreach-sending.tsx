@@ -55,11 +55,11 @@ function Stat({
 }) {
 	return (
 		<div className="flex min-w-0 flex-col gap-1">
-			<span className="text-foreground/55 text-sm">{label}</span>
+			<span className="text-foreground/60 text-sm">{label}</span>
 			<span className="font-medium text-[22px] text-foreground tabular-nums">
 				{value}
 			</span>
-			{hint && <span className="text-foreground/55 text-xs">{hint}</span>}
+			{hint && <span className="text-foreground/60 text-xs">{hint}</span>}
 		</div>
 	);
 }
@@ -160,7 +160,7 @@ export function OutreachSending({
 	};
 
 	let switchAction: ReactNode = (
-		<span className="text-foreground/55 text-sm">
+		<span className="text-foreground/60 text-sm">
 			Stays on until the first send is approved
 		</span>
 	);
@@ -199,7 +199,7 @@ export function OutreachSending({
 						<span className="font-medium text-[17px] text-foreground">
 							Kill switch {state.sendingEnabled ? "off" : "on"}
 						</span>
-						<span className="text-foreground/55 text-sm">
+						<span className="text-foreground/60 text-sm">
 							{state.sendingEnabled
 								? "Emails may go when nothing else stops them."
 								: "Nothing is sent."}

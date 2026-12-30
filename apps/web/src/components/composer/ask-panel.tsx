@@ -60,7 +60,7 @@ export function AskPanel({
 		>
 			<textarea
 				aria-label={ASK_PROMPT}
-				className="min-h-9 min-w-0 flex-1 resize-none overflow-y-auto overscroll-contain bg-transparent py-1.5 text-[15px] text-foreground leading-6 outline-none placeholder:text-foreground/45"
+				className="min-h-9 min-w-0 flex-1 resize-none overflow-y-auto overscroll-contain bg-transparent py-1.5 text-[15px] text-foreground leading-6 outline-none placeholder:text-foreground/60"
 				data-ask=""
 				enterKeyHint="send"
 				maxLength={ASK_MAX_LENGTH}

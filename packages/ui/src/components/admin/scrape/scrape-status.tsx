@@ -21,7 +21,7 @@ function StatusColumn({
 }) {
 	return (
 		<div>
-			<p className="mb-2 font-medium text-foreground/50 text-xs">{title}</p>
+			<p className="mb-2 font-medium text-foreground/60 text-xs">{title}</p>
 			{empty && <p className="text-muted-foreground">none</p>}
 			{children}
 		</div>
@@ -98,7 +98,7 @@ export function ScrapeStatusCard({ status }: { status: ScrapeStatus }) {
 			</CardHeader>
 			{status.recentJobs.length > 0 && (
 				<CardFooter className="flex-col items-start gap-2">
-					<p className="font-medium text-foreground/50 text-xs">Recent jobs</p>
+					<p className="font-medium text-foreground/60 text-xs">Recent jobs</p>
 					<div className="w-full space-y-1.5">
 						{status.recentJobs.map((j) => (
 							<div className="flex items-center gap-2 text-sm" key={j.id}>

@@ -96,8 +96,8 @@ export const TAG =
 
 /** A search box, as the pill in the header. */
 export const SEARCH_FIELD =
-	"h-10 rounded-full bg-frame px-4 text-[14px] outline-none transition-colors placeholder:text-foreground/40 hover:bg-frame-hover focus-visible:ring-2 focus-visible:ring-ring";
+	"h-10 rounded-full bg-frame px-4 text-[14px] outline-none transition-colors placeholder:text-foreground/60 hover:bg-frame-hover focus-visible:ring-2 focus-visible:ring-ring";
 
 /** A text field on a frame or on the page. */
 export const FIELD =
-	"rounded-xl border border-border bg-background px-3.5 text-[14px] outline-none placeholder:text-foreground/35 focus-visible:ring-2 focus-visible:ring-ring";
+	"rounded-xl border border-border bg-background px-3.5 text-[14px] outline-none placeholder:text-foreground/60 focus-visible:ring-2 focus-visible:ring-ring";

@@ -24,7 +24,7 @@ export function StackNavLink() {
 		<Link
 			aria-current={pathname === YOUR_STACK_PATH ? "page" : undefined}
 			aria-label={label}
-			className="relative rounded-full p-2 text-foreground/55 outline-none transition-colors hover:bg-foreground/5 hover:text-foreground focus-visible:ring-2 focus-visible:ring-ring"
+			className="relative rounded-full p-2 text-foreground/60 outline-none transition-colors hover:bg-foreground/5 hover:text-foreground focus-visible:ring-2 focus-visible:ring-ring"
 			href={YOUR_STACK_PATH}
 			title="Your stack"
 		>

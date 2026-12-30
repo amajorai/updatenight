@@ -37,19 +37,19 @@ export function TalentCard({ profile }: { profile: PublicBuilderProfile }) {
 					{profile.displayName}
 				</Link>
 			</h3>
-			<p className="mt-1.5 truncate text-[12.5px] text-foreground/45">
+			<p className="mt-1.5 truncate text-[12.5px] text-foreground/60">
 				@{profile.handle}
 			</p>
 			<p className="mt-4 line-clamp-1 font-medium text-[14px]">
 				{profile.headline || "Independent software builder"}
 			</p>
 			{profile.location && (
-				<p className="mt-1 flex items-center gap-1.5 text-[13px] text-foreground/50">
+				<p className="mt-1 flex items-center gap-1.5 text-[13px] text-foreground/60">
 					<MapPin aria-hidden="true" className="size-3.5" />
 					{profile.location}
 				</p>
 			)}
-			<p className="mt-3 line-clamp-2 min-h-10 text-[13.5px] text-foreground/55 leading-relaxed">
+			<p className="mt-3 line-clamp-2 min-h-10 text-[13.5px] text-foreground/60 leading-relaxed">
 				{profile.bio || "Building software and sharing the process."}
 			</p>
 			<div className="mt-4 flex flex-wrap gap-1.5">
@@ -59,7 +59,7 @@ export function TalentCard({ profile }: { profile: PublicBuilderProfile }) {
 					</span>
 				))}
 			</div>
-			<p className="mt-5 text-[13px] text-foreground/45">
+			<p className="mt-5 text-[13px] text-foreground/60">
 				{profile.projectCount ?? 0}{" "}
 				{profile.projectCount === 1 ? "project" : "projects"}
 			</p>

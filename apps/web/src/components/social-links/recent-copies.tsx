@@ -86,7 +86,7 @@ export function RecentCopies({
 								</span>{" "}
 								· {copy.handle}
 							</p>
-							<p className="text-foreground/55">
+							<p className="text-foreground/60">
 								<LocalTime format="shortDateTime" value={copy.createdAt} /> ·{" "}
 								<Link className={LINK} href={`/posts/${copy.postId}`}>
 									Post here

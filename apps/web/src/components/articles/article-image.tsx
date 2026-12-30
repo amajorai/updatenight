@@ -59,7 +59,7 @@ export function ArticlePicture({ alt, src }: { alt: string; src: string }) {
 	const [failed, setFailed] = useState<string | null>(null);
 	if (failed === src) {
 		return (
-			<p className="rounded-2xl bg-frame px-4 py-3 text-[14px] text-foreground/55">
+			<p className="rounded-2xl bg-frame px-4 py-3 text-[14px] text-foreground/60">
 				{alt ? `This picture did not load: ${alt}` : "A picture did not load."}
 			</p>
 		);

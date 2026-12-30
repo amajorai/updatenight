@@ -78,7 +78,7 @@ function ToolCard({ tool }: { tool: IssueToolPick }) {
 					{tool.blurb}
 				</p>
 			)}
-			<p className="mt-2.5 flex flex-wrap items-center gap-x-1.5 px-0.5 text-[12.5px] text-foreground/50">
+			<p className="mt-2.5 flex flex-wrap items-center gap-x-1.5 px-0.5 text-[12.5px] text-foreground/60">
 				{facts.join(" · ")}
 				{tool.stars !== undefined && tool.stars > 0 && (
 					<>

@@ -52,7 +52,7 @@ function MapBody({
 	if (!map) {
 		return (
 			<>
-				<p className="text-[14px] text-foreground/55">
+				<p className="text-[14px] text-foreground/60">
 					The map did not load. Try again in a minute.
 				</p>
 				<div className="mt-6 xl:hidden">{ownPlace}</div>
@@ -73,7 +73,7 @@ function MapBody({
 	return (
 		<>
 			<WorldMap places={map.places} />
-			<p className="mt-2 text-[12px] text-foreground/45">
+			<p className="mt-2 text-[12px] text-foreground/60">
 				Map shape: Natural Earth.
 			</p>
 			<div className="mt-6 xl:hidden">{ownPlace}</div>

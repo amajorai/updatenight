@@ -79,7 +79,7 @@ function entryNameOf(
 /** Who wrote the texts. Their licence asks for the credit. */
 function Sources() {
 	return (
-		<p className="mt-10 text-[13px] text-foreground/50 leading-5">
+		<p className="mt-10 text-[13px] text-foreground/60 leading-5">
 			Advisories come from the{" "}
 			<a
 				className={SOURCE_LINK}

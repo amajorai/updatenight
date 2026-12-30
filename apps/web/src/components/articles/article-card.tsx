@@ -41,7 +41,7 @@ export function ArticleCard({
 						{article.excerpt}
 					</p>
 				)}
-				<p className="mt-2 text-[12.5px] text-foreground/45">
+				<p className="mt-2 text-[12.5px] text-foreground/60">
 					Article · {readingTime(article.readingMinutes)}
 				</p>
 			</div>

@@ -50,7 +50,7 @@ export function OutreachSends({ sends }: { sends: OutreachSend[] }) {
 									<Badge variant={statusVariant(send.status)}>
 										{send.status}
 									</Badge>
-									<span className="ml-auto text-foreground/55 text-xs">
+									<span className="ml-auto text-foreground/60 text-xs">
 										<LocalTime
 											fallback="Never"
 											format="shortDateTime"
@@ -59,7 +59,7 @@ export function OutreachSends({ sends }: { sends: OutreachSend[] }) {
 									</span>
 								</div>
 								<p className="text-foreground/80 text-sm">{send.subject}</p>
-								<p className="text-foreground/55 text-xs">
+								<p className="text-foreground/60 text-xs">
 									{KIND_LABELS[send.kind] ?? send.kind},{" "}
 									{SEGMENT_LABELS[send.segment] ?? send.segment},{" "}
 									{send.templateId}
@@ -98,7 +98,7 @@ export function OutreachRejectedList({
 								<span className="font-medium text-foreground text-sm">
 									{target.project}
 								</span>
-								<span className="break-all text-foreground/55 text-sm">
+								<span className="break-all text-foreground/60 text-sm">
 									{target.emailMasked}
 								</span>
 							</div>
@@ -132,7 +132,7 @@ export function OutreachLog({ events }: { events: OutreachEvent[] }) {
 							>
 								<div className="flex flex-wrap items-center gap-2">
 									<Badge variant="outline">{event.type}</Badge>
-									<span className="ml-auto text-foreground/55 text-xs">
+									<span className="ml-auto text-foreground/60 text-xs">
 										<LocalTime
 											fallback="Never"
 											format="shortDateTime"

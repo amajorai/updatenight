@@ -278,7 +278,7 @@ export function RequestToolDialog({
 										</p>
 									)}
 									{preview.ogDescription && (
-										<p className="line-clamp-2 text-foreground/50 text-xs leading-snug">
+										<p className="line-clamp-2 text-foreground/60 text-xs leading-snug">
 											{preview.ogDescription}
 										</p>
 									)}
@@ -290,7 +290,7 @@ export function RequestToolDialog({
 							<div className="flex min-w-0 flex-col gap-1.5">
 								<label className={FIELD_LABEL} htmlFor="request-name">
 									Name{" "}
-									<span className="font-normal text-foreground/30">
+									<span className="font-normal text-foreground/60">
 										(optional)
 									</span>
 								</label>
@@ -324,7 +324,7 @@ export function RequestToolDialog({
 						<div className="flex flex-col gap-1.5">
 							<label className={FIELD_LABEL} htmlFor="request-note">
 								Note{" "}
-								<span className="font-normal text-foreground/30">
+								<span className="font-normal text-foreground/60">
 									(optional)
 								</span>
 							</label>

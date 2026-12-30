@@ -95,7 +95,7 @@ function StoryMeta({
 	return (
 		<p
 			className={cn(
-				"flex min-w-0 items-center gap-1.5 text-[12.5px] text-foreground/50",
+				"flex min-w-0 items-center gap-1.5 text-[12.5px] text-foreground/60",
 				className
 			)}
 		>
@@ -127,7 +127,7 @@ function StoryMark({
 		return null;
 	}
 	return (
-		<p className={cn("flex text-[12.5px] text-foreground/55", className)}>
+		<p className={cn("flex text-[12.5px] text-foreground/60", className)}>
 			<CompiledMark compiled={story.compiled} />
 		</p>
 	);
@@ -168,7 +168,7 @@ export function NewsCard({
 				<StoryTitleLink story={story}>{story.title}</StoryTitleLink>
 			</Heading>
 			{story.summary && (
-				<p className="mt-1.5 line-clamp-2 px-0.5 text-[13.5px] text-foreground/55 leading-relaxed">
+				<p className="mt-1.5 line-clamp-2 px-0.5 text-[13.5px] text-foreground/60 leading-relaxed">
 					{story.summary}
 				</p>
 			)}
@@ -210,7 +210,7 @@ export function NewsLead({
 				</div>
 			</div>
 			<div className="flex flex-col justify-center px-0.5" data-lead-text="">
-				<p className="text-[12.5px] text-foreground/45 uppercase tracking-[0.12em]">
+				<p className="text-[12.5px] text-foreground/60 uppercase tracking-[0.12em]">
 					{label}
 				</p>
 				<h2 className="mt-3 font-display font-normal text-[30px] text-foreground leading-[1.05] tracking-[-0.01em] sm:text-[40px]">

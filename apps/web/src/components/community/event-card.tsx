@@ -48,10 +48,10 @@ export function EventCard({ event }: { event: BuildEvent }) {
 					{event.title}
 				</Link>
 			</h3>
-			<p className="mt-1.5 line-clamp-2 px-0.5 text-[13.5px] text-foreground/55 leading-relaxed">
+			<p className="mt-1.5 line-clamp-2 px-0.5 text-[13.5px] text-foreground/60 leading-relaxed">
 				{event.description}
 			</p>
-			<div className="mt-3 flex flex-wrap items-center gap-x-4 gap-y-1.5 px-0.5 text-[12.5px] text-foreground/50">
+			<div className="mt-3 flex flex-wrap items-center gap-x-4 gap-y-1.5 px-0.5 text-[12.5px] text-foreground/60">
 				<span className="inline-flex items-center gap-1.5">
 					{event.mode === "online" ? (
 						<Users aria-hidden="true" className="size-3.5" />
@@ -71,7 +71,7 @@ export function EventCard({ event }: { event: BuildEvent }) {
 					<EventJoinedCount count={event.participantCount} id={event.id} />
 				</span>
 			</div>
-			<p className="relative mt-2 truncate px-0.5 text-[12.5px] text-foreground/45">
+			<p className="relative mt-2 truncate px-0.5 text-[12.5px] text-foreground/60">
 				{organizerProfileHref ? (
 					<Link className="hover:text-foreground" href={organizerProfileHref}>
 						Hosted by {event.organizer.name}

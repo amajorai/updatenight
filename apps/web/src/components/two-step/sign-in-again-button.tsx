@@ -8,9 +8,11 @@ import { signInAgain } from "@/src/lib/two-step/sign-in-again";
 /** Signs out and leads back to `returnPath` after a new sign-in. */
 export function SignInAgainButton({
 	className,
+	label = "Sign in again",
 	returnPath,
 }: {
 	className: string;
+	label?: string;
 	returnPath: string;
 }) {
 	const [busy, setBusy] = useState(false);
@@ -31,7 +33,7 @@ export function SignInAgainButton({
 			}}
 			type="button"
 		>
-			{busy ? "Signing out…" : "Sign in again"}
+			{busy ? "Signing out…" : label}
 		</button>
 	);
 }

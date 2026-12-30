@@ -84,7 +84,7 @@ export default async function NewsletterPage({
 					title={
 						<>
 							Update Night, <br className="hidden sm:block" />
-							<em className="text-foreground/55 italic">in your inbox.</em>
+							<em className="text-foreground/60 italic">in your inbox.</em>
 						</>
 					}
 				/>

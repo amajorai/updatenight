@@ -95,7 +95,7 @@ function CoverField({
 			<ArticleCover
 				className="rounded-2xl"
 				fallback={
-					<p className="rounded-2xl bg-frame px-4 py-3 text-[14px] text-foreground/55">
+					<p className="rounded-2xl bg-frame px-4 py-3 text-[14px] text-foreground/60">
 						This cover did not load, so readers do not see it. Check its link.
 					</p>
 				}
@@ -135,7 +135,7 @@ function Preview({
 				{markdown.trim() ? (
 					<ArticleBody markdown={markdown} />
 				) : (
-					<p className="text-[15px] text-foreground/50">
+					<p className="text-[15px] text-foreground/60">
 						Nothing is written yet.
 					</p>
 				)}
@@ -277,7 +277,7 @@ export function ArticleEditor({ article }: { article: ArticleForEditing }) {
 					aria-label="Title"
 					className={cn(
 						TITLE_TEXT,
-						"field-sizing-content block w-full resize-none bg-transparent outline-none placeholder:text-foreground/30"
+						"field-sizing-content block w-full resize-none bg-transparent outline-none placeholder:text-foreground/60"
 					)}
 					enterKeyHint="next"
 					maxLength={ARTICLE_TITLE_MAX_LENGTH}
@@ -308,7 +308,7 @@ export function ArticleEditor({ article }: { article: ArticleForEditing }) {
 				<textarea
 					aria-describedby="article-length"
 					aria-label="Text of the article"
-					className="field-sizing-content mt-2 block min-h-[55vh] w-full resize-none break-words bg-transparent text-[17px] text-foreground/85 leading-[1.7] outline-none placeholder:text-foreground/35"
+					className="field-sizing-content mt-2 block min-h-[55vh] w-full resize-none break-words bg-transparent text-[17px] text-foreground/85 leading-[1.7] outline-none placeholder:text-foreground/60"
 					onChange={(event) => setText(event.target.value)}
 					onFocus={() => requestAnimationFrame(restore)}
 					onKeyDown={shortcuts}
@@ -320,7 +320,7 @@ export function ArticleEditor({ article }: { article: ArticleForEditing }) {
 				<p
 					className={cn(
 						"mt-2 text-[13px]",
-						long ? "text-destructive" : "text-foreground/45"
+						long ? "text-destructive" : "text-foreground/60"
 					)}
 					id="article-length"
 				>

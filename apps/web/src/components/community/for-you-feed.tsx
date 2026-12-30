@@ -92,7 +92,7 @@ function PicksStrip({
 				<span className="block text-pretty font-medium text-foreground">
 					Shaped by your {picks.length === 1 ? "pick" : `${picks.length} picks`}
 				</span>
-				<span className="block truncate text-[13px] text-foreground/55">
+				<span className="block truncate text-[13px] text-foreground/60">
 					{learned ? (
 						<>
 							<span className="hidden sm:inline">{picksLine(picks)} · </span>

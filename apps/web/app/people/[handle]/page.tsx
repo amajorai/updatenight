@@ -166,7 +166,7 @@ function PersonHeader({
 					{name}
 				</h1>
 				{handle && (
-					<p className="mt-2 text-[14px] text-foreground/45">@{handle}</p>
+					<p className="mt-2 text-[14px] text-foreground/60">@{handle}</p>
 				)}
 			</div>
 			{action}
@@ -295,7 +295,7 @@ function PersonTags({
 /** The short line of a tab with nothing in it yet. */
 function EmptyNote({ children }: { children: ReactNode }) {
 	return (
-		<p className="rounded-2xl bg-frame px-5 py-10 text-center text-[14px] text-foreground/50">
+		<p className="rounded-2xl bg-frame px-5 py-10 text-center text-[14px] text-foreground/60">
 			{children}
 		</p>
 	);
@@ -421,7 +421,7 @@ export default async function PersonPage({
 				{profile.headline || "Software builder"}
 			</p>
 			{profile.bio && (
-				<p className="mt-2 max-w-2xl whitespace-pre-wrap text-[15px] text-foreground/55 leading-relaxed">
+				<p className="mt-2 max-w-2xl whitespace-pre-wrap text-[15px] text-foreground/60 leading-relaxed">
 					{profile.bio}
 				</p>
 			)}

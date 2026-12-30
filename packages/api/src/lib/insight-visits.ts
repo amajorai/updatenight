@@ -161,14 +161,9 @@ export async function countPostLike(
 	return true;
 }
 
-/** For the like button: counts in the background and never fails the like. */
-export function noteFreshLike(
-	wasLiked: boolean,
-	like: { postId: string; userId: string }
-): void {
-	if (!wasLiked) {
-		countPostLike(like).catch((error) => {
-			console.error("insights: a like was not counted", error);
-		});
-	}
+/** For a new like: counts in the background and never fails the like. */
+export function noteFreshLike(like: { postId: string; userId: string }): void {
+	countPostLike(like).catch((error) => {
+		console.error("insights: a like was not counted", error);
+	});
 }

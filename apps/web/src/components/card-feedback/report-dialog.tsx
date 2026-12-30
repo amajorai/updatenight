@@ -179,7 +179,7 @@ export function ReportDialog({
 								<span className="block font-medium text-[14px] text-foreground">
 									{option.label}
 								</span>
-								<span className="block text-[13px] text-foreground/55 leading-snug">
+								<span className="block text-[13px] text-foreground/60 leading-snug">
 									{option.hint}
 								</span>
 							</span>
@@ -191,7 +191,7 @@ export function ReportDialog({
 						Anything else? (optional)
 					</span>
 					<textarea
-						className="mt-1.5 block min-h-20 w-full resize-y rounded-2xl bg-frame px-3.5 py-2.5 text-[14px] outline-none placeholder:text-foreground/40 focus-visible:ring-2 focus-visible:ring-ring"
+						className="mt-1.5 block min-h-20 w-full resize-y rounded-2xl bg-frame px-3.5 py-2.5 text-[14px] outline-none placeholder:text-foreground/60 focus-visible:ring-2 focus-visible:ring-ring"
 						maxLength={NOTE_MAX}
 						onChange={(event) => setNote(event.target.value)}
 						placeholder="A link, a name, or what makes it wrong"

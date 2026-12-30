@@ -140,7 +140,7 @@ function Stat({
 				>
 					{value}
 				</p>
-				<p className="mt-1 text-[12px] text-foreground/55 leading-tight sm:text-[12.5px]">
+				<p className="mt-1 text-[12px] text-foreground/60 leading-tight sm:text-[12.5px]">
 					{label}
 				</p>
 			</div>
@@ -198,7 +198,7 @@ function ShareRow({ link, text }: { link: string; text: string }) {
 
 	return (
 		<div className="flex flex-wrap items-center gap-2">
-			<span className="mr-1 text-[13px] text-foreground/55">Share on</span>
+			<span className="mr-1 text-[13px] text-foreground/60">Share on</span>
 			{inviteShareLinks(link, text).map((item) => (
 				<a
 					className={shareItemClass}
@@ -335,7 +335,7 @@ export function ReferralDashboard({
 					Your friends
 				</h2>
 				{shown === 0 ? (
-					<p className="mt-2 rounded-2xl border border-border border-dashed px-4 py-6 text-center text-[14px] text-foreground/55">
+					<p className="mt-2 rounded-2xl border border-border border-dashed px-4 py-6 text-center text-[14px] text-foreground/60">
 						Nobody yet. Send your link to a friend who builds with AI.
 					</p>
 				) : (
@@ -358,7 +358,7 @@ export function ReferralDashboard({
 									</p>
 									<p
 										className={cn(
-											"truncate text-[12.5px] text-foreground/55",
+											"truncate text-[12.5px] text-foreground/60",
 											!known && "invisible"
 										)}
 										suppressHydrationWarning
@@ -371,7 +371,7 @@ export function ReferralDashboard({
 					</ul>
 				)}
 				{total > shown && shown > 0 && (
-					<p className="mt-2 text-[12.5px] text-foreground/45">
+					<p className="mt-2 text-[12.5px] text-foreground/60">
 						Showing the latest {shown} of {total}.
 					</p>
 				)}
@@ -404,7 +404,7 @@ export function ReferralDashboard({
 			)}
 
 			{copy.finePrint && (
-				<p className="text-[12.5px] text-foreground/45 leading-relaxed">
+				<p className="text-[12.5px] text-foreground/60 leading-relaxed">
 					{copy.finePrint}
 				</p>
 			)}

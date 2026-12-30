@@ -138,7 +138,7 @@ export function PickTile({
 			) : (
 				<button
 					aria-label={`Hide ${candidate.name} and show another`}
-					className="absolute top-0 right-0 flex size-11 cursor-pointer items-center justify-center rounded-full text-foreground/50 opacity-0 pointer-coarse:opacity-100 outline-none transition-[opacity,color] hover:text-foreground focus-visible:opacity-100 focus-visible:ring-2 focus-visible:ring-ring group-hover/tile:opacity-100"
+					className="absolute top-0 right-0 flex size-11 cursor-pointer items-center justify-center rounded-full text-foreground/60 opacity-0 pointer-coarse:opacity-100 outline-none transition-[opacity,color] hover:text-foreground focus-visible:opacity-100 focus-visible:ring-2 focus-visible:ring-ring group-hover/tile:opacity-100"
 					data-pick-remove=""
 					onClick={onRemove}
 					type="button"

@@ -63,7 +63,7 @@ function Sentence({
 	return (
 		<>
 			{sentence.text}{" "}
-			<span className="text-[13px] text-foreground/50">
+			<span className="text-[13px] text-foreground/60">
 				(
 				{named.map((source, index) => (
 					<span key={source.url}>
@@ -95,7 +95,7 @@ export function CompiledArticle({ compiled }: { compiled: NewsCompiled }) {
 				<Layers aria-hidden="true" className="size-4 shrink-0" />
 				{compiledLabel(compiled)}
 			</h2>
-			<p className="mt-1 text-[13.5px] text-foreground/55 leading-relaxed">
+			<p className="mt-1 text-[13.5px] text-foreground/60 leading-relaxed">
 				Our AI wrote this text from the reports below. It can make mistakes, so
 				every sentence names the reports it comes from.
 			</p>
@@ -113,7 +113,7 @@ export function CompiledArticle({ compiled }: { compiled: NewsCompiled }) {
 					))}
 				</p>
 			))}
-			<h3 className="mt-5 font-medium text-[14px] text-foreground/55 leading-5">
+			<h3 className="mt-5 font-medium text-[14px] text-foreground/60 leading-5">
 				Sources
 			</h3>
 			<ul className="mt-1.5 space-y-1.5 text-[14.5px] leading-5">

@@ -102,14 +102,14 @@ export function CrossPostPicker({
 								onCheckedChange={(checked) => pickAccount(account.id, checked)}
 							/>
 							<span className="min-w-0 flex-1 truncate">{account.handle}</span>
-							<span className="shrink-0 text-foreground/45 text-xs">
+							<span className="shrink-0 text-foreground/60 text-xs">
 								{SOCIAL_LINK_PLATFORM_LABELS[account.platform]}
 							</span>
 						</label>
 					))}
 					{closed.map((account) => (
 						<div
-							className="flex items-center gap-2.5 py-2 text-[13.5px] text-foreground/55"
+							className="flex items-center gap-2.5 py-2 text-[13.5px] text-foreground/60"
 							key={account.id}
 						>
 							<span className="min-w-0 flex-1 truncate">{account.handle}</span>
@@ -117,7 +117,7 @@ export function CrossPostPicker({
 						</div>
 					))}
 				</div>
-				<p className="mt-1.5 text-foreground/55 text-xs leading-relaxed">
+				<p className="mt-1.5 text-foreground/60 text-xs leading-relaxed">
 					Text and a link, without photos. Deleting the post here does not
 					delete it there.
 				</p>

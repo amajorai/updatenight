@@ -53,7 +53,7 @@ export function ThreadItemHead({
 				{line && <span aria-hidden="true" className={THREAD_LINE} />}
 			</div>
 			<div className={cn("min-w-0 flex-1", line ? "pb-5" : "pb-1")}>
-				<p className="flex min-w-0 items-center gap-1.5 text-[13.5px] text-foreground/45 leading-5">
+				<p className="flex min-w-0 items-center gap-1.5 text-[13.5px] text-foreground/60 leading-5">
 					<span className="truncate">{itemLabel(item)}</span>
 					{item.publishedAt && (
 						<>

@@ -28,7 +28,7 @@ import { withVia } from "@/src/lib/post-via";
 import { useViewer } from "@/src/lib/use-viewer";
 
 const COUNT_LINK =
-	"text-foreground/55 tabular-nums underline-offset-4 outline-none transition-colors hover:text-foreground hover:underline focus-visible:underline";
+	"text-foreground/60 tabular-nums underline-offset-4 outline-none transition-colors hover:text-foreground hover:underline focus-visible:underline";
 
 /**
  * One follow, for every Follow button: its state as the viewer sees it, and

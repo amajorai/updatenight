@@ -32,7 +32,7 @@ function IssueHeader({ issue }: { issue: PublicIssue }) {
 				{issue.subject}
 			</h1>
 			{issue.preheader && (
-				<p className="mt-5 text-[17px] text-foreground/55 leading-relaxed">
+				<p className="mt-5 text-[17px] text-foreground/60 leading-relaxed">
 					{issue.preheader}
 				</p>
 			)}

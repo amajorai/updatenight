@@ -90,7 +90,7 @@ function FirstMessageDialog({
 					<label className="block">
 						<span className="sr-only">Your message</span>
 						<textarea
-							className="block max-h-[30dvh] min-h-28 w-full resize-y rounded-2xl bg-frame px-3.5 py-2.5 text-[15px] outline-none placeholder:text-foreground/40 focus-visible:ring-2 focus-visible:ring-ring"
+							className="block max-h-[30dvh] min-h-28 w-full resize-y rounded-2xl bg-frame px-3.5 py-2.5 text-[15px] outline-none placeholder:text-foreground/60 focus-visible:ring-2 focus-visible:ring-ring"
 							maxLength={MESSAGE_MAX_LENGTH}
 							onChange={(event) => {
 								setBody(event.target.value);
@@ -99,7 +99,7 @@ function FirstMessageDialog({
 							placeholder="Write a message"
 							value={body}
 						/>
-						<span className="mt-1 block text-right text-[12.5px] text-foreground/50 tabular-nums">
+						<span className="mt-1 block text-right text-[12.5px] text-foreground/60 tabular-nums">
 							{body.length} / {MESSAGE_MAX_LENGTH}
 						</span>
 					</label>

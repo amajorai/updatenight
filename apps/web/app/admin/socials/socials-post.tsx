@@ -161,7 +161,7 @@ export function SocialPostForm({
 							className={`text-xs tabular-nums ${
 								limit !== null && length > limit
 									? "text-amber-800 dark:text-amber-200"
-									: "text-foreground/55"
+									: "text-foreground/60"
 							}`}
 							id="social-count"
 						>
@@ -190,7 +190,7 @@ export function SocialPostForm({
 								/>
 								<span className="min-w-0 truncate">
 									{account.label}
-									<span className="ml-2 text-foreground/50">
+									<span className="ml-2 text-foreground/60">
 										{PLATFORM_INFO[account.platform].label}
 									</span>
 								</span>
@@ -224,7 +224,7 @@ export function SocialPostForm({
 								value={imageUrl}
 							/>
 							{needsImage && (
-								<p className="text-foreground/55 text-xs">
+								<p className="text-foreground/60 text-xs">
 									Instagram only posts with a public image.
 								</p>
 							)}
@@ -264,7 +264,7 @@ export function SocialPosts({ posts }: { posts: readonly SocialPost[] }) {
 							<p className="line-clamp-3 min-w-0 whitespace-pre-line text-[15px] text-foreground">
 								{post.text}
 							</p>
-							<span className="shrink-0 text-foreground/50 text-xs tabular-nums">
+							<span className="shrink-0 text-foreground/60 text-xs tabular-nums">
 								<LocalTime format="shortDateTime" value={post.createdAt} />
 							</span>
 						</div>

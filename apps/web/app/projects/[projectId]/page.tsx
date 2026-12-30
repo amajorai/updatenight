@@ -111,7 +111,7 @@ export default async function ProjectPage({
 			}
 		>
 			<article>
-				<nav aria-label="Breadcrumb" className="text-[13px] text-foreground/45">
+				<nav aria-label="Breadcrumb" className="text-[13px] text-foreground/60">
 					<Link className="hover:text-foreground" href="/projects">
 						Projects
 					</Link>
@@ -195,11 +195,11 @@ export default async function ProjectPage({
 					<aside className="space-y-5">
 						<dl className={`${RULED} divide-y divide-border text-[14px]`}>
 							<div className="flex justify-between gap-4 px-4 py-3">
-								<dt className="text-foreground/50">Type</dt>
+								<dt className="text-foreground/60">Type</dt>
 								<dd className="truncate text-right capitalize">{typeLabel}</dd>
 							</div>
 							<div className="flex justify-between gap-4 px-4 py-3">
-								<dt className="text-foreground/50">Category</dt>
+								<dt className="text-foreground/60">Category</dt>
 								<dd className="truncate text-right">{project.category}</dd>
 							</div>
 						</dl>

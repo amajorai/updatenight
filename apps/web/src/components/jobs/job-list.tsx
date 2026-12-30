@@ -175,7 +175,7 @@ function JobPager({ filters, pages }: { filters: JobFilters; pages: number }) {
 			) : (
 				<span />
 			)}
-			<span className="text-[13.5px] text-foreground/50 tabular-nums">
+			<span className="text-[13.5px] text-foreground/60 tabular-nums">
 				Page {page} of {pages}
 			</span>
 			{page < pages ? (
@@ -207,7 +207,7 @@ export function JobList({
 				<h2 className={SECTION_TITLE} id="job-list">
 					{hasJobFilters(filters) ? "Jobs that fit your filters" : "Open jobs"}
 				</h2>
-				<span className="text-[13px] text-foreground/45 tabular-nums">
+				<span className="text-[13px] text-foreground/60 tabular-nums">
 					{result.total} {result.total === 1 ? "job" : "jobs"}
 				</span>
 			</div>

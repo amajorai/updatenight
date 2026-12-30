@@ -78,7 +78,7 @@ export function MailForm({
 						/>
 						<InputGroupAddon align="inline-end">@{domain}</InputGroupAddon>
 					</InputGroup>
-					<p className="text-foreground/55 text-xs" id={`${id}-hint`}>
+					<p className="text-foreground/60 text-xs" id={`${id}-hint`}>
 						Letters, digits, dots, hyphens and underscores.
 					</p>
 				</div>
@@ -95,7 +95,7 @@ export function MailForm({
 						type="email"
 						value={destination}
 					/>
-					<p className="text-foreground/55 text-xs">
+					<p className="text-foreground/60 text-xs">
 						Cloudflare mails this inbox a link to confirm it.
 					</p>
 				</div>
@@ -158,12 +158,12 @@ export function MailRowPanel({
 					<p className="truncate font-medium text-[17px] text-foreground">
 						{row.name || row.email}
 						{isViewer && (
-							<span className="ml-2 font-normal text-foreground/50 text-sm">
+							<span className="ml-2 font-normal text-foreground/60 text-sm">
 								You
 							</span>
 						)}
 					</p>
-					<p className="truncate text-foreground/55 text-sm">{row.email}</p>
+					<p className="truncate text-foreground/60 text-sm">{row.email}</p>
 				</div>
 				{row.address && !editing && <Status verified={row.verified} />}
 			</div>
@@ -219,13 +219,13 @@ function MailSummary({
 		<div className="flex flex-col gap-4">
 			<dl className="grid gap-x-8 gap-y-3 text-sm sm:grid-cols-2">
 				<div className="min-w-0">
-					<dt className="text-foreground/55">Address</dt>
+					<dt className="text-foreground/60">Address</dt>
 					<dd className="truncate font-medium text-[16px] text-foreground">
 						{row.address}
 					</dd>
 				</div>
 				<div className="min-w-0">
-					<dt className="text-foreground/55">Forwards to</dt>
+					<dt className="text-foreground/60">Forwards to</dt>
 					<dd className="truncate text-[16px] text-foreground">
 						{row.destination}
 					</dd>

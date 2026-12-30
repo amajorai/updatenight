@@ -109,7 +109,7 @@ export function CountryPicker({
 					<span
 						className={cn(
 							"font-medium text-[11px] uppercase tracking-wider",
-							sgActive ? "text-background/55" : "text-foreground/45"
+							sgActive ? "text-background/70" : "text-foreground/60"
 						)}
 					>
 						Deals that work in

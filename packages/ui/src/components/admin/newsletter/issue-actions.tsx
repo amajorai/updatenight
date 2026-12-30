@@ -28,7 +28,7 @@ const LIMITS = { subject: 150, preheader: 200, intro: 1500 } as const;
 
 function Counter({ max, value }: { max: number; value: string }) {
 	return (
-		<span className="text-[13px] text-foreground/45 tabular-nums">
+		<span className="text-[13px] text-foreground/60 tabular-nums">
 			{value.length} of {max}
 		</span>
 	);
@@ -261,16 +261,16 @@ export function IssueActions({
 					</Button>
 				)}
 			</div>
-			<p className="text-[14px] text-foreground/55">
+			<p className="text-[14px] text-foreground/60">
 				{readers === null
 					? `Readers with the ${kind} digest on get it at its send time.`
 					: `${plural(readers, "reader")} with the ${kind} digest on get it at its send time.`}
 			</p>
 			{publicEnabled === false && (
-				<p className="text-[14px] text-foreground/55">{TEST_MAIL_PUBLIC_OFF}</p>
+				<p className="text-[14px] text-foreground/60">{TEST_MAIL_PUBLIC_OFF}</p>
 			)}
 			{!rebuildable && (
-				<p className="text-[14px] text-foreground/55">
+				<p className="text-[14px] text-foreground/60">
 					Rebuild works on the draft of the next {kind} send only.
 				</p>
 			)}

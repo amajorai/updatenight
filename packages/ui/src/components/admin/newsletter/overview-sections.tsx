@@ -113,7 +113,7 @@ export function GrowthSection({
 						Where active readers came from
 					</h3>
 					{activeSources.length === 0 ? (
-						<p className="py-2.5 text-[15px] text-foreground/55">
+						<p className="py-2.5 text-[15px] text-foreground/60">
 							No active readers yet.
 						</p>
 					) : (

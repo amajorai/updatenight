@@ -109,7 +109,7 @@ export function VerifyEmailLine({
 }) {
 	const { send, state, widget } = useVerificationLink(email);
 	return (
-		<div className={cn("mt-2 text-[13.5px] text-foreground/55", className)}>
+		<div className={cn("mt-2 text-[13.5px] text-foreground/60", className)}>
 			<p>
 				Your account email isn't verified.{" "}
 				<button

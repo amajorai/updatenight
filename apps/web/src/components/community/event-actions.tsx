@@ -87,7 +87,7 @@ export function EventActions({
 				</p>
 			</div>
 			{isPast && (
-				<div className="mt-3 flex h-10 items-center justify-center rounded-full bg-background text-[13px] text-foreground/50">
+				<div className="mt-3 flex h-10 items-center justify-center rounded-full bg-background text-[13px] text-foreground/60">
 					This event has ended
 				</div>
 			)}
@@ -116,7 +116,7 @@ export function EventActions({
 			)}
 			{event.registrationUrl && (
 				<a
-					className="mt-2.5 mb-1.5 inline-flex w-full items-center justify-center gap-1.5 text-[13px] text-foreground/55 hover:text-foreground"
+					className="mt-2.5 mb-1.5 inline-flex w-full items-center justify-center gap-1.5 text-[13px] text-foreground/60 hover:text-foreground"
 					href={event.registrationUrl}
 					rel="noopener noreferrer"
 					target="_blank"

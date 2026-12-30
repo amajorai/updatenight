@@ -15,8 +15,9 @@ export function authReturnPath(
 	return getSafeRedirectPath(safeRedirect(value));
 }
 
-/** "/admin" itself, with or without a query, and every page under it. */
+/** The page itself, with or without a query, and every page under it. */
 const ADMIN_PAGE = /^\/admin(?:[/?#]|$)/;
+const ACCOUNT_PAGE = /^\/account(?:[/?#]|$)/;
 
 /**
  * Where a sign in from the admin area leads back to: the admin page that was
@@ -25,6 +26,12 @@ const ADMIN_PAGE = /^\/admin(?:[/?#]|$)/;
 export function adminReturnPath(asked: string | null): string {
 	const path = authReturnPath(asked ?? undefined);
 	return ADMIN_PAGE.test(path) ? path : "/admin";
+}
+
+/** The same for the account pages, else the account page itself. */
+export function accountReturnPath(asked: string | null): string {
+	const path = authReturnPath(asked ?? undefined);
+	return ACCOUNT_PAGE.test(path) ? path : "/account";
 }
 
 /**

@@ -73,7 +73,7 @@ function PostRow({
 				name={post.author.name}
 			/>
 			<span className="min-w-0 flex-1">
-				<span className="flex min-w-0 items-center gap-1 text-[13px] text-foreground/55">
+				<span className="flex min-w-0 items-center gap-1 text-[13px] text-foreground/60">
 					<span className="truncate font-medium text-foreground/80">
 						{post.author.name}
 					</span>
@@ -103,7 +103,7 @@ function PersonRow({ person, q }: { person: QuickSearchPerson; q: string }) {
 			<span className="min-w-0 truncate text-foreground/80">
 				<Highlighted q={q} text={person.name} />
 			</span>
-			<span className="min-w-0 shrink-[9999] truncate text-[13px] text-foreground/45">
+			<span className="min-w-0 shrink-[9999] truncate text-[13px] text-foreground/60">
 				@{person.handle}
 			</span>
 		</>
@@ -140,7 +140,7 @@ function ProjectRow({
 				<Highlighted q={q} text={project.name} />
 			</span>
 			{typeof project.stars === "number" && project.stars > 0 && (
-				<span className="ml-auto inline-flex shrink-0 items-center gap-1 text-[13px] text-foreground/45 tabular-nums">
+				<span className="ml-auto inline-flex shrink-0 items-center gap-1 text-[13px] text-foreground/60 tabular-nums">
 					<Star aria-hidden="true" className="size-3.5" />
 					{compactStars(project.stars)}
 				</span>
@@ -252,7 +252,7 @@ export function SearchPanel({
 								role="group"
 							>
 								<p
-									className="px-2.5 pt-1.5 pb-1 font-medium text-[12.5px] text-foreground/45"
+									className="px-2.5 pt-1.5 pb-1 font-medium text-[12.5px] text-foreground/60"
 									id={`${listId}-${group.key}`}
 								>
 									{group.label}

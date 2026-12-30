@@ -90,7 +90,7 @@ function NavLink({
 const SHEET_ROW =
 	"flex min-h-12 w-full items-center justify-between gap-4 rounded-2xl px-3 py-2.5 text-left text-[17px] text-foreground tracking-[-0.01em] outline-none transition-colors focus-visible:ring-2 focus-visible:ring-ring active:bg-frame aria-[current=page]:bg-frame aria-[current=page]:font-semibold dark:active:bg-foreground/[0.08] dark:aria-[current=page]:bg-foreground/[0.08]";
 const SHEET_ROW_NOTE =
-	"min-w-0 truncate font-normal text-[13.5px] text-foreground/45 tracking-normal";
+	"min-w-0 truncate font-normal text-[13.5px] text-foreground/60 tracking-normal";
 
 function SheetLinks({
 	children,
@@ -108,7 +108,7 @@ function SheetLinks({
 }) {
 	return (
 		<section className="pt-4 first:pt-0">
-			<h3 className="px-3 pb-1 text-[13px] text-foreground/45">{title}</h3>
+			<h3 className="px-3 pb-1 text-[13px] text-foreground/60">{title}</h3>
 			{items.map((item) => (
 				<Link
 					aria-current={isItemActive(pathname, item) ? "page" : undefined}

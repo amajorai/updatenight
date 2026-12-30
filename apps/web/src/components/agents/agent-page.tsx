@@ -101,7 +101,7 @@ function Facts({ entry }: { entry: EntryDetail }) {
 			<dl className="divide-y divide-border rounded-2xl border border-border text-[14px]">
 				{rows.map(([label, value]) => (
 					<div className="flex justify-between gap-4 px-4 py-3" key={label}>
-						<dt className="shrink-0 text-foreground/50">{label}</dt>
+						<dt className="shrink-0 text-foreground/60">{label}</dt>
 						<dd className="min-w-0 truncate text-right text-foreground">
 							{value}
 						</dd>

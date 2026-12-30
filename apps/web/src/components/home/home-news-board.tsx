@@ -23,7 +23,7 @@ export function HomeNewsBoard({ news }: { news: NewsItemData[] }) {
 					Tonight's news
 				</h2>
 				<Link
-					className="text-[13.5px] text-foreground/50 transition-colors hover:text-foreground"
+					className="text-[13.5px] text-foreground/60 transition-colors hover:text-foreground"
 					href="/news"
 				>
 					All news
@@ -35,7 +35,7 @@ export function HomeNewsBoard({ news }: { news: NewsItemData[] }) {
 						className="group/news relative flex h-full items-start gap-4 bg-background px-5 py-4 transition-colors hover:bg-frame"
 						key={item._id}
 					>
-						<span className="w-6 shrink-0 pt-0.5 text-[13px] text-foreground/35 tabular-nums">
+						<span className="w-6 shrink-0 pt-0.5 text-[13px] text-foreground/60 tabular-nums">
 							{String(i + 1).padStart(2, "0")}
 						</span>
 						<span className="min-w-0 flex-1">
@@ -48,7 +48,7 @@ export function HomeNewsBoard({ news }: { news: NewsItemData[] }) {
 								{item.title}
 								<span className="sr-only"> (opens in a new tab)</span>
 							</a>
-							<span className="mt-1.5 flex items-center gap-1.5 text-[12.5px] text-foreground/45">
+							<span className="mt-1.5 flex items-center gap-1.5 text-[12.5px] text-foreground/60">
 								<MetaParts>
 									<OutletLink
 										className="gap-1.5"

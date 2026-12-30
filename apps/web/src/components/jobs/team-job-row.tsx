@@ -57,11 +57,11 @@ export function TeamJobRow({
 					>
 						{job.title}
 					</Link>
-					<p className="mt-1 text-[13.5px] text-foreground/55">
+					<p className="mt-1 text-[13.5px] text-foreground/60">
 						{jobPlace(job)} · {JOB_TYPE_LABELS[job.type]}
 					</p>
 					{standing !== "closed" && (
-						<p className="mt-0.5 text-[13.5px] text-foreground/45">
+						<p className="mt-0.5 text-[13.5px] text-foreground/60">
 							{standing === "open" ? "Listed until " : "Was listed until "}
 							<LocalTime format="date" value={job.expiresAt} />
 						</p>

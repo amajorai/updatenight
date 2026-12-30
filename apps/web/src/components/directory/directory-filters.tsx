@@ -69,7 +69,7 @@ export function DirectoryFilters({
 									<span
 										className={cn(
 											"tabular-nums",
-											on ? "text-background/55" : "text-foreground/35"
+											on ? "text-background/70" : "text-foreground/60"
 										)}
 									>
 										{count.toLocaleString("en-US")}
@@ -99,7 +99,7 @@ export function DirectoryFilters({
 					</label>
 					<input
 						className={cn(
-							"h-full min-w-0 flex-1 bg-transparent text-[14px] outline-none placeholder:text-foreground/40",
+							"h-full min-w-0 flex-1 bg-transparent text-[14px] outline-none placeholder:text-foreground/60",
 							// The cross of the browser would stand next to ours.
 							q && "[&::-webkit-search-cancel-button]:hidden"
 						)}

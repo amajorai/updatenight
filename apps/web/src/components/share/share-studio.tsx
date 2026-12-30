@@ -130,7 +130,7 @@ export function ShareStudio({
 
 				<div className={STUDIO_GRID}>
 					{card === "failed" ? (
-						<p className="rounded-xl bg-frame px-4 py-6 text-center text-[13px] text-foreground/55">
+						<p className="rounded-xl bg-frame px-4 py-6 text-center text-[13px] text-foreground/60">
 							The image did not load. The captions and link still work.
 						</p>
 					) : (

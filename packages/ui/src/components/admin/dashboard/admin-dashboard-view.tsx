@@ -98,7 +98,7 @@ function Stat({
 			<span className="font-medium text-[15px] text-foreground underline-offset-4 group-hover:underline">
 				{label}
 			</span>
-			<span className="mt-1 text-[15px] text-foreground/55">{detail}</span>
+			<span className="mt-1 text-[15px] text-foreground/60">{detail}</span>
 			<span className="mt-4 text-[40px] text-foreground tabular-nums leading-none tracking-[-0.03em]">
 				{n(value)}
 			</span>
@@ -133,7 +133,7 @@ function StateBar({
 				>
 					{label}
 				</Link>
-				<span className="text-foreground/45 text-sm tabular-nums">
+				<span className="text-foreground/60 text-sm tabular-nums">
 					{n(total)} total
 				</span>
 			</div>
@@ -151,7 +151,7 @@ function StateBar({
 			<div className="flex flex-wrap gap-x-5 gap-y-1 text-sm">
 				{parts.map((p) => (
 					<span
-						className="flex items-center gap-2 text-foreground/55"
+						className="flex items-center gap-2 text-foreground/60"
 						key={p.label}
 					>
 						<span
@@ -205,7 +205,7 @@ function RecentJobs({ jobs }: { jobs: AdminDashboardJob[] }) {
 							/>
 							{SOURCE_LABEL[job.sourceKind] ?? job.sourceKind}
 						</span>
-						<span className="order-3 col-span-2 text-foreground/55 sm:order-none sm:col-span-1">
+						<span className="order-3 col-span-2 text-foreground/60 sm:order-none sm:col-span-1">
 							{state.label}, {n(job.extractedCount)} extracted
 							{job.errors > 0 && (
 								<span className="text-rose-600 dark:text-rose-400">
@@ -214,7 +214,7 @@ function RecentJobs({ jobs }: { jobs: AdminDashboardJob[] }) {
 							)}
 						</span>
 						<LocalTime
-							className="text-foreground/45 tabular-nums"
+							className="text-foreground/60 tabular-nums"
 							format="shortDateTime"
 							value={job.createdAt}
 						/>

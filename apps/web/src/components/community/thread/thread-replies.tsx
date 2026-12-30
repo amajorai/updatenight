@@ -43,7 +43,7 @@ export type RepliesSource =
 	| { id: string; itemType: ReplyTargetType; kind: "item" };
 
 const MORE =
-	"inline-flex items-center rounded-full font-semibold text-[14px] text-foreground/55 outline-none transition-colors hover:text-foreground focus-visible:ring-2 focus-visible:ring-ring pointer-coarse:min-h-11";
+	"inline-flex items-center rounded-full font-semibold text-[14px] text-foreground/60 outline-none transition-colors hover:text-foreground focus-visible:ring-2 focus-visible:ring-ring pointer-coarse:min-h-11";
 
 /** The key of a thread in the viewer's live state. */
 function sourceKey(source: RepliesSource): string {

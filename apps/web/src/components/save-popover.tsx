@@ -427,7 +427,7 @@ export function SavePopover({
 					<p className="font-medium text-foreground text-sm">
 						{getSavePopoverTitle(saved, saveError)}
 					</p>
-					<p className="mt-0.5 text-foreground/50 text-xs">
+					<p className="mt-0.5 text-foreground/60 text-xs">
 						{pendingSync
 							? WILL_SYNC_NOTICE
 							: getSavePopoverDescription(saved, saveError)}

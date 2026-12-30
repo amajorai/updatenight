@@ -45,7 +45,7 @@ export function FeedIssueCard({ issue }: { issue: IssueSummary }) {
 					</span>
 					{issue.sentAt && (
 						<TimeAgo
-							className="text-[14px] text-foreground/45"
+							className="text-[14px] text-foreground/60"
 							value={issue.sentAt}
 						/>
 					)}
@@ -59,11 +59,11 @@ export function FeedIssueCard({ issue }: { issue: IssueSummary }) {
 					</Link>
 				</h3>
 				{issue.preheader && (
-					<p className="mt-1 line-clamp-2 text-[14px] text-foreground/55 leading-[1.45]">
+					<p className="mt-1 line-clamp-2 text-[14px] text-foreground/60 leading-[1.45]">
 						{issue.preheader}
 					</p>
 				)}
-				<p className="mt-2.5 flex items-center gap-1 font-medium text-[13px] text-foreground/55 transition-colors duration-200 group-hover/row:text-foreground">
+				<p className="mt-2.5 flex items-center gap-1 font-medium text-[13px] text-foreground/60 transition-colors duration-200 group-hover/row:text-foreground">
 					Read the issue
 					<ArrowRight aria-hidden="true" className="size-3.5 shrink-0" />
 				</p>

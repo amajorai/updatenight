@@ -135,6 +135,29 @@ describe("likes and replies on news and tools in the feed", () => {
 		});
 	});
 
+	it("keeps a like that is asked for twice, and one taken back twice", async () => {
+		session.viewer = signedIn;
+		results["News.exists"] = { _id: id(STORY) };
+		const path = `/items/news/${STORY}/like`;
+		results["ItemReaction.findOne"] = { likedBy: ["user-1"] };
+		results["ItemReaction.findOneAndUpdate"] = { likedBy: ["user-1"] };
+		const again = await send("POST", path, { liked: true });
+		expect(await again.json()).toEqual({ liked: true, likeCount: 1 });
+
+		// Never liked by anybody, so there is no record, and none is made.
+		results["ItemReaction.findOne"] = null;
+		results["ItemReaction.findOneAndUpdate"] = null;
+		const gone = await send("POST", path, { liked: false });
+		expect(await gone.json()).toEqual({ liked: false, likeCount: 0 });
+
+		expect(
+			calls["ItemReaction.findOneAndUpdate"]?.map((call) => call.slice(1))
+		).toEqual([
+			[{ $addToSet: { likedBy: "user-1" } }, { new: true, upsert: true }],
+			[{ $pull: { likedBy: "user-1" } }, { new: true, upsert: false }],
+		]);
+	});
+
 	it("refuses a visitor, a wrong kind or id, and a row that is not published", async () => {
 		expect((await send("POST", `/items/news/${STORY}/like`)).status).toBe(401);
 

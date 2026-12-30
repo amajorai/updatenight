@@ -193,7 +193,7 @@ export function OwnLaunches({
 							>
 								{launch.projectTitle}
 							</Link>
-							<p className="text-[13px] text-foreground/55">
+							<p className="text-[13px] text-foreground/60">
 								<LaunchState launch={launch} today={today} />
 							</p>
 						</div>

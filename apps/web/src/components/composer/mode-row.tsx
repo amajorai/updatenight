@@ -68,7 +68,7 @@ export function ModeRow({
 								"inline-flex h-8 items-center rounded-lg px-2.5 text-[14px] outline-none transition-colors focus-visible:ring-2 focus-visible:ring-ring",
 								selected
 									? "bg-muted font-medium text-foreground"
-									: "text-foreground/55 hover:text-foreground"
+									: "text-foreground/60 hover:text-foreground"
 							)}
 							data-mode={tab.mode}
 							id={`${modePanelId(dockId, tab.mode)}-tab`}

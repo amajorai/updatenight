@@ -1,4 +1,5 @@
 import { describe, expect, test } from "bun:test";
+import { PathnameContext } from "next/dist/shared/lib/hooks-client-context.shared-runtime";
 import { renderToStaticMarkup } from "react-dom/server";
 import type { SaveFailure } from "@/src/actions/save-actions";
 import { NotSaved } from "./save-popover-folders";
@@ -13,12 +14,14 @@ const nothing = () => undefined;
 
 function panel(error: SaveFailure | null, saving = false) {
 	return renderToStaticMarkup(
-		<NotSaved
-			error={error}
-			onLeave={nothing}
-			onSaveAgain={nothing}
-			saving={saving}
-		/>
+		<PathnameContext.Provider value="/tools">
+			<NotSaved
+				error={error}
+				onLeave={nothing}
+				onSaveAgain={nothing}
+				saving={saving}
+			/>
+		</PathnameContext.Provider>
 	);
 }
 
@@ -42,7 +45,7 @@ describe("the panel of an entry that is not saved", () => {
 	test("only a signed-out person is asked to sign in", () => {
 		expect(getSavePopoverTitle(false, "sign-in")).toBe("Add to Saved");
 		const html = panel("sign-in");
-		expect(html).toContain('href="/login"');
+		expect(html).toContain('href="/login?redirect=%2Ftools');
 		expect(html).not.toContain("Save again");
 	});
 

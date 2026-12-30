@@ -1,6 +1,8 @@
 // The way back to an admin page after signing in (#379): with a second step
 // that is set up on the way, with one that is asked for, with a sign-in that
-// is too old to set one up, for a member, and with addresses of other sites.
+// is too old to set one up, for a member, after a session that ended (#382),
+// and with addresses of other sites. And back to an account page and to the
+// page of a bookmark.
 
 import assert from "node:assert/strict";
 import {
@@ -50,6 +52,9 @@ async function seesDrafts(page) {
 		);
 	}
 }
+
+const INVITE = "/account/referrals";
+const TOOLS = "/directory?type=tools&q=harbour";
 
 const saved = (page) =>
 	page.getByRole("button", { name: "I saved them" }).click();
@@ -134,6 +139,77 @@ export const scenes = [
 			);
 			assert.equal(await heading(page, "Domain rating").count(), 0);
 			await shot("7-member");
+			await page
+				.getByRole("button", { name: "Sign in with another account" })
+				.click();
+			await atSignIn(page, RATING);
+			await signIn(page, site.people.root);
+			await landsOn(page, RATING, seesRating);
+		},
+	},
+	{
+		as: "root",
+		// What still asks when the session is gone.
+		expected: ["/messages/unread answered 401"],
+		name: "ended",
+		play: async ({ context, open, page, shot, site, view }) => {
+			await open("/admin/entries");
+			await heading(page, "Entries").waitFor();
+			await context.clearCookies();
+			const menu = view.width < 500 ? "Admin sections" : "Admin";
+			await page
+				.getByRole("navigation", { exact: true, name: menu })
+				.getByRole("link", { exact: true, name: "Publishers" })
+				.click();
+			await atSignIn(page, "/admin/brands");
+			await shot("8-session-ended");
+			await signIn(page, site.people.root);
+			await landsOn(page, "/admin/brands", () =>
+				heading(page, "Publishers").waitFor()
+			);
+		},
+	},
+	{
+		name: "account",
+		play: async ({ open, page, shot, site }) => {
+			await open(INVITE);
+			await atSignIn(page, INVITE);
+			await signIn(page, site["admin-return"].member);
+			await landsOn(page, INVITE, () =>
+				heading(page, "Invite friends").waitFor()
+			);
+			await shot("9-invite-friends");
+		},
+	},
+	{
+		// Nothing is saved for a visitor, and they have no folders.
+		expected: [
+			"/library/saves answered 401",
+			"/library/collections answered 401",
+		],
+		name: "bookmark",
+		play: async ({ open, page, shot, site }) => {
+			await open(TOOLS);
+			await page
+				.getByRole("button", { name: /^Save Harbour tool/ })
+				.filter({ visible: true })
+				.first()
+				.click();
+			const signInLink = page
+				.getByRole("dialog")
+				.getByRole("link", { exact: true, name: "Sign in" });
+			await signInLink.waitFor();
+			await shot("10-bookmark");
+			await signInLink.click();
+			await atSignIn(page, TOOLS);
+			await signIn(page, site["admin-return"].member);
+			await landsOn(page, TOOLS, () =>
+				page
+					.getByText("Harbour tool 1")
+					.filter({ visible: true })
+					.first()
+					.waitFor()
+			);
 		},
 	},
 	{

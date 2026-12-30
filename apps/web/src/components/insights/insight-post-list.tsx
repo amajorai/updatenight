@@ -79,7 +79,7 @@ function PostRow({ current, post }: { current: boolean; post: InsightPost }) {
 				<span className="line-clamp-2 break-words text-[14px] text-foreground leading-snug">
 					{post.title}
 				</span>
-				<span className="mt-1 block text-[12.5px] text-foreground/50">
+				<span className="mt-1 block text-[12.5px] text-foreground/60">
 					{postedOn.format(new Date(post.createdAt))}
 				</span>
 				<span className="mt-1.5 flex flex-wrap gap-x-3 gap-y-1 text-[12.5px] text-foreground/60 tabular-nums">
@@ -142,7 +142,7 @@ function Rows({ filter, q }: { filter: InsightListFilter; q: string }) {
 	}
 	if (!list.data) {
 		return (
-			<p className="px-3 py-4 text-[14px] text-foreground/55" role="alert">
+			<p className="px-3 py-4 text-[14px] text-foreground/60" role="alert">
 				Could not load your posts.{" "}
 				<button
 					className="font-medium text-foreground underline underline-offset-4"
@@ -164,7 +164,7 @@ function Rows({ filter, q }: { filter: InsightListFilter; q: string }) {
 	];
 	if (posts.length === 0) {
 		return (
-			<p className="px-3 py-4 text-[14px] text-foreground/55">
+			<p className="px-3 py-4 text-[14px] text-foreground/60">
 				{q ? "Nothing found." : NOTHING[filter.type]}
 			</p>
 		);
@@ -211,7 +211,7 @@ export function InsightPostList() {
 		<div className="space-y-3">
 			<input
 				aria-label="Search your posts"
-				className={cn(SEARCH_FIELD, "w-full pointer-coarse:h-11")}
+				className={cn(SEARCH_FIELD, "pointer-coarse:h-11 w-full")}
 				maxLength={80}
 				onChange={(event) => search(event.target.value)}
 				placeholder="Search your posts"
@@ -263,7 +263,7 @@ export function InsightPostList() {
 				))}
 			</fieldset>
 			{filter ? <Rows filter={filter} q={q} /> : <InsightPostsLoading />}
-			<p className="px-3 text-[12.5px] text-foreground/50">
+			<p className="px-3 text-[12.5px] text-foreground/60">
 				Shares are those of signed-in members in the last 180 days.
 			</p>
 		</div>

@@ -125,7 +125,7 @@ export function BrowserAlerts({
 					<h3 className="font-medium text-[14.5px] text-foreground">
 						This browser
 					</h3>
-					<p className="mt-0.5 text-[13.5px] text-foreground/55 leading-relaxed">
+					<p className="mt-0.5 text-[13.5px] text-foreground/60 leading-relaxed">
 						{status === "on" || status === "off"
 							? devicesLine(data.devices)
 							: notes[status]}

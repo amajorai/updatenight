@@ -60,14 +60,14 @@ export default function BrandKitPage() {
 	return (
 		<PageShell>
 			<header>
-				<p className="font-medium text-foreground/45 text-xs uppercase tracking-wider">
+				<p className="font-medium text-foreground/60 text-xs uppercase tracking-wider">
 					Press and partners
 				</p>
 				<h1 className="mt-3 max-w-3xl font-display font-normal text-[48px] text-foreground leading-[0.95] tracking-[-0.02em] sm:text-[76px]">
 					Brand kit
 				</h1>
 				<div className="mt-5 flex flex-wrap items-end justify-between gap-x-10 gap-y-6">
-					<p className="max-w-lg text-[15px] text-foreground/55 leading-relaxed sm:text-base">
+					<p className="max-w-lg text-[15px] text-foreground/60 leading-relaxed sm:text-base">
 						The mark, the name, our colours and wallpapers. Free to use when you
 						write about, review, link to or make videos about Update Night.
 					</p>
@@ -97,7 +97,7 @@ export default function BrandKitPage() {
 						href={`#${chapter.id}`}
 						key={chapter.id}
 					>
-						<span className="text-foreground/35 tabular-nums">{i + 1}</span>
+						<span className="text-foreground/60 tabular-nums">{i + 1}</span>
 						{chapter.label}
 					</a>
 				))}
@@ -164,7 +164,7 @@ export default function BrandKitPage() {
 				<div className="rounded-3xl bg-frame p-6 sm:p-10">
 					<p className="font-display text-[44px] text-foreground leading-[0.95] tracking-[-0.02em] sm:text-[76px]">
 						The social network{" "}
-						<span className="text-foreground/55">for builders.</span>
+						<span className="text-foreground/60">for builders.</span>
 					</p>
 				</div>
 			</KitSection>
@@ -196,12 +196,12 @@ export default function BrandKitPage() {
 						target="_blank"
 					>
 						<span className="font-display text-[64px] text-foreground leading-[0.9] tracking-[-0.02em] sm:text-[88px]">
-							For <em className="text-foreground/55">builders.</em>
+							For <em className="text-foreground/60">builders.</em>
 						</span>
 						<span className="flex items-center justify-between gap-4 text-[14px]">
 							<span>
 								<span className="block text-foreground">Instrument Serif</span>
-								<span className="block text-foreground/50">
+								<span className="block text-foreground/60">
 									Headlines and the name. Open Font License.
 								</span>
 							</span>
@@ -223,7 +223,7 @@ export default function BrandKitPage() {
 						<span className="flex items-center justify-between gap-4 text-[14px]">
 							<span>
 								<span className="block text-foreground">Geist</span>
-								<span className="block text-foreground/50">
+								<span className="block text-foreground/60">
 									Everything else. Open Font License.
 								</span>
 							</span>

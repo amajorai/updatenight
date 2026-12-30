@@ -86,19 +86,19 @@ function Facts({ job }: { job: Job }) {
 		<dl className={`${RULED} divide-y divide-border text-[14px]`}>
 			{facts.map((fact) => (
 				<div className="flex justify-between gap-4 px-4 py-3" key={fact.label}>
-					<dt className="shrink-0 text-foreground/50">{fact.label}</dt>
+					<dt className="shrink-0 text-foreground/60">{fact.label}</dt>
 					<dd className="min-w-0 break-words text-right">{fact.value}</dd>
 				</div>
 			))}
 			<div className="flex justify-between gap-4 px-4 py-3">
-				<dt className="shrink-0 text-foreground/50">Posted</dt>
+				<dt className="shrink-0 text-foreground/60">Posted</dt>
 				<dd className="text-right">
 					<LocalTime format="date" value={job.createdAt} />
 				</dd>
 			</div>
 			{job.open && (
 				<div className="flex justify-between gap-4 px-4 py-3">
-					<dt className="shrink-0 text-foreground/50">Listed until</dt>
+					<dt className="shrink-0 text-foreground/60">Listed until</dt>
 					<dd className="text-right">
 						<LocalTime format="date" value={job.expiresAt} />
 					</dd>
@@ -144,7 +144,7 @@ export function JobView({
 	const { job, match } = data;
 	return (
 		<article>
-			<nav aria-label="Breadcrumb" className="text-[13px] text-foreground/45">
+			<nav aria-label="Breadcrumb" className="text-[13px] text-foreground/60">
 				<Link className="hover:text-foreground" href={JOBS_PATH}>
 					Jobs
 				</Link>

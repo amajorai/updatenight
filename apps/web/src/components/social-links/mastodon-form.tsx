@@ -40,7 +40,7 @@ export function MastodonForm() {
 	return (
 		<form className="py-5 first:pt-0 last:pb-0" onSubmit={submit}>
 			<h3 className="font-medium text-[14.5px] text-foreground">Mastodon</h3>
-			<p className="mt-0.5 text-[13.5px] text-foreground/55 leading-relaxed">
+			<p className="mt-0.5 text-[13.5px] text-foreground/60 leading-relaxed">
 				Enter the server your account is on. You sign in there and allow Update
 				Night to post for you.
 			</p>

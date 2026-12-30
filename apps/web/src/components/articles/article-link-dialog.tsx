@@ -126,7 +126,7 @@ function LinkForm({
 						value={words}
 					/>
 					{kind === "picture" && (
-						<p className="text-[13px] text-foreground/50">
+						<p className="text-[13px] text-foreground/60">
 							Read aloud to people who cannot see the picture.
 						</p>
 					)}

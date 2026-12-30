@@ -38,7 +38,7 @@ export function PresetSelect({
 						"min-w-[28px] rounded-sm",
 						value === n
 							? "bg-foreground/10 text-foreground hover:bg-foreground/10 hover:text-foreground"
-							: "text-foreground/40"
+							: "text-foreground/60"
 					)}
 					disabled={disabled}
 					key={n}

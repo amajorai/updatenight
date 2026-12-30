@@ -38,11 +38,11 @@ export function FeedTopReply({
 						·
 					</span>
 					<TimeAgo
-						className="shrink-0 text-[13px] text-foreground/45"
+						className="shrink-0 text-[13px] text-foreground/60"
 						value={reply.createdAt}
 					/>
 					{reply.likeCount > 0 && (
-						<span className="ml-auto inline-flex shrink-0 items-center gap-1 text-[12.5px] text-foreground/45 tabular-nums">
+						<span className="ml-auto inline-flex shrink-0 items-center gap-1 text-[12.5px] text-foreground/60 tabular-nums">
 							<Heart aria-hidden="true" className="size-3.5" />
 							{compactCount(reply.likeCount)}
 						</span>

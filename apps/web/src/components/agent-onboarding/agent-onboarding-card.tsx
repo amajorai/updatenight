@@ -40,7 +40,7 @@ const TOOL_ROWS = TOOL_LINES.flatMap(([page, line]) => {
 
 /** The cross of the card: quiet on the frame, a full 36px to tap. */
 const CARD_CLOSE =
-	"absolute top-1.5 right-1.5 flex size-9 cursor-pointer items-center justify-center rounded-full text-foreground/45 outline-none transition-colors hover:bg-background hover:text-foreground focus-visible:ring-2 focus-visible:ring-ring";
+	"absolute top-1.5 right-1.5 flex size-9 cursor-pointer items-center justify-center rounded-full text-foreground/60 outline-none transition-colors hover:bg-background hover:text-foreground focus-visible:ring-2 focus-visible:ring-ring";
 
 /**
  * Hidden on this page already. A return to the home page without a reload

@@ -33,7 +33,7 @@ import type { ReactNode } from "react";
 // The parts of the request review dialog: the AI check, the entry form and
 // links to directory entries.
 
-export const LABEL = "font-normal text-foreground/50 text-xs";
+export const LABEL = "font-normal text-foreground/60 text-xs";
 
 /** The draft the form starts from when a request has none stored. */
 export function startingDraft(row: ToolRequestRow): ToolRequestDraft {

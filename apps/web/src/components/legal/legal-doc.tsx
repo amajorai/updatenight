@@ -87,7 +87,7 @@ export function Table({
 						<tr>
 							{head.map((cell) => (
 								<th
-									className="px-4 pt-3.5 pb-2.5 font-medium text-[12.5px] text-foreground/50 uppercase tracking-[0.08em]"
+									className="px-4 pt-3.5 pb-2.5 font-medium text-[12.5px] text-foreground/60 uppercase tracking-[0.08em]"
 									key={cell}
 									scope="col"
 								>
@@ -138,17 +138,17 @@ export function LegalDoc({
 		<PageShell width="narrow">
 			<article className="text-[15px] text-foreground/75 leading-relaxed">
 				<header>
-					<p className="font-medium text-foreground/45 text-xs uppercase tracking-wider">
+					<p className="font-medium text-foreground/60 text-xs uppercase tracking-wider">
 						Legal
 					</p>
 					<h1 className="mt-3 font-display font-normal text-[44px] text-foreground leading-[0.95] tracking-[-0.02em] sm:text-[64px]">
 						{title}
 					</h1>
-					<p className="mt-5 text-[13.5px] text-foreground/55">
+					<p className="mt-5 text-[13.5px] text-foreground/60">
 						Last updated{" "}
 						<time dateTime={LEGAL_UPDATED_ISO}>{LEGAL_UPDATED}</time>
 					</p>
-					<p className="mt-1 text-[13.5px] text-foreground/55">
+					<p className="mt-1 text-[13.5px] text-foreground/60">
 						Effective date: {LEGAL_UPDATED}
 					</p>
 					<div className="mt-6">{intro}</div>
@@ -158,7 +158,7 @@ export function LegalDoc({
 					aria-label="Contents"
 					className="mt-8 rounded-2xl bg-frame px-5 py-4"
 				>
-					<h2 className="text-[12.5px] text-foreground/45 uppercase tracking-[0.12em]">
+					<h2 className="text-[12.5px] text-foreground/60 uppercase tracking-[0.12em]">
 						Contents
 					</h2>
 					<ol className="mt-3 grid gap-x-6 gap-y-1.5 text-[14px] sm:grid-cols-2">
@@ -168,7 +168,7 @@ export function LegalDoc({
 									className="text-foreground/75 outline-none hover:text-foreground focus-visible:underline"
 									href={`#${section.id}`}
 								>
-									<span className="mr-2 text-foreground/35 tabular-nums">
+									<span className="mr-2 text-foreground/60 tabular-nums">
 										{i + 1}.
 									</span>
 									{section.title}
@@ -189,7 +189,7 @@ export function LegalDoc({
 							className="font-medium text-[19px] text-foreground tracking-[-0.01em]"
 							id={`${section.id}-title`}
 						>
-							<span className="mr-2 text-foreground/35 tabular-nums">
+							<span className="mr-2 text-foreground/60 tabular-nums">
 								{i + 1}.
 							</span>
 							{section.title}

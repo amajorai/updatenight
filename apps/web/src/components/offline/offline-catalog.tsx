@@ -35,7 +35,7 @@ const rowListClass =
 	"divide-y divide-foreground/[0.06] overflow-hidden rounded-xl border border-foreground/[0.06]";
 const rowLinkClass =
 	"flex items-center justify-between gap-4 px-4 py-3 transition-colors hover:bg-foreground/[0.04] focus-visible:bg-foreground/[0.04] focus-visible:outline-none";
-const mutedClass = "text-foreground/55 text-sm";
+const mutedClass = "text-foreground/60 text-sm";
 
 /**
  * The catalog copy of this device. `undefined` while it is read, `null` when
@@ -85,12 +85,12 @@ function newsDate(date: string, zone: string): string {
 function CopyNote({ copy }: { copy: CatalogCopy }) {
 	return (
 		<p
-			className="mb-3 flex flex-wrap items-center gap-x-2 gap-y-1 text-foreground/55 text-xs"
+			className="mb-3 flex flex-wrap items-center gap-x-2 gap-y-1 text-foreground/60 text-xs"
 			data-testid="offline-results-note"
 		>
 			<WifiOff aria-hidden="true" className="size-3.5 shrink-0" />
 			<span>{OFFLINE_RESULTS_NOTE}</span>
-			<span className="text-foreground/40">{savedAgo(copy.savedAt)}</span>
+			<span className="text-foreground/60">{savedAgo(copy.savedAt)}</span>
 		</p>
 	);
 }
@@ -132,11 +132,11 @@ function EntryRows({
 							<span className="block truncate font-medium text-foreground text-sm">
 								{entry.name}
 							</span>
-							<span className="block truncate text-foreground/50 text-xs">
+							<span className="block truncate text-foreground/60 text-xs">
 								{entry.tagline || kindLabel(entry.kind)}
 							</span>
 						</span>
-						<span className="hidden shrink-0 items-center gap-2 text-foreground/40 text-xs sm:flex">
+						<span className="hidden shrink-0 items-center gap-2 text-foreground/60 text-xs sm:flex">
 							{kindLabel(entry.kind)}
 							{entry.pricing !== "unknown" && (
 								<PricingBadge pricing={entry.pricing} />
@@ -165,13 +165,13 @@ function NewsRows({ news }: { news: CatalogNews[] }) {
 							<span className="block truncate font-medium text-foreground text-sm">
 								{item.title}
 							</span>
-							<span className="block truncate text-foreground/50 text-xs">
+							<span className="block truncate text-foreground/60 text-xs">
 								{[item.source, newsDate(item.date, zone)]
 									.filter(Boolean)
 									.join(" · ")}
 							</span>
 						</span>
-						<span className="hidden shrink-0 text-foreground/40 text-xs sm:inline">
+						<span className="hidden shrink-0 text-foreground/60 text-xs sm:inline">
 							Needs a connection
 						</span>
 					</a>
@@ -253,7 +253,7 @@ function OfflineEntryCard({ entry }: { entry: CatalogEntry }) {
 			className="rounded-xl border border-foreground/[0.06] p-5"
 			data-testid="offline-entry-card"
 		>
-			<p className="mb-1 text-foreground/45 text-xs">{kindLabel(entry.kind)}</p>
+			<p className="mb-1 text-foreground/60 text-xs">{kindLabel(entry.kind)}</p>
 			<h2 className="font-medium text-foreground text-lg">{entry.name}</h2>
 			{entry.tagline && (
 				<p className="mt-1 text-foreground/60 text-sm">{entry.tagline}</p>
@@ -266,7 +266,7 @@ function OfflineEntryCard({ entry }: { entry: CatalogEntry }) {
 					<Tag key={label} label={label} />
 				))}
 			</div>
-			<p className="mt-4 text-foreground/50 text-xs">
+			<p className="mt-4 text-foreground/60 text-xs">
 				{FULL_PAGE_NEEDS_CONNECTION}
 			</p>
 		</article>
@@ -353,7 +353,7 @@ function OfflineListingView({
 				<p className={cn("py-6", mutedClass)}>Nothing fits this filter.</p>
 			)}
 			{entries.length < total && filter.trim() === "" && (
-				<p className="mt-3 text-foreground/40 text-xs">
+				<p className="mt-3 text-foreground/60 text-xs">
 					Showing the newest {entries.length} of {total}. Use the filter to find
 					the others.
 				</p>

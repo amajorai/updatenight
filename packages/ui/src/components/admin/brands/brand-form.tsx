@@ -46,7 +46,7 @@ export function BrandForm({
 			<div className="grid grid-cols-2 gap-4">
 				<div className="flex flex-col gap-1">
 					<Label
-						className="font-normal text-foreground/50 text-xs"
+						className="font-normal text-foreground/60 text-xs"
 						htmlFor="b-name"
 					>
 						Name <span className="text-red-400">*</span>
@@ -65,7 +65,7 @@ export function BrandForm({
 				</div>
 				<div className="flex flex-col gap-1">
 					<Label
-						className="font-normal text-foreground/50 text-xs"
+						className="font-normal text-foreground/60 text-xs"
 						htmlFor="b-slug"
 					>
 						Slug
@@ -83,7 +83,7 @@ export function BrandForm({
 			</div>
 			<div className="flex flex-col gap-1">
 				<Label
-					className="font-normal text-foreground/50 text-xs"
+					className="font-normal text-foreground/60 text-xs"
 					htmlFor="b-website"
 				>
 					Website
@@ -98,7 +98,7 @@ export function BrandForm({
 			</div>
 			<div className="flex flex-col gap-1">
 				<Label
-					className="font-normal text-foreground/50 text-xs"
+					className="font-normal text-foreground/60 text-xs"
 					htmlFor="b-desc"
 				>
 					Description

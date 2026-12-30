@@ -94,7 +94,7 @@ function OpenSlot({
 				<p className="font-semibold text-[15px] text-foreground">
 					Your banner here
 				</p>
-				<p className="text-[13.5px] text-foreground/55 leading-snug">
+				<p className="text-[13.5px] text-foreground/60 leading-snug">
 					{left} of {HERO_SLOTS_PER_COUNTRY} hero spots left in{" "}
 					{countryName(country)}. {price} for the whole sale.
 				</p>

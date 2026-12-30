@@ -76,8 +76,8 @@ export function DealFilters({
 									className={cn(
 										"text-[12px]",
 										item.slug === campaign
-											? "text-background/60"
-											: "text-foreground/40"
+											? "text-background/70"
+											: "text-foreground/60"
 									)}
 								>
 									Upcoming

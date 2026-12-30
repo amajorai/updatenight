@@ -40,7 +40,7 @@ export function EmailAlerts({
 	return (
 		<div className="py-5 first:pt-0 last:pb-0">
 			<h3 className="font-medium text-[14.5px] text-foreground">Email</h3>
-			<p className="mt-0.5 text-[13.5px] text-foreground/55 leading-relaxed">
+			<p className="mt-0.5 text-[13.5px] text-foreground/60 leading-relaxed">
 				{data.verified
 					? "Sent to the email address of your account."
 					: "Confirm your email address first. Until then no alert emails are sent."}

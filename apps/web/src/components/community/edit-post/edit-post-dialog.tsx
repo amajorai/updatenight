@@ -114,7 +114,7 @@ function EditForm({
 									"text-[12.5px] tabular-nums",
 									length > POST_MAX_LENGTH
 										? "text-destructive"
-										: "text-foreground/40"
+										: "text-foreground/60"
 								)}
 							>
 								{length} / {POST_MAX_LENGTH}

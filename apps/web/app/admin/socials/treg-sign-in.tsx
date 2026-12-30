@@ -280,7 +280,7 @@ function PasteKey({ onSignedIn }: { onSignedIn: () => Promise<void> }) {
 						type="password"
 						value={token}
 					/>
-					<p className="text-foreground/55 text-xs">
+					<p className="text-foreground/60 text-xs">
 						Saved encrypted. Only the last characters are shown again.
 					</p>
 				</div>
@@ -295,7 +295,7 @@ function PasteKey({ onSignedIn }: { onSignedIn: () => Promise<void> }) {
 						spellCheck={false}
 						value={team}
 					/>
-					<p className="text-foreground/55 text-xs">
+					<p className="text-foreground/60 text-xs">
 						The team's short name on Treg. Empty uses your first team.
 					</p>
 				</div>

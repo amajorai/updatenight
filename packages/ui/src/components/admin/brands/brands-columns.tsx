@@ -21,7 +21,7 @@ export const BRAND_COLUMNS: ColumnDef<BrandRow>[] = [
 					width={24}
 				/>
 			) : (
-				<div className="ml-2 flex size-6 items-center justify-center rounded bg-foreground/10 font-medium text-foreground/40 text-xs">
+				<div className="ml-2 flex size-6 items-center justify-center rounded bg-foreground/10 font-medium text-foreground/60 text-xs">
 					{brand.name[0]}
 				</div>
 			);

@@ -161,7 +161,7 @@ export function YourStack() {
 								<div className="mb-3 flex flex-wrap items-center justify-between gap-x-3 gap-y-1 px-1">
 									<p
 										aria-live="polite"
-										className="text-[13.5px] text-foreground/55"
+										className="text-[13.5px] text-foreground/60"
 									>
 										<span className="font-medium text-foreground">
 											{selectedCount}
@@ -434,7 +434,7 @@ function StackItemRow({
 						</span>
 					</div>
 					{item.tagline && (
-						<p className="mt-1 break-words text-[13px] text-foreground/55 leading-relaxed">
+						<p className="mt-1 break-words text-[13px] text-foreground/60 leading-relaxed">
 							{item.tagline}
 						</p>
 					)}
@@ -465,7 +465,7 @@ function StackItemRow({
 			</div>
 			<button
 				aria-label={`Remove ${item.name}`}
-				className="absolute top-3 right-3 grid size-8 place-items-center rounded-full text-foreground/45 outline-none transition-colors hover:bg-background hover:text-foreground focus-visible:ring-2 focus-visible:ring-ring"
+				className="absolute top-3 right-3 grid size-8 place-items-center rounded-full text-foreground/60 outline-none transition-colors hover:bg-background hover:text-foreground focus-visible:ring-2 focus-visible:ring-ring"
 				onClick={onRemove}
 				title="Remove"
 				type="button"

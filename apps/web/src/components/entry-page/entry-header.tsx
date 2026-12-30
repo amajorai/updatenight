@@ -120,7 +120,7 @@ export function EntryHeader({
 	}
 	return (
 		<>
-			<nav aria-label="Breadcrumb" className="text-[13px] text-foreground/45">
+			<nav aria-label="Breadcrumb" className="text-[13px] text-foreground/60">
 				{crumbs.map((crumb, i) => (
 					<span key={crumb.href}>
 						{i > 0 && (

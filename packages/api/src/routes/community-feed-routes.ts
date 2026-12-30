@@ -2,6 +2,7 @@ import { zValidator } from "@hono/zod-validator";
 import type { CommunityPostRecord } from "@updatenight/db";
 import { isObjectId } from "@updatenight/db/object-id";
 import { Hono } from "hono";
+import { askedLike, likeUpdate } from "../lib/asked-like.ts";
 import { removePostedDraft } from "../lib/community-drafts.ts";
 import {
 	createCommunityPost,
@@ -184,18 +185,20 @@ community.post("/feed/:postId/like", requireUserMiddleware(), async (c) => {
 	}
 
 	const wasLiked = post.likedBy.includes(user.id);
-	const update = wasLiked
-		? { $pull: { likedBy: user.id } }
-		: { $addToSet: { likedBy: user.id } };
-	const updated = await CommunityPost.findOneAndUpdate(open, update, {
-		new: true,
-	})
+	const liked = (await askedLike(c)) ?? !wasLiked;
+	const updated = await CommunityPost.findOneAndUpdate(
+		open,
+		likeUpdate(liked, user.id),
+		{ new: true }
+	)
 		.select("likedBy")
 		.lean<Pick<CommunityPostRecord, "likedBy"> | null>();
 	forgetLiveCounts(`post:${postId}`);
-	noteFreshLike(wasLiked, { postId, userId: user.id });
+	if (liked && !wasLiked) {
+		noteFreshLike({ postId, userId: user.id });
+	}
 	return c.json({
-		liked: !wasLiked,
+		liked,
 		likeCount: updated?.likedBy.length ?? 0,
 	});
 });

@@ -39,7 +39,7 @@ export function IssueRow({
 	const locked = issueLockedFor(issue.kind, dailyAvailable);
 	return (
 		<li className="group/issue relative grid gap-x-8 gap-y-1.5 border-border border-b py-6 first:pt-0 sm:grid-cols-[9.5rem_minmax(0,1fr)]">
-			<p className="flex items-center gap-1.5 self-start text-[13px] text-foreground/50 tabular-nums sm:pt-2.5">
+			<p className="flex items-center gap-1.5 self-start text-[13px] text-foreground/60 tabular-nums sm:pt-2.5">
 				<time dateTime={issue.periodKey}>{issueDateLabel(issue)}</time>
 				<span aria-hidden="true">·</span>
 				{KIND_FILTER_LABELS[issue.kind]}

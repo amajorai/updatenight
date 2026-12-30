@@ -129,7 +129,7 @@ export function LaunchForm({
 					))}
 				</NativeSelect>
 				<p
-					className="mt-2 text-[13px] text-foreground/55 leading-relaxed"
+					className="mt-2 text-[13px] text-foreground/60 leading-relaxed"
 					id="launch-day-note"
 				>
 					{"A launch day runs for 24 hours. This one starts on "}

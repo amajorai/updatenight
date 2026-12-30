@@ -164,7 +164,7 @@ export default async function PublisherPage({ params, searchParams }: Props) {
 						<h1 className="break-words font-display font-normal text-[44px] text-foreground leading-[0.95] tracking-[-0.01em] sm:text-[60px]">
 							{publisher.name}
 						</h1>
-						<p className="mt-3 flex flex-wrap items-center gap-2 text-[14px] text-foreground/45">
+						<p className="mt-3 flex flex-wrap items-center gap-2 text-[14px] text-foreground/60">
 							<span>@{publisher.slug}</span>
 							{publisherCountLabels(entryCount, stories).map((label) => (
 								<Fragment key={label}>

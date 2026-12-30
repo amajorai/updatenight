@@ -76,7 +76,7 @@ export function MetricList<Key extends string>({
 										"text-[12.5px]",
 										compare === "higher"
 											? "font-medium text-foreground"
-											: "text-foreground/50"
+											: "text-foreground/60"
 									)}
 									title={`${typicalLabel}: ${number.format(Math.round(typical ?? 0))} at the same age`}
 								>
@@ -98,7 +98,7 @@ export function PrivateNote({
 	children?: string;
 }) {
 	return (
-		<p className="flex items-center gap-1.5 text-[12.5px] text-foreground/50">
+		<p className="flex items-center gap-1.5 text-[12.5px] text-foreground/60">
 			<Lock aria-hidden="true" className="size-3" />
 			{children}
 		</p>

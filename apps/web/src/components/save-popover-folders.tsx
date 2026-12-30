@@ -9,6 +9,7 @@ import Link from "next/link";
 import type { MouseEvent, RefObject } from "react";
 import type { SaveFailure } from "@/src/actions/save-actions";
 import { getSaveErrorMessage } from "@/src/components/save-popover-messages";
+import { SignInLink } from "@/src/components/sign-in-link";
 
 export interface CollectionItem {
 	_id: string;
@@ -126,7 +127,7 @@ export function SaveFolderList({
 						<FolderIcon className="size-3.5 shrink-0 text-foreground/50" />
 						<Input
 							aria-label="Folder name"
-							className="h-7 pointer-coarse:h-11 min-w-0 flex-1 rounded-sm border-0 bg-foreground/8 text-sm placeholder:text-foreground/50 focus-visible:ring-1 focus-visible:ring-ring"
+							className="h-7 pointer-coarse:h-11 min-w-0 flex-1 rounded-sm border-0 bg-foreground/8 text-sm placeholder:text-foreground/60 focus-visible:ring-1 focus-visible:ring-ring"
 							disabled={creatingFolder || collectionUpdating}
 							maxLength={100}
 							onChange={(e) => setNewFolderName(e.target.value)}
@@ -225,6 +226,10 @@ export function NotSaved({
 	onSaveAgain: () => void;
 	saving: boolean;
 }) {
+	const wayOut = cn(
+		buttonVariants({ variant: "default", size: "sm" }),
+		"w-full"
+	);
 	return (
 		<div className="px-3 py-3">
 			<p className="mb-3 text-foreground/60 text-xs leading-relaxed">
@@ -240,18 +245,14 @@ export function NotSaved({
 					Save again
 				</Button>
 			)}
-			{!["offline", "removed", "unavailable"].includes(error ?? "") && (
-				<Link
-					className={cn(
-						buttonVariants({ variant: "default", size: "sm" }),
-						"w-full"
-					)}
-					href={error === "limit" ? "/pricing" : "/login"}
-					onClick={onLeave}
-				>
-					{error === "limit" ? "Upgrade plan" : "Sign in"}
+			{error === "limit" && (
+				<Link className={wayOut} href="/pricing" onClick={onLeave}>
+					Upgrade plan
 				</Link>
 			)}
+			{!["limit", "offline", "removed", "unavailable"].includes(
+				error ?? ""
+			) && <SignInLink className={wayOut} onClick={onLeave} />}
 		</div>
 	);
 }

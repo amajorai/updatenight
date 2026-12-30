@@ -78,7 +78,7 @@ function Waiting() {
 function Failed() {
 	return (
 		<Shell>
-			<p className="text-[13.5px] text-foreground/55">
+			<p className="text-[13.5px] text-foreground/60">
 				Couldn't load more about this right now.
 			</p>
 		</Shell>
@@ -133,7 +133,7 @@ function Picture({
 /** The thin line of facts under a card's words. */
 function Facts({ children }: { children: ReactNode }) {
 	return (
-		<div className="mt-3 flex flex-wrap items-center gap-x-3 gap-y-1.5 text-[13px] text-foreground/55">
+		<div className="mt-3 flex flex-wrap items-center gap-x-3 gap-y-1.5 text-[13px] text-foreground/60">
 			{children}
 		</div>
 	);
@@ -198,7 +198,7 @@ function PersonBody({ path }: { path: string }) {
 			<p className="mt-3 truncate font-semibold text-[16px] leading-tight">
 				{profile.displayName}
 			</p>
-			<p className="truncate text-[14px] text-foreground/50">
+			<p className="truncate text-[14px] text-foreground/60">
 				@{profile.handle}
 			</p>
 			{profile.headline && (
@@ -289,7 +289,7 @@ function PublisherBody({ path }: { path: string }) {
 				<span className="truncate">{brand.name}</span>
 				{brand.verified && <VerifiedMark />}
 			</p>
-			<p className="truncate text-[14px] text-foreground/50">@{brand.slug}</p>
+			<p className="truncate text-[14px] text-foreground/60">@{brand.slug}</p>
 			{brand.description && (
 				<p className="mt-2 line-clamp-4 text-[14px] text-foreground/75 leading-snug">
 					{brand.description}
@@ -369,7 +369,7 @@ function EntryBody({ path }: { path: string }) {
 				<p className="mt-3 truncate font-semibold text-[16px] leading-tight">
 					{entry.name}
 				</p>
-				<p className="truncate text-[14px] text-foreground/50">
+				<p className="truncate text-[14px] text-foreground/60">
 					{KIND_WORD[entry.kind] ?? "Tool"}
 					{entry.brand?.name ? ` by ${entry.brand.name}` : ""}
 				</p>
@@ -420,7 +420,7 @@ function NewsBody({ path }: { path: string }) {
 		<>
 			{src && <TopPicture src={src} />}
 			<Shell>
-				<p className="flex min-w-0 items-center gap-2 text-[13px] text-foreground/55">
+				<p className="flex min-w-0 items-center gap-2 text-[13px] text-foreground/60">
 					{outletPicture ? (
 						<Picture className="size-5 rounded-[5px]" src={outletPicture} />
 					) : (

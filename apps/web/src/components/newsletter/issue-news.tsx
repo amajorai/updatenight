@@ -58,7 +58,7 @@ function NewsItem({
 			</div>
 			<span
 				aria-hidden="true"
-				className="font-display text-[30px] text-foreground/30 tabular-nums leading-none sm:row-start-1"
+				className="font-display text-[30px] text-foreground/50 tabular-nums leading-none sm:row-start-1"
 			>
 				{number}
 			</span>
@@ -79,7 +79,7 @@ function NewsItem({
 						{story.blurb}
 					</p>
 				)}
-				<p className="mt-3 flex min-w-0 items-center gap-1.5 text-[12.5px] text-foreground/50">
+				<p className="mt-3 flex min-w-0 items-center gap-1.5 text-[12.5px] text-foreground/60">
 					<MetaParts>
 						<span className="flex min-w-0 items-center gap-1.5">
 							<OutletPicture

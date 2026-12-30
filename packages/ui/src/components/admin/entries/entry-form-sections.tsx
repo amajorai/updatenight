@@ -39,7 +39,7 @@ export function EntrySelectField<TValue extends string>({
 }) {
 	return (
 		<div className="flex flex-col gap-1">
-			<label className="font-normal text-foreground/50 text-xs" htmlFor={id}>
+			<label className="font-normal text-foreground/60 text-xs" htmlFor={id}>
 				{label}
 			</label>
 			<NativeSelect
@@ -74,7 +74,7 @@ export function EntryComponentFields({
 			<div className="grid gap-4 sm:grid-cols-2">
 				<div className="flex flex-col gap-1">
 					<label
-						className="font-normal text-foreground/50 text-xs"
+						className="font-normal text-foreground/60 text-xs"
 						htmlFor="f-parent-library"
 					>
 						Library folder <span className="text-red-400">*</span>
@@ -100,7 +100,7 @@ export function EntryComponentFields({
 				</div>
 				<div className="flex flex-col gap-1">
 					<label
-						className="font-normal text-foreground/50 text-xs"
+						className="font-normal text-foreground/60 text-xs"
 						htmlFor="f-component-preview-type"
 					>
 						Preview type <span className="text-red-400">*</span>
@@ -127,7 +127,7 @@ export function EntryComponentFields({
 				{form.componentPreview?.type === "demo" && (
 					<div className="flex flex-col gap-1 sm:col-span-2">
 						<label
-							className="font-normal text-foreground/50 text-xs"
+							className="font-normal text-foreground/60 text-xs"
 							htmlFor="f-component-demo"
 						>
 							Live demo <span className="text-red-400">*</span>
@@ -158,7 +158,7 @@ export function EntryComponentFields({
 					form.componentPreview?.type === "video") && (
 					<div className="flex flex-col gap-1 sm:col-span-2">
 						<label
-							className="font-normal text-foreground/50 text-xs"
+							className="font-normal text-foreground/60 text-xs"
 							htmlFor="f-component-preview-url"
 						>
 							HTTPS preview URL <span className="text-red-400">*</span>
@@ -191,13 +191,13 @@ export function EntryComponentFields({
 export function EntryBodyFields({ form, set }: EntryFormSectionProps) {
 	return (
 		<details className="group motion-details rounded-xl bg-foreground/[0.04]">
-			<summary className="cursor-pointer select-none px-3 py-2 font-medium text-foreground/50 text-xs hover:text-foreground/70">
+			<summary className="cursor-pointer select-none px-3 py-2 font-medium text-foreground/60 text-xs hover:text-foreground/70">
 				Body (detailed write-up)
 			</summary>
 			<div className="space-y-4 p-3 pt-1">
 				<div className="flex flex-col gap-1">
 					<label
-						className="font-normal text-foreground/50 text-xs"
+						className="font-normal text-foreground/60 text-xs"
 						htmlFor="f-bodyOverview"
 					>
 						Overview
@@ -212,7 +212,7 @@ export function EntryBodyFields({ form, set }: EntryFormSectionProps) {
 				</div>
 				<div className="flex flex-col gap-1">
 					<label
-						className="font-normal text-foreground/50 text-xs"
+						className="font-normal text-foreground/60 text-xs"
 						htmlFor="f-bodyUseCases"
 					>
 						Use Cases
@@ -227,11 +227,11 @@ export function EntryBodyFields({ form, set }: EntryFormSectionProps) {
 				</div>
 				<div className="flex flex-col gap-1">
 					<label
-						className="font-normal text-foreground/50 text-xs"
+						className="font-normal text-foreground/60 text-xs"
 						htmlFor="f-bodyKeyFeatures"
 					>
 						Key Features{" "}
-						<span className="text-foreground/30">(one per line)</span>
+						<span className="text-foreground/60">(one per line)</span>
 					</label>
 					<Textarea
 						id="f-bodyKeyFeatures"
@@ -245,7 +245,7 @@ export function EntryBodyFields({ form, set }: EntryFormSectionProps) {
 				</div>
 				<div className="flex flex-col gap-1">
 					<label
-						className="font-normal text-foreground/50 text-xs"
+						className="font-normal text-foreground/60 text-xs"
 						htmlFor="f-bodyLimitations"
 					>
 						Limitations
@@ -260,7 +260,7 @@ export function EntryBodyFields({ form, set }: EntryFormSectionProps) {
 				</div>
 				<div className="flex flex-col gap-1">
 					<label
-						className="font-normal text-foreground/50 text-xs"
+						className="font-normal text-foreground/60 text-xs"
 						htmlFor="f-bodyGettingStarted"
 					>
 						Getting Started

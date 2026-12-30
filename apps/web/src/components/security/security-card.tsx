@@ -33,7 +33,7 @@ function Packages({ packages }: { packages: readonly AdvisoryPackage[] }) {
 				</li>
 			))}
 			{more > 0 && (
-				<li className="text-foreground/45">{`and ${more} more in the advisory`}</li>
+				<li className="text-foreground/60">{`and ${more} more in the advisory`}</li>
 			)}
 		</ul>
 	);
@@ -50,7 +50,7 @@ function AffectedEntries({ entries }: { entries: readonly AdvisoryEntry[] }) {
 	}
 	return (
 		<div className="flex flex-wrap items-center gap-1.5">
-			<span className="text-[13px] text-foreground/50">In our directory:</span>
+			<span className="text-[13px] text-foreground/60">In our directory:</span>
 			{links.map(({ href, name }) => (
 				<Link
 					className={`${CARD_TAG} outline-none transition-colors hover:text-foreground focus-visible:ring-2 focus-visible:ring-ring`}
@@ -89,10 +89,10 @@ export function SecurityCard({
 						Used in real attacks
 					</span>
 				)}
-				<span className="px-1 text-[12.5px] text-foreground/45 tabular-nums">
+				<span className="px-1 text-[12.5px] text-foreground/60 tabular-nums">
 					{cveId ?? id}
 				</span>
-				<span className="ml-auto text-[12.5px] text-foreground/45">
+				<span className="ml-auto text-[12.5px] text-foreground/60">
 					<LocalTime format="date" value={advisory.publishedAt} />
 				</span>
 			</div>

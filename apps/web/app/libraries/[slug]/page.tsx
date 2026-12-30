@@ -189,7 +189,7 @@ export default async function ComponentLibraryPage({
 					Components
 				</h2>
 				{components.length > 0 && (
-					<span className="text-[15px] text-foreground/40 tabular-nums">
+					<span className="text-[15px] text-foreground/60 tabular-nums">
 						{components.length.toLocaleString("en-SG")}
 					</span>
 				)}

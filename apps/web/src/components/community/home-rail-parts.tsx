@@ -37,7 +37,7 @@ export function CardHeader({
 		>
 			<h2 className={SECTION_TITLE}>{title}</h2>
 			<Link
-				className="-mr-1 inline-flex items-center gap-0.5 rounded-full py-0.5 pr-0.5 pl-1 text-[13px] text-foreground/45 outline-none transition-colors hover:text-foreground focus-visible:ring-2 focus-visible:ring-ring"
+				className="-mr-1 inline-flex items-center gap-0.5 rounded-full py-0.5 pr-0.5 pl-1 text-[13px] text-foreground/60 outline-none transition-colors hover:text-foreground focus-visible:ring-2 focus-visible:ring-ring"
 				href={href}
 			>
 				{linkLabel}
@@ -84,7 +84,7 @@ export function RowText({
 				<span className="truncate">{name}</span>
 				{mark}
 			</span>
-			<span className="block truncate text-[12.5px] text-foreground/50 leading-[18px]">
+			<span className="block truncate text-[12.5px] text-foreground/60 leading-[18px]">
 				{line}
 			</span>
 		</span>

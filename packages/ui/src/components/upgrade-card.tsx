@@ -27,7 +27,7 @@ export function UpgradeCard({
 					paywall
 				</p>
 			)}
-			<p className="mb-4 text-foreground/40 text-xs">
+			<p className="mb-4 text-foreground/60 text-xs">
 				{reason ?? freePlanUpgradeReason()}
 			</p>
 			<div className="flex flex-col items-center justify-center gap-2 sm:flex-row">
@@ -37,7 +37,7 @@ export function UpgradeCard({
 					</Button>
 				)}
 				{resetTime && (
-					<span className="text-foreground/40 text-xs">
+					<span className="text-foreground/60 text-xs">
 						Try again at {resetTime} UTC
 					</span>
 				)}

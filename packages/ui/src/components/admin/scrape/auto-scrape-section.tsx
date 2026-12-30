@@ -76,10 +76,10 @@ function RunRow({ run }: { run: AutoScrapeRun }) {
 		<li className="flex flex-col gap-1 py-3 text-sm first:pt-0 last:pb-0">
 			<div className="flex flex-wrap items-center gap-2">
 				<Badge variant={jobStatusVariant(run.status)}>{run.status}</Badge>
-				<span className="text-foreground/50 tabular-nums">
+				<span className="text-foreground/60 tabular-nums">
 					<LocalTime format="shortDateTime" value={run.createdAt} />
 				</span>
-				<span className="text-foreground/50">
+				<span className="text-foreground/60">
 					{TRIGGER_LABELS[run.trigger ?? ""] ?? run.trigger}
 				</span>
 			</div>
@@ -106,7 +106,7 @@ function CandidateRow({ candidate }: { candidate: AutoScrapeCandidate }) {
 				>
 					{candidate.name}
 				</a>
-				<p className="truncate text-foreground/50 text-xs">
+				<p className="truncate text-foreground/60 text-xs">
 					{[
 						candidate.owner,
 						SOURCE_LABELS[candidate.source] ?? candidate.source,
@@ -121,7 +121,7 @@ function CandidateRow({ candidate }: { candidate: AutoScrapeCandidate }) {
 					{CANDIDATE_STATE_LABELS[candidate.state]}
 				</Badge>
 				{candidate.checks > 0 && (
-					<span className="text-foreground/50 text-xs tabular-nums">
+					<span className="text-foreground/60 text-xs tabular-nums">
 						{candidate.videosFound} videos · {candidate.channels} channels
 						{candidate.roundupVideos > 0 &&
 							` · ${candidate.roundupVideos} from roundups`}
@@ -140,7 +140,7 @@ function CandidateRow({ candidate }: { candidate: AutoScrapeCandidate }) {
 							{video.title}
 						</a>
 						{video.channelName && (
-							<span className="text-foreground/40"> · {video.channelName}</span>
+							<span className="text-foreground/60"> · {video.channelName}</span>
 						)}
 					</li>
 				))}
@@ -226,11 +226,11 @@ export function AutoScrapeSection({ api }: { api: AutoScrapeApi }) {
 			{data && (
 				<div className="grid items-start gap-4 lg:grid-cols-[minmax(0,1fr)_minmax(0,2fr)]">
 					<AdminPanel>
-						<p className="mb-3 font-medium text-foreground/50 text-xs">
+						<p className="mb-3 font-medium text-foreground/60 text-xs">
 							Recent runs
 						</p>
 						{data.runs.length === 0 ? (
-							<p className="text-foreground/50 text-sm">No run yet</p>
+							<p className="text-foreground/60 text-sm">No run yet</p>
 						) : (
 							<ul className="divide-y divide-foreground/[0.06]">
 								{data.runs.map((run) => (
@@ -240,11 +240,11 @@ export function AutoScrapeSection({ api }: { api: AutoScrapeApi }) {
 						)}
 					</AdminPanel>
 					<AdminPanel>
-						<p className="mb-3 font-medium text-foreground/50 text-xs">
+						<p className="mb-3 font-medium text-foreground/60 text-xs">
 							Trending tools and their YouTube check
 						</p>
 						{data.candidates.length === 0 ? (
-							<p className="text-foreground/50 text-sm">
+							<p className="text-foreground/60 text-sm">
 								None yet: the first run fills this
 							</p>
 						) : (

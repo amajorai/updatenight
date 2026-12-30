@@ -95,7 +95,7 @@ function PageRow({ page, now, deleting, onDelete }: RowProps) {
 				>
 					{page.title}
 				</a>
-				<p className="mt-0.5 flex flex-wrap items-center gap-x-1.5 text-[12.5px] text-foreground/55">
+				<p className="mt-0.5 flex flex-wrap items-center gap-x-1.5 text-[12.5px] text-foreground/60">
 					<span className="truncate">{site}</span>
 					<span aria-hidden="true">·</span>
 					<span>{PAGE_TYPE_LABELS[page.type] ?? "Page"}</span>
@@ -136,7 +136,7 @@ function PageRow({ page, now, deleting, onDelete }: RowProps) {
 			{page.cover ? <PageCover src={page.cover} /> : null}
 			<button
 				aria-label={`Delete ${page.title}`}
-				className="flex size-8 shrink-0 items-center justify-center rounded-full text-foreground/45 outline-none transition-colors hover:bg-background hover:text-destructive focus-visible:ring-2 focus-visible:ring-ring disabled:opacity-40"
+				className="flex size-8 shrink-0 items-center justify-center rounded-full text-foreground/60 outline-none transition-colors hover:bg-background hover:text-destructive focus-visible:ring-2 focus-visible:ring-ring disabled:opacity-40"
 				disabled={deleting}
 				onClick={() => onDelete(page)}
 				type="button"
@@ -261,7 +261,7 @@ export function LibraryPagesSection({ initial }: { initial: LibraryPages }) {
 					>
 						Saved pages
 					</h2>
-					<p className="mt-1 inline-flex items-center gap-1.5 text-[13px] text-foreground/55">
+					<p className="mt-1 inline-flex items-center gap-1.5 text-[13px] text-foreground/60">
 						<Lock aria-hidden="true" className="size-3" />
 						From the browser extension. Only you can see them.
 					</p>
@@ -273,7 +273,7 @@ export function LibraryPagesSection({ initial }: { initial: LibraryPages }) {
 					/>
 					<Input
 						aria-label="Search saved pages"
-						className="h-9 rounded-full border-0 bg-frame pl-10 text-[13.5px] placeholder:text-foreground/40"
+						className="h-9 rounded-full border-0 bg-frame pl-10 text-[13.5px] placeholder:text-foreground/60"
 						maxLength={200}
 						onChange={(event) => setQuery(event.target.value)}
 						placeholder="Search saved pages"

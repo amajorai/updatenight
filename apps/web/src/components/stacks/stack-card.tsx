@@ -62,16 +62,16 @@ export function StackCard({ stack }: { stack: StackCardData }) {
 				<span className="truncate">
 					{stack.owner.name}
 					{stack.known?.role && (
-						<span className="text-foreground/45">, {stack.known.role}</span>
+						<span className="text-foreground/60">, {stack.known.role}</span>
 					)}
 				</span>
 			</p>
 			{stack.description && (
-				<p className="mt-2 line-clamp-2 break-words text-[13.5px] text-foreground/55 leading-relaxed">
+				<p className="mt-2 line-clamp-2 break-words text-[13.5px] text-foreground/60 leading-relaxed">
 					{stack.description}
 				</p>
 			)}
-			<p className="mt-auto pt-3 text-[12.5px] text-foreground/45 tabular-nums">
+			<p className="mt-auto pt-3 text-[12.5px] text-foreground/60 tabular-nums">
 				{stackItemCount(stack.itemCount)}
 				<span aria-hidden="true" className="px-1.5 text-foreground/30">
 					/

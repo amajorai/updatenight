@@ -317,7 +317,7 @@ export default async function DirectoryPage({
 			    line and the switch takes the second. */}
 			{(shown > 0 || type.id === "components") && (
 				<div className="mb-5 flex flex-wrap items-center gap-x-2 gap-y-3">
-					<h2 className="mr-auto text-[13.5px] text-foreground/50 tabular-nums">
+					<h2 className="mr-auto text-[13.5px] text-foreground/60 tabular-nums">
 						{shown > 0 && countLine}
 					</h2>
 					{type.id === "components" && (

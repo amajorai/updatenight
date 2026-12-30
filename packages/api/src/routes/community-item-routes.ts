@@ -3,6 +3,7 @@ import type { ItemReactionRecord } from "@updatenight/db";
 import { isObjectId } from "@updatenight/db/object-id";
 import { Hono } from "hono";
 import { z } from "zod";
+import { askedLike, likeUpdate } from "../lib/asked-like.ts";
 import { threadQuerySchema } from "../lib/community-schemas.ts";
 import {
 	itemRepliesFilter,
@@ -179,18 +180,17 @@ items.post("/items/:type/:id/like", requireUserMiddleware(), async (c) => {
 		.select("likedBy")
 		.lean<Pick<Reactions, "likedBy"> | null>();
 	const wasLiked = current?.likedBy.includes(user.id) ?? false;
-	const update = wasLiked
-		? { $pull: { likedBy: user.id } }
-		: { $addToSet: { likedBy: user.id } };
-	const updated = await ItemReaction.findOneAndUpdate(key, update, {
-		new: true,
-		upsert: !wasLiked,
-	})
+	const liked = (await askedLike(c)) ?? !wasLiked;
+	const updated = await ItemReaction.findOneAndUpdate(
+		key,
+		likeUpdate(liked, user.id),
+		{ new: true, upsert: liked }
+	)
 		.select("likedBy")
 		.lean<Pick<Reactions, "likedBy"> | null>();
 	forgetLiveCounts(`${item.type}:${item.id}`);
 	return c.json({
-		liked: !wasLiked,
+		liked,
 		likeCount: updated?.likedBy.length ?? 0,
 	});
 });

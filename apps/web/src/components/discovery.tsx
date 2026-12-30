@@ -108,7 +108,7 @@ export function ViewModeToggle({
 					className={`rounded-full ${
 						mode === m
 							? "bg-foreground text-background shadow-sm hover:bg-foreground hover:text-background dark:hover:bg-foreground dark:hover:text-background"
-							: "text-foreground/50"
+							: "text-foreground/60"
 					}`}
 					key={m}
 					onClick={() => onChange(m)}

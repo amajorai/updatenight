@@ -198,7 +198,7 @@ function ReplyRow({
 				</Badge>
 				<span className="text-foreground text-sm">{reply.fromMasked}</span>
 				{reply.handled && <Badge variant="secondary">Handled</Badge>}
-				<span className="ml-auto text-foreground/55 text-xs">
+				<span className="ml-auto text-foreground/60 text-xs">
 					<LocalTime
 						fallback="Never"
 						format="shortDateTime"
@@ -211,7 +211,7 @@ function ReplyRow({
 				{reply.text}
 			</p>
 			{reply.actions.length > 0 && (
-				<p className="text-foreground/55 text-xs">
+				<p className="text-foreground/60 text-xs">
 					Done at once: {reply.actions.join("; ")}.
 				</p>
 			)}

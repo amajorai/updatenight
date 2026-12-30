@@ -18,7 +18,7 @@ function FooterDigest() {
 			<h2 className="font-medium text-[14.5px] text-foreground">
 				The weekly digest
 			</h2>
-			<p className="mt-1 text-[13.5px] text-foreground/55 leading-relaxed">
+			<p className="mt-1 text-[13.5px] text-foreground/60 leading-relaxed">
 				The best new tools and news, one short email a week.{" "}
 				<Link className={`underline ${linkClass}`} href="/newsletter">
 					Read past issues
@@ -70,7 +70,7 @@ export default function Footer({
 						</Link>
 						<p className="mt-6 max-w-md font-display text-[36px] text-foreground leading-none tracking-[-0.01em] sm:text-[48px]">
 							The social network{" "}
-							<span className="whitespace-nowrap text-foreground/55">
+							<span className="whitespace-nowrap text-foreground/60">
 								for builders.
 							</span>
 						</p>
@@ -87,7 +87,7 @@ export default function Footer({
 					<div className="grid grid-cols-2 gap-x-6 gap-y-10 sm:grid-cols-3">
 						{columns.map((column) => (
 							<nav aria-label={column.title} key={column.title}>
-								<h2 className="text-[12.5px] text-foreground/45 uppercase tracking-[0.12em]">
+								<h2 className="text-[12.5px] text-foreground/60 uppercase tracking-[0.12em]">
 									{column.title}
 								</h2>
 								<ul className="mt-4 flex flex-col gap-2.5 text-[14.5px] text-foreground/75">
@@ -115,7 +115,7 @@ export default function Footer({
 					</div>
 				</div>
 				{/* Below lg the round Ask button stands at the right of this line. */}
-				<div className="mt-14 flex flex-wrap items-center justify-between gap-x-6 gap-y-1 text-[12.5px] text-foreground/45 tabular-nums max-lg:pr-16">
+				<div className="mt-14 flex flex-wrap items-center justify-between gap-x-6 gap-y-1 text-[12.5px] text-foreground/60 tabular-nums max-lg:pr-16">
 					<div className="flex flex-wrap items-center gap-x-5 gap-y-1">
 						<p>&copy; {new Date().getFullYear()} Update Night</p>
 						<nav aria-label="Legal" className="flex gap-x-5">

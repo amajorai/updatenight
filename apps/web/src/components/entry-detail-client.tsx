@@ -31,7 +31,7 @@ export function EntryDetailClient({
 
 	return (
 		<Button
-			className="mb-6 gap-1 px-0 text-foreground/50 hover:bg-transparent hover:text-foreground"
+			className="mb-6 gap-1 px-0 text-foreground/60 hover:bg-transparent hover:text-foreground"
 			onClick={() => router.back()}
 			variant="ghost"
 		>

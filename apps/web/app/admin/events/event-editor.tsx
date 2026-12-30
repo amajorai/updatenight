@@ -211,7 +211,7 @@ export function EventEditor({
 			</div>
 			<div className="flex flex-col gap-1">
 				<label className="text-muted-foreground text-xs" htmlFor="event-tags">
-					Topics <span className="text-foreground/30">(comma-separated)</span>
+					Topics <span className="text-foreground/60">(comma-separated)</span>
 				</label>
 				<Input
 					id="event-tags"

@@ -53,7 +53,7 @@ export function IssueNumbers({ stats }: { stats: IssueStats }) {
 					value={formatCount(stats.leftOut)}
 				/>
 				{stats.leftOut > 0 ? (
-					<p className="pb-2 text-[13px] text-foreground/55">
+					<p className="pb-2 text-[13px] text-foreground/60">
 						{UNANSWERED_LEFT_OUT_REASON}.
 					</p>
 				) : null}
@@ -69,7 +69,7 @@ export function IssueTopLinks({ links }: { links: readonly IssueLink[] }) {
 		<AdminSection title="Top links">
 			<RowsPanel>
 				{top.length === 0 ? (
-					<p className="py-2 text-[15px] text-foreground/55">
+					<p className="py-2 text-[15px] text-foreground/60">
 						{links.length === 0
 							? "This issue has no links yet."
 							: "No clicks yet."}
@@ -91,13 +91,13 @@ export function IssueTopLinks({ links }: { links: readonly IssueLink[] }) {
 									>
 										{link.label}
 									</a>
-									<span className="text-[13px] text-foreground/50">
+									<span className="text-[13px] text-foreground/60">
 										{SECTION_LABEL[link.section]}
 									</span>
 								</span>
 								<span className="shrink-0 text-right text-foreground tabular-nums">
 									{formatCount(link.clicks)}
-									<span className="block text-[13px] text-foreground/50">
+									<span className="block text-[13px] text-foreground/60">
 										{formatCount(link.uniqueClicks)} readers
 									</span>
 								</span>

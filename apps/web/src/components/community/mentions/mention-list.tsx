@@ -59,7 +59,7 @@ function PersonRow({
 					<span className="truncate font-semibold text-[14px] text-foreground">
 						{person.displayName}
 					</span>
-					<span className="min-w-8 shrink-[9999] truncate text-[13px] text-foreground/45">
+					<span className="min-w-8 shrink-[9999] truncate text-[13px] text-foreground/60">
 						@{person.handle}
 					</span>
 				</div>
@@ -130,7 +130,7 @@ export function MentionList({
 		>
 			{none && waiting && <WaitingRow />}
 			{none && !waiting && (
-				<p className="px-2.5 py-2 text-[13px] text-foreground/55">{note}</p>
+				<p className="px-2.5 py-2 text-[13px] text-foreground/60">{note}</p>
 			)}
 			{people.map((person, index) => (
 				<PersonRow

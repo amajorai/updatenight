@@ -52,7 +52,7 @@ function SuggestionRow({
 					<span className="block truncate font-medium text-[15px] text-foreground">
 						{item.name}
 					</span>
-					<span className="block truncate text-[13.5px] text-foreground/55">
+					<span className="block truncate text-[13.5px] text-foreground/60">
 						{suggestionLine(item)}
 					</span>
 				</span>

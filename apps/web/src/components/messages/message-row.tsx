@@ -169,7 +169,7 @@ export function MessageRow({
 			</Bubble>
 			{showTime && (
 				<LocalTime
-					className="mt-1 px-1 text-[12px] text-foreground/50 tabular-nums"
+					className="mt-1 px-1 text-[12px] text-foreground/60 tabular-nums"
 					format="shortDateTime"
 					value={message.sentAt}
 				/>
@@ -207,7 +207,7 @@ export function UnsentRow({
 					</button>
 				</div>
 			) : (
-				<span className="mt-1 px-1 text-[12px] text-foreground/50">
+				<span className="mt-1 px-1 text-[12px] text-foreground/60">
 					Sending…
 				</span>
 			)}

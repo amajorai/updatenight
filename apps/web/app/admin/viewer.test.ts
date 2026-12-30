@@ -94,6 +94,19 @@ function pageFiles(dir: string): string[] {
 }
 
 describe("admin pages", () => {
+	// The layout does not run again on a move between two admin pages, so the
+	// page itself sends somebody whose session ended to the sign-in.
+	it("all stand behind the gate", () => {
+		const open = pageFiles(ADMIN_DIR).filter((file) => {
+			const body = readFileSync(file, "utf8").split(DEFAULT_ASYNC)[1] ?? "";
+			return !(
+				body.includes("isAdminViewer()") &&
+				body.includes("return <AdminGate />")
+			);
+		});
+		expect(open.map((file) => relative(ADMIN_DIR, file))).toEqual([]);
+	});
+
 	// The layout and the page render at the same time, so the layout's
 	// redirect does not stop a page from calling the admin API for a visitor.
 	it("check the viewer before they load data on the server", () => {

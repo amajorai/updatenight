@@ -23,7 +23,7 @@ const STYLE = `
   --primary: oklch(0.205 0 0);
   --primary-foreground: oklch(0.985 0 0);
   --muted: oklch(0.97 0 0);
-  --muted-foreground: oklch(0.556 0 0);
+  --muted-foreground: oklch(0.5 0 0);
   --border: oklch(0.922 0 0);
   --ring: oklch(0.708 0 0);
   --fill: color-mix(in oklch, var(--foreground) 5%, transparent);

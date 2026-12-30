@@ -75,7 +75,7 @@ export default async function OrganizationsPage() {
 			>
 				<div>
 					<h2 className={SECTION_TITLE}>Create or switch publishers</h2>
-					<p className="mt-1 text-[13px] text-foreground/55">
+					<p className="mt-1 text-[13px] text-foreground/60">
 						Start a publisher team, then claim its public page.
 					</p>
 				</div>

@@ -471,7 +471,7 @@ export function StepPlayer({
 			>
 				<button
 					aria-label={playing ? "Pause" : "Play"}
-					className="grid size-full cursor-pointer place-items-center rounded-[inherit] border-0 bg-transparent p-0 text-foreground/80 outline-none transition-colors hover:text-foreground/50 focus-visible:ring-2 focus-visible:ring-ring"
+					className="grid size-full cursor-pointer place-items-center rounded-[inherit] border-0 bg-transparent p-0 text-foreground/80 outline-none transition-colors hover:text-foreground/60 focus-visible:ring-2 focus-visible:ring-ring"
 					onClick={() => setPlaying((p) => !p)}
 					type="button"
 				>

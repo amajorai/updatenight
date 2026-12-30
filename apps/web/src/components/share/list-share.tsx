@@ -21,7 +21,7 @@ export function ListShare({
 	return (
 		<div
 			className={cn(
-				"mx-auto flex w-full max-w-3xl flex-wrap items-center justify-center gap-x-4 gap-y-2 px-4 pt-6 pb-10 text-foreground/55 text-sm",
+				"mx-auto flex w-full max-w-3xl flex-wrap items-center justify-center gap-x-4 gap-y-2 px-4 pt-6 pb-10 text-foreground/60 text-sm",
 				className
 			)}
 		>

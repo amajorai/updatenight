@@ -1,20 +1,14 @@
 import { ADMIN_ROOT_CLASS } from "@updatenight/ui/components/admin/admin-page";
-import { buttonVariants } from "@updatenight/ui/components/button";
-import { EmptyState } from "@updatenight/ui/components/empty";
 import type { Metadata } from "next";
-import { headers } from "next/headers";
-import Link from "next/link";
 import { redirect } from "next/navigation";
 import { AdminMobileNav } from "@/src/components/admin-sidebar";
-import { PageShell } from "@/src/components/page-shell";
 import { TwoStepHost } from "@/src/components/two-step/two-step-host";
-import { ADMIN_ADDRESS_HEADER } from "@/src/lib/admin-address";
-import { adminReturnPath } from "@/src/lib/auth-return-path";
 import { NO_INDEX } from "@/src/lib/site";
 import { canAccessAdmin } from "./access";
 import { WebAdminKitProvider } from "./admin-kit-provider";
+import { NoAdminAccess } from "./no-access";
 import { AdminGate } from "./two-step-gate";
-import { adminSession, pendingTwoStep } from "./viewer";
+import { adminSession, askedAdminPage, pendingTwoStep } from "./viewer";
 
 export const metadata: Metadata = { title: "Admin", robots: NO_INDEX };
 
@@ -27,27 +21,13 @@ export default async function AdminLayout({
 	const session = await adminSession();
 
 	if (!session?.user) {
-		// A layout does not know its address; proxy.ts passes it on.
-		const asked = (await headers()).get(ADMIN_ADDRESS_HEADER);
-		redirect(`/login?redirect=${encodeURIComponent(adminReturnPath(asked))}`);
+		redirect(`/login?redirect=${encodeURIComponent(await askedAdminPage())}`);
 	}
 
 	const role = session.user.role ?? "user";
 
 	if (!canAccessAdmin(role)) {
-		return (
-			<PageShell>
-				<EmptyState
-					action={
-						<Link className={buttonVariants({ size: "sm" })} href="/login">
-							Sign in with another account
-						</Link>
-					}
-					description="This area is for Update Night admins and moderators."
-					title="Admin access required"
-				/>
-			</PageShell>
-		);
+		return <NoAdminAccess />;
 	}
 
 	// The set-up takes the place of the whole admin area until it is done.

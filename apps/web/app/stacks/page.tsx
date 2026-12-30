@@ -72,7 +72,7 @@ export default async function StacksPage({
 					<h2 className={SECTION_TITLE} id="known-stacks">
 						Known builders
 					</h2>
-					<p className="mt-1 text-[13px] text-foreground/55">
+					<p className="mt-1 text-[13px] text-foreground/60">
 						Gathered from their own videos, posts, talks and setup pages. Each
 						stack links its sources.
 					</p>

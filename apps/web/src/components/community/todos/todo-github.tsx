@@ -97,7 +97,7 @@ export function TodoGithubPanel({
 					/>
 				)}
 			</div>
-			<div className="mt-1.5 max-w-prose space-y-1.5 text-[13.5px] text-foreground/55 leading-relaxed">
+			<div className="mt-1.5 max-w-prose space-y-1.5 text-[13.5px] text-foreground/60 leading-relaxed">
 				<p>
 					While this is on, work you finish in public GitHub repositories shows
 					here as done. Private repositories never show.

@@ -42,7 +42,7 @@ export function ConversationHead({
 					{person.name}
 				</span>
 				{person.handle && (
-					<span className="block truncate text-[13px] text-foreground/50 leading-tight">
+					<span className="block truncate text-[13px] text-foreground/60 leading-tight">
 						@{person.handle}
 					</span>
 				)}

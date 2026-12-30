@@ -22,7 +22,7 @@ import {
 	getItemReplies,
 	getReactions,
 	reactionKey,
-	toggleItemLike,
+	setItemLike,
 } from "@/lib/community-api";
 import { compactNumber, hostOf, kindLabel, pricingLabel } from "@/lib/format";
 
@@ -169,7 +169,7 @@ export default function EntryScreen() {
 							count={counts?.likeCount ?? 0}
 							label={`Like ${item.name}`}
 							liked={counts?.liked ?? false}
-							onToggle={() => toggleItemLike("entry", item._id)}
+							onToggle={(liked) => setItemLike("entry", item._id, liked)}
 						/>
 						<ReplyCount count={counts?.replyCount ?? 0} />
 						<ShareButton path={entryWebPath(item)} title={item.name} />

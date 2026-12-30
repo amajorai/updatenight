@@ -113,12 +113,12 @@ export function FollowListView({
 									<span className="block truncate font-medium text-[15px] text-foreground">
 										{item.name}
 									</span>
-									<span className="block truncate text-[13.5px] text-foreground/55">
+									<span className="block truncate text-[13.5px] text-foreground/60">
 										{item.summary ||
 											(item.kind === "person" ? `@${item.key}` : "Publisher")}
 									</span>
 								</span>
-								<span className="hidden shrink-0 text-[12.5px] text-foreground/45 sm:block">
+								<span className="hidden shrink-0 text-[12.5px] text-foreground/60 sm:block">
 									Since <LocalTime format="date" value={item.since} />
 								</span>
 							</Link>
@@ -126,7 +126,7 @@ export function FollowListView({
 					))}
 				</ul>
 			)}
-			{note && <p className="mt-4 text-[13.5px] text-foreground/50">{note}</p>}
+			{note && <p className="mt-4 text-[13.5px] text-foreground/60">{note}</p>}
 			{pages > 1 && (
 				<nav
 					aria-label="Pages"
@@ -139,7 +139,7 @@ export function FollowListView({
 					) : (
 						<span />
 					)}
-					<span className="text-[13.5px] text-foreground/50 tabular-nums">
+					<span className="text-[13.5px] text-foreground/60 tabular-nums">
 						Page {list.page} of {pages}
 					</span>
 					{list.page < pages ? (

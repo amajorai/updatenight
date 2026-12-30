@@ -165,7 +165,7 @@ export default async function EventsPage({
 					<h2 className={SECTION_TITLE}>
 						{window === "past" ? "Past challenges" : "Coming up"}
 					</h2>
-					<span className="flex items-center gap-1 text-[13px] text-foreground/45">
+					<span className="flex items-center gap-1 text-[13px] text-foreground/60">
 						<span>{total}</span>
 						<span>{total === 1 ? "challenge" : "challenges"}</span>
 					</span>

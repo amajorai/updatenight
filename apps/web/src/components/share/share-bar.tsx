@@ -44,7 +44,7 @@ export function ShareBar({
 	return (
 		<div className={cn("flex items-center gap-1.5", className)}>
 			{label && (
-				<span className="mr-1 font-medium text-[11px] text-foreground/45 uppercase tracking-[0.1em] max-sm:sr-only">
+				<span className="mr-1 font-medium text-[11px] text-foreground/60 uppercase tracking-[0.1em] max-sm:sr-only">
 					{label}
 				</span>
 			)}

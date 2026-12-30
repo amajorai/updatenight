@@ -19,7 +19,7 @@ import { useTodoList } from "./use-todo-list";
 
 function Note({ children }: { children: ReactNode }) {
 	return (
-		<div className="rounded-2xl bg-frame px-5 py-10 text-center text-[14px] text-foreground/50">
+		<div className="rounded-2xl bg-frame px-5 py-10 text-center text-[14px] text-foreground/60">
 			{children}
 		</div>
 	);
@@ -98,7 +98,7 @@ export function TodoList({
 							projects={projects}
 							submitLabel="Add"
 						/>
-						<p className="mt-3 text-[13px] text-foreground/50">
+						<p className="mt-3 text-[13px] text-foreground/60">
 							Everyone who can see your page can see your todos.
 						</p>
 					</div>
@@ -125,7 +125,7 @@ export function TodoList({
 					<h2 className={SECTION_TITLE}>Done</h2>
 					{todoDays(done, zone).map((day) => (
 						<div className="mt-3" key={day.key}>
-							<h3 className="text-[13px] text-foreground/50">
+							<h3 className="text-[13px] text-foreground/60">
 								<time dateTime={day.key}>
 									{formatTime(day.at, "date", zone)}
 								</time>

@@ -48,7 +48,7 @@ export function PersonTabs({
 							className={
 								tab === name
 									? "text-background/60 tabular-nums"
-									: "text-foreground/40 tabular-nums"
+									: "text-foreground/60 tabular-nums"
 							}
 						>
 							{counts[name]}

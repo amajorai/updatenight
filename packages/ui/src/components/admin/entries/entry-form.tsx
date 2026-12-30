@@ -114,7 +114,7 @@ export function EntryForm({
 			<div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
 				<div className="flex flex-col gap-1">
 					<label
-						className="font-normal text-foreground/50 text-xs"
+						className="font-normal text-foreground/60 text-xs"
 						htmlFor="f-name"
 					>
 						Name <span className="text-red-400">*</span>
@@ -135,7 +135,7 @@ export function EntryForm({
 				</div>
 				<div className="flex flex-col gap-1">
 					<label
-						className="font-normal text-foreground/50 text-xs"
+						className="font-normal text-foreground/60 text-xs"
 						htmlFor="f-slug"
 					>
 						{getEntrySlugLabel(form.kind)}{" "}
@@ -157,7 +157,7 @@ export function EntryForm({
 
 			<div className="flex flex-col gap-1">
 				<label
-					className="font-normal text-foreground/50 text-xs"
+					className="font-normal text-foreground/60 text-xs"
 					htmlFor="f-tagline"
 				>
 					Tagline <span className="text-red-400">*</span>
@@ -173,7 +173,7 @@ export function EntryForm({
 
 			<div className="flex flex-col gap-1">
 				<label
-					className="font-normal text-foreground/50 text-xs"
+					className="font-normal text-foreground/60 text-xs"
 					htmlFor="f-description"
 				>
 					Description
@@ -189,7 +189,7 @@ export function EntryForm({
 			<div className="grid grid-cols-1 gap-4 sm:grid-cols-3">
 				<div className="flex flex-col gap-1">
 					<label
-						className="font-normal text-foreground/50 text-xs"
+						className="font-normal text-foreground/60 text-xs"
 						htmlFor="f-homepageUrl"
 					>
 						Homepage URL <span className="text-red-400">*</span>
@@ -204,7 +204,7 @@ export function EntryForm({
 				</div>
 				<div className="flex flex-col gap-1">
 					<label
-						className="font-normal text-foreground/50 text-xs"
+						className="font-normal text-foreground/60 text-xs"
 						htmlFor="f-repoUrl"
 					>
 						Repo URL
@@ -218,7 +218,7 @@ export function EntryForm({
 				</div>
 				<div className="flex flex-col gap-1">
 					<label
-						className="font-normal text-foreground/50 text-xs"
+						className="font-normal text-foreground/60 text-xs"
 						htmlFor="f-docsUrl"
 					>
 						Docs URL
@@ -234,7 +234,7 @@ export function EntryForm({
 
 			<div className="flex flex-col gap-1">
 				<label
-					className="font-normal text-foreground/50 text-xs"
+					className="font-normal text-foreground/60 text-xs"
 					htmlFor="f-installSnippet"
 				>
 					Install snippet
@@ -250,11 +250,11 @@ export function EntryForm({
 			<div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
 				<div className="flex flex-col gap-1">
 					<label
-						className="font-normal text-foreground/50 text-xs"
+						className="font-normal text-foreground/60 text-xs"
 						htmlFor="f-categories"
 					>
 						Categories{" "}
-						<span className="text-foreground/30">(comma-separated)</span>
+						<span className="text-foreground/60">(comma-separated)</span>
 					</label>
 					<Input
 						id="f-categories"
@@ -266,10 +266,10 @@ export function EntryForm({
 				</div>
 				<div className="flex flex-col gap-1">
 					<label
-						className="font-normal text-foreground/50 text-xs"
+						className="font-normal text-foreground/60 text-xs"
 						htmlFor="f-tags"
 					>
-						Tags <span className="text-foreground/30">(comma-separated)</span>
+						Tags <span className="text-foreground/60">(comma-separated)</span>
 					</label>
 					<Input
 						id="f-tags"

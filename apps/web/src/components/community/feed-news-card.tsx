@@ -132,7 +132,7 @@ export function FeedNewsCard({
 					<NewsMark />
 					<OriginMark origin={story.origin} variant="pill" />
 					<TimeAgo
-						className="text-[14px] text-foreground/45"
+						className="text-[14px] text-foreground/60"
 						value={story.postedAt}
 					/>
 					<CardFeedbackMenu
@@ -161,17 +161,17 @@ export function FeedNewsCard({
 					</StoryTitleLink>
 				</h3>
 				{story.summary && (
-					<p className="mt-1 line-clamp-2 text-[14px] text-foreground/55 leading-[1.45]">
+					<p className="mt-1 line-clamp-2 text-[14px] text-foreground/60 leading-[1.45]">
 						{story.summary}
 					</p>
 				)}
 				{story.compiled && (
-					<p className="mt-2.5 flex font-medium text-[13px] text-foreground/55 transition-colors duration-200 group-hover/row:text-foreground">
+					<p className="mt-2.5 flex font-medium text-[13px] text-foreground/60 transition-colors duration-200 group-hover/row:text-foreground">
 						<CompiledMark compiled={story.compiled} />
 					</p>
 				)}
 				{host && !story.compiled && (
-					<p className="mt-2.5 flex items-center gap-1 font-medium text-[13px] text-foreground/55 transition-colors duration-200 group-hover/row:text-foreground">
+					<p className="mt-2.5 flex items-center gap-1 font-medium text-[13px] text-foreground/60 transition-colors duration-200 group-hover/row:text-foreground">
 						<ArrowUpRight aria-hidden="true" className="size-3.5 shrink-0" />
 						<span className="truncate">{host}</span>
 					</p>

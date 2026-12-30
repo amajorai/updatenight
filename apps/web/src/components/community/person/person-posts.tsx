@@ -24,7 +24,7 @@ export function PersonPosts({ posts }: { posts: CommunityPost[] }) {
 								className="text-[14.5px] text-foreground/80 [&_blockquote]:bg-frame"
 							/>
 						)}
-						<p className="mt-2 flex flex-wrap items-center gap-1.5 text-[12.5px] text-foreground/45">
+						<p className="mt-2 flex flex-wrap items-center gap-1.5 text-[12.5px] text-foreground/60">
 							<Link className="hover:underline" href={postPagePath(post)}>
 								<TimeAgo className="cursor-pointer" value={post.createdAt} />
 							</Link>

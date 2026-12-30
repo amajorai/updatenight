@@ -107,7 +107,7 @@ export default async function TalentPage({
 								className="size-4 shrink-0 text-foreground/40"
 							/>
 							<input
-								className="min-w-0 flex-1 bg-transparent text-[14px] outline-none placeholder:text-foreground/40"
+								className="min-w-0 flex-1 bg-transparent text-[14px] outline-none placeholder:text-foreground/60"
 								defaultValue={params.q}
 								id="talent-search"
 								maxLength={100}
@@ -170,7 +170,7 @@ export default async function TalentPage({
 					<h2 className={SECTION_TITLE}>
 						{params.skill ? `${params.skill} builders` : "Everyone"}
 					</h2>
-					<span className="flex items-center gap-1 text-[13px] text-foreground/45">
+					<span className="flex items-center gap-1 text-[13px] text-foreground/60">
 						<span>{result.total}</span>
 						<span>{result.total === 1 ? "profile" : "profiles"}</span>
 					</span>

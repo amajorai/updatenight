@@ -51,7 +51,7 @@ type BulkAction = "publish" | DealRejectStatus;
 const STATUS_CLASS: Record<DealStatus, string> = {
 	draft: "bg-amber-500/10 text-amber-600",
 	published: "bg-emerald-500/10 text-emerald-600",
-	expired: "bg-foreground/5 text-foreground/50",
+	expired: "bg-foreground/5 text-foreground/60",
 };
 
 const BULK_TARGET: Record<BulkAction, DealStatus> = {

@@ -41,7 +41,7 @@ function OwnProposals({ proposals }: { proposals: readonly OwnProposal[] }) {
 							<p className="break-words font-medium text-[15px] text-foreground">
 								{proposal.headline}
 							</p>
-							<p className="mt-0.5 break-words text-[13px] text-foreground/55">
+							<p className="mt-0.5 break-words text-[13px] text-foreground/60">
 								{proposal.merchantName}
 								{" · "}
 								<LocalTime format="date" value={proposal.createdAt} />

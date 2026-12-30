@@ -42,7 +42,7 @@ export function NewsCard({ item, className }: NewsCardProps) {
 			<p className="mb-2 text-foreground/60 text-xs leading-relaxed">
 				{item.summary}
 			</p>
-			<div className="flex items-center gap-2 text-foreground/40 text-xs">
+			<div className="flex items-center gap-2 text-foreground/60 text-xs">
 				<span>{item.sourceName}</span>
 				<span>·</span>
 				<LocalTime

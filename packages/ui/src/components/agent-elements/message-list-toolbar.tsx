@@ -1,8 +1,8 @@
 "use client";
 
+import { useCopy } from "@updatenight/ui/components/copy-text";
 import { cn } from "@updatenight/ui/lib/utils";
 import { CheckIcon, CopyIcon } from "lucide-react";
-import { useRef, useState } from "react";
 
 function CopyButton({
 	text,
@@ -11,21 +11,8 @@ function CopyButton({
 	text: string;
 	onCopied?: () => void;
 }) {
-	const [copied, setCopied] = useState(false);
-	const copiedTimerRef = useRef<number | null>(null);
-
-	const handleCopy = () => {
-		navigator.clipboard.writeText(text);
-		setCopied(true);
-		if (copiedTimerRef.current) {
-			window.clearTimeout(copiedTimerRef.current);
-		}
-		copiedTimerRef.current = window.setTimeout(() => {
-			setCopied(false);
-			copiedTimerRef.current = null;
-		}, 2000);
-		onCopied?.();
-	};
+	// The tick only shows when the browser took the text.
+	const { copied, copy } = useCopy(text, onCopied);
 
 	return (
 		<button
@@ -34,7 +21,7 @@ function CopyButton({
 				"flex size-6 items-center justify-center rounded-md outline-none transition-[background-color,opacity,transform] duration-150 ease-out focus-visible:ring-2 focus-visible:ring-ring active:scale-[0.97]",
 				"bg-transparent opacity-50 hover:bg-an-foreground/10 hover:opacity-100"
 			)}
-			onClick={handleCopy}
+			onClick={copy}
 			onMouseDown={(event) => event.stopPropagation()}
 			onPointerDown={(event) => {
 				event.stopPropagation();

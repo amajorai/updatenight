@@ -466,9 +466,10 @@ describe("the launch list", () => {
 describe("votes", () => {
 	it("count one per member on the launch day, and can be taken back", async () => {
 		const row = stored({ day: TODAY });
-		const vote = async () =>
-			await (await send("POST", `/${row._id}/like`)).json();
+		const vote = async (body?: { liked: boolean }) =>
+			await (await send("POST", `/${row._id}/like`, body)).json();
 		expect(await vote()).toEqual({ liked: true, likeCount: 1 });
+		expect(await vote({ liked: true })).toEqual({ liked: true, likeCount: 1 });
 		expect(await vote()).toEqual({ liked: false, likeCount: 0 });
 	});
 

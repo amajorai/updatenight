@@ -116,7 +116,7 @@ function GonePost({
 			<div className={cn("min-w-0 flex-1", line ? "pb-6" : "pb-2")}>
 				<p
 					className={cn(
-						"text-[14px] text-foreground/45",
+						"text-[14px] text-foreground/60",
 						small ? "pt-1.5" : "pt-2.5"
 					)}
 				>
@@ -156,7 +156,7 @@ function PostHead({
 			</HoverPreview>
 			<span
 				className={cn(
-					"min-w-8 shrink-[9999] truncate text-[14px] text-foreground/45",
+					"min-w-8 shrink-[9999] truncate text-[14px] text-foreground/60",
 					small && "max-sm:hidden"
 				)}
 			>
@@ -166,7 +166,7 @@ function PostHead({
 				·
 			</span>
 			<Link
-				className="shrink-0 rounded-sm text-[14px] text-foreground/45 outline-none hover:underline focus-visible:ring-2 focus-visible:ring-ring"
+				className="shrink-0 rounded-sm text-[14px] text-foreground/60 outline-none hover:underline focus-visible:ring-2 focus-visible:ring-ring"
 				href={postPagePath(post)}
 			>
 				<TimeAgo className="cursor-pointer" value={post.createdAt} />
@@ -338,7 +338,7 @@ export function ThreadPost({
 					small={small}
 				/>
 				{replyingTo && (
-					<p className="mt-0.5 text-[13px] text-foreground/45 leading-5">
+					<p className="mt-0.5 text-[13px] text-foreground/60 leading-5">
 						Replying to{" "}
 						<Link
 							className="font-medium text-foreground/70 outline-none hover:underline focus-visible:ring-2 focus-visible:ring-ring"

@@ -203,7 +203,7 @@ function TierBody({
 							{formatPrice(tier.id, currency)}
 						</span>
 						{tier.id !== "free" && (
-							<span className="text-[13px] text-foreground/45">{tier.per}</span>
+							<span className="text-[13px] text-foreground/60">{tier.per}</span>
 						)}
 					</p>
 				</div>
@@ -276,7 +276,7 @@ export function DealsPricing({
 	return (
 		<div className="flex flex-col gap-4">
 			<div className="flex items-center justify-between gap-3">
-				<p className="text-[13.5px] text-foreground/55">
+				<p className="text-[13.5px] text-foreground/60">
 					{select
 						? "Optional. You can upgrade later from the link in your email."
 						: "Listing is free. Pay only for a better spot."}
@@ -291,7 +291,7 @@ export function DealsPricing({
 									"rounded-full px-3 py-1 font-medium text-[12.5px] transition-colors",
 									currency === c
 										? "bg-background text-foreground shadow-sm"
-										: "text-foreground/55 hover:text-foreground"
+										: "text-foreground/60 hover:text-foreground"
 								)}
 								key={c}
 								onClick={() => {

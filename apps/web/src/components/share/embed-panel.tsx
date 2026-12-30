@@ -74,7 +74,7 @@ export function EmbedPanel({
 								"h-8 rounded-full px-3.5 font-medium text-[13px] transition-colors",
 								theme === value
 									? "bg-background text-foreground shadow-sm"
-									: "text-foreground/55 hover:text-foreground"
+									: "text-foreground/60 hover:text-foreground"
 							)}
 							key={value}
 							onClick={() => setTheme(value)}

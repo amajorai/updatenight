@@ -91,7 +91,7 @@ export function PostStatsView({
 					<PostViewsChart insights={insights} />
 				</div>
 				{insights.typicalOf > 0 && (
-					<p className="mt-3 text-[13.5px] text-foreground/50">
+					<p className="mt-3 text-[13.5px] text-foreground/60">
 						Your typical post is the middle of your last {insights.typicalOf}{" "}
 						posts at the same age.
 					</p>
@@ -118,7 +118,7 @@ export function PostStatsView({
 						/>
 					</div>
 				)}
-				<p className="mt-3 text-[13.5px] text-foreground/50">
+				<p className="mt-3 text-[13.5px] text-foreground/60">
 					{rangeNote(stats)}
 				</p>
 			</Section>

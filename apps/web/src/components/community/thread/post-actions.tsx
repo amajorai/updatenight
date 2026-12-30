@@ -12,12 +12,12 @@ import { toast } from "sonner";
 import { LikeHeart } from "@/src/components/motion/like-heart";
 import { RollingCount } from "@/src/components/motion/rolling-count";
 import { PageShare } from "@/src/components/share/page-share";
-import { apiPost } from "@/src/lib/api";
 import { problemText } from "@/src/lib/api-error";
 import { postPagePath } from "@/src/lib/articles";
 import { compactCount } from "@/src/lib/home-rail-data";
 import { likeLabel } from "@/src/lib/like-label";
 import { postLikes, useLiveState } from "@/src/lib/live-state";
+import { pressedLike, sendLike } from "@/src/lib/send-like";
 import type { ShareSubject } from "@/src/lib/share/captions";
 import { postShareSubject } from "@/src/lib/share/subjects";
 import { ReplyIcon, ShareIcon } from "./action-icons";
@@ -36,7 +36,7 @@ export const POST_ACTION = "h-7 px-1 pointer-coarse:h-11 pointer-coarse:px-1.5";
 export const ROW_ACTIONS =
 	"mt-2.5 -ml-1 pointer-coarse:mt-2 pointer-coarse:-ml-1.5 flex items-center";
 
-const QUIET = "text-foreground/50 hover:text-foreground";
+const QUIET = "text-foreground/60 hover:text-foreground";
 
 /**
  * The heart of a post: it answers the tap at once and the server's count
@@ -60,20 +60,20 @@ export function usePostLike(
 			return;
 		}
 		const before = { liked, likeCount };
-		postLikes.set(post.id, {
-			liked: !liked,
-			likeCount: Math.max(0, likeCount + (liked ? -1 : 1)),
-		});
+		const pressed = pressedLike(before);
+		postLikes.set(post.id, pressed);
 		try {
-			const result = await apiPost<{ liked: boolean; likeCount: number }>(
-				`/api/community/feed/${post.id}/like`
+			await sendLike(
+				`/api/community/feed/${post.id}/like`,
+				before,
+				pressed.liked,
+				(saved) =>
+					postLikes.set(post.id, {
+						liked: saved.liked,
+						likeCount: saved.likeCount,
+					})
 			);
-			postLikes.set(post.id, {
-				liked: result.liked,
-				likeCount: result.likeCount,
-			});
 		} catch (error) {
-			postLikes.set(post.id, before);
 			toast.error(problemText(error, "Could not save your like. Try again."));
 		}
 	}
@@ -182,7 +182,7 @@ export function ViewCount({
 	return (
 		<span
 			className={cn(
-				"inline-flex h-8 shrink-0 select-none items-center gap-1 whitespace-nowrap font-medium text-foreground/50 text-sm",
+				"inline-flex h-8 shrink-0 select-none items-center gap-1 whitespace-nowrap font-medium text-foreground/60 text-sm",
 				POST_ACTION
 			)}
 			title={label}
@@ -206,7 +206,7 @@ const SHARE_TRIGGER = {
 		</>
 	),
 	triggerClassName: cn(
-		"flex h-8 border border-transparent bg-transparent px-3 font-normal text-foreground/50 hover:bg-muted hover:text-foreground dark:hover:bg-muted/50",
+		"flex h-8 border border-transparent bg-transparent px-3 font-normal text-foreground/60 hover:bg-muted hover:text-foreground dark:hover:bg-muted/50",
 		POST_ACTION
 	),
 };

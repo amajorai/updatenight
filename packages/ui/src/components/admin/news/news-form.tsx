@@ -48,7 +48,7 @@ export function NewsForm({
 			)}
 			<div className="flex flex-col gap-1">
 				<label
-					className="font-normal text-foreground/50 text-xs"
+					className="font-normal text-foreground/60 text-xs"
 					htmlFor="n-title"
 				>
 					Title <span className="text-red-400">*</span>
@@ -62,7 +62,7 @@ export function NewsForm({
 			</div>
 			<div className="flex flex-col gap-1">
 				<label
-					className="font-normal text-foreground/50 text-xs"
+					className="font-normal text-foreground/60 text-xs"
 					htmlFor="n-summary"
 				>
 					Summary <span className="text-red-400">*</span>
@@ -78,7 +78,7 @@ export function NewsForm({
 			<div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
 				<div className="flex flex-col gap-1">
 					<label
-						className="font-normal text-foreground/50 text-xs"
+						className="font-normal text-foreground/60 text-xs"
 						htmlFor="n-sourceUrl"
 					>
 						Source URL <span className="text-red-400">*</span>
@@ -93,7 +93,7 @@ export function NewsForm({
 				</div>
 				<div className="flex flex-col gap-1">
 					<label
-						className="font-normal text-foreground/50 text-xs"
+						className="font-normal text-foreground/60 text-xs"
 						htmlFor="n-sourceName"
 					>
 						Source name <span className="text-red-400">*</span>
@@ -109,7 +109,7 @@ export function NewsForm({
 			<div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
 				<div className="flex flex-col gap-1">
 					<label
-						className="font-normal text-foreground/50 text-xs"
+						className="font-normal text-foreground/60 text-xs"
 						htmlFor="n-postedAt"
 					>
 						Posted at <span className="text-red-400">*</span>
@@ -124,7 +124,7 @@ export function NewsForm({
 				</div>
 				<div className="flex flex-col gap-1">
 					<label
-						className="font-normal text-foreground/50 text-xs"
+						className="font-normal text-foreground/60 text-xs"
 						htmlFor="n-status"
 					>
 						Status
@@ -144,10 +144,10 @@ export function NewsForm({
 			</div>
 			<div className="flex flex-col gap-1">
 				<label
-					className="font-normal text-foreground/50 text-xs"
+					className="font-normal text-foreground/60 text-xs"
 					htmlFor="n-topics"
 				>
-					Topics <span className="text-foreground/30">(comma-separated)</span>
+					Topics <span className="text-foreground/60">(comma-separated)</span>
 				</label>
 				<Input
 					id="n-topics"

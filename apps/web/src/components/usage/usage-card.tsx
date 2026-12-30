@@ -14,7 +14,7 @@ import {
 const CHART_HEIGHT = 96;
 const BAR_STEP = 10;
 const BAR_WIDTH = 7;
-const STAT_LABEL = "text-[12.5px] text-foreground/50";
+const STAT_LABEL = "text-[12.5px] text-foreground/60";
 const STAT_VALUE =
 	"font-display text-[28px] text-foreground leading-none tracking-[-0.01em] sm:text-[32px]";
 
@@ -76,7 +76,7 @@ function DailyChart({ daily }: { daily: UsageSummary["daily"] }) {
 				})}
 			</svg>
 			{first && last && (
-				<figcaption className="mt-2 flex justify-between text-[12px] text-foreground/45">
+				<figcaption className="mt-2 flex justify-between text-[12px] text-foreground/60">
 					<span>{formatDay(first.day)}</span>
 					<span>{formatDay(last.day)}</span>
 				</figcaption>
@@ -100,7 +100,7 @@ function BarList({ items, title }: { items: BarItem[]; title: string }) {
 	const shares = barShares(items.map((item) => item.value));
 	return (
 		<div className="min-w-0">
-			<h3 className="text-[13px] text-foreground/50">{title}</h3>
+			<h3 className="text-[13px] text-foreground/60">{title}</h3>
 			<ul className="mt-2.5 space-y-2.5">
 				{items.map((item, index) => (
 					<li className="min-w-0" key={item.key}>
@@ -108,7 +108,7 @@ function BarList({ items, title }: { items: BarItem[]; title: string }) {
 							<span className="min-w-0 truncate text-foreground">
 								{item.label}
 							</span>
-							<span className="shrink-0 text-foreground/55 tabular-nums">
+							<span className="shrink-0 text-foreground/60 tabular-nums">
 								{item.note}
 							</span>
 						</div>
@@ -159,7 +159,7 @@ export function UsageCard({ summary }: { summary: UsageSummary }) {
 				<h2 className={SECTION_TITLE} id="usage-card-title">
 					Token usage
 				</h2>
-				<p className="text-[12.5px] text-foreground/45">
+				<p className="text-[12.5px] text-foreground/60">
 					Claude Code, Codex and Gemini CLI
 				</p>
 			</div>

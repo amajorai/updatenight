@@ -64,7 +64,7 @@ export function BrandEntries({ entries }: Props) {
 					id="publisher-directory"
 				>
 					<span>Directory</span>
-					<span className="font-normal text-foreground/45 tabular-nums">
+					<span className="font-normal text-foreground/60 tabular-nums">
 						· {filtered.length}
 					</span>
 				</h2>

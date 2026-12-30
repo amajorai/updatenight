@@ -44,7 +44,7 @@ export function RepliesHeading({
 			>
 				Replies
 				{count > 0 && (
-					<span className="text-foreground/40 tabular-nums">
+					<span className="text-foreground/60 tabular-nums">
 						{count.toLocaleString("en-SG")}
 					</span>
 				)}

@@ -16,7 +16,7 @@ import { MentionLink } from "./mentions/mention-link";
  * Quotes sit on a soft fill instead of a rule.
  */
 export const POST_TEXT =
-	"text-[15px] leading-relaxed [&>*+*]:mt-2.5 [&_blockquote]:rounded-xl [&_blockquote]:bg-background [&_blockquote]:px-3.5 [&_blockquote]:py-2.5 [&_blockquote]:text-foreground/70 [&_li+li]:mt-1 [&_li]:pl-0.5 [&_ol]:list-decimal [&_ol]:pl-5 [&_s]:text-foreground/50 [&_strong]:font-semibold [&_strong]:text-foreground [&_ul]:list-disc [&_ul]:pl-5 [&_li::marker]:text-foreground/40";
+	"text-[15px] leading-relaxed [&>*+*]:mt-2.5 [&_blockquote]:rounded-xl [&_blockquote]:bg-background [&_blockquote]:px-3.5 [&_blockquote]:py-2.5 [&_blockquote]:text-foreground/70 [&_li+li]:mt-1 [&_li]:pl-0.5 [&_ol]:list-decimal [&_ol]:pl-5 [&_s]:text-foreground/60 [&_strong]:font-semibold [&_strong]:text-foreground [&_ul]:list-disc [&_ul]:pl-5 [&_li::marker]:text-foreground/60";
 
 const PROTOCOL_RE = /^https?:\/\/(www\.)?/;
 const TRAILING_SLASH_RE = /\/$/;

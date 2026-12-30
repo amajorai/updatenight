@@ -53,11 +53,11 @@ const PILL_ROW =
 
 const SMALL_PILL = "h-8 px-3.5 text-[13px]";
 
-const COUNT_LINE = "text-[13.5px] text-foreground/50 tabular-nums";
+const COUNT_LINE = "text-[13.5px] text-foreground/60 tabular-nums";
 
 function Breadcrumbs({ items }: { items: { href?: string; name: string }[] }) {
 	return (
-		<nav aria-label="Breadcrumb" className="text-[13.5px] text-foreground/50">
+		<nav aria-label="Breadcrumb" className="text-[13.5px] text-foreground/60">
 			<ol className="flex flex-wrap items-center gap-1">
 				{items.map((item, index) => (
 					<li className="flex min-w-0 items-center gap-1" key={item.name}>
@@ -131,7 +131,7 @@ function PlainEntry({ item, kind }: { item: LandingEntry; kind: LandingKind }) {
 					{item.tagline}
 				</span>
 			)}
-			<span className="mt-1 text-[12.5px] text-foreground/45">
+			<span className="mt-1 text-[12.5px] text-foreground/60">
 				{[pricingLabel(item.pricing), item.publisher?.name]
 					.filter(Boolean)
 					.join(" · ")}
@@ -262,7 +262,7 @@ export function CategoryLandingView({ data }: { data: CategoryLandingData }) {
 								key={publisher.slug}
 							>
 								{publisher.name}
-								<span className="text-foreground/35 tabular-nums">
+								<span className="text-foreground/60 tabular-nums">
 									{publisher.count.toLocaleString("en-US")}
 								</span>
 							</Link>
@@ -290,7 +290,7 @@ function ComparisonTable({ data }: { data: AlternativesData }) {
 			{/* The card stays still; the table scrolls (and fades) inside it. */}
 			<div className="overflow-x-auto rounded-[16px]">
 				<table className="w-full min-w-[520px] border-separate border-spacing-0 text-left text-[13.5px]">
-					<thead className="text-foreground/45">
+					<thead className="text-foreground/60">
 						<tr>
 							<th className={cn(CELL, "font-normal")} scope="col">
 								Name

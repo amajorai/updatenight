@@ -105,7 +105,7 @@ export function ProfileForm({
 				<div>
 					<FieldLabel htmlFor="profile-handle">Profile handle</FieldLabel>
 					<div className={MARKED_FIELD}>
-						<span className="text-foreground/40 text-sm">@</span>
+						<span className="text-foreground/60 text-sm">@</span>
 						<input
 							autoCapitalize="none"
 							autoCorrect="off"
@@ -191,7 +191,7 @@ export function ProfileForm({
 					name="skills"
 					placeholder="TypeScript, product design, AI"
 				/>
-				<p className="mt-1.5 text-[12px] text-foreground/45">
+				<p className="mt-1.5 text-[12px] text-foreground/60">
 					Use commas between skills.
 				</p>
 			</div>
@@ -207,7 +207,7 @@ export function ProfileForm({
 						<span className="block font-medium">
 							Show my profile in public discovery
 						</span>
-						<span className="mt-1 block text-foreground/50">
+						<span className="mt-1 block text-foreground/60">
 							Public profiles can show up in employer searches. Turning this off
 							also hides your published work and events.
 						</span>
@@ -222,7 +222,7 @@ export function ProfileForm({
 					/>
 					<span>
 						<span className="block font-medium">Open to work</span>
-						<span className="mt-1 block text-foreground/50">
+						<span className="mt-1 block text-foreground/60">
 							Your profile says so, and Jobs shows you the open roles that fit
 							your skills, stack and projects.
 						</span>

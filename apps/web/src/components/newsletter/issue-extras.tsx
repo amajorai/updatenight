@@ -68,7 +68,7 @@ export function IssueTrending({ trending }: { trending: IssueTrendingPick[] }) {
 								</p>
 							)}
 							{facts.length > 0 && (
-								<p className="mt-1.5 text-[12.5px] text-foreground/45">
+								<p className="mt-1.5 text-[12.5px] text-foreground/60">
 									{facts.join(" · ")}
 								</p>
 							)}

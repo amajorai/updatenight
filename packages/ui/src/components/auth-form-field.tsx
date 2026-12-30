@@ -72,7 +72,7 @@ export function AuthFormField({
 		<div className="space-y-1">
 			{prefix ? (
 				<div className="relative">
-					<span className="pointer-events-none absolute inset-y-0 left-3 flex items-center text-foreground/40 text-sm">
+					<span className="pointer-events-none absolute inset-y-0 left-3 flex items-center text-foreground/60 text-sm">
 						{prefix}
 					</span>
 					{input}

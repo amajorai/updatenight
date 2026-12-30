@@ -1,5 +1,6 @@
 import { describe, expect, it } from "bun:test";
 import {
+	accountReturnPath,
 	adminReturnPath,
 	authDialogReturnPath,
 	authReturnPath,
@@ -61,6 +62,30 @@ describe("adminReturnPath", () => {
 			"/%2F%2Fevil.example",
 		]) {
 			expect(adminReturnPath(value)).toBe("/admin");
+		}
+	});
+});
+
+describe("accountReturnPath", () => {
+	it("keeps the account page with its query", () => {
+		for (const page of [
+			"/account",
+			"/account/referrals",
+			"/account/two-step?next=%2Fadmin%2Fdeals",
+		]) {
+			expect(accountReturnPath(page)).toBe(page);
+		}
+	});
+
+	it("falls back to the account page for anything else", () => {
+		for (const value of [
+			...OFF_SITE,
+			null,
+			"/accounting",
+			"/admin",
+			"/account/../admin",
+		]) {
+			expect(accountReturnPath(value)).toBe("/account");
 		}
 	});
 });

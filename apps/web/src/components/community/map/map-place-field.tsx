@@ -63,7 +63,7 @@ export function MapPlaceField({
 				/>
 				<span>
 					<span className="block font-medium">Show me on the world map</span>
-					<span className="mt-1 block text-foreground/50">
+					<span className="mt-1 block text-foreground/60">
 						Anyone can see your name at the country or city you pick here. We
 						never use your device's location. The map only has public profiles,
 						so hiding yours turns this off.
@@ -115,7 +115,7 @@ export function MapPlaceField({
 				</div>
 			)}
 			{on && !loaded && (
-				<p className="text-[13px] text-foreground/50" role="status">
+				<p className="text-[13px] text-foreground/60" role="status">
 					{failed
 						? "The list of places did not load. Turn this off and on to try again."
 						: "Loading places..."}

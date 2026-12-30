@@ -87,7 +87,7 @@ export function ClaimForm({ publisherSlug }: ClaimFormProps) {
 					</ContentSkeleton>
 				)}
 				{!orgsLoading && orgs.length === 0 && (
-					<p className="text-foreground/50 text-sm">
+					<p className="text-foreground/60 text-sm">
 						You don&apos;t have a publisher team yet.{" "}
 						<a
 							className="text-foreground underline underline-offset-2"
@@ -120,7 +120,7 @@ export function ClaimForm({ publisherSlug }: ClaimFormProps) {
 					htmlFor="claim-note"
 				>
 					Note{" "}
-					<span className="font-normal text-foreground/40">(optional)</span>
+					<span className="font-normal text-foreground/60">(optional)</span>
 				</label>
 				<Textarea
 					className="min-h-20"

@@ -107,7 +107,7 @@ export function SharedStacksSection({
 			<h2 className={SECTION_TITLE} id="shared-stacks-title">
 				Shared from your stack
 			</h2>
-			<p className="mt-1 text-[13px] text-foreground/55">
+			<p className="mt-1 text-[13px] text-foreground/60">
 				{selected.length === 0
 					? "Pages you made from your stack. Select items above to update one with them."
 					: "Pages you made from your stack."}
@@ -154,7 +154,7 @@ function SharedStackRow({
 				>
 					{stack.title}
 				</Link>
-				<p className="mt-1 text-[13px] text-foreground/55 tabular-nums">
+				<p className="mt-1 text-[13px] text-foreground/60 tabular-nums">
 					{stackItemCount(stack.itemCount)}
 					<span aria-hidden="true" className="px-1.5 text-foreground/30">
 						/

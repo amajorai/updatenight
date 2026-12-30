@@ -188,25 +188,27 @@ export async function sendReply(
 	return jsonOrThrow(res);
 }
 
-/** Likes a post, or takes the like back. */
-export async function togglePostLike(
+/** Likes a post, or takes the like back; sent twice it changes nothing. */
+export async function setPostLike(
 	postId: string,
+	liked: boolean,
 ): Promise<{ liked: boolean; likeCount: number }> {
 	const res = await apiFetch(
 		`${BASE}/api/community/feed/${encodeURIComponent(postId)}/like`,
-		{ method: "POST" },
+		{ method: "POST", body: JSON.stringify({ liked }) },
 	);
 	return jsonOrThrow(res);
 }
 
-/** Likes a news story or entry, or takes the like back. */
-export async function toggleItemLike(
+/** Likes a news story or entry, or takes the like back, as setPostLike. */
+export async function setItemLike(
 	type: ReplyTargetType,
 	id: string,
+	liked: boolean,
 ): Promise<{ liked: boolean; likeCount: number }> {
 	const res = await apiFetch(
 		`${BASE}/api/community/items/${type}/${encodeURIComponent(id)}/like`,
-		{ method: "POST" },
+		{ method: "POST", body: JSON.stringify({ liked }) },
 	);
 	return jsonOrThrow(res);
 }

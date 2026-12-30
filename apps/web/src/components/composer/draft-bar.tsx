@@ -15,7 +15,7 @@ import type { DockDraft } from "./use-dock-draft";
 import { useSavedDrafts } from "./use-saved-drafts";
 
 const BUTTON =
-	"inline-flex h-8 shrink-0 items-center rounded-lg px-2.5 text-[14px] text-foreground/55 outline-none transition-colors hover:text-foreground focus-visible:ring-2 focus-visible:ring-ring disabled:opacity-50 data-popup-open:text-foreground";
+	"inline-flex h-8 shrink-0 items-center rounded-lg px-2.5 text-[14px] text-foreground/60 outline-none transition-colors hover:text-foreground focus-visible:ring-2 focus-visible:ring-ring disabled:opacity-50 data-popup-open:text-foreground";
 
 /**
  * Keeps the cursor in the box while a button beside the tabs is pressed. The

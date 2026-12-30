@@ -198,7 +198,7 @@ export default async function SharedStackPage({
 						{stack.description && (
 							<span className="mt-3 block">{stack.description}</span>
 						)}
-						<span className="mt-3 block text-[13.5px] text-foreground/50 tabular-nums">
+						<span className="mt-3 block text-[13.5px] text-foreground/60 tabular-nums">
 							{stackItemCount(totalCount(stack))}
 							<span aria-hidden="true" className="px-1.5 text-foreground/30">
 								/
@@ -220,7 +220,7 @@ export default async function SharedStackPage({
 					{groups.length > 1 && (
 						<h2 className={`${SECTION_TITLE} mb-4`}>
 							{group.title}
-							<span className="ml-2 font-normal text-foreground/45 tabular-nums">
+							<span className="ml-2 font-normal text-foreground/60 tabular-nums">
 								{group.items.length}
 							</span>
 						</h2>
@@ -233,11 +233,11 @@ export default async function SharedStackPage({
 				<section aria-labelledby="stack-elsewhere" className="mt-12">
 					<h2 className={`${SECTION_TITLE} mb-1`} id="stack-elsewhere">
 						Also uses
-						<span className="ml-2 font-normal text-foreground/45 tabular-nums">
+						<span className="ml-2 font-normal text-foreground/60 tabular-nums">
 							{stack.known.elsewhere.length}
 						</span>
 					</h2>
-					<p className="mb-4 text-[13px] text-foreground/55">
+					<p className="mb-4 text-[13px] text-foreground/60">
 						Not in the directory yet. Each opens the tool's own site.
 					</p>
 					<ExternalList links={stack.known.elsewhere} />
@@ -249,7 +249,7 @@ export default async function SharedStackPage({
 					<h2 className={`${SECTION_TITLE} mb-1`} id="stack-sources">
 						Sources
 					</h2>
-					<p className="mb-4 text-[13px] text-foreground/55">
+					<p className="mb-4 text-[13px] text-foreground/60">
 						Where {stack.known.person.name} named these tools. Setups change, so
 						check the source for the latest.
 					</p>
@@ -306,7 +306,7 @@ function KnownPerson({
 					className="size-3.5 text-foreground/45"
 				/>
 			</a>
-			<span className="text-foreground/55">{person.role}</span>
+			<span className="text-foreground/60">{person.role}</span>
 		</>
 	);
 }
@@ -326,7 +326,7 @@ function ExternalList({ links }: { links: { name: string; url: string }[] }) {
 						<span className="min-w-0 truncate text-[14px] text-foreground/80">
 							{link.name}
 						</span>
-						<span className="flex shrink-0 items-center gap-1 text-[12.5px] text-foreground/45">
+						<span className="flex shrink-0 items-center gap-1 text-[12.5px] text-foreground/60">
 							{hostOf(link.url)}
 							<ArrowUpRight aria-hidden="true" className="size-3.5" />
 						</span>
@@ -373,7 +373,7 @@ function StackItems({ items }: { items: StackItem[] }) {
 							<span className="min-w-0 truncate text-[14px] text-foreground/70">
 								{item.name}
 							</span>
-							<span className="shrink-0 text-[12.5px] text-foreground/45">
+							<span className="shrink-0 text-[12.5px] text-foreground/60">
 								No longer listed
 							</span>
 						</li>

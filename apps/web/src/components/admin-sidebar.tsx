@@ -61,7 +61,7 @@ export default function AdminSidebar() {
 				))}
 			</nav>
 			<Link
-				className="mt-auto flex h-10 shrink-0 items-center rounded-xl px-3 text-[17px] text-foreground/55 outline-none transition-colors hover:text-foreground focus-visible:ring-2 focus-visible:ring-ring"
+				className="mt-auto flex h-10 shrink-0 items-center rounded-xl px-3 text-[17px] text-foreground/60 outline-none transition-colors hover:text-foreground focus-visible:ring-2 focus-visible:ring-ring"
 				href="/"
 			>
 				Back to Update Night
@@ -156,7 +156,7 @@ function AdminMoreSheet({ pathname }: { pathname: string }) {
 								))}
 							</section>
 						))}
-						<Link className={`${SHEET_ROW} mt-4 text-foreground/55`} href="/">
+						<Link className={`${SHEET_ROW} mt-4 text-foreground/60`} href="/">
 							Back to Update Night
 						</Link>
 					</nav>

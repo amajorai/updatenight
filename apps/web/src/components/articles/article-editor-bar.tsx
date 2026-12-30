@@ -72,7 +72,7 @@ export function ArticleEditorBar({
 					aria-live="polite"
 					className={cn(
 						"truncate text-[12.5px]",
-						state === "failed" ? "text-destructive" : "text-foreground/45"
+						state === "failed" ? "text-destructive" : "text-foreground/60"
 					)}
 				>
 					{STATE_WORDS[state]}

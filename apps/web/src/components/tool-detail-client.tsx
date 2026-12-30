@@ -158,11 +158,11 @@ export function ToolDetailClient({
 
 							<div className="flex flex-col gap-1">
 								<Label
-									className="font-normal text-foreground/50 text-xs"
+									className="font-normal text-foreground/60 text-xs"
 									htmlFor="update-comment"
 								>
 									Additional comments{" "}
-									<span className="text-foreground/30">(optional)</span>
+									<span className="text-foreground/60">(optional)</span>
 								</Label>
 								<Textarea
 									className="resize-y"

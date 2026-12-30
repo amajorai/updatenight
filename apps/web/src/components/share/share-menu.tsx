@@ -68,7 +68,7 @@ export function ShareTile({
 				/>
 			</span>
 			{showLabel && (
-				<span className="max-w-full truncate text-[11.5px] text-foreground/55 group-hover/tile:text-foreground">
+				<span className="max-w-full truncate text-[11.5px] text-foreground/60 group-hover/tile:text-foreground">
 					{link.network === "hackernews" ? "HN" : NETWORK_LABELS[link.network]}
 				</span>
 			)}
@@ -212,7 +212,7 @@ export function ShareMenu({
 
 				<div className="flex shrink-0 items-start gap-3">
 					<div className="min-w-0 flex-1">
-						<p className="font-medium text-[11px] text-foreground/45 uppercase tracking-[0.1em]">
+						<p className="font-medium text-[11px] text-foreground/60 uppercase tracking-[0.1em]">
 							Share this {kindLabel}
 						</p>
 						<p className="truncate font-semibold text-[16px] text-foreground tracking-tight sm:text-[15px]">
@@ -257,7 +257,7 @@ export function ShareMenu({
 
 					{text && (
 						<p className="rounded-xl bg-foreground/[0.035] px-3 py-2.5 text-[12.5px] text-foreground/70 leading-snug">
-							<span className="mr-1.5 font-medium text-[10.5px] text-foreground/40 uppercase tracking-[0.1em]">
+							<span className="mr-1.5 font-medium text-[10.5px] text-foreground/60 uppercase tracking-[0.1em]">
 								Post says
 							</span>
 							{text}

@@ -44,7 +44,7 @@ export function StatCard({
 			<span className="mt-2 text-[34px] text-foreground tabular-nums leading-none tracking-[-0.03em]">
 				{value}
 			</span>
-			<span className="mt-3 text-[14px] text-foreground/55 leading-snug">
+			<span className="mt-3 text-[14px] text-foreground/60 leading-snug">
 				{detail}
 			</span>
 		</div>

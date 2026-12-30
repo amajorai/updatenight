@@ -252,7 +252,7 @@ export function CardFeedbackItems({
 
 /** The small round "..." button of a card. */
 export const CARD_MENU_TRIGGER =
-	"inline-flex size-8 shrink-0 cursor-pointer items-center justify-center rounded-full text-foreground/45 outline-none transition-colors hover:bg-foreground/10 hover:text-foreground focus-visible:ring-2 focus-visible:ring-ring aria-expanded:bg-foreground/10 aria-expanded:text-foreground";
+	"inline-flex size-8 shrink-0 cursor-pointer items-center justify-center rounded-full text-foreground/60 outline-none transition-colors hover:bg-foreground/10 hover:text-foreground focus-visible:ring-2 focus-visible:ring-ring aria-expanded:bg-foreground/10 aria-expanded:text-foreground";
 
 /**
  * A card menu of its own, for the feed rows: a quiet "..." that is always
@@ -298,7 +298,7 @@ export function CardFeedbackMenu({
 				>
 					{reason && (
 						<p
-							className="text-pretty px-3 pt-2 pb-1.5 text-[12.5px] text-foreground/55 leading-snug"
+							className="text-pretty px-3 pt-2 pb-1.5 text-[12.5px] text-foreground/60 leading-snug"
 							data-feed-reason=""
 							id={reasonId}
 						>

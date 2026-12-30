@@ -147,7 +147,7 @@ export function DomainsTab({
 						</button>
 					</form>
 				) : (
-					<p className="mt-3 text-[13.5px] text-foreground/45">
+					<p className="mt-3 text-[13.5px] text-foreground/60">
 						Owners and admins can add domains. You can check them.
 					</p>
 				)}

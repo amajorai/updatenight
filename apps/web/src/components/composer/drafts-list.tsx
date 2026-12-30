@@ -91,13 +91,13 @@ export function DraftsList({
 									<span className="w-full truncate text-[14px] text-foreground">
 										{words}
 									</span>
-									<span className="text-[12.5px] text-foreground/50">
+									<span className="text-[12.5px] text-foreground/60">
 										{savedLine(draft, postTypeLabel(draft.type), now)}
 									</span>
 								</button>
 								<button
 									aria-label={`Delete draft: ${words}`}
-									className="inline-flex size-9 shrink-0 items-center justify-center rounded-lg text-foreground/50 outline-none transition-colors hover:bg-muted hover:text-foreground focus-visible:ring-2 focus-visible:ring-ring"
+									className="inline-flex size-9 shrink-0 items-center justify-center rounded-lg text-foreground/60 outline-none transition-colors hover:bg-muted hover:text-foreground focus-visible:ring-2 focus-visible:ring-ring"
 									onClick={() => {
 										// The row goes, and the focus must not go with it.
 										box.current?.focus({ preventScroll: true });

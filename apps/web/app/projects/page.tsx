@@ -124,7 +124,7 @@ export default async function ProjectsPage({
 								className="size-4 shrink-0 text-foreground/40"
 							/>
 							<input
-								className="min-w-0 flex-1 bg-transparent text-[14px] outline-none placeholder:text-foreground/40"
+								className="min-w-0 flex-1 bg-transparent text-[14px] outline-none placeholder:text-foreground/60"
 								defaultValue={params.q}
 								id="project-search"
 								maxLength={100}
@@ -187,7 +187,7 @@ export default async function ProjectsPage({
 
 				<div className="mt-10 flex items-baseline justify-between gap-3">
 					<h2 className={SECTION_TITLE}>{params.category || "All projects"}</h2>
-					<span className="flex items-center gap-1 text-[13px] text-foreground/45">
+					<span className="flex items-center gap-1 text-[13px] text-foreground/60">
 						<span>{total}</span>
 						<span>{total === 1 ? "project" : "projects"}</span>
 					</span>

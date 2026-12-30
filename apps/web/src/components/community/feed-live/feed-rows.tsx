@@ -137,7 +137,7 @@ export function FeedFoot({
 				<FeedSkeleton label="Loading more of the feed" rows={2} />
 			)}
 			{status === "idle" && done && (
-				<p className="text-[13.5px] text-foreground/45">
+				<p className="text-[13.5px] text-foreground/60">
 					You're all caught up. More lands every night.
 				</p>
 			)}

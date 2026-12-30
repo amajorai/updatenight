@@ -57,12 +57,12 @@ function ConversationRow({ item }: { item: ConversationSummary }) {
 							{person.name}
 						</span>
 						{person.handle && (
-							<span className="min-w-0 truncate text-[13px] text-foreground/50 max-sm:hidden">
+							<span className="min-w-0 truncate text-[13px] text-foreground/60 max-sm:hidden">
 								@{person.handle}
 							</span>
 						)}
 						<LocalTime
-							className="ml-auto shrink-0 text-[12.5px] text-foreground/50 tabular-nums"
+							className="ml-auto shrink-0 text-[12.5px] text-foreground/60 tabular-nums"
 							format="shortDateTime"
 							value={lastAt}
 						/>

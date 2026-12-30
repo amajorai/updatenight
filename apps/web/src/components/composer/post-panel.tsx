@@ -215,7 +215,7 @@ export function PostPanel({
 									<span
 										className={cn(
 											"text-[12.5px] tabular-nums",
-											form.tooLong ? "text-destructive" : "text-foreground/40"
+											form.tooLong ? "text-destructive" : "text-foreground/60"
 										)}
 									>
 										{form.length} / {POST_MAX_LENGTH}

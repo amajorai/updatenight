@@ -205,14 +205,14 @@ function PostCard({
 						>
 							{initialPost.author.name}
 						</HoverPreview>
-						<span className="min-w-8 shrink-[9999] truncate text-[14px] text-foreground/45">
+						<span className="min-w-8 shrink-[9999] truncate text-[14px] text-foreground/60">
 							@{initialPost.author.handle}
 						</span>
 						<span aria-hidden="true" className="text-foreground/30">
 							·
 						</span>
 						<Link
-							className="shrink-0 rounded-sm text-[14px] text-foreground/45 outline-none hover:underline focus-visible:ring-2 focus-visible:ring-ring"
+							className="shrink-0 rounded-sm text-[14px] text-foreground/60 outline-none hover:underline focus-visible:ring-2 focus-visible:ring-ring"
 							href={path}
 						>
 							<TimeAgo
@@ -298,7 +298,7 @@ function PostCard({
 							count={initialPost.viewCount}
 							statsHref={mine ? postStatsPath(initialPost.id) : undefined}
 						/>
-						<span className="ml-auto text-[12.5px] text-foreground/40">
+						<span className="ml-auto text-[12.5px] text-foreground/60">
 							{typeLabel}
 						</span>
 					</div>

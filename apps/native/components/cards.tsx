@@ -12,8 +12,8 @@ import {
 	type CommunityPost,
 	type FeedStory,
 	type ItemReaction,
-	toggleItemLike,
-	togglePostLike,
+	setItemLike,
+	setPostLike,
 } from "@/lib/community-api";
 import {
 	compactNumber,
@@ -112,7 +112,7 @@ export const PostCard = memo(function PostCard({
 					count={post.likeCount}
 					label="Like this post"
 					liked={post.liked}
-					onToggle={() => togglePostLike(post.id)}
+					onToggle={(liked) => setPostLike(post.id, liked)}
 				/>
 				<ReplyCount
 					count={post.replyCount}
@@ -189,7 +189,7 @@ export const StoryCard = memo(function StoryCard({
 						count={reaction?.likeCount ?? 0}
 						label="Like this story"
 						liked={reaction?.liked ?? false}
-						onToggle={() => toggleItemLike("news", story._id)}
+						onToggle={(liked) => setItemLike("news", story._id, liked)}
 					/>
 					<ReplyCount count={reaction?.replyCount ?? 0} onPress={open} />
 					<ShareButton path={`/news/${story._id}`} title={story.title} />

@@ -123,7 +123,7 @@ function WelcomeHeader({ signedIn }: { signedIn: boolean }) {
 		<div className="px-5 pt-5 pr-14 pb-5 sm:px-7 sm:pt-7 sm:pr-16 sm:pb-6">
 			<h2 className="font-display font-normal text-[36px] text-foreground leading-none tracking-[-0.01em] sm:text-[42px]">
 				The social network{" "}
-				<span className="whitespace-nowrap text-foreground/55">
+				<span className="whitespace-nowrap text-foreground/60">
 					for builders.
 				</span>
 			</h2>

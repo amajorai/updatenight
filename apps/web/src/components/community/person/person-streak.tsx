@@ -23,10 +23,10 @@ export function PersonStreak({
 			<div className="min-w-0">
 				<p className="flex flex-wrap items-baseline gap-x-2.5 text-[15px] text-foreground">
 					{text.title}
-					<span className="text-[13px] text-foreground/50">{text.longest}</span>
+					<span className="text-[13px] text-foreground/60">{text.longest}</span>
 				</p>
 				{text.hint && (
-					<p className="mt-0.5 text-[13px] text-foreground/50">{text.hint}</p>
+					<p className="mt-0.5 text-[13px] text-foreground/60">{text.hint}</p>
 				)}
 			</div>
 		</div>

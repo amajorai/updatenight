@@ -35,7 +35,7 @@ function PlanRow({ item }: { item: OutreachPlanItem }) {
 				<span className="font-medium text-foreground text-sm">
 					{item.project}
 				</span>
-				<span className="text-foreground/55 text-sm">{item.emailMasked}</span>
+				<span className="text-foreground/60 text-sm">{item.emailMasked}</span>
 				<Badge variant="outline">
 					{SEGMENT_LABELS[item.segment] ?? item.segment}
 				</Badge>
@@ -49,7 +49,7 @@ function PlanRow({ item }: { item: OutreachPlanItem }) {
 					Held back: {note}
 				</p>
 			)}
-			<p className="break-all text-foreground/55 text-xs">
+			<p className="break-all text-foreground/60 text-xs">
 				Address found on {item.emailSourceUrl}
 			</p>
 			{item.body && (
@@ -130,7 +130,7 @@ function ImportForm({ onChanged }: { onChanged: () => Promise<void> }) {
 				onChange={(event) => setCsv(event.target.value)}
 				value={csv}
 			/>
-			<p className="text-foreground/55 text-xs">
+			<p className="text-foreground/60 text-xs">
 				Needs the columns segment, project, greeting, email, email_source_url,
 				email_source_text, contact_purpose and found_via, at most 100 rows. Each
 				row goes through every check before it is queued. Importing sends

@@ -67,7 +67,7 @@ function Row({
 			<span
 				className={cn(
 					"w-7 shrink-0 text-right text-[14px] tabular-nums",
-					row.rank <= 3 ? "font-semibold text-foreground" : "text-foreground/45"
+					row.rank <= 3 ? "font-semibold text-foreground" : "text-foreground/60"
 				)}
 			>
 				{row.rank}
@@ -86,7 +86,7 @@ function Row({
 				>
 					{row.name || row.handle}
 				</Link>
-				<p className="mt-0.5 flex min-w-0 items-center gap-1.5 text-[13px] text-foreground/50">
+				<p className="mt-0.5 flex min-w-0 items-center gap-1.5 text-[13px] text-foreground/60">
 					<span className="truncate">@{row.handle}</span>
 					<span aria-hidden="true">·</span>
 					<span className="shrink-0">{row.topToolName}</span>
@@ -96,7 +96,7 @@ function Row({
 				<p className="font-medium text-[15px] text-foreground">
 					{rankBy === "spend" ? spend : tokens}
 				</p>
-				<p className="mt-0.5 text-[13px] text-foreground/50">
+				<p className="mt-0.5 text-[13px] text-foreground/60">
 					{rankBy === "spend" ? `${tokens} tokens` : spend}
 				</p>
 			</div>
@@ -191,7 +191,7 @@ export default async function LeaderboardPage({
 						))}
 					</ol>
 				) : (
-					<p className="mt-4 text-[14px] text-foreground/55">
+					<p className="mt-4 text-[14px] text-foreground/60">
 						Nobody has synced {period === "day" ? "today" : "this week"} yet.{" "}
 						<Link
 							className="underline underline-offset-4"

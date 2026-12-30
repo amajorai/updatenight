@@ -43,7 +43,7 @@ function DraftRow({
 				<p className="truncate font-medium text-[15px] text-foreground">
 					{title}
 				</p>
-				<p className="mt-0.5 text-[13px] text-foreground/50">
+				<p className="mt-0.5 text-[13px] text-foreground/60">
 					Saved <TimeAgo value={draft.savedAt} />
 					{draft.published && " · Changes not published yet"}
 				</p>

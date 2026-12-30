@@ -32,7 +32,7 @@ function Section({
 }) {
 	return (
 		<div className="mb-10">
-			<h2 className="mb-4 font-medium text-foreground/40 text-xs uppercase tracking-wider">
+			<h2 className="mb-4 font-medium text-foreground/60 text-xs uppercase tracking-wider">
 				{title}
 			</h2>
 			<div className="flex flex-wrap gap-3">{children}</div>

@@ -63,7 +63,7 @@ export function ImportResultView({
 			<dl className="mb-3 grid grid-cols-2 gap-3 sm:grid-cols-4">
 				{importCounts(result).map((count) => (
 					<div key={count.label}>
-						<dt className="text-[12.5px] text-foreground/55">{count.label}</dt>
+						<dt className="text-[12.5px] text-foreground/60">{count.label}</dt>
 						<dd className="font-medium text-[22px] text-foreground tabular-nums">
 							{count.value.toLocaleString("en-US")}
 						</dd>

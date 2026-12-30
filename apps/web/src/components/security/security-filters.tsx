@@ -51,7 +51,7 @@ export function SecurityFilterBar({
 						className="size-4 shrink-0 text-foreground/40"
 					/>
 					<input
-						className="w-full min-w-0 bg-transparent text-base outline-none placeholder:text-foreground/40 sm:text-[14px]"
+						className="w-full min-w-0 bg-transparent text-base outline-none placeholder:text-foreground/60 sm:text-[14px]"
 						defaultValue={q}
 						maxLength={SECURITY_QUERY_MAX}
 						name="q"
@@ -126,7 +126,7 @@ export function SecurityFilterBar({
 				</Link>
 				{hasSecurityFilters(filters) && (
 					<Link
-						className="inline-flex h-9 items-center gap-1.5 rounded-full px-3 text-[13.5px] text-foreground/50 outline-none transition-colors hover:text-foreground focus-visible:ring-2 focus-visible:ring-ring"
+						className="inline-flex h-9 items-center gap-1.5 rounded-full px-3 text-[13.5px] text-foreground/60 outline-none transition-colors hover:text-foreground focus-visible:ring-2 focus-visible:ring-ring"
 						href={SECURITY_PATH}
 						scroll={false}
 					>

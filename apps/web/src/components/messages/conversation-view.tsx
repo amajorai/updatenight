@@ -103,7 +103,7 @@ export function ConversationView({ initial }: { initial: ConversationDetail }) {
 					</button>
 				)}
 				{messages.length + unsent.length === 0 && (
-					<p className="mb-6 text-center text-[14px] text-foreground/55">
+					<p className="mb-6 text-center text-[14px] text-foreground/60">
 						No messages here.
 					</p>
 				)}

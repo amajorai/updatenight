@@ -136,14 +136,14 @@ export async function EntryLinks({ entry, kind }: EntryLinksProps) {
 									{item.title}
 								</a>
 								{outletName(item) && (
-									<span className="text-[13px] text-foreground/50">
+									<span className="text-[13px] text-foreground/60">
 										{" "}
 										(<OutletLink story={item} />)
 									</span>
 								)}
 								{item.id && item.postedAt && (
 									<Link
-										className="ml-1.5 rounded-sm text-[13px] text-foreground/50 outline-none hover:underline focus-visible:ring-2 focus-visible:ring-ring"
+										className="ml-1.5 rounded-sm text-[13px] text-foreground/60 outline-none hover:underline focus-visible:ring-2 focus-visible:ring-ring"
 										href={newsItemPath(item.id)}
 										prefetch={false}
 									>

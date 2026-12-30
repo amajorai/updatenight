@@ -19,7 +19,8 @@ export function LikeButton({
 }: {
 	liked: boolean;
 	count: number;
-	onToggle: () => Promise<{ liked: boolean; likeCount: number }>;
+	/** Saves what the person wants: liked, or not. */
+	onToggle: (liked: boolean) => Promise<{ liked: boolean; likeCount: number }>;
 	/** What is liked, for screen readers: "Like this story". */
 	label: string;
 }) {
@@ -49,7 +50,7 @@ export function LikeButton({
 			count: Math.max(0, before.count + (before.liked ? -1 : 1)),
 		});
 		try {
-			const answer = await onToggle();
+			const answer = await onToggle(!before.liked);
 			setState({ liked: answer.liked, count: answer.likeCount });
 		} catch (error) {
 			setState(before);

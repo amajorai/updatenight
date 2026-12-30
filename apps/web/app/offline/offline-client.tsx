@@ -33,14 +33,14 @@ function savedAgo(cachedAt: number): string {
 function SavedPageList({ pages }: { pages: SavedPage[] | null }) {
 	if (pages === null) {
 		return (
-			<p className="py-6 text-foreground/45 text-sm">
+			<p className="py-6 text-foreground/60 text-sm">
 				Looking for saved pages…
 			</p>
 		);
 	}
 	if (pages.length === 0) {
 		return (
-			<p className="rounded-xl border border-foreground/[0.06] px-4 py-6 text-foreground/55 text-sm">
+			<p className="rounded-xl border border-foreground/[0.06] px-4 py-6 text-foreground/60 text-sm">
 				No pages are saved on this device yet. Pages you open while you are
 				online are kept here for 7 days.
 			</p>
@@ -59,11 +59,11 @@ function SavedPageList({ pages }: { pages: SavedPage[] | null }) {
 							<span className="block truncate font-medium text-foreground text-sm">
 								{page.title}
 							</span>
-							<span className="block truncate text-foreground/45 text-xs">
+							<span className="block truncate text-foreground/60 text-xs">
 								{page.path}
 							</span>
 						</span>
-						<span className="shrink-0 text-foreground/40 text-xs">
+						<span className="shrink-0 text-foreground/60 text-xs">
 							{savedAgo(page.cachedAt)}
 						</span>
 					</a>
@@ -128,7 +128,7 @@ export function OfflineClient() {
 
 			{standsIn && (
 				<p
-					className="mb-6 text-foreground/55 text-sm"
+					className="mb-6 text-foreground/60 text-sm"
 					data-testid="offline-requested"
 				>
 					<span className="break-all font-medium text-foreground/80">

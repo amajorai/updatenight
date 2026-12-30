@@ -205,7 +205,7 @@ function AccountFields({
 							spellCheck={false}
 							value={values.resourceRef}
 						/>
-						<p className="text-foreground/55 text-xs" id={`${id}-target-hint`}>
+						<p className="text-foreground/60 text-xs" id={`${id}-target-hint`}>
 							{info.targetHint}
 						</p>
 					</div>

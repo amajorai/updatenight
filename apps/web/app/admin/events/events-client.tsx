@@ -131,7 +131,7 @@ export function AdminEventsClient({
 				<h2 className="font-medium text-[20px] tracking-[-0.015em]">
 					All events
 				</h2>
-				<span className="text-[15px] text-foreground/50">
+				<span className="text-[15px] text-foreground/60">
 					{events.length} shown
 				</span>
 			</div>
@@ -158,7 +158,7 @@ export function AdminEventsClient({
 											{event.type}
 										</span>
 										<span
-											className={`rounded-full px-2 py-0.5 text-xs capitalize ${event.status === "published" ? "bg-emerald-500/10 text-emerald-600" : "bg-foreground/5 text-foreground/50"}`}
+											className={`rounded-full px-2 py-0.5 text-xs capitalize ${event.status === "published" ? "bg-emerald-500/10 text-emerald-600" : "bg-foreground/5 text-foreground/60"}`}
 										>
 											{event.status}
 										</span>

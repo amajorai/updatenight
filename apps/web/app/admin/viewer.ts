@@ -1,6 +1,9 @@
 import "server-only";
 import type { TwoStepStatus } from "@updatenight/config/two-step";
+import { headers } from "next/headers";
 import { cache } from "react";
+import { ASKED_ADDRESS_HEADER } from "@/src/lib/asked-address";
+import { adminReturnPath } from "@/src/lib/auth-return-path";
 import { getServerSession } from "@/src/lib/auth-server";
 import { serverFetch } from "@/src/lib/server-api";
 import { canAccessAdmin } from "./access";
@@ -18,6 +21,11 @@ export const adminSession = cache(getServerSession);
 const adminTwoStep = cache(() =>
 	serverFetch<TwoStepStatus>("/api/two-step").catch(() => null)
 );
+
+/** The admin page that was asked for; proxy.ts passes its address on. */
+export async function askedAdminPage(): Promise<string> {
+	return adminReturnPath((await headers()).get(ASKED_ADDRESS_HEADER));
+}
 
 /** True when the viewer is signed in with the admin role. */
 export async function hasAdminRole(): Promise<boolean> {

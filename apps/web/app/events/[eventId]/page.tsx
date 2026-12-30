@@ -125,7 +125,7 @@ export default async function EventPage({
 							</Link>
 						) : (
 							<p
-								className={`${CARD_TEXT} pt-1 pb-2.5 text-[13px] text-foreground/45`}
+								className={`${CARD_TEXT} pt-1 pb-2.5 text-[13px] text-foreground/60`}
 							>
 								Official Update Night challenge
 							</p>
@@ -135,7 +135,7 @@ export default async function EventPage({
 			}
 		>
 			<article>
-				<nav aria-label="Breadcrumb" className="text-[13px] text-foreground/45">
+				<nav aria-label="Breadcrumb" className="text-[13px] text-foreground/60">
 					<Link className="hover:text-foreground" href="/events">
 						Challenges
 					</Link>
@@ -173,7 +173,7 @@ export default async function EventPage({
 						<dl className={`${RULED} divide-y divide-border text-[14px]`}>
 							{facts.map(([label, value]) => (
 								<div className="px-4 py-3" key={label}>
-									<dt className="text-foreground/50">{label}</dt>
+									<dt className="text-foreground/60">{label}</dt>
 									<dd className="mt-0.5 text-foreground">{value}</dd>
 								</div>
 							))}

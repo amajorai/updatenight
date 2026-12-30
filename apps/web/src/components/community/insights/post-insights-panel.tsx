@@ -21,7 +21,7 @@ async function Loaded({ id }: { id: string }) {
 	return insights ? (
 		<PostInsightsCard insights={insights} />
 	) : (
-		<p className={cn(PANEL, "text-[14px] text-foreground/55 sm:p-5")}>
+		<p className={cn(PANEL, "text-[14px] text-foreground/60 sm:p-5")}>
 			Could not load the insights. Reload the page to try again.
 		</p>
 	);

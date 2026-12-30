@@ -199,7 +199,7 @@ export function ResetTwoStepDialog({
 						required
 						value={reason}
 					/>
-					<p className="text-foreground/50 text-xs">
+					<p className="text-foreground/60 text-xs">
 						It is kept in the log with your name.
 					</p>
 				</form>
@@ -248,10 +248,10 @@ export function SessionsDialog({
 				</CredenzaHeader>
 				<div className="max-h-80 space-y-2 overflow-y-auto">
 					{sessionsLoading && (
-						<p className="text-center text-foreground/40 text-sm">Loading…</p>
+						<p className="text-center text-foreground/60 text-sm">Loading…</p>
 					)}
 					{!sessionsLoading && sessions.length === 0 && (
-						<p className="text-center text-foreground/40 text-sm">
+						<p className="text-center text-foreground/60 text-sm">
 							No active sessions.
 						</p>
 					)}
@@ -264,11 +264,11 @@ export function SessionsDialog({
 								<p className="truncate text-foreground/60 text-xs">
 									{s.userAgent ?? "Unknown client"}
 								</p>
-								<p className="text-foreground/40 text-xs">
+								<p className="text-foreground/60 text-xs">
 									{s.ipAddress ?? "Unknown IP"} ·{" "}
 									<LocalTime format="dateTime" value={s.createdAt} />
 								</p>
-								<p className="text-foreground/40 text-xs">
+								<p className="text-foreground/60 text-xs">
 									Expires <LocalTime format="dateTime" value={s.expiresAt} />
 								</p>
 							</div>

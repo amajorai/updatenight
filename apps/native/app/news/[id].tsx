@@ -13,7 +13,7 @@ import {
 	getItemReplies,
 	getReactions,
 	reactionKey,
-	toggleItemLike,
+	setItemLike,
 } from "@/lib/community-api";
 import { hostOf, timeAgo } from "@/lib/format";
 
@@ -128,7 +128,7 @@ export default function NewsStoryScreen() {
 							count={counts?.likeCount ?? 0}
 							label="Like this story"
 							liked={counts?.liked ?? false}
-							onToggle={() => toggleItemLike("news", id)}
+							onToggle={(liked) => setItemLike("news", id, liked)}
 						/>
 						<ReplyCount count={counts?.replyCount ?? 0} />
 						<ShareButton path={`/news/${id}`} title={item.title} />

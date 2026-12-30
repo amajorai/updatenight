@@ -31,7 +31,7 @@ import { RailLogo } from "./rail-logo";
 function DigestSection() {
 	return (
 		<RailSection href="/newsletter" linkLabel="Past issues" title="Digest">
-			<p className="px-2 text-[13px] text-foreground/55 leading-relaxed">
+			<p className="px-2 text-[13px] text-foreground/60 leading-relaxed">
 				The best new tools and news, one short email a week.
 			</p>
 			<SubscribeField

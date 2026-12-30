@@ -142,10 +142,10 @@ export function OutreachOptOuts({
 								<Badge variant="outline">
 									{entry.kind === "domain" ? "Domain" : "Address"}
 								</Badge>
-								<span className="text-foreground/55 text-sm">
+								<span className="text-foreground/60 text-sm">
 									{REASON_LABELS[entry.reason] ?? entry.reason}
 								</span>
-								<span className="ml-auto text-foreground/55 text-xs">
+								<span className="ml-auto text-foreground/60 text-xs">
 									<LocalTime
 										fallback="Never"
 										format="shortDateTime"

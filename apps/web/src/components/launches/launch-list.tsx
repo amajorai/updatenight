@@ -30,7 +30,7 @@ function LaunchIcon({ item }: { item: LaunchItem }) {
 
 function VoteCount({ count }: { count: number }) {
 	return (
-		<span className="shrink-0 text-[13px] text-foreground/50 tabular-nums">
+		<span className="shrink-0 text-[13px] text-foreground/60 tabular-nums">
 			{count} {count === 1 ? "vote" : "votes"}
 		</span>
 	);
@@ -58,7 +58,7 @@ function LaunchRow({
 				<p className="line-clamp-2 text-[13.5px] text-foreground/60 leading-snug">
 					{project.tagline}
 				</p>
-				<p className="mt-1 truncate text-[12.5px] text-foreground/45">
+				<p className="mt-1 truncate text-[12.5px] text-foreground/60">
 					{"by "}
 					<Link
 						className="hover:text-foreground hover:underline"
@@ -119,7 +119,7 @@ export function LaunchDays({
 		<div className="mt-4 space-y-6">
 			{groups.map((group) => (
 				<section key={group.day}>
-					<h3 className="mb-2 text-[13.5px] text-foreground/55">
+					<h3 className="mb-2 text-[13.5px] text-foreground/60">
 						<time dateTime={group.day}>{launchDayLabel(group.day)}</time>
 					</h3>
 					<LaunchList

@@ -20,6 +20,7 @@ import {
 import { PageHeader } from "@/src/components/page-header";
 import { PageShell } from "@/src/components/page-shell";
 import { NewFolderProblem } from "@/src/components/save-popover-folders";
+import { SignInLink } from "@/src/components/sign-in-link";
 import { entryGithub, entryOwnLogo } from "@/src/lib/catalog-entry";
 import { placeName } from "@/src/lib/names";
 import { createCollectionAction, deleteCollectionAction } from "./actions";
@@ -67,11 +68,7 @@ function LibraryUnauthenticated() {
 		<PageShell width="narrow">
 			<PageHeader className="mb-8" title={placeName("/library")} />
 			<EmptyState
-				action={
-					<Link className={PRIMARY_ACTION} href="/login">
-						Sign in
-					</Link>
-				}
+				action={<SignInLink className={PRIMARY_ACTION} />}
 				className="bg-frame"
 				description="Sign in to save tools, skills, MCP servers and component pages in one place."
 				icon={<Bookmark aria-hidden="true" className="size-5" />}
@@ -290,7 +287,7 @@ function LibraryContent({ saves, initialCollections, pages }: ContentProps) {
 								<Input
 									aria-label="Folder name"
 									autoFocus
-									className="h-9 rounded-full border-0 bg-frame px-4 text-[13.5px] placeholder:text-foreground/40"
+									className="h-9 rounded-full border-0 bg-frame px-4 text-[13.5px] placeholder:text-foreground/60"
 									disabled={creating}
 									maxLength={100}
 									onChange={(e) => setNewFolderName(e.target.value)}
@@ -310,7 +307,7 @@ function LibraryContent({ saves, initialCollections, pages }: ContentProps) {
 								/>
 								<Button
 									aria-label="Create folder"
-									className="text-foreground/50 hover:text-foreground/80"
+									className="text-foreground/60 hover:text-foreground/80"
 									disabled={creating || !newFolderName.trim()}
 									onClick={handleCreateFolder}
 									size="icon-xs"
@@ -320,7 +317,7 @@ function LibraryContent({ saves, initialCollections, pages }: ContentProps) {
 								</Button>
 								<Button
 									aria-label="Cancel folder creation"
-									className="text-foreground/50 hover:text-foreground/80"
+									className="text-foreground/60 hover:text-foreground/80"
 									onClick={leaveNewFolder}
 									size="icon-xs"
 									variant="ghost"

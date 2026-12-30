@@ -1,30 +1,10 @@
 "use client";
 
+import { useCopy } from "@updatenight/ui/components/copy-text";
 import { cn } from "@updatenight/ui/lib/utils";
 import { Check, Copy, Link2 } from "lucide-react";
-import { useState } from "react";
-import { copyText } from "./copy-text";
 
-const COPIED_MS = 1800;
-
-/**
- * Copy text and show for a moment that it worked. `copied` stays false when
- * the browser refuses; copyText then shows the text to select instead.
- * `onCopy` only runs for a copy that worked.
- */
-export function useCopy(text: string, onCopy?: () => void) {
-	const [copied, setCopied] = useState(false);
-	const copy = async () => {
-		const worked = await copyText(text);
-		setCopied(worked);
-		if (worked) {
-			onCopy?.();
-			setTimeout(() => setCopied(false), COPIED_MS);
-		}
-		return worked;
-	};
-	return { copied, copy };
-}
+export { useCopy } from "@updatenight/ui/components/copy-text";
 
 const SCHEME = /^https?:\/\/(www\.)?/;
 const TRAILING_SLASH = /\/$/;

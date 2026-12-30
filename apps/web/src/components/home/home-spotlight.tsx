@@ -322,7 +322,7 @@ function EntrySlide({ entry }: { entry: DiscoveryEntry }) {
 						name={entry.name}
 					/>
 				)}
-				<p className="text-[12.5px] text-foreground/45 uppercase tracking-[0.12em]">
+				<p className="text-[12.5px] text-foreground/60 uppercase tracking-[0.12em]">
 					Spotlight
 				</p>
 				<h2 className="mt-2 font-display font-normal text-[40px] text-foreground leading-none tracking-[-0.01em] sm:text-[52px]">
@@ -332,7 +332,7 @@ function EntrySlide({ entry }: { entry: DiscoveryEntry }) {
 					{entry.tagline}
 				</p>
 				<div className="mt-auto flex items-center justify-between gap-4 pt-8">
-					<p className="truncate text-[13px] text-foreground/45">
+					<p className="truncate text-[13px] text-foreground/60">
 						{meta.join("  ·  ")}
 					</p>
 					<OpenPill />
@@ -401,7 +401,7 @@ export function ColumnEntrySlide({
 							name={entry.name}
 						/>
 					)}
-					<p className="text-[12.5px] text-foreground/45 uppercase tracking-[0.12em]">
+					<p className="text-[12.5px] text-foreground/60 uppercase tracking-[0.12em]">
 						Spotlight
 					</p>
 				</div>
@@ -412,7 +412,7 @@ export function ColumnEntrySlide({
 					{entry.tagline}
 				</p>
 				<div className="mt-auto flex items-center justify-between gap-3 pt-5">
-					<p className="truncate text-[13px] text-foreground/45">
+					<p className="truncate text-[13px] text-foreground/60">
 						{meta.join("  ·  ")}
 					</p>
 					<OpenPill />

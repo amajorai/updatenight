@@ -33,7 +33,7 @@ function Segmented<T extends string>({
 						"h-8 rounded-full px-3.5 font-medium text-[13px] transition-colors",
 						value === o.value
 							? "bg-background text-foreground shadow-sm"
-							: "text-foreground/55 hover:text-foreground"
+							: "text-foreground/60 hover:text-foreground"
 					)}
 					key={o.value}
 					onClick={() => onChange(o.value)}
@@ -175,7 +175,7 @@ export function BadgePanel({
 									"h-7 rounded-full px-3 font-medium text-[12.5px] transition-colors",
 									format === f
 										? "bg-foreground text-background"
-										: "text-foreground/55 hover:text-foreground"
+										: "text-foreground/60 hover:text-foreground"
 								)}
 								key={f}
 								onClick={() => setFormat(f)}

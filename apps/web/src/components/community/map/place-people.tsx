@@ -20,7 +20,7 @@ export function PlacePeople({
 				<Heading className="min-w-0 font-medium text-[15px] text-foreground">
 					{placeLabel(place)}
 				</Heading>
-				<span className="shrink-0 text-[13px] text-foreground/50 tabular-nums">
+				<span className="shrink-0 text-[13px] text-foreground/60 tabular-nums">
 					{builderCount(place.count)}
 				</span>
 			</div>
@@ -43,7 +43,7 @@ export function PlacePeople({
 				))}
 			</ul>
 			{more > 0 && (
-				<p className="mt-1 text-[13px] text-foreground/50">And {more} more.</p>
+				<p className="mt-1 text-[13px] text-foreground/60">And {more} more.</p>
 			)}
 		</div>
 	);

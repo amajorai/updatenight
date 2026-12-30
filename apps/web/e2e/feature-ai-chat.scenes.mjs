@@ -13,6 +13,7 @@ import {
 	TEXT,
 	WIDE,
 } from "./feature-ai-chat.outside.mjs";
+import { watchCopies } from "./page-clipboard.mjs";
 import { mongo } from "./real-site.stack.mjs";
 
 export const switches = {
@@ -413,6 +414,33 @@ export const scenes = [
 			await over(page);
 			await shot("failed-4-no-questions-left");
 			newWeek();
+		},
+	},
+	{
+		as: "ada",
+		name: "copy",
+		play: async ({ context, open, page, shot, view }) => {
+			newWeek();
+			await watchCopies({ context, page, refused: true });
+			await open("/");
+			await openPanel(page);
+			await ask(page, view, "Does it still work?");
+			await said(page, "Yes, that works.").waitFor();
+			await over(page);
+			await said(page, "Yes, that works.").hover();
+			const copy = button(page, "Copy").last();
+			await copy.click();
+			await page.getByText("Could not copy. Select this text").waitFor();
+			must((await button(page, "Copied").count()) === 0, "a tick for no copy");
+			await shot("copy-1-refused");
+			await page.evaluate(() => {
+				window.copyRefused = false;
+			});
+			await copy.click();
+			await button(page, "Copied").waitFor();
+			const copies = await page.evaluate(() => window.copies);
+			must(copies.at(-1).text.includes("Yes, that works."), "another text");
+			await shot("copy-2-copied");
 		},
 	},
 	{

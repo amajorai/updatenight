@@ -19,6 +19,7 @@ import {
 	SECONDARY_ACTION,
 } from "@/src/components/gallery/gallery-classes";
 import { PageShell } from "@/src/components/page-shell";
+import { SignInLink } from "@/src/components/sign-in-link";
 import { authClient } from "@/src/lib/auth-client";
 import {
 	fetchOrgPublishersAction,
@@ -111,11 +112,7 @@ export function OrgSettingsClient() {
 		return (
 			<PageShell width="narrow">
 				<EmptyState
-					action={
-						<Link className={buttonVariants({ size: "sm" })} href="/login">
-							Sign in
-						</Link>
-					}
+					action={<SignInLink className={buttonVariants({ size: "sm" })} />}
 					description="Sign in to manage your publisher."
 					title="Sign in required"
 				/>
@@ -243,7 +240,7 @@ function PublisherHeader({
 					<h1 className="break-words font-display font-normal text-[36px] text-foreground leading-[0.95] tracking-[-0.01em] sm:text-[44px]">
 						{name}
 					</h1>
-					<p className="mt-2 flex flex-wrap items-center gap-2 text-[14px] text-foreground/45">
+					<p className="mt-2 flex flex-wrap items-center gap-2 text-[14px] text-foreground/60">
 						{page ? (
 							<>
 								<span>@{page.slug}</span>

@@ -24,7 +24,7 @@ export type NetworkSection =
 function RailSearch() {
 	return (
 		<button
-			className="flex h-11 w-full cursor-pointer items-center gap-2.5 rounded-full bg-frame px-4 text-left text-[14.5px] text-foreground/50 outline-none transition-colors hover:bg-frame-hover hover:text-foreground focus-visible:ring-2 focus-visible:ring-ring"
+			className="flex h-11 w-full cursor-pointer items-center gap-2.5 rounded-full bg-frame px-4 text-left text-[14.5px] text-foreground/60 outline-none transition-colors hover:bg-frame-hover hover:text-foreground focus-visible:ring-2 focus-visible:ring-ring"
 			onClick={openSearch}
 			type="button"
 		>

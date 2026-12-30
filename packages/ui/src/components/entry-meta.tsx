@@ -76,7 +76,7 @@ export function EntryMeta({
 	}
 
 	return (
-		<div className="mt-3 flex flex-wrap gap-x-4 gap-y-1 text-foreground/50 text-xs">
+		<div className="mt-3 flex flex-wrap gap-x-4 gap-y-1 text-foreground/60 text-xs">
 			{brand && (
 				<a
 					className="flex items-center gap-1.5 transition-colors hover:text-foreground"

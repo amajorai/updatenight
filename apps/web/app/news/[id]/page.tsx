@@ -130,7 +130,7 @@ export default async function NewsStoryPage({
 			<article className="max-w-[680px]">
 				<div className="flex min-w-0 items-center gap-2">
 					<BackButton fallback="/" />
-					<p className="flex min-w-0 items-center gap-1.5 text-[14px] text-foreground/45 leading-5">
+					<p className="flex min-w-0 items-center gap-1.5 text-[14px] text-foreground/60 leading-5">
 						<Link
 							className="shrink-0 font-medium text-foreground/60 hover:text-foreground"
 							href="/news"
@@ -196,7 +196,7 @@ export default async function NewsStoryPage({
 					<ArrowUpRight aria-hidden="true" className="size-4 shrink-0" />
 				</a>
 				{alsoCovered.length > 0 && (
-					<p className="mt-3 flex flex-wrap items-center gap-x-3 gap-y-1 text-[14px] text-foreground/55 leading-5">
+					<p className="mt-3 flex flex-wrap items-center gap-x-3 gap-y-1 text-[14px] text-foreground/60 leading-5">
 						<span>Also covered by</span>
 						{alsoCovered.map((extra) => (
 							<a

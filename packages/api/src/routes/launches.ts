@@ -4,6 +4,7 @@ import { isObjectId } from "@updatenight/db/object-id";
 import { isLaunchDay, launchDayOf } from "@updatenight/types/launches";
 import { Hono } from "hono";
 import { z } from "zod";
+import { askedLike, likeUpdate } from "../lib/asked-like.ts";
 import {
 	bookFree,
 	cancelLaunch,
@@ -249,12 +250,10 @@ launches.post("/:id/like", requireUserMiddleware(), async (c) => {
 	if (await overWriteBudget("like", user.id)) {
 		return c.json(TOO_MANY_WRITES, 429);
 	}
-	const wasLiked = row.likedBy.includes(user.id);
+	const liked = (await askedLike(c)) ?? !row.likedBy.includes(user.id);
 	const updated = await Launch.findOneAndUpdate(
 		{ _id: id, status: "scheduled", day: launchDayOf(new Date()) },
-		wasLiked
-			? { $pull: { likedBy: user.id } }
-			: { $addToSet: { likedBy: user.id } },
+		likeUpdate(liked, user.id),
 		{ new: true }
 	)
 		.select("likedBy")
@@ -265,7 +264,7 @@ launches.post("/:id/like", requireUserMiddleware(), async (c) => {
 			409
 		);
 	}
-	return c.json({ liked: !wasLiked, likeCount: updated.likedBy.length });
+	return c.json({ liked, likeCount: updated.likedBy.length });
 });
 
 export { launches };

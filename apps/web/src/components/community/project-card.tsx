@@ -119,7 +119,7 @@ export function ProjectArtwork({
 }
 
 const ICON_LINK =
-	"rounded-full p-1.5 text-foreground/45 transition-colors hover:bg-frame hover:text-foreground";
+	"rounded-full p-1.5 text-foreground/60 transition-colors hover:bg-frame hover:text-foreground";
 
 /** A project in a grid: the picture edge to edge, then the text. */
 export function ProjectCard({ project }: { project: ShowcaseProject }) {
@@ -139,7 +139,7 @@ export function ProjectCard({ project }: { project: ShowcaseProject }) {
 					</span>
 				</div>
 			</Link>
-			<p className="truncate px-0.5 pt-3 text-[12.5px] text-foreground/50">
+			<p className="truncate px-0.5 pt-3 text-[12.5px] text-foreground/60">
 				{project.category}
 			</p>
 			<h3 className="mt-1 break-words px-0.5 font-medium text-[15.5px] text-foreground leading-snug tracking-[-0.01em]">
@@ -153,7 +153,7 @@ export function ProjectCard({ project }: { project: ShowcaseProject }) {
 					</>
 				)}
 			</h3>
-			<p className="mt-1.5 line-clamp-2 px-0.5 text-[13.5px] text-foreground/55 leading-relaxed">
+			<p className="mt-1.5 line-clamp-2 px-0.5 text-[13.5px] text-foreground/60 leading-relaxed">
 				{project.tagline}
 			</p>
 			<div className="mt-3 flex min-w-0 items-center justify-between gap-3 px-0.5">

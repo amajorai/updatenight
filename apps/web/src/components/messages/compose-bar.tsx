@@ -70,7 +70,7 @@ export function ComposeBar({
 					Message {name}
 				</label>
 				<textarea
-					className="min-h-9 min-w-0 flex-1 resize-none bg-transparent py-1.5 text-base text-foreground leading-normal outline-none placeholder:text-foreground/45 md:text-[15px]"
+					className="min-h-9 min-w-0 flex-1 resize-none bg-transparent py-1.5 text-base text-foreground leading-normal outline-none placeholder:text-foreground/60 md:text-[15px]"
 					id={id}
 					maxLength={MESSAGE_MAX_LENGTH}
 					onChange={(event) =>
@@ -84,7 +84,7 @@ export function ComposeBar({
 					value={body}
 				/>
 				{left <= COUNT_FROM_LEFT && (
-					<span className="shrink-0 self-center text-[12.5px] text-foreground/55 tabular-nums">
+					<span className="shrink-0 self-center text-[12.5px] text-foreground/60 tabular-nums">
 						{left}
 						<span className="sr-only"> characters left</span>
 					</span>

@@ -128,7 +128,7 @@ export default async function DealPage({ params }: Props) {
 			<h1 className="mt-4 font-semibold text-[26px] text-foreground leading-tight tracking-tight sm:text-[30px]">
 				{merchant.name} {campaign.name} deal
 			</h1>
-			<p className="mt-1 text-[14px] text-foreground/55">
+			<p className="mt-1 text-[14px] text-foreground/60">
 				Valid until <LocalTime format="date" value={deal.endsAt} />. Worldwide
 				deals work in every country.
 			</p>

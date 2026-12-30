@@ -156,7 +156,7 @@ function NoDeals({
 			<p className="font-semibold text-[16px] text-foreground">
 				No {campaign.name} deals {place} yet
 			</p>
-			<p className="mx-auto mt-1 max-w-md text-[14px] text-foreground/55">
+			<p className="mx-auto mt-1 max-w-md text-[14px] text-foreground/60">
 				{filtered
 					? "Try another category. "
 					: "Deals show up here as merchants list them. "}
@@ -194,7 +194,7 @@ function Sellers({
 		>
 			<div className="mb-6 flex flex-col gap-4 sm:flex-row sm:items-end sm:justify-between">
 				<div>
-					<p className="mb-1 font-medium text-[12px] text-foreground/45 uppercase tracking-wider">
+					<p className="mb-1 font-medium text-[12px] text-foreground/60 uppercase tracking-wider">
 						For sellers
 					</p>
 					<h2
@@ -406,7 +406,7 @@ export async function DealsRoute(input: DealsRouteInput) {
 				) : (
 					<ErrorState description="We could not load the deals right now. The problem is on our side. Try again in a moment." />
 				)}
-				<p className="text-[12.5px] text-foreground/40">
+				<p className="text-[12.5px] text-foreground/60">
 					Worldwide deals show in every country. Prices are in the seller's
 					currency.
 				</p>

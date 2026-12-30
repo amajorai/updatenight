@@ -192,7 +192,7 @@ export function TeamJobsTab({
 					then you can list it again.
 				</p>
 				{!canManage && (
-					<p className="mt-3 text-[13.5px] text-foreground/45">
+					<p className="mt-3 text-[13.5px] text-foreground/60">
 						Owners and admins can post and change jobs.
 					</p>
 				)}
@@ -238,7 +238,7 @@ export function TeamJobsTab({
 				</div>
 			)}
 			{jobs && jobs.length === 0 && (
-				<p className="px-1 text-[14px] text-foreground/50">
+				<p className="px-1 text-[14px] text-foreground/60">
 					Your team has not posted a job yet.
 				</p>
 			)}

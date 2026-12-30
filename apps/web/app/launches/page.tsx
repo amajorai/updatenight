@@ -100,7 +100,7 @@ function CurrentLaunches({
 				<div className="mb-4 flex flex-wrap items-baseline justify-between gap-x-3">
 					<h2 className={SECTION_TITLE}>Today</h2>
 					{launches.length > 0 && (
-						<p className="text-[13px] text-foreground/45">
+						<p className="text-[13px] text-foreground/60">
 							{"Voting ends "}
 							<LocalTime
 								format="shortDateTime"
@@ -175,7 +175,7 @@ export default async function LaunchesPage({
 							voting="closed"
 						/>
 					) : (
-						<p className="mt-4 text-[14px] text-foreground/55">
+						<p className="mt-4 text-[14px] text-foreground/60">
 							No launches before this day.
 						</p>
 					)}

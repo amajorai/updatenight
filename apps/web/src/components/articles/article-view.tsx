@@ -68,11 +68,11 @@ function Byline({
 					>
 						{author.name}
 					</HoverPreview>
-					<span className="min-w-8 shrink-[9999] truncate text-[14px] text-foreground/45">
+					<span className="min-w-8 shrink-[9999] truncate text-[14px] text-foreground/60">
 						@{author.handle}
 					</span>
 				</div>
-				<p className="flex flex-wrap items-center gap-x-1.5 text-[13.5px] text-foreground/45">
+				<p className="flex flex-wrap items-center gap-x-1.5 text-[13.5px] text-foreground/60">
 					<TimeAgo value={post.createdAt} />
 					<span aria-hidden="true">·</span>
 					<span>{readingTime(article.readingMinutes)}</span>
@@ -174,7 +174,7 @@ export function ArticleView({
 				</div>
 			</div>
 			{deleted ? (
-				<p className="rounded-2xl bg-frame px-5 py-10 text-center text-[14px] text-foreground/50">
+				<p className="rounded-2xl bg-frame px-5 py-10 text-center text-[14px] text-foreground/60">
 					This article was deleted.
 				</p>
 			) : (

@@ -73,7 +73,7 @@ export function LinkedAccounts({
 							>
 								{account.handle}
 							</a>
-							<p className="mt-0.5 text-[13.5px] text-foreground/55 leading-relaxed">
+							<p className="mt-0.5 text-[13.5px] text-foreground/60 leading-relaxed">
 								{SOCIAL_LINK_PLATFORM_LABELS[account.platform]}
 								{account.needsRelink &&
 									". The sign-in no longer works. Link it again below."}

@@ -225,7 +225,7 @@ function Pager({
 			>
 				Previous
 			</Button>
-			<span className="text-[14px] text-foreground/55 tabular-nums">
+			<span className="text-[14px] text-foreground/60 tabular-nums">
 				Page {formatCount(page)} of {formatCount(pages)}
 			</span>
 			<Button
@@ -358,7 +358,7 @@ export function SubscribersSection({ api }: { api: NewsletterApi }) {
 						</Table>
 					</div>
 					<div className="flex flex-wrap items-center justify-between gap-3">
-						<span className="text-[14px] text-foreground/55 tabular-nums">
+						<span className="text-[14px] text-foreground/60 tabular-nums">
 							{plural(data.total, "reader")}
 						</span>
 						<Pager

@@ -42,7 +42,7 @@ export function ErrorId({
 	return (
 		<div
 			className={cn(
-				"flex items-center justify-center gap-2 text-[12.5px] text-foreground/55",
+				"flex items-center justify-center gap-2 text-[12.5px] text-foreground/60",
 				className
 			)}
 		>

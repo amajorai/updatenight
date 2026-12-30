@@ -91,12 +91,12 @@ export function InsightPostView({
 						/>
 					</div>
 				) : (
-					<p className="text-[14px] text-foreground/55">
+					<p className="text-[14px] text-foreground/60">
 						No views in the last {stats.days} days,{" "}
 						{counted(totals.allTimeViews, "view", "views")} in all.
 					</p>
 				)}
-				<p className="mt-3 text-[13.5px] text-foreground/50">
+				<p className="mt-3 text-[13.5px] text-foreground/60">
 					Days are in Singapore time.
 				</p>
 			</Section>

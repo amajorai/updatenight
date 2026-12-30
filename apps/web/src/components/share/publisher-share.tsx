@@ -82,7 +82,7 @@ export function PublisherShare({
 				<div>
 					<p className={EYEBROW}>Your publisher</p>
 					<h2 className={`${MEMBER_PANEL_TITLE} mt-2`}>Share and promote</h2>
-					<p className="mt-3 max-w-xl text-[15px] text-foreground/55 leading-relaxed">
+					<p className="mt-3 max-w-xl text-[15px] text-foreground/60 leading-relaxed">
 						{counts
 							? `Shared ${counts.total} ${counts.total === 1 ? "time" : "times"} from Update Night. Only your team sees this.`
 							: "Post your listings with a ready text, and add a badge to your site."}
@@ -114,7 +114,7 @@ export function PublisherShare({
 								<p className="truncate font-medium text-[14px] text-foreground">
 									{entry.name}
 								</p>
-								<p className="text-[12.5px] text-foreground/45 tabular-nums">
+								<p className="text-[12.5px] text-foreground/60 tabular-nums">
 									{counts
 										? `${countOf(entry)} ${countOf(entry) === 1 ? "share" : "shares"}`
 										: " "}

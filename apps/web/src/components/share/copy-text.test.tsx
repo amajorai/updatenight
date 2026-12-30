@@ -7,11 +7,10 @@ import {
 	spyOn,
 	test,
 } from "bun:test";
+import { copyText, useCopy } from "@updatenight/ui/components/copy-text";
 import type { ReactNode } from "react";
 import { renderToStaticMarkup } from "react-dom/server";
 import { toast } from "sonner";
-import { useCopy } from "./copy-link";
-import { copyText } from "./copy-text";
 
 const before = Object.getOwnPropertyDescriptor(navigator, "clipboard");
 let refused: Mock<typeof toast.error>;

@@ -118,7 +118,7 @@ function AccountRow({
 					<p className="truncate font-medium text-[17px] text-foreground">
 						{account.label}
 					</p>
-					<p className="truncate text-foreground/55 text-sm">
+					<p className="truncate text-foreground/60 text-sm">
 						{[info.label, account.handle, linked].filter(Boolean).join(" · ")}
 					</p>
 				</div>
@@ -266,7 +266,7 @@ export function SocialAccounts({
 							>
 								<span className="min-w-0 truncate text-sm">
 									{link.resourceName || link.name || `Link ${link.id}`}
-									<span className="ml-2 text-foreground/50">
+									<span className="ml-2 text-foreground/60">
 										{isSocialPlatform(link.provider)
 											? PLATFORM_INFO[link.provider].label
 											: link.provider}

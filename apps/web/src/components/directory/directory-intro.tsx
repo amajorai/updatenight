@@ -43,7 +43,7 @@ export function IntroText({
 			</p>
 			<h1 className="mt-6 font-display font-normal text-[44px] text-foreground leading-[0.98] tracking-[-0.02em] sm:text-[60px] lg:text-[68px]">
 				Find your next <br className="hidden sm:block" />
-				<span className="whitespace-nowrap text-foreground/55">
+				<span className="whitespace-nowrap text-foreground/60">
 					favourite tool.
 				</span>
 			</h1>

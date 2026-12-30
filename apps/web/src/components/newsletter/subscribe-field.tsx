@@ -212,7 +212,7 @@ export function SubscribeField({
 				role="status"
 			>
 				<p>{SUBSCRIBE_DONE}</p>
-				<p className="mt-1.5 text-[13.5px] text-foreground/55">
+				<p className="mt-1.5 text-[13.5px] text-foreground/60">
 					{SUBSCRIBE_RETRY.before}{" "}
 					<button className={SMALL_LINK} onClick={onTryAgain} type="button">
 						{SUBSCRIBE_RETRY.action}
@@ -247,7 +247,7 @@ export function SubscribeField({
 				role="status"
 			>
 				<p>{note}</p>
-				<p className="mt-1.5 text-[13.5px] text-foreground/55">
+				<p className="mt-1.5 text-[13.5px] text-foreground/60">
 					<Link className={SMALL_LINK} href={MANAGE_HREF}>
 						Email settings
 					</Link>
@@ -279,7 +279,7 @@ export function SubscribeField({
 							: undefined
 					}
 					autoComplete="email"
-					className="h-full min-w-0 flex-1 bg-transparent text-[15px] outline-none placeholder:text-foreground/40"
+					className="h-full min-w-0 flex-1 bg-transparent text-[15px] outline-none placeholder:text-foreground/60"
 					id={inputId}
 					name="email"
 					onChange={(event) => {
@@ -309,7 +309,7 @@ export function SubscribeField({
 				</p>
 			)}
 			<FailureLine inputId={inputId} state={state} />
-			{below && <p className="mt-3 text-[13px] text-foreground/45">{below}</p>}
+			{below && <p className="mt-3 text-[13px] text-foreground/60">{below}</p>}
 			{verifyLine}
 		</>
 	);
@@ -417,7 +417,7 @@ function SubscribedPanel({
 					{MEMBER_JOINED}
 				</p>
 			)}
-			<p className="mt-2 text-[12.5px] text-foreground/50 leading-snug">
+			<p className="mt-2 text-[12.5px] text-foreground/60 leading-snug">
 				<button
 					className="underline underline-offset-2 hover:text-foreground hover:no-underline disabled:opacity-60"
 					disabled={leaving}

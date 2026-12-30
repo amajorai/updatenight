@@ -158,7 +158,7 @@ export function EventComposer({
 							<h2 className="mt-2 font-display text-[30px] leading-none sm:text-[36px]">
 								Host something worth building for
 							</h2>
-							<p className="mt-2 text-[14px] text-foreground/55">
+							<p className="mt-2 text-[14px] text-foreground/60">
 								Challenges, hackathons, and meetups are welcome.
 							</p>
 						</div>
@@ -240,7 +240,7 @@ export function EventComposer({
 								/>
 							</div>
 							<p
-								className="text-[13px] text-foreground/55 sm:col-span-2"
+								className="text-[13px] text-foreground/60 sm:col-span-2"
 								id="event-zone"
 							>
 								Times are in{" "}

@@ -471,6 +471,23 @@ export const scenes = [
 			await page.waitForTimeout(1000);
 			await reload(page, open);
 			await isLiked(main, false);
+
+			// The same request twice, as a bad line sends it, is one like.
+			const { juno } = site.people;
+			const like = `/community/feed/${post}/like`;
+			for (const liked of [true, true, false, false]) {
+				const now = await juno.call("POST", like, { liked });
+				assert.deepEqual(now, { liked, likeCount: liked ? 1 : 0 });
+			}
+			// The heart keeps the last of three quick presses.
+			const heart = main.getByRole("button", { name: /^Like(, 1 like)?$/ });
+			for (let press = 0; press < 3; press += 1) {
+				await heart.first().click();
+			}
+			await isLiked(main, true);
+			await page.waitForTimeout(1500);
+			await reload(page, open);
+			await isLiked(main, true);
 		},
 	},
 ];

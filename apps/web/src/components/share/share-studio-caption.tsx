@@ -94,7 +94,7 @@ export function StudioCaption({
 						aria-live="polite"
 						className={cn(
 							"pointer-events-none absolute right-3.5 bottom-2.5 text-[12px] tabular-nums",
-							over ? "font-medium text-destructive" : "text-foreground/45"
+							over ? "font-medium text-destructive" : "text-foreground/60"
 						)}
 					>
 						{length} / {limit}

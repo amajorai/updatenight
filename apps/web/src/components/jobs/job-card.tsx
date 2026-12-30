@@ -42,7 +42,7 @@ export function JobCompany({ company }: { company: PublicJob["company"] }) {
 			<span className="min-w-0 truncate">{company.name}</span>
 			<BadgeCheck aria-hidden="true" className="size-3.5 shrink-0" />
 			<span className="sr-only">Verified domain:</span>
-			<span className="min-w-0 truncate text-foreground/45">
+			<span className="min-w-0 truncate text-foreground/60">
 				{company.domain}
 			</span>
 		</span>
@@ -81,7 +81,7 @@ export function JobTools({
 				</li>
 			))}
 			{more > 0 && (
-				<li className="flex h-7 items-center px-1 text-[12.5px] text-foreground/45">
+				<li className="flex h-7 items-center px-1 text-[12.5px] text-foreground/60">
 					{`+${more}`}
 				</li>
 			)}
@@ -121,7 +121,7 @@ export function JobCard({
 								{job.title}
 							</Link>
 						</h3>
-						<span className="hidden shrink-0 text-[12.5px] text-foreground/45 leading-6 sm:block">
+						<span className="hidden shrink-0 text-[12.5px] text-foreground/60 leading-6 sm:block">
 							<LocalTime format="date" value={job.createdAt} />
 						</span>
 					</div>

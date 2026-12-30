@@ -101,7 +101,7 @@ export function DealsCalendar({
 								{placesText(season.countries)}
 							</p>
 							{season.description && (
-								<p className="mt-1 max-w-xl text-[14px] text-foreground/55">
+								<p className="mt-1 max-w-xl text-[14px] text-foreground/60">
 									{season.description}
 								</p>
 							)}

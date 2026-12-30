@@ -57,7 +57,7 @@ const guarded = guardActions({
 const STATUS_CLASS: Record<CampaignStatus, string> = {
 	upcoming: "bg-foreground/5 text-foreground/60",
 	open: "bg-emerald-500/10 text-emerald-600",
-	closed: "bg-foreground/5 text-foreground/40",
+	closed: "bg-foreground/5 text-foreground/60",
 };
 
 const NO_COUNTS: DealStatusCounts = { draft: 0, expired: 0, published: 0 };
@@ -377,7 +377,7 @@ export function AdminCampaignsClient({
 				<h2 className="font-medium text-[20px] tracking-[-0.015em]">
 					All campaigns
 				</h2>
-				<span className="text-[15px] text-foreground/50">
+				<span className="text-[15px] text-foreground/60">
 					{campaigns.length} shown
 				</span>
 			</div>
@@ -402,7 +402,7 @@ export function AdminCampaignsClient({
 											<h3 className="truncate font-medium text-[16px]">
 												{campaign.name}
 											</h3>
-											<span className="text-[14px] text-foreground/45">
+											<span className="text-[14px] text-foreground/60">
 												{campaign.slug}
 											</span>
 											<span

@@ -80,17 +80,17 @@ function TregSummary({
 		<AdminPanel className="flex flex-col gap-5">
 			<dl className="grid gap-x-8 gap-y-4 text-sm sm:grid-cols-2">
 				<div className="min-w-0">
-					<dt className="text-foreground/55">Signed in as</dt>
+					<dt className="text-foreground/60">Signed in as</dt>
 					<dd className="truncate font-medium text-[16px] text-foreground">
 						{status.accountEmail ?? "Treg account"}
 					</dd>
 				</div>
 				<div className="min-w-0">
-					<dt className="text-foreground/55">Key</dt>
+					<dt className="text-foreground/60">Key</dt>
 					<dd className="truncate text-[16px] text-foreground tabular-nums">
 						{status.tokenHint ?? "Saved"}
 						{status.connectedAt && (
-							<span className="ml-2 text-foreground/50 text-sm">
+							<span className="ml-2 text-foreground/60 text-sm">
 								since <LocalTime format="date" value={status.connectedAt} />
 							</span>
 						)}
@@ -115,7 +115,7 @@ function TregSummary({
 					</div>
 				) : (
 					<div className="min-w-0">
-						<dt className="text-foreground/55">Team</dt>
+						<dt className="text-foreground/60">Team</dt>
 						<dd className="truncate text-[16px] text-foreground">
 							{status.teamName ?? status.teamSlug ?? "Personal"}
 						</dd>

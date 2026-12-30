@@ -24,7 +24,7 @@ import { FollowerGrowth, InsightCards } from "./insights-cards";
 import { InsightsExport } from "./insights-export";
 import { InsightsRange } from "./insights-range";
 
-const NOTE = "mt-3 text-[13.5px] text-foreground/50 leading-relaxed";
+const NOTE = "mt-3 text-[13.5px] text-foreground/60 leading-relaxed";
 const SUBTITLE = "font-medium text-[14px] text-foreground";
 const EDIT_PROFILE_PATH = "/people/me?sheet=edit";
 
@@ -47,7 +47,7 @@ function ShareRow({
 			<div className="flex justify-between gap-3 text-[14px]">
 				<span className="text-foreground/75">{label}</span>
 				<span className="text-foreground tabular-nums">
-					{count(value)} <span className="text-foreground/50">({share}%)</span>
+					{count(value)} <span className="text-foreground/60">({share}%)</span>
 				</span>
 			</div>
 			<div
@@ -78,7 +78,7 @@ function ActiveTimes({
 	return (
 		<div>
 			<h3 className={SUBTITLE}>Most active times</h3>
-			<p className="mt-1 text-[13px] text-foreground/50">
+			<p className="mt-1 text-[13px] text-foreground/60">
 				{busiest >= 0 &&
 					`Most views come between ${hourText(busiest)} and ${hourText((busiest + 1) % 24)}, `}
 				{zoneLongLabel(Date.now(), timeZone)}.
@@ -102,7 +102,7 @@ function ActiveTimes({
 			</div>
 			<div
 				aria-hidden="true"
-				className="mt-1.5 flex justify-between text-[12px] text-foreground/50 tabular-nums"
+				className="mt-1.5 flex justify-between text-[12px] text-foreground/60 tabular-nums"
 			>
 				{[0, 6, 12, 18, 23].map((hour) => (
 					<span key={hour}>{hourText(hour)}</span>
@@ -154,7 +154,7 @@ function Viewers({
 						/>
 					</ul>
 				) : (
-					<p className="text-[14px] text-foreground/55">
+					<p className="text-[14px] text-foreground/60">
 						Who viewed, when, and from where shows from {INSIGHT_MIN_VIEWERS}{" "}
 						viewers on, so it never points at one person.
 					</p>
@@ -217,7 +217,7 @@ function ProfileLinks({
 		);
 	} else if (own) {
 		body = (
-			<p className="text-[14px] text-foreground/55">
+			<p className="text-[14px] text-foreground/60">
 				Your profile has no website.{" "}
 				<Link
 					className="font-medium text-foreground underline underline-offset-4"
@@ -230,7 +230,7 @@ function ProfileLinks({
 		);
 	} else {
 		body = (
-			<p className="text-[14px] text-foreground/55">
+			<p className="text-[14px] text-foreground/60">
 				This profile has no website.
 			</p>
 		);

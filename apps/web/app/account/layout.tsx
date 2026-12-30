@@ -1,6 +1,9 @@
 import type { Metadata } from "next";
+import { headers } from "next/headers";
 import { redirect } from "next/navigation";
 import { TwoStepHost } from "@/src/components/two-step/two-step-host";
+import { ASKED_ADDRESS_HEADER } from "@/src/lib/asked-address";
+import { accountReturnPath } from "@/src/lib/auth-return-path";
 import { getServerSession } from "@/src/lib/auth-server";
 import { NO_INDEX } from "@/src/lib/site";
 
@@ -13,7 +16,9 @@ export default async function AccountLayout({
 }) {
 	const session = await getServerSession();
 	if (!session) {
-		redirect("/login?redirect=%2Faccount");
+		// A layout does not know its address; proxy.ts passes it on.
+		const asked = (await headers()).get(ASKED_ADDRESS_HEADER);
+		redirect(`/login?redirect=${encodeURIComponent(accountReturnPath(asked))}`);
 	}
 	return (
 		<>

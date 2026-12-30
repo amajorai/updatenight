@@ -83,7 +83,7 @@ export function NewsFilters({
 					<span
 						className={cn(
 							"tabular-nums",
-							pill.on ? "text-background/60" : "text-foreground/35"
+							pill.on ? "text-background/70" : "text-foreground/60"
 						)}
 					>
 						{pill.count.toLocaleString("en-SG")}

@@ -24,7 +24,7 @@ export default function GlobalError({
 					className="mx-auto flex min-h-svh w-full max-w-3xl flex-col items-center justify-center gap-4 px-4 text-center"
 					role="alert"
 				>
-					<p className="font-medium text-foreground/45 text-xs uppercase tracking-wider">
+					<p className="font-medium text-foreground/60 text-xs uppercase tracking-wider">
 						Update Night
 					</p>
 					<h1 className="font-medium text-lg tracking-tight">

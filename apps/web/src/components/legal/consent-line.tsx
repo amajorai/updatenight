@@ -16,7 +16,7 @@ export function ConsentLine({
 }) {
 	return (
 		<p
-			className={cn("text-[12.5px] text-foreground/50 leading-snug", className)}
+			className={cn("text-[12.5px] text-foreground/60 leading-snug", className)}
 		>
 			By {action}, you agree to our{" "}
 			<Link className={LINK} href={TERMS_PATH}>

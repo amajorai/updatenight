@@ -85,7 +85,7 @@ function AltEditor({
 				Description of photo {position}, for people who cannot see it
 			</label>
 			<input
-				className="h-9 min-w-0 flex-1 rounded-full bg-muted px-3.5 text-[13.5px] outline-none placeholder:text-foreground/35 focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-inset max-sm:basis-full"
+				className="h-9 min-w-0 flex-1 rounded-full bg-muted px-3.5 text-[13.5px] outline-none placeholder:text-foreground/60 focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-inset max-sm:basis-full"
 				id={inputId}
 				maxLength={PHOTO_ALT_MAX_LENGTH}
 				onChange={(event) => onAlt(event.target.value)}

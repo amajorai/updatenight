@@ -39,7 +39,7 @@ export function BlueskyForm({
 		<form className="py-5 first:pt-0 last:pb-0" onSubmit={submit}>
 			<h3 className="font-medium text-[14.5px] text-foreground">Bluesky</h3>
 			<p
-				className="mt-0.5 text-[13.5px] text-foreground/55 leading-relaxed"
+				className="mt-0.5 text-[13.5px] text-foreground/60 leading-relaxed"
 				id="bluesky-help"
 			>
 				Use an app password, never your main password. Make one in{" "}

@@ -157,6 +157,26 @@ describe("likes", () => {
 			$pull: { likedBy: "user-1" },
 		});
 	});
+
+	it("keeps a like that is asked for twice, and one taken back twice", async () => {
+		session.viewer = signedIn;
+		const path = `/feed/${POST_ID}/like`;
+		for (const [liked, likedBy] of [
+			[true, ["user-1"]],
+			[false, []],
+		] as const) {
+			results["CommunityPost.findOne"] = { likedBy };
+			results["CommunityPost.findOneAndUpdate"] = { likedBy };
+			const again = await send("POST", path, { liked });
+			expect(await again.json()).toEqual({ liked, likeCount: likedBy.length });
+		}
+		expect(
+			calls["CommunityPost.findOneAndUpdate"]?.map(([, update]) => update)
+		).toEqual([
+			{ $addToSet: { likedBy: "user-1" } },
+			{ $pull: { likedBy: "user-1" } },
+		]);
+	});
 });
 
 describe("projects", () => {

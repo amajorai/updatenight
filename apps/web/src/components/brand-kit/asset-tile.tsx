@@ -99,11 +99,11 @@ export function KitSection({
 					className="font-display text-[38px] text-foreground leading-none tracking-[-0.01em] sm:text-[52px]"
 					id={`${id}-title`}
 				>
-					<span className="mr-3 text-foreground/30 tabular-nums">{index}</span>
+					<span className="mr-3 text-foreground/60 tabular-nums">{index}</span>
 					{title}
 				</h2>
 				{intro && (
-					<p className="max-w-md text-[15px] text-foreground/55 leading-relaxed">
+					<p className="max-w-md text-[15px] text-foreground/60 leading-relaxed">
 						{intro}
 					</p>
 				)}

@@ -45,7 +45,7 @@ function CopyRow({ label, value }: { label: string; value: string }) {
 	const { copied, copy } = useCopy(value);
 	return (
 		<div className="flex min-w-0 items-center gap-3 rounded-xl bg-background py-1.5 pr-1.5 pl-3.5">
-			<span className="w-14 shrink-0 text-[12.5px] text-foreground/45">
+			<span className="w-14 shrink-0 text-[12.5px] text-foreground/60">
 				{label}
 			</span>
 			<code className="min-w-0 flex-1 break-all font-mono text-[13px] text-foreground">
@@ -130,7 +130,7 @@ function DnsProof({ domain }: { domain: OrgDomain }) {
 				<CopyRow label="Value" value={domain.proof.value} />
 			</div>
 			{subdomain && (
-				<p className="text-[12.5px] text-foreground/45">
+				<p className="text-[12.5px] text-foreground/60">
 					The record also counts on {domain.domain} itself (Name @).
 				</p>
 			)}

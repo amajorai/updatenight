@@ -80,7 +80,8 @@ export async function atSignIn(page, address) {
 }
 
 export async function signIn(page, person) {
-	await page.getByPlaceholder("Email").fill(person.email);
+	// Exact: the digest's "name@email.com" can be behind the sign-in window.
+	await page.getByPlaceholder("Email", { exact: true }).fill(person.email);
 	await page.getByPlaceholder("Password").fill(PASSWORD);
 	await page.getByRole("button", { exact: true, name: "Sign in" }).click();
 }

@@ -185,7 +185,7 @@ export function AdminMailPage({ initial }: { initial: AdminMailLoad }) {
 					/>
 				))}
 			</div>
-			<p className="text-foreground/55 text-sm">
+			<p className="text-foreground/60 text-sm">
 				Only incoming mail is forwarded. Replies go out from the inbox that
 				receives them.
 			</p>

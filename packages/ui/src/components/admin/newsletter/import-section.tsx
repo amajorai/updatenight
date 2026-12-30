@@ -72,7 +72,7 @@ function FileImport({ api }: { api: NewsletterApi }) {
 		<AdminPanel className="flex flex-col gap-4">
 			<div className="flex flex-col gap-2">
 				<Label htmlFor={ids.file}>Substack subscriber export</Label>
-				<p className="text-[13.5px] text-foreground/55">
+				<p className="text-[13.5px] text-foreground/60">
 					The email_list CSV of Substack&rsquo;s export (Settings, Exports). Its
 					email_disabled column marks readers who unsubscribed or bounced: they
 					are kept from all email.

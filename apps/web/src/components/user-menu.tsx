@@ -35,6 +35,7 @@ import { useEffect, useState } from "react";
 import { toast } from "sonner";
 import { ONBOARD_AGENT_LABEL } from "@/src/components/agent-onboarding/agent-onboarding-button";
 import { useUnreadMessages } from "@/src/components/messages/use-unread-messages";
+import { SignInLink } from "@/src/components/sign-in-link";
 import { accountIdentity, signOutLabel } from "@/src/lib/account-identity";
 import { ADS_ENABLED } from "@/src/lib/ads-flag";
 import { openAgentOnboarding } from "@/src/lib/agent-onboarding-events";
@@ -192,7 +193,7 @@ function TriggerFace({
 						{title}
 					</span>
 					{note && (
-						<span className="block truncate text-[13.5px] text-foreground/50 leading-5">
+						<span className="block truncate text-[13.5px] text-foreground/60 leading-5">
 							{note}
 						</span>
 					)}
@@ -310,11 +311,7 @@ export default function UserMenu() {
 	}
 
 	if (!session) {
-		return (
-			<Link className={buttonVariants({ size: "sm" })} href="/login">
-				Sign in
-			</Link>
-		);
+		return <SignInLink className={buttonVariants({ size: "sm" })} />;
 	}
 
 	return <AccountMenu user={session.user as Viewer} />;

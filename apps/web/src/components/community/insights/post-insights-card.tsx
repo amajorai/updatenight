@@ -12,7 +12,7 @@ import { MetricList, PrivateNote } from "./metric-list";
 export function PostViewsChart({ insights }: { insights: PostInsights }) {
 	if (insights.series.length === 0) {
 		return (
-			<p className="text-[13.5px] text-foreground/55">
+			<p className="text-[13.5px] text-foreground/60">
 				The chart covers the first 90 days of a post.
 			</p>
 		);
@@ -40,7 +40,7 @@ export function PostInsightsCard({ insights }: { insights: PostInsights }) {
 				<PostViewsChart insights={insights} />
 			</div>
 			<Link
-				className="flex items-center justify-between rounded-lg font-medium text-[14px] text-foreground outline-none hover:underline focus-visible:ring-2 focus-visible:ring-ring pointer-coarse:min-h-11"
+				className="flex pointer-coarse:min-h-11 items-center justify-between rounded-lg font-medium text-[14px] text-foreground outline-none hover:underline focus-visible:ring-2 focus-visible:ring-ring"
 				href={postStatsPath(insights.id)}
 			>
 				See all insights

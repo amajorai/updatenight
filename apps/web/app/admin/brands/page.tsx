@@ -1,28 +1,13 @@
-"use client";
+import type { Metadata } from "next";
+import { AdminGate } from "../two-step-gate";
+import { isAdminViewer } from "../viewer";
+import { BrandsClient } from "./brands-client";
 
-import {
-	type BrandsApi,
-	BrandsView,
-} from "@updatenight/ui/components/admin/brands/brands-view";
-import { guardActions } from "@/src/lib/two-step/confirm";
-import {
-	bulkDeleteBrandsAction,
-	bulkVerifyBrandsAction,
-	createBrandAction,
-	deleteBrandAction,
-	fetchAdminBrandsAction,
-	updateBrandAction,
-} from "./actions";
+export const metadata: Metadata = { title: "Admin - Publishers" };
 
-const brandsApi = guardActions<BrandsApi>({
-	bulkDelete: bulkDeleteBrandsAction,
-	bulkVerify: bulkVerifyBrandsAction,
-	create: createBrandAction,
-	fetchAll: fetchAdminBrandsAction,
-	remove: deleteBrandAction,
-	update: updateBrandAction,
-});
-
-export default function AdminBrandsPage() {
-	return <BrandsView api={brandsApi} title="Publishers" />;
+export default async function AdminBrandsPage() {
+	if (!(await isAdminViewer())) {
+		return <AdminGate />;
+	}
+	return <BrandsClient />;
 }

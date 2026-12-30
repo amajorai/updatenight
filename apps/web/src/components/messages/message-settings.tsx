@@ -82,7 +82,7 @@ function AudienceChoice({ settings }: { settings: Settings }) {
 						<span className="block font-medium text-[14px] text-foreground">
 							{AUDIENCES[value].label}
 						</span>
-						<span className="block text-[13px] text-foreground/55 leading-snug">
+						<span className="block text-[13px] text-foreground/60 leading-snug">
 							{AUDIENCES[value].hint}
 						</span>
 					</span>
@@ -124,7 +124,7 @@ function BlockedRow({ person }: { person: BlockedPerson }) {
 				<span className="block truncate font-medium text-[14px] text-foreground">
 					{person.name}
 				</span>
-				<span className="block truncate text-[13px] text-foreground/55">
+				<span className="block truncate text-[13px] text-foreground/60">
 					Blocked <LocalTime format="shortDate" value={person.since} />
 				</span>
 			</span>
@@ -210,7 +210,7 @@ export function MessageSettings({
 							))}
 						</ul>
 					) : (
-						<p className="mt-1 text-[13px] text-foreground/55">
+						<p className="mt-1 text-[13px] text-foreground/60">
 							You have not blocked anybody.
 						</p>
 					)}

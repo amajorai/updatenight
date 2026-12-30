@@ -175,7 +175,7 @@ export function CountryFlag({
 		return (
 			<Globe
 				aria-hidden="true"
-				className={cn("shrink-0 text-foreground/55", className)}
+				className={cn("shrink-0 text-foreground/60", className)}
 				style={{ height: size * 0.82, width: size * 0.82 }}
 			/>
 		);

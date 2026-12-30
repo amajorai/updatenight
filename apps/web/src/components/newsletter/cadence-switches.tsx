@@ -37,7 +37,7 @@ function CadenceRow({
 					{label}
 				</p>
 				<p
-					className="mt-0.5 text-[13.5px] text-foreground/55 leading-relaxed"
+					className="mt-0.5 text-[13.5px] text-foreground/60 leading-relaxed"
 					id={`${id}-description`}
 				>
 					{description}

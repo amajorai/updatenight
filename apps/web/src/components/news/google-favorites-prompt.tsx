@@ -72,7 +72,7 @@ export function GoogleFavoritesPrompt({ className }: { className?: string }) {
 			</p>
 			<button
 				aria-label="Hide and do not show again"
-				className="grid size-8 shrink-0 cursor-pointer place-items-center rounded-full text-foreground/45 outline-none transition-colors hover:bg-frame-hover hover:text-foreground focus-visible:ring-2 focus-visible:ring-ring"
+				className="grid size-8 shrink-0 cursor-pointer place-items-center rounded-full text-foreground/60 outline-none transition-colors hover:bg-frame-hover hover:text-foreground focus-visible:ring-2 focus-visible:ring-ring"
 				onClick={hide}
 				title="Hide"
 				type="button"

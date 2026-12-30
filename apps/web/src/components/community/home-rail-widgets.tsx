@@ -50,7 +50,7 @@ export function SponsorCard({
 		return (
 			<section className={CARD}>
 				<div className={`${CARD_TEXT} pt-2.5`}>
-					<p className="text-[12px] text-foreground/45">Sponsor</p>
+					<p className="text-[12px] text-foreground/60">Sponsor</p>
 					<h2 className={`${SECTION_TITLE} mt-0.5`}>
 						Advertise on Update Night
 					</h2>
@@ -119,7 +119,7 @@ export function NewsTopicsCard({ topics }: { topics: NewsTopic[] }) {
 						key={topic.name}
 					>
 						{NEWS_CATEGORY_LABELS[topic.name]}
-						<span className="text-foreground/40 tabular-nums">
+						<span className="text-foreground/60 tabular-nums">
 							{topic.count}
 						</span>
 					</Link>

@@ -82,7 +82,7 @@ export function AdvertiseClient({ slots }: AdvertiseClientProps) {
 										className={
 											places.available
 												? "shrink-0 border-transparent bg-emerald-500/15 text-emerald-600 dark:text-emerald-400"
-												: "shrink-0 border-transparent bg-foreground/10 text-foreground/50"
+												: "shrink-0 border-transparent bg-foreground/10 text-foreground/60"
 										}
 										variant="outline"
 									>

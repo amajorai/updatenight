@@ -18,7 +18,7 @@ export const EASE =
 export const SOLID_BUTTON =
 	"inline-flex h-9 shrink-0 items-center justify-center rounded-full bg-foreground px-5 font-medium text-[14px] text-background outline-none transition-opacity hover:opacity-85 focus-visible:ring-2 focus-visible:ring-ring disabled:pointer-events-none disabled:opacity-40";
 export const QUIET_BUTTON =
-	"inline-flex size-9 items-center justify-center rounded-full text-[14px] text-foreground/55 outline-none transition-colors hover:bg-muted hover:text-foreground focus-visible:ring-2 focus-visible:ring-ring sm:w-auto sm:px-3.5 sm:hover:bg-transparent";
+	"inline-flex size-9 items-center justify-center rounded-full text-[14px] text-foreground/60 outline-none transition-colors hover:bg-muted hover:text-foreground focus-visible:ring-2 focus-visible:ring-ring sm:w-auto sm:px-3.5 sm:hover:bg-transparent";
 
 const MODE_ICONS = { ai: Sparkles, post: PenLine, search: Search };
 
@@ -45,7 +45,7 @@ export function ReplyChip({
 				{removable && (
 					<button
 						aria-label={`Stop replying to @${handle}`}
-						className="inline-flex size-5 shrink-0 items-center justify-center rounded-full text-foreground/50 outline-none transition-colors hover:bg-background hover:text-foreground focus-visible:ring-2 focus-visible:ring-ring"
+						className="inline-flex size-5 shrink-0 items-center justify-center rounded-full text-foreground/60 outline-none transition-colors hover:bg-background hover:text-foreground focus-visible:ring-2 focus-visible:ring-ring"
 						onClick={onClear}
 						onMouseDown={(event) => event.preventDefault()}
 						type="button"
@@ -92,7 +92,7 @@ export function RestingPill({
 				)}
 			>
 				<button
-					className="flex h-full min-w-0 flex-1 items-center gap-2.5 rounded-full pl-2.5 text-left text-[15px] text-foreground/55 outline-none focus-visible:ring-2 focus-visible:ring-ring"
+					className="flex h-full min-w-0 flex-1 items-center gap-2.5 rounded-full pl-2.5 text-left text-[15px] text-foreground/60 outline-none focus-visible:ring-2 focus-visible:ring-ring"
 					onClick={onOpen}
 					ref={pillRef}
 					type="button"
@@ -126,7 +126,7 @@ export function RestingPill({
 			<span
 				className={cn(
 					"min-w-0 flex-1 truncate text-[15px]",
-					showDraft ? "text-foreground/80" : "text-foreground/55"
+					showDraft ? "text-foreground/80" : "text-foreground/60"
 				)}
 			>
 				{showDraft ? draftLine : prompt}
@@ -177,7 +177,7 @@ export function SearchBox({
 				aria-expanded={expanded}
 				aria-label={SEARCH_PROMPT}
 				autoComplete="off"
-				className="h-full min-w-0 flex-1 bg-transparent text-[15px] text-foreground outline-none placeholder:text-foreground/45"
+				className="h-full min-w-0 flex-1 bg-transparent text-[15px] text-foreground outline-none placeholder:text-foreground/60"
 				enterKeyHint="search"
 				maxLength={SEARCH_MAX_LENGTH}
 				onChange={(event) => onQuery(event.target.value)}
@@ -191,7 +191,7 @@ export function SearchBox({
 			{query && (
 				<button
 					aria-label="Clear the search"
-					className="inline-flex size-8 shrink-0 items-center justify-center rounded-full text-foreground/50 outline-none transition-colors hover:bg-muted hover:text-foreground focus-visible:ring-2 focus-visible:ring-ring"
+					className="inline-flex size-8 shrink-0 items-center justify-center rounded-full text-foreground/60 outline-none transition-colors hover:bg-muted hover:text-foreground focus-visible:ring-2 focus-visible:ring-ring"
 					onClick={onClear}
 					onMouseDown={(event) => event.preventDefault()}
 					type="button"

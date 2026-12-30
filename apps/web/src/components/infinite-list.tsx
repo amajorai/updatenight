@@ -242,7 +242,7 @@ export function InfiniteList({
 					</button>
 				)}
 				{status === "loading" && (
-					<span className="text-[13.5px] text-foreground/45">
+					<span className="text-[13.5px] text-foreground/60">
 						Loading more {noun}
 					</span>
 				)}

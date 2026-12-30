@@ -162,7 +162,7 @@ export function DealCard({
 								/>
 							)}
 						</p>
-						<p className="truncate text-[12.5px] text-foreground/45">
+						<p className="truncate text-[12.5px] text-foreground/60">
 							{displayHost(deal.merchantUrl)}
 						</p>
 					</div>
@@ -180,7 +180,7 @@ export function DealCard({
 						{deal.headline}
 					</DealLink>
 				</h3>
-				<div className="mt-auto flex flex-wrap items-center gap-x-3 gap-y-1 text-[12.5px] text-foreground/55">
+				<div className="mt-auto flex flex-wrap items-center gap-x-3 gap-y-1 text-[12.5px] text-foreground/60">
 					<Countries countries={deal.countries} />
 					<span aria-hidden="true" className="text-foreground/25">
 						·
@@ -226,7 +226,7 @@ export function DealCard({
 							<span
 								className={cn(
 									"font-medium text-[10px] uppercase tracking-wider",
-									copied ? "text-background/60" : "text-foreground/45"
+									copied ? "text-background/70" : "text-foreground/60"
 								)}
 							>
 								{copied ? "Copied" : "Code"}

@@ -44,7 +44,7 @@ function Liker({ person }: { person: PostActivityPerson }) {
 					<span className="block truncate font-medium text-[15px] text-foreground">
 						{person.name}
 					</span>
-					<span className="block truncate text-[13.5px] text-foreground/55">
+					<span className="block truncate text-[13.5px] text-foreground/60">
 						{person.summary || `@${person.handle}`}
 					</span>
 				</span>
@@ -113,7 +113,7 @@ function ActivityBody({
 			<section aria-label="Liked by" className="space-y-4">
 				<h3 className="font-medium text-[14px] text-foreground/60">Liked by</h3>
 				{activity.likes === 0 && (
-					<p className="text-[14px] text-foreground/55">No likes yet.</p>
+					<p className="text-[14px] text-foreground/60">No likes yet.</p>
 				)}
 				{activity.items.length > 0 && (
 					<ul className="space-y-4">
@@ -132,7 +132,7 @@ function ActivityBody({
 						{loading ? "Loading..." : "Show more"}
 					</button>
 				)}
-				{note && <p className="text-[13.5px] text-foreground/50">{note}</p>}
+				{note && <p className="text-[13.5px] text-foreground/60">{note}</p>}
 			</section>
 		</>
 	);
@@ -231,12 +231,12 @@ export function PostActivityButton({
 						/>
 					)}
 					{!(activity || failed) && (
-						<p className="text-[14px] text-foreground/55" role="status">
+						<p className="text-[14px] text-foreground/60" role="status">
 							Loading...
 						</p>
 					)}
 					{failed && (
-						<p className="text-[14px] text-foreground/55" role="alert">
+						<p className="text-[14px] text-foreground/60" role="alert">
 							Could not load the activity.{" "}
 							<button
 								className="font-medium text-foreground underline underline-offset-4"
