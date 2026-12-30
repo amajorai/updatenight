@@ -32,6 +32,9 @@ import {
 	publicProfile,
 } from "./community-public-shapes.ts";
 
+/** The handle our own events are listed under. Nobody else can take it. */
+const HOUSE_HANDLE = "updatenight";
+
 // Own profile and public people pages. Mounted at "/" by community.ts.
 const community = new Hono<AppEnv>();
 
@@ -77,7 +80,7 @@ community.put(
 
 		const { BuildEvent, BuilderProfile, CommunityPost, ShowcaseProject } =
 			await import("@updatenight/db");
-		const input = c.req.valid("json");
+		const { websiteUrl, ...input } = c.req.valid("json");
 		const handleOwner = await BuilderProfile.findOne({
 			handle: input.handle,
 			userId: { $ne: user.id },
@@ -88,6 +91,9 @@ community.put(
 		const before = await BuilderProfile.findOne({ userId: user.id })
 			.select("handle earlierHandles")
 			.lean<BuilderProfileRecord | null>();
+		if (input.handle === HOUSE_HANDLE && before?.handle !== HOUSE_HANDLE) {
+			return c.json({ error: "That handle is already taken." }, 409);
+		}
 		if (!input.isPublic) {
 			await Promise.all([
 				CommunityPost.updateMany(
@@ -110,8 +116,10 @@ community.put(
 				{
 					$set: {
 						...input,
+						...(websiteUrl ? { websiteUrl } : {}),
 						earlierHandles: handlesLeftBehind(before, input.handle),
 					},
+					...(websiteUrl === "" ? { $unset: { websiteUrl: 1 } } : {}),
 					$setOnInsert: { userId: user.id },
 				},
 				{

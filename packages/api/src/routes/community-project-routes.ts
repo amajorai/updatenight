@@ -25,20 +25,26 @@ import { overWriteBudget, TOO_MANY_WRITES } from "./community-write-budget.ts";
 // Showcase project and talent directory routes. Mounted at "/" by community.ts.
 const community = new Hono<AppEnv>();
 
-/** Projects whose own text or whose builder matches `q`; "@ada" is a handle. */
-function projectSearch(q: string): Record<string, RegExp>[] {
-	const clauses = anyFieldContains(q, [
-		"title",
-		"tagline",
-		"description",
-		"tags",
-		"ownerName",
-		"ownerHandle",
-	]);
+/** Rows with `q` in one of `fields`; "@ada" also finds the handle "ada". */
+function searchWithHandle(
+	q: string,
+	fields: readonly string[],
+	handleField: string
+): Record<string, RegExp>[] {
+	const clauses = anyFieldContains(q, fields);
 	const handle = q.startsWith("@") ? q.slice(1) : "";
 	return handle
-		? [...clauses, ...anyFieldContains(handle, ["ownerHandle"])]
+		? [...clauses, ...anyFieldContains(handle, [handleField])]
 		: clauses;
+}
+
+/** Projects whose own text or whose builder matches `q`. */
+function projectSearch(q: string): Record<string, RegExp>[] {
+	return searchWithHandle(
+		q,
+		["title", "tagline", "description", "tags", "ownerName", "ownerHandle"],
+		"ownerHandle"
+	);
 }
 
 community.get(
@@ -142,13 +148,11 @@ community.get("/talent", zValidator("query", talentQuerySchema), async (c) => {
 		filter.openToWork = true;
 	}
 	if (q) {
-		filter.$or = anyFieldContains(q, [
-			"displayName",
-			"handle",
-			"headline",
-			"bio",
-			"skills",
-		]);
+		filter.$or = searchWithHandle(
+			q,
+			["displayName", "handle", "headline", "bio", "skills"],
+			"handle"
+		);
 	}
 
 	const found = await findPage<BuilderProfileRecord>(

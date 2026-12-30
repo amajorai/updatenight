@@ -267,7 +267,7 @@
       },
       "websiteUrl": {
         "type": "string",
-        "description": "An http or https URL without embedded credentials.",
+        "description": "An http or https URL without embedded credentials. An empty string removes the stored one.",
         "maxLength": 2048
       },
       "onMap": {

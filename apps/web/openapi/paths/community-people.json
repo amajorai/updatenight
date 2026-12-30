@@ -192,7 +192,7 @@
       "operationId": "upsertOwnProfile",
       "tags": ["Community"],
       "summary": "Create or update your profile",
-      "description": "Creates or updates the caller's profile. Fields left out are reset to their defaults, except `websiteUrl`, which keeps its stored value when omitted and cannot be cleared. The handle and display name are also written to the caller's posts, projects and events. Setting `isPublic` to false hides the caller's published projects, posts and hosted events; setting it back restores them. Hiding a profile also turns `onMap` off, and it stays off until it is turned on again.",
+      "description": "Creates or updates the caller's profile. Fields left out are reset to their defaults, except `websiteUrl`, which keeps its stored value when omitted and is removed by an empty string. The handle and display name are also written to the caller's posts, projects and events. Setting `isPublic` to false hides the caller's published projects, posts and hosted events; setting it back restores them. Hiding a profile also turns `onMap` off, and it stays off until it is turned on again.",
       "security": [
         {
           "bearerAuth": []

@@ -70,7 +70,8 @@ const profileFieldsSchema = z.object({
 		.transform((skills) => [
 			...new Set(skills.map((skill) => skill.toLowerCase())),
 		]),
-	websiteUrl: webUrlSchema.optional(),
+	/** Left out it stays as it is; an empty text removes it. */
+	websiteUrl: z.union([webUrlSchema, z.literal("")]).optional(),
 });
 
 /**

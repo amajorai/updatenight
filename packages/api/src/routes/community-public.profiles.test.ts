@@ -17,6 +17,7 @@ import {
 	resetCommunityFixtures,
 	results,
 	send,
+	sequence,
 	session,
 	signedIn,
 	storedEvent,
@@ -119,6 +120,49 @@ describe("own builder profile", () => {
 				{ $pull: { earlierHandles: "ada-builds" } },
 			],
 		]);
+	});
+
+	it("removes the website when it comes empty, and keeps it when left out", async () => {
+		session.viewer = signedIn;
+		results["BuilderProfile.findOneAndUpdate"] = publicProfile;
+		const updateFor = async (body: Record<string, unknown>) => {
+			const response = await send("PUT", "/profile/self", body);
+			expect(response.status).toBe(200);
+			return calls["BuilderProfile.findOneAndUpdate"]?.at(-1)?.[1] as {
+				$set: Record<string, unknown>;
+				$unset?: Record<string, unknown>;
+			};
+		};
+
+		const cleared = await updateFor({ ...input, websiteUrl: "" });
+		expect(cleared.$unset).toEqual({ websiteUrl: 1 });
+		expect(cleared.$set).not.toHaveProperty("websiteUrl");
+
+		const leftOut = await updateFor(input);
+		expect(leftOut).not.toHaveProperty("$unset");
+		expect(leftOut.$set).not.toHaveProperty("websiteUrl");
+
+		const website = "https://ada.example/";
+		const changed = await updateFor({ ...input, websiteUrl: website });
+		expect(changed.$set.websiteUrl).toBe(website);
+		expect(changed).not.toHaveProperty("$unset");
+	});
+
+	it("answers 409 for our own handle, but not to who has it", async () => {
+		session.viewer = signedIn;
+		results["BuilderProfile.findOneAndUpdate"] = publicProfile;
+		const house = { ...input, handle: "UpdateNight" };
+		const refused = await send("PUT", "/profile/self", house);
+		expect(refused.status).toBe(409);
+		expect(calls["BuilderProfile.findOneAndUpdate"]).toBeUndefined();
+
+		calls["BuilderProfile.findOne"] = [];
+		results["BuilderProfile.findOne"] = sequence(null, {
+			...publicProfile,
+			handle: "updatenight",
+		});
+		const kept = await send("PUT", "/profile/self", house);
+		expect(kept.status).toBe(200);
 	});
 
 	it("hides all of the user's work before it saves a private profile", async () => {

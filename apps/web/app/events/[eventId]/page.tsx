@@ -6,6 +6,7 @@ import Link from "next/link";
 import { notFound } from "next/navigation";
 import { cache, type ReactNode } from "react";
 import { EventActions } from "@/src/components/community/event-actions";
+import { eventPlaceFacts } from "@/src/components/community/event-place";
 import {
 	CARD,
 	CARD_ACTION,
@@ -99,7 +100,7 @@ export default async function EventPage({
 				zoneName="long"
 			/>,
 		],
-		["Format", event.mode === "online" ? "Online" : event.location],
+		...eventPlaceFacts(event),
 	];
 	if (event.prize) {
 		facts.push(["Prize", event.prize]);
@@ -182,7 +183,9 @@ export default async function EventPage({
 							{facts.map(([label, value]) => (
 								<div className="px-4 py-3" key={label}>
 									<dt className="text-foreground/60">{label}</dt>
-									<dd className="mt-0.5 text-foreground">{value}</dd>
+									<dd className="mt-0.5 break-words text-foreground">
+										{value}
+									</dd>
 								</div>
 							))}
 						</dl>

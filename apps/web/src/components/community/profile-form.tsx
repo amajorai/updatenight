@@ -57,7 +57,8 @@ export function readProfileForm(formData: FormData): ProfileInput {
 		onMap: formData.get("onMap") === "on",
 		openToWork: formData.get("openToWork") === "on",
 		skills: commaList(formText(formData, "skills")),
-		websiteUrl: formText(formData, "websiteUrl") || undefined,
+		// Empty text, not left out: the API keeps the old link when it is missing.
+		websiteUrl: formText(formData, "websiteUrl"),
 	};
 }
 

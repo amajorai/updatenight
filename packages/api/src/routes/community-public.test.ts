@@ -324,4 +324,26 @@ describe("talent directory", () => {
 			expect(text).not.toContain(privateValue);
 		}
 	});
+
+	it("finds a builder by the handle as their card shows it", async () => {
+		const builder = { displayName: "Ada Lovelace", handle: "ada-builds" };
+		const finds = async (q: string) => {
+			results["BuilderProfile.find"] = [];
+			results["BuilderProfile.countDocuments"] = 0;
+			await send("GET", `/talent?q=${encodeURIComponent(q)}`);
+			const [{ $or }] = calls["BuilderProfile.find"]?.at(-1) as [
+				{ $or: Record<string, RegExp>[] },
+			];
+			return $or.some((clause) =>
+				Object.entries(clause).some(([field, pattern]) =>
+					pattern.test(builder[field as keyof typeof builder] ?? "")
+				)
+			);
+		};
+
+		expect(await finds("@ada-builds")).toBe(true);
+		expect(await finds("ada-builds")).toBe(true);
+		expect(await finds("@lovelace")).toBe(false);
+		expect(await finds("@")).toBe(false);
+	});
 });
