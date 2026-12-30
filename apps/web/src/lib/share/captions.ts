@@ -45,6 +45,19 @@ const BODY_MAX: Record<CaptionNetwork, number> = {
 const MIN_BODY = 40;
 
 const LINK = /https?:\/\/\S+/g;
+/** One emoji, also one made of several, such as a family or a flag. */
+const EMOJI =
+	/\p{Regional_Indicator}{2}|\p{Extended_Pictographic}(?:\uFE0F|\p{Emoji_Modifier})?(?:\u200D\p{Extended_Pictographic}(?:\uFE0F|\p{Emoji_Modifier})?)*/gu;
+/**
+ * The letters X counts once: Latin, Greek, Cyrillic, Arabic and others, and
+ * common marks. All others, such as Chinese and Japanese, count twice.
+ */
+const X_SINGLE = [
+	[0, 4351],
+	[8192, 8205],
+	[8208, 8223],
+	[8242, 8247],
+] as const;
 
 /**
  * What is shared, in plain data from the item itself. Every word of a
@@ -77,14 +90,37 @@ export function captionUrl(
 	});
 }
 
+function xWeight(letter: string): number {
+	const code = letter.codePointAt(0) ?? 0;
+	return X_SINGLE.some(([from, to]) => code >= from && code <= to) ? 1 : 2;
+}
+
 /**
- * How long a caption is as the network counts it: links count 23 on X, and
- * an emoji counts once, not as two UTF-16 halves.
+ * How long a caption is as the network counts it: on X a link counts 23 and
+ * an emoji or a Chinese letter 2, elsewhere an emoji counts once, not as two
+ * UTF-16 halves.
  */
 export function captionLength(network: CaptionNetwork, text: string): number {
-	const counted =
-		network === "x" ? text.replace(LINK, "x".repeat(X_LINK_LENGTH)) : text;
-	return [...counted].length;
+	if (network !== "x") {
+		return [...text].length;
+	}
+	const counted = text
+		.replace(LINK, "x".repeat(X_LINK_LENGTH))
+		.replace(EMOJI, "xx");
+	return [...counted].reduce((sum, letter) => sum + xWeight(letter), 0);
+}
+
+/** The text cut to `room`, counted the way the network counts. */
+function clampFor(network: CaptionNetwork, text: string, room: number): string {
+	let max = room;
+	let cut = clampText(text, max);
+	let over = captionLength(network, cut) - room;
+	while (over > 0 && max > 1) {
+		max = Math.max(1, max - Math.ceil(over / 2));
+		cut = clampText(text, max);
+		over = captionLength(network, cut) - room;
+	}
+	return cut;
 }
 
 /** The parts of a caption: the first line, the body that may be cut, the close. */
@@ -166,7 +202,7 @@ export function buildCaption(
 	);
 	let text = "";
 	if (body && room >= Math.min(MIN_BODY, body.length)) {
-		const cut = clampText(body, room);
+		const cut = clampFor(network, body, room);
 		text = quote ? `"${cut}"` : cut;
 	}
 	const caption = join(lead, text, tail);
@@ -175,7 +211,7 @@ export function buildCaption(
 	}
 	// A very long title: cut the first line too, so the link always fits.
 	const leadRoom = limit - captionLength(network, tail) - 2;
-	return join(clampText(lead ?? "", Math.max(leadRoom, 1)), "", tail);
+	return join(clampFor(network, lead ?? "", Math.max(leadRoom, 1)), "", tail);
 }
 
 /** Every network's caption, each with its own tracked link. */

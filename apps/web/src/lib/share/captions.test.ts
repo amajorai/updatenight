@@ -126,6 +126,31 @@ describe("buildCaption", () => {
 	});
 });
 
+describe("a caption in Chinese", () => {
+	const url = "https://u.test/n";
+	const words = "今天发布了一个新的工具，";
+
+	test("fits X with a long text", () => {
+		const caption = buildCaption(
+			"x",
+			{ ...story, text: words.repeat(40) },
+			url
+		);
+		expect(captionLength("x", caption)).toBeLessThanOrEqual(280);
+		expect(caption).toContain(words);
+	});
+
+	test("fits X with a long title", () => {
+		const caption = buildCaption(
+			"x",
+			{ ...story, text: undefined, title: words.repeat(40) },
+			url
+		);
+		expect(captionLength("x", caption)).toBeLessThanOrEqual(280);
+		expect(caption).toContain(url);
+	});
+});
+
 describe("captionLength", () => {
 	test("X counts a link as 23 characters", () => {
 		expect(captionLength("x", `hi ${"https://a.test/".padEnd(90, "x")}`)).toBe(
@@ -134,8 +159,15 @@ describe("captionLength", () => {
 		expect(captionLength("bluesky", "hi https://a.test/")).toBe(18);
 	});
 
-	test("an emoji counts once", () => {
+	test("an emoji counts once, and twice on X", () => {
 		expect(captionLength("threads", "ship 🚀")).toBe(6);
+		expect(captionLength("x", "ship 🚀")).toBe(7);
+		expect(captionLength("x", "👩‍💻")).toBe(2);
+	});
+
+	test("X counts a Chinese or Japanese letter as two", () => {
+		expect(captionLength("x", "新しい AI")).toBe(9);
+		expect(captionLength("bluesky", "新しい AI")).toBe(6);
 	});
 });
 

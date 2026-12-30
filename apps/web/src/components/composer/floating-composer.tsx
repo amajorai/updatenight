@@ -252,6 +252,8 @@ export function FloatingComposer({
 		if (
 			event.key !== "Escape" ||
 			event.defaultPrevented ||
+			// Escape ends the word that is being typed, not the post.
+			event.nativeEvent.isComposing ||
 			!(event.target instanceof Node && dock.current?.contains(event.target))
 		) {
 			return;
