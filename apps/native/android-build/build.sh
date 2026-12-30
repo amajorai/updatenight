@@ -45,7 +45,7 @@ bun install --frozen-lockfile
 echo "INSTALL_OK"
 
 cd apps/native
-bunx expo prebuild --platform android --clean --no-install
+bun x expo prebuild --platform android --clean --no-install
 echo "PREBUILD_OK"
 
 cd android

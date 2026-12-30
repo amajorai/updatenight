@@ -1,0 +1,69 @@
+name: Android app
+
+# A release build of apps/native, with pictures of every page in an emulator.
+# Started by hand only. No Google account, no Expo account, no secrets: the APK
+# is signed with the debug key of the Expo template, so it installs on a phone
+# for a test, and Google Play refuses it.
+on:
+  workflow_dispatch:
+
+concurrency:
+  group: android-${{ github.ref }}
+  cancel-in-progress: true
+
+permissions:
+  contents: read
+
+jobs:
+  emulator:
+    name: Emulator build
+    runs-on: ubuntu-24.04
+    timeout-minutes: 120
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      # The build and the emulator need about 25 GB; these are not used here.
+      - name: Make room on the disk
+        run: |
+          sudo rm -rf /usr/share/dotnet /opt/ghc /usr/local/.ghcup /usr/share/swift /opt/hostedtoolcache/CodeQL
+          df -h / | tail -1
+
+      # Without this the emulator has no hardware help and does not start.
+      - name: Let the emulator use KVM
+        run: |
+          echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm4all.rules
+          sudo udevadm control --reload-rules
+          sudo udevadm trigger --name-match=kvm
+
+      - uses: ./.github/actions/setup-bun
+        with:
+          install: "false"
+
+      - name: Build the APK and the Play bundle
+        run: |
+          export JAVA_HOME="$JAVA_HOME_17_X64"
+          bash apps/native/android-build/build.sh
+
+      - name: Take the pictures
+        run: |
+          export JAVA_HOME="$JAVA_HOME_17_X64"
+          bash apps/native/android-build/pictures.sh \
+            apps/native/android/app/build/outputs/apk/release/app-release.apk "$RUNNER_TEMP/pictures"
+
+      - name: Keep the pictures
+        if: always()
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: update-night-android-pictures
+          path: ${{ runner.temp }}/pictures
+          if-no-files-found: ignore
+          retention-days: 14
+
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: update-night-android-test-apk
+          path: apps/native/android/app/build/outputs/apk/release/app-release.apk
+          if-no-files-found: error
+          retention-days: 14

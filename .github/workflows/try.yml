@@ -17,6 +17,8 @@ run-name: "Try ${{ inputs.name }} | ${{ inputs.parts }}"
 # features there the way a person does, with buttons and forms: add features
 # (apps/web/e2e/features.browser.mjs). For a commit as it is on
 # master, give the patch without a blob: -f patch=<full commit> -f parts=site.
+# The browser extension and the phone app, with types, unit tests and their
+# browser tests: add apps. It keeps the extension's pictures for a week.
 on:
   workflow_dispatch:
     inputs:
@@ -29,7 +31,7 @@ on:
         default: a change
         type: string
       parts:
-        description: Which checks, any of types tests lint browser site features
+        description: Which checks, any of types tests lint browser site features apps
         default: types tests lint
         type: string
       features:
@@ -100,7 +102,7 @@ jobs:
           FEATURES: ${{ inputs.features }}
         run: ${{ matrix.run }}
       - name: Keep the pictures
-        if: always() && contains('site features', matrix.part) && contains(inputs.parts, matrix.part)
+        if: always() && contains('site features apps', matrix.part) && contains(inputs.parts, matrix.part)
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
           name: ${{ matrix.name }}
@@ -155,4 +157,20 @@ jobs:
           - name: Newest features in WebKit
             part: features
             run: bun x playwright install --with-deps webkit && WEB_E2E_BROWSER=webkit node --test --test-force-exit apps/web/e2e/features.browser.mjs
+    steps: *steps
+  apps:
+    name: ${{ matrix.name }}
+    if: contains(inputs.parts, 'apps')
+    runs-on: ubuntu-24.04
+    timeout-minutes: 25
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - name: Browser extension
+            part: apps
+            run: bun run --filter extension check-types && bun test --isolate ./apps/extension/lib && (cd apps/extension && bun run build:firefox) && bun x playwright install --with-deps chromium && (cd apps/extension && SHOTS_DIR="$GITHUB_WORKSPACE/screenshots/site" bun run test:browser)
+          - name: Phone app
+            part: apps
+            run: bun run --filter native check-types && bun test --isolate ./apps/native/lib && bun x playwright install --with-deps chromium && (cd apps/native && bun run test:e2e)
     steps: *steps
