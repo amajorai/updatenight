@@ -5,11 +5,12 @@
 # memory limit, and only while the server has that much memory free and 1 GB
 # more. Set-up, checks and undo: docs/ops/ingestion-job.md
 #
-# usage: run.sh [full|ingest|check|status]
+# usage: run.sh [full|ingest|check|status|bulk <command> ...]
 #   full    everything (what the timer runs)
 #   ingest  only read the sources, no backup and no AI
 #   check   show whether a run could start now, change nothing
 #   status  count the rows of each stage
+#   bulk    one command of the bulk command line, started by hand
 # exit: 0 done, 1 a step failed, 2 the rest waits for the next run (AI limit or
 #       time), 75 skipped (not enough memory, or another run is active)
 set -uo pipefail
@@ -27,7 +28,8 @@ SKIPPED=75
 MODE=${1:-full}
 case "$MODE" in
 	full | ingest | check | status) ;;
-	*) echo "usage: run.sh [full|ingest|check|status]" >&2; exit 64 ;;
+	bulk) [ $# -gt 1 ] || { echo "usage: run.sh bulk <command> ..." >&2; exit 64; } ;;
+	*) echo "usage: run.sh [full|ingest|check|status|bulk <command> ...]" >&2; exit 64 ;;
 esac
 
 log() { echo "$(date -u +%FT%TZ) $*"; }
@@ -129,6 +131,11 @@ JOB=packages/scraper/src/job
 
 if [ "$MODE" = status ]; then
 	bulk -- "$CLI" status
+	exit $?
+fi
+if [ "$MODE" = bulk ]; then
+	LIMIT=7200
+	bulk -- "$CLI" "${@:2}"
 	exit $?
 fi
 

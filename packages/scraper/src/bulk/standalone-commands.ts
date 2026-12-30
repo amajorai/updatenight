@@ -6,6 +6,7 @@ import {
 	parseDealInviteArgs,
 	runDealInvitesCommand,
 } from "../deal-invites/command.ts";
+import type { PictureCommandOptions } from "../directory-gaps/picture-jobs.ts";
 import { runMakerBackfill } from "../makers/backfill.ts";
 import { runOutletBackfill } from "../outlets/backfill.ts";
 import type { SweepOptions } from "../outlets/sweep-parts.ts";
@@ -93,6 +94,27 @@ export function parseStorePicturesArgs(
 	return options;
 }
 
+/** The flags of a picture backfill: `--write`, `--limit N` and `--undo`. */
+export function parsePictureJobArgs(
+	command: string,
+	argv: readonly string[]
+): PictureCommandOptions {
+	const options: PictureCommandOptions = {};
+	const flags = argv[Symbol.iterator]();
+	for (const flag of flags) {
+		if (flag === "--write") {
+			options.write = true;
+		} else if (flag === "--undo") {
+			options.undo = true;
+		} else if (flag === "--limit") {
+			options.limit = takeLimit(flags);
+		} else {
+			throw new Error(`Unknown flag for ${command}: ${flag}`);
+		}
+	}
+	return options;
+}
+
 /** The sweeps: each fills in what the rows stored earlier do not have yet. */
 const SWEEPS: Record<
 	string,
@@ -159,6 +181,13 @@ export async function runStandaloneCommand(
 		const options = parseStorePicturesArgs(rest);
 		const { runStorePicturesCommand } = await import("./app-store-pictures.ts");
 		return await runStorePicturesCommand(options);
+	}
+	if (command === "replace-cards" || command === "capture-previews") {
+		const options = parsePictureJobArgs(command, rest);
+		const { runPictureCommand } = await import(
+			"../directory-gaps/picture-jobs.ts"
+		);
+		return await runPictureCommand(command, options);
 	}
 	if (command === "normalize-tags") {
 		// Stored tags and topics into their main form (bulk/normalize-tags.ts).

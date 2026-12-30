@@ -113,6 +113,45 @@ cronDirectory.post("/makers", async (c) => {
 	}
 });
 
+// Two picture backfills and their undo. /cover-cards gives entries that show
+// GitHub's generic repository card a real picture. /component-previews
+// photographs the demo of components without a picture, which needs a
+// browser: a server without one answers 503 and only counts, and the ingestion
+// job takes the photos (docs/ops/bulk-repairs.md). `?limit=N` takes N entries
+// (10 by default, 50 at most). When the connection ends first the run goes on.
+// `/undo` puts the old pictures back, the newest change first (500 by
+// default), and leaves what somebody edited since.
+const PICTURE_JOBS = [
+	{ job: "cover", path: "/cover-cards", undo: false },
+	{ job: "cover", path: "/cover-cards/undo", undo: true },
+	{ job: "preview", path: "/component-previews", undo: false },
+	{ job: "preview", path: "/component-previews/undo", undo: true },
+] as const;
+
+for (const { job, path, undo } of PICTURE_JOBS) {
+	cronDirectory.post(path, async (c) => {
+		const options = runOptions(c);
+		if ("error" in options) {
+			return c.json(options, 400);
+		}
+		const { NoBrowserError, PictureJobBusyError, runPictureJob } = await import(
+			"@updatenight/scraper"
+		);
+		try {
+			const result = await runPictureJob(job, { ...options, undo });
+			return c.json({ ok: true, dryRun: options.dryRun, ...result });
+		} catch (err) {
+			if (err instanceof PictureJobBusyError) {
+				return c.json({ error: err.message }, 409);
+			}
+			if (err instanceof NoBrowserError) {
+				return c.json({ error: err.message }, 503);
+			}
+			return failed(c, err);
+		}
+	});
+}
+
 // Stores the links of a whole Telegram channel: the body is the result.json
 // of a Telegram Desktop export (8 MB at most, exported without media), since
 // the relay reaches back 90 days only. `?channel=` is vault or news. The

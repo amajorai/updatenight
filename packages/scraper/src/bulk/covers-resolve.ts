@@ -114,7 +114,7 @@ function splitFullName(fullName: string): [string, string] {
 	return [owner, repo];
 }
 
-interface CoverRun {
+export interface CoverRun {
 	candidates: CoverCandidate[];
 	/** Addresses on other sites that now have a copy in our own storage. */
 	copied: Set<string>;
@@ -126,7 +126,7 @@ interface CoverRun {
 	) => Promise<string>;
 }
 
-async function screenshotRule(
+export async function screenshotRule(
 	run: CoverRun,
 	services: CoverServices,
 	website: WebsiteChoice
@@ -151,7 +151,7 @@ async function screenshotRule(
 	return { browserMissing: false, ogUrl: shot.ogImage };
 }
 
-async function pageOgImage(
+export async function pageOgImage(
 	run: CoverRun,
 	services: CoverServices,
 	website: WebsiteChoice
@@ -169,7 +169,7 @@ async function pageOgImage(
 	}
 }
 
-async function ogRule(
+export async function ogRule(
 	run: CoverRun,
 	services: CoverServices,
 	ogUrl: string
@@ -198,7 +198,7 @@ async function ogRule(
 	}
 }
 
-async function readmeRule(
+export async function readmeRule(
 	run: CoverRun,
 	services: CoverServices,
 	fullName: string,
@@ -276,7 +276,7 @@ async function deadPictures(
 	return urls.filter((_url, index) => checks[index]);
 }
 
-async function publicWebsite(
+export async function publicWebsite(
 	services: CoverServices,
 	value: string | undefined
 ): Promise<string | undefined> {

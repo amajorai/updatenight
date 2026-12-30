@@ -155,6 +155,21 @@ linux("the ingestion job uses its last image when a pull fails", () => {
 	expect(output).toContain("using the last one");
 });
 
+linux("one bulk command runs by hand in the same limits", () => {
+	const { calls, code } = run(INGEST, [
+		"bulk",
+		"replace-cards",
+		"--limit",
+		"5",
+	]);
+	expect(code).toBe(0);
+	const steps = containers(calls);
+	expect(steps).toHaveLength(1);
+	expect(steps[0]).toContain("--memory 2000m --memory-swap 2000m");
+	expect(steps[0]).toEndWith("cli.ts replace-cards --limit 5");
+	expect(run(INGEST, ["bulk"]).code).toBe(64);
+});
+
 linux("a log read is always short", () => {
 	const { calls, code } = run(LOGS, ["server"]);
 	expect(code).toBe(0);

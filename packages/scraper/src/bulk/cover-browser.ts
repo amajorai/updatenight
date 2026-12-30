@@ -387,7 +387,7 @@ async function captureIn(
 	return { ok: true, jpeg, finalUrl, ...(ogImage ? { ogImage } : {}) };
 }
 
-async function newLockedContext(
+export async function newLockedContext(
 	browser: Browser,
 	guard: RouteGuardOptions
 ): Promise<BrowserContext> {
@@ -412,7 +412,7 @@ async function newLockedContext(
 	return context;
 }
 
-function withTimeout<T>(work: Promise<T>, ms: number): Promise<T> {
+export function withTimeout<T>(work: Promise<T>, ms: number): Promise<T> {
 	let timer: ReturnType<typeof setTimeout> | undefined;
 	const timeout = new Promise<never>((_resolve, reject) => {
 		timer = setTimeout(

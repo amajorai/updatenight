@@ -146,6 +146,8 @@ const entrySchema = new Schema(
 		componentLibrarySlug: { type: String },
 		componentSlug: { type: String },
 		componentPreview: { type: componentPreviewSchema, default: undefined },
+		// When the capture job last looked for a demo to photograph.
+		previewCheckedAt: { type: Date },
 		// Component sync. On a library: the source that found its components
 		// ("none" when no source did) and when it last ran. On a component:
 		// the source it came from. The note says why a library has no

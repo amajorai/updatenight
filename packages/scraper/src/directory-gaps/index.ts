@@ -17,6 +17,11 @@ import {
 } from "./telegram-backlog.ts";
 
 export {
+	NoBrowserError,
+	PictureJobBusyError,
+	runPictureJob,
+} from "./picture-jobs.ts";
+export {
 	TELEGRAM_BACKLOG_CHANNELS,
 	telegramExportSchema,
 } from "./telegram-backlog.ts";

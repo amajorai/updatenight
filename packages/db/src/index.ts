@@ -118,6 +118,8 @@ export { DomainVerification } from "./models/domain-verification.model.ts";
 export { ENTRY_TEXT_INDEX, Entry } from "./models/entry.model.ts";
 export type { EntryFileBundleRecord } from "./models/entry-file-bundle.model.ts";
 export { EntryFileBundle } from "./models/entry-file-bundle.model.ts";
+export type { EntryPictureChangeRecord } from "./models/entry-picture-change.model.ts";
+export { EntryPictureChange } from "./models/entry-picture-change.model.ts";
 export type { EventWebhookRecord } from "./models/event-webhook.model.ts";
 export { EventWebhook } from "./models/event-webhook.model.ts";
 export type { EventWebhookDeliveryRecord } from "./models/event-webhook-delivery.model.ts";

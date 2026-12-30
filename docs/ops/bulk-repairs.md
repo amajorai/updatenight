@@ -51,6 +51,53 @@ as `"changed"` and left alone: run the command again for it. Keep the output
 of a write: its lines name every dead picture with the entry and the place it
 was in.
 
+## Covers that are GitHub's repository card (#171)
+
+Gives them a real picture: one already stored from the website or README, a
+large README picture, the picture the website shares, or a screenshot of the
+website. With nothing better the card stays and the entry goes to the back of
+the queue. Start with the counts, then a small part, and look at those pages.
+
+```sh
+bun run bulk replace-cards
+bun run bulk replace-cards --limit 20 --write
+bun run bulk replace-cards --limit 500 --write
+```
+
+Exit code 2 with `"stopped":true` means GitHub allows no more questions: run it
+again in an hour. `needsBrowser` counts entries that only a screenshot can help,
+on a machine without Chromium. Done when `replaced` stays 0 and `cards` no
+longer falls.
+
+## Components without a picture (#171)
+
+Photographs the live demo on the component's own docs page and stores it with
+the colour around it. A page that several components share, that does not open
+or that shows no demo gives no picture, and the component keeps showing its name.
+It needs Chromium.
+
+```sh
+bun run bulk capture-previews
+bun run bulk capture-previews --limit 20 --write
+bun run bulk capture-previews --limit 500 --write
+```
+
+Both commands take 10 entries when `--limit` is not given, may be stopped and
+started again, and leave an entry that was edited during the run (`changed`).
+On the server they run in the ingestion job's image:
+`/opt/updatenight-ingest/run.sh bulk replace-cards --limit 500 --write`.
+
+The same two jobs are cron routes with `?dryRun=1` and `?limit=N` (50 at most):
+`POST /api/cron/cover-cards` and `POST /api/cron/component-previews`. The API
+server has no Chromium, so there the first takes no screenshots and the second
+only counts.
+
+**Undo.** Each change is kept in the collection `entrypicturechanges` with the
+pictures before and after. `--undo` counts what can be put back, `--undo
+--write` puts it back, the newest first and 500 at a time, and skips a picture
+somebody changed since. The routes are the same with `/undo` at the end. The
+old and new files both stay in storage.
+
 ## Tags and topics in an old spelling (#249)
 
 Brings stored tags of entries and topics of news into their main form

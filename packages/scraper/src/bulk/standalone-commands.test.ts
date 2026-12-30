@@ -1,6 +1,7 @@
 import { describe, expect, test } from "bun:test";
 import {
 	parseFailuresArgs,
+	parsePictureJobArgs,
 	parseRepairArgs,
 	parseStorePicturesArgs,
 	parseSweepArgs,
@@ -45,6 +46,24 @@ test("store-pictures reads its flags and refuses others before the database", as
 	await expect(
 		runStandaloneCommand(["store-pictures", "--force"])
 	).rejects.toThrow("Unknown flag for store-pictures: --force");
+});
+
+test("the picture backfills only count unless --write is given", async () => {
+	expect(parsePictureJobArgs("replace-cards", [])).toEqual({});
+	expect(
+		parsePictureJobArgs("capture-previews", ["--limit", "50", "--write"])
+	).toEqual({ limit: 50, write: true });
+	expect(parsePictureJobArgs("replace-cards", ["--undo"])).toEqual({
+		undo: true,
+	});
+	for (const command of ["replace-cards", "capture-previews"]) {
+		await expect(runStandaloneCommand([command, "--force"])).rejects.toThrow(
+			`Unknown flag for ${command}: --force`
+		);
+		await expect(
+			runStandaloneCommand([command, "--limit", "0"])
+		).rejects.toThrow("--limit needs a positive whole number");
+	}
 });
 
 describe("parseSweepArgs", () => {

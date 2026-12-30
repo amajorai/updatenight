@@ -22,7 +22,11 @@ const MAKERS = {
 };
 const BACKLOG = { inserted: 40, known: 2, messages: 50, urls: 42 };
 
+const PICTURES = { cards: 9, replaced: 2, stopped: false, taken: 2 };
+
 class FillLibrariesBusyError extends Error {}
+class NoBrowserError extends Error {}
+class PictureJobBusyError extends Error {}
 
 let failure: Error | null = null;
 const answer =
@@ -33,19 +37,24 @@ const answer =
 const runDirectoryGaps = mock(answer(GAPS));
 const runFillLibraries = mock(answer(FILL));
 const runMakerBackfill = mock(answer({ ...MAKERS, brandIds: ["brand-1"] }));
+const runPictureJob = mock(answer(PICTURES));
 const runTelegramBacklog = mock(answer(BACKLOG));
 const jobs = [
 	runDirectoryGaps,
 	runFillLibraries,
 	runMakerBackfill,
+	runPictureJob,
 	runTelegramBacklog,
 ];
 
 mock.module("@updatenight/scraper", () => ({
 	FillLibrariesBusyError,
+	NoBrowserError,
+	PictureJobBusyError,
 	runDirectoryGaps,
 	runFillLibraries,
 	runMakerBackfill,
+	runPictureJob,
 	runTelegramBacklog,
 	TELEGRAM_BACKLOG_CHANNELS: ["news", "vault"],
 	telegramExportSchema: z.object({ messages: z.array(z.unknown()).min(1) }),
@@ -88,7 +97,15 @@ function expectNothingStarted() {
 	}
 }
 
+const PICTURE_PATHS = [
+	"/cover-cards",
+	"/cover-cards/undo",
+	"/component-previews",
+	"/component-previews/undo",
+];
+
 const PATHS = [
+	...PICTURE_PATHS,
 	"/directory-gaps",
 	"/component-libraries",
 	"/makers",
@@ -122,6 +139,9 @@ describe("who may start a directory backfill", () => {
 describe("dryRun and limit", () => {
 	it.each([
 		"/component-libraries?dryRun=yes",
+		"/cover-cards?dryRun=true",
+		"/cover-cards/undo?dryRun=true",
+		"/component-previews?limit=0",
 		"/component-libraries?limit=0",
 		"/makers?dryRun=true",
 		"/makers?limit=1.5",
@@ -143,6 +163,41 @@ describe("dryRun and limit", () => {
 		expect(runMakerBackfill.mock.calls).toEqual([
 			[{ dryRun: false, limit: 25 }],
 		]);
+	});
+});
+
+describe("the picture backfills", () => {
+	it.each([
+		["/cover-cards", "cover", false],
+		["/cover-cards/undo", "cover", true],
+		["/component-previews", "preview", false],
+		["/component-previews/undo", "preview", true],
+	])("%s starts its own job with both options", async (path, job, undo) => {
+		const response = await run(`${path}?dryRun=1&limit=2`);
+
+		expect(await response.json()).toEqual({
+			ok: true,
+			dryRun: true,
+			...PICTURES,
+		});
+		expect(runPictureJob.mock.calls).toEqual([
+			[job, { dryRun: true, limit: 2, undo }],
+		]);
+	});
+
+	it.each(PICTURE_PATHS)("%s says why it did not run", async (path) => {
+		const reasons: [Error, number][] = [
+			[new PictureJobBusyError("busy"), 409],
+			[new NoBrowserError("no browser"), 503],
+			[new Error("database unreachable"), 500],
+		];
+		for (const [error, status] of reasons) {
+			failure = error;
+			const response = await run(path);
+
+			expect(response.status).toBe(status);
+			expect(await response.json()).toEqual({ error: error.message });
+		}
 	});
 });
 

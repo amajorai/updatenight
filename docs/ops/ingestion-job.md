@@ -85,6 +85,13 @@ later: finished items are not done twice.
 - [ ] Every `peak memory` line in the journal is clearly under `MEMORY_MB`.
 - [ ] `free -m` during the run never shows less than 1 GB available.
 
+## One command by hand
+
+`run.sh bulk <command> ...` runs one bulk command, such as the picture backfills
+in [bulk-repairs.md](bulk-repairs.md), with the same memory limits and never
+beside a normal run. It needs the newest `run.sh`: copy it out of the image again
+as in step 2. **Needs yes** with `--write`.
+
 ## 5. Switch over
 
 **Needs yes.** Stop the old job first, so the two never run together, then start
