@@ -29,8 +29,15 @@ const ANY_ECOSYSTEM = "Any ecosystem";
  * the choices are links, so it all works before the page's script has loaded
  * and every filtered list has its own address.
  */
-export function SecurityFilterBar({ filters }: { filters: SecurityFilters }) {
-	const { affected, ecosystem, q, severity } = filters;
+export function SecurityFilterBar({
+	entryName,
+	filters,
+}: {
+	/** The name of the entry in `filters`, for its pill. */
+	entryName: string | null;
+	filters: SecurityFilters;
+}) {
+	const { affected, ecosystem, entry, q, severity } = filters;
 	return (
 		<search className="block space-y-3" key={securityHref(filters)}>
 			<form
@@ -56,11 +63,23 @@ export function SecurityFilterBar({ filters }: { filters: SecurityFilters }) {
 					<input name="ecosystem" type="hidden" value={ecosystem} />
 				)}
 				{affected && <input name="affected" type="hidden" value="1" />}
+				{entry && <input name="entry" type="hidden" value={entry} />}
 				<button className={`${PRIMARY_ACTION} h-11`} type="submit">
 					Search
 				</button>
 			</form>
 			<div className="flex flex-wrap items-center gap-1.5">
+				{entry && (
+					<Link
+						aria-label={`Only about ${entryName}. Remove this filter`}
+						className={pillClass(true, "max-w-full shrink")}
+						href={securityHref(filters, { entry: null })}
+						scroll={false}
+					>
+						<span className="truncate">{entryName}</span>
+						<X aria-hidden="true" className="size-4 shrink-0" />
+					</Link>
+				)}
 				<FilterMenu
 					active={severity !== null}
 					choices={[

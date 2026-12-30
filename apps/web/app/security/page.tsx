@@ -1,5 +1,8 @@
 import type { PageResult } from "@updatenight/types";
-import type { PublicSecurityAdvisory } from "@updatenight/types/security-advisories";
+import {
+	type PublicSecurityAdvisory,
+	parseAdvisoryEntry,
+} from "@updatenight/types/security-advisories";
 import type { Metadata } from "next";
 import { ErrorState } from "@/src/components/error-state";
 import { JsonLd } from "@/src/components/json-ld";
@@ -58,6 +61,21 @@ async function getAdvisories(
 	}
 }
 
+/** What to call the entry of the filter: its name, else its address. */
+function entryNameOf(
+	filter: string | null,
+	items: readonly PublicSecurityAdvisory[]
+): string | null {
+	const wanted = filter ? parseAdvisoryEntry(filter) : null;
+	if (!wanted) {
+		return null;
+	}
+	const named = items
+		.flatMap(({ entries }) => entries)
+		.find(({ kind, slug }) => kind === wanted.kind && slug === wanted.slug);
+	return named?.name ?? wanted.slug;
+}
+
 /** Who wrote the texts. Their licence asks for the credit. */
 function Sources() {
 	return (
@@ -108,7 +126,10 @@ export default async function SecurityPage({
 				title={placeName("/security")}
 			/>
 			<div className="mt-8">
-				<SecurityFilterBar filters={filters} />
+				<SecurityFilterBar
+					entryName={entryNameOf(filters.entry, result?.items ?? [])}
+					filters={filters}
+				/>
 			</div>
 			{result ? (
 				<SecurityList filters={filters} result={result} />

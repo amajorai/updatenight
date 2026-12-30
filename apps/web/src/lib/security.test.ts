@@ -1,6 +1,7 @@
 import { describe, expect, test } from "bun:test";
 import { fakeFetch } from "@/src/testing/fake-fetch";
 import {
+	entrySecurityText,
 	hasSecurityFilters,
 	packageVersions,
 	parseSecurityFilters,
@@ -8,7 +9,11 @@ import {
 	securityPages,
 	securityQuery,
 } from "./security";
-import { loadSecuritySitemap, securityListJsonLd } from "./security-data";
+import {
+	loadEntrySecurity,
+	loadSecuritySitemap,
+	securityListJsonLd,
+} from "./security-data";
 
 const { answer } = fakeFetch({ serverUrl: "http://api.test" });
 
@@ -25,6 +30,7 @@ describe("the filters in the address", () => {
 		).toEqual({
 			affected: true,
 			ecosystem: "npm",
+			entry: null,
 			page: 3,
 			q: "editor",
 			severity: null,
@@ -41,6 +47,7 @@ describe("the filters in the address", () => {
 		const filters = parseSecurityFilters({
 			affected: "1",
 			ecosystem: "go",
+			entry: "tool:acme-editor",
 			page: "2",
 			q: "a & b",
 			severity: "high",
@@ -58,6 +65,13 @@ describe("the filters in the address", () => {
 			"/security?severity=high&page=5"
 		);
 		expect(securityHref(filters, { severity: null })).toBe("/security");
+	});
+
+	test("an entry it cannot read is no filter", () => {
+		expect(parseSecurityFilters({ entry: "acme" }).entry).toBeNull();
+		expect(securityHref(parseSecurityFilters({ entry: "mcp:acme" }))).toBe(
+			"/security?entry=mcp%3Aacme"
+		);
 	});
 
 	test("the page number is not a filter", () => {
@@ -91,6 +105,56 @@ describe("the list", () => {
 			position: 1,
 			url,
 		});
+	});
+});
+
+describe("the line on the page of an entry", () => {
+	const advisory = (...fixes: string[]) => ({
+		entries: [{ kind: "tool", name: "Acme", slug: "acme" }],
+		exploited: false,
+		packages: fixes.map((fixed) => ({
+			affected: "",
+			ecosystem: "npm" as const,
+			fixed,
+			name: "acme",
+		})),
+		severity: "high" as const,
+	});
+
+	test("says how many, how bad and where the fix is", () => {
+		expect(entrySecurityText(1, advisory("2.0"))).toEqual({
+			detail: "High, fixed in 2.0",
+			title: "1 known security problem",
+		});
+		expect(
+			entrySecurityText(3, { ...advisory("1.9", "2.0"), exploited: true })
+		).toEqual({
+			detail: "Newest: High, used in real attacks, fixed in newer versions",
+			title: "3 known security problems",
+		});
+	});
+
+	test("does not promise a fix that is not there", () => {
+		const detail = (...fixes: string[]) =>
+			entrySecurityText(1, advisory(...fixes)).detail;
+		expect(detail()).toBe("High, no fix named yet");
+		expect(detail("")).toBe("High, no fix named yet");
+		expect(detail("", "2.0")).toBe("High, not fixed in every version yet");
+	});
+
+	test("is there only for advisories about the entry itself", async () => {
+		const list = { items: [advisory("2.0")], limit: 20, page: 1, total: 1 };
+		answer(() => Response.json(list));
+		expect(await loadEntrySecurity("tool", "acme")).toMatchObject({
+			href: "/security?entry=tool%3Aacme",
+			title: "1 known security problem",
+		});
+		// An API that does not know the filter yet answers the whole list.
+		expect(await loadEntrySecurity("skill", "acme")).toBeNull();
+		answer(() => Response.json({ ...list, items: [], total: 0 }));
+		expect(await loadEntrySecurity("tool", "acme")).toBeNull();
+		answer(() => new Response("down", { status: 502 }));
+		expect(await loadEntrySecurity("tool", "acme")).toBeNull();
 	});
 });
 

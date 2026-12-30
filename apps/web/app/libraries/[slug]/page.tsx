@@ -11,6 +11,7 @@ import {
 import { JsonLd } from "@/src/components/json-ld";
 import { PageShell } from "@/src/components/page-shell";
 import { SavePopover } from "@/src/components/save-popover";
+import { EntrySecurity } from "@/src/components/security/entry-security";
 import { ListingShareExtras } from "@/src/components/share/listing-share-extras";
 import { PageShare } from "@/src/components/share/page-share";
 import { entryOwnLogo } from "@/src/lib/catalog-entry";
@@ -176,6 +177,12 @@ export default async function ComponentLibraryPage({
 					)}
 				</section>
 			)}
+
+			<EntrySecurity
+				className="mb-12 max-w-[680px]"
+				kind="component-library"
+				slug={library.slug}
+			/>
 
 			<div className="mb-5 flex items-center gap-2">
 				<h2 className="font-medium text-[15px] text-foreground tracking-[-0.01em]">

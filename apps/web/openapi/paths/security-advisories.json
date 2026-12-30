@@ -52,6 +52,16 @@
           }
         },
         {
+          "name": "entry",
+          "in": "query",
+          "required": false,
+          "description": "Only advisories about one catalog entry, as `kind:slug`. The kinds are `tool`, `skill`, `mcp` and `component-library`.",
+          "schema": {
+            "type": "string"
+          },
+          "example": "tool:example-editor"
+        },
+        {
           "name": "q",
           "in": "query",
           "required": false,

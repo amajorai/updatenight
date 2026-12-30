@@ -14,6 +14,7 @@ import {
 } from "@/src/components/gallery/gallery-classes";
 import { ImageCarousel } from "@/src/components/image-carousel";
 import { PAGE_FRAME, PAGE_TOP } from "@/src/components/page-shell";
+import { EntrySecurity } from "@/src/components/security/entry-security";
 import { agentInstallOptions } from "@/src/lib/agents/registry";
 import { directoryHref } from "@/src/lib/directory";
 import type { EntryDetail } from "@/src/lib/fetch-entry-detail";
@@ -159,6 +160,7 @@ export function AgentPage({
 
 			<div className="mt-12 grid grid-cols-[minmax(0,1fr)] gap-10 lg:grid-cols-[minmax(0,1fr)_320px] lg:gap-16">
 				<div className="min-w-0 max-w-[680px] space-y-9">
+					<EntrySecurity kind="tool" slug={entry.slug} />
 					{entry.description && (
 						<Prose title="About">{entry.description}</Prose>
 					)}

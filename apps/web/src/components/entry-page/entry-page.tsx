@@ -14,6 +14,7 @@ import { ImageCarousel } from "@/src/components/image-carousel";
 import { MediaGallery } from "@/src/components/media-gallery/media-gallery";
 import { OriginMark } from "@/src/components/origin-mark";
 import { PAGE_FRAME, PAGE_TOP } from "@/src/components/page-shell";
+import { EntrySecurity } from "@/src/components/security/entry-security";
 import { SidePanelButton } from "@/src/components/shell/side-panel-button";
 import { TagLinks } from "@/src/components/tags/tag-links";
 import { entryMedia } from "@/src/lib/entry-media";
@@ -278,6 +279,7 @@ export function EntryPage({
 
 			<div className="mt-12 grid grid-cols-[minmax(0,1fr)] gap-10 lg:grid-cols-[minmax(0,1fr)_320px] lg:gap-16">
 				<div className="min-w-0 max-w-[680px] space-y-9">
+					<EntrySecurity kind={kind} slug={entry.slug} />
 					{entry.description && (
 						<Prose title="About">
 							<p className="whitespace-pre-wrap">{entry.description}</p>

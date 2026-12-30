@@ -128,6 +128,24 @@ describe("GET /security-advisories", () => {
 		]);
 	});
 
+	it("filters by one entry of the directory", async () => {
+		await get("?entry=component-library:acme-ui");
+		expect(filters).toEqual([
+			{
+				entries: { $elemMatch: { kind: "component-library", slug: "acme-ui" } },
+				withdrawnAt: null,
+			},
+		]);
+	});
+
+	it("leaves out an entry it cannot read", async () => {
+		const unreadable = ["acme", "tool:", "news:acme", "tool:a%20b"];
+		for (const entry of unreadable) {
+			await get(`?entry=${entry}`);
+		}
+		expect(filters).toEqual(unreadable.map(() => ({ withdrawnAt: null })));
+	});
+
 	it("leaves out filters it does not know", async () => {
 		const response = await get(
 			"?severity=awful&ecosystem=x&affected=no&page=x"

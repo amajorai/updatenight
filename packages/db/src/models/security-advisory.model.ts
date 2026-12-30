@@ -64,6 +64,8 @@ securityAdvisorySchema.index({ severity: 1, publishedAt: -1 });
 securityAdvisorySchema.index({ ecosystems: 1, publishedAt: -1 });
 securityAdvisorySchema.index({ cveId: 1 });
 securityAdvisorySchema.index({ matchedAt: 1 });
+// The advisories of one entry, for the line on its page.
+securityAdvisorySchema.index({ "entries.slug": 1, "entries.kind": 1 });
 
 /**
  * How far the feed was read: one record. The lease lets one server work at a

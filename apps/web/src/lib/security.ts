@@ -1,9 +1,12 @@
 import {
 	ADVISORY_ECOSYSTEMS,
 	ADVISORY_SEVERITIES,
+	ADVISORY_SEVERITY_LABELS,
 	type AdvisoryEcosystem,
 	type AdvisoryPackage,
 	type AdvisorySeverity,
+	type PublicSecurityAdvisory,
+	parseAdvisoryEntry,
 } from "@updatenight/types/security-advisories";
 
 /**
@@ -15,11 +18,14 @@ export const SECURITY_PATH = "/security";
 /** The longest search text, as the API reads it. */
 export const SECURITY_QUERY_MAX = 100;
 const MAX_PAGE = 50;
+const ENTRY_MAX = 220;
 
 export interface SecurityFilters {
 	/** Only advisories about software in the directory. */
 	affected: boolean;
 	ecosystem: AdvisoryEcosystem | null;
+	/** Only advisories about this entry, as "tool:acme-editor". */
+	entry: string | null;
 	page: number;
 	q: string;
 	severity: AdvisorySeverity | null;
@@ -47,9 +53,11 @@ export function parseSecurityFilters(
 	params: SecuritySearchParams
 ): SecurityFilters {
 	const page = Number(text(params.page, 4));
+	const entry = text(params.entry, ENTRY_MAX);
 	return {
 		affected: text(params.affected, 1) === "1",
 		ecosystem: oneOf(ADVISORY_ECOSYSTEMS, text(params.ecosystem, 20)),
+		entry: parseAdvisoryEntry(entry) ? entry : null,
 		page: Number.isInteger(page) && page > 1 ? Math.min(page, MAX_PAGE) : 1,
 		q: text(params.q, SECURITY_QUERY_MAX),
 		severity: oneOf(ADVISORY_SEVERITIES, text(params.severity, 20)),
@@ -59,7 +67,7 @@ export function parseSecurityFilters(
 /** The filters as a query, empty ones and the first page left out. */
 export function securityQuery(filters: SecurityFilters): URLSearchParams {
 	const query = new URLSearchParams();
-	for (const name of ["q", "severity", "ecosystem"] as const) {
+	for (const name of ["q", "severity", "ecosystem", "entry"] as const) {
 		const value = filters[name];
 		if (value) {
 			query.set(name, value);
@@ -96,6 +104,42 @@ export function hasSecurityFilters(filters: SecurityFilters): boolean {
 /** How many pages a list of this many has, as far as the API goes. */
 export function securityPages(total: number, limit: number): number {
 	return Math.min(MAX_PAGE, Math.max(1, Math.ceil(total / limit)));
+}
+
+type EntryAdvisory = Pick<
+	PublicSecurityAdvisory,
+	"exploited" | "packages" | "severity"
+>;
+
+/** Where the fix of a whole advisory is, in a few words. */
+function fixText({ packages }: Pick<EntryAdvisory, "packages">): string {
+	const fixes = new Set(packages.map(({ fixed }) => fixed));
+	const [first] = fixes;
+	if (!first && fixes.size <= 1) {
+		return "no fix named yet";
+	}
+	if (fixes.has("")) {
+		return "not fixed in every version yet";
+	}
+	return fixes.size === 1 ? `fixed in ${first}` : "fixed in newer versions";
+}
+
+/** The line on the page of an entry with known security problems. */
+export function entrySecurityText(
+	total: number,
+	newest: EntryAdvisory
+): { detail: string; title: string } {
+	const detail = [
+		ADVISORY_SEVERITY_LABELS[newest.severity],
+		...(newest.exploited ? ["used in real attacks"] : []),
+		fixText(newest),
+	].join(", ");
+	return total === 1
+		? { detail, title: "1 known security problem" }
+		: {
+				detail: `Newest: ${detail}`,
+				title: `${total} known security problems`,
+			};
 }
 
 /** What the versions of a package say: "< 1.2.3, fixed in 1.2.3". */

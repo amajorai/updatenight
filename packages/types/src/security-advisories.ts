@@ -68,6 +68,26 @@ export interface AdvisoryEntry {
 	slug: string;
 }
 
+/** The kinds of directory entries that an advisory can name. */
+export const ADVISORY_ENTRY_KINDS = [
+	"tool",
+	"skill",
+	"mcp",
+	"component-library",
+] as const;
+export type AdvisoryEntryKind = (typeof ADVISORY_ENTRY_KINDS)[number];
+
+const ADVISORY_ENTRY = /^([a-z-]+):(\S{1,200})$/;
+
+/** Reads "tool:acme-editor", the entry filter of the list; else null. */
+export function parseAdvisoryEntry(
+	text: string
+): { kind: AdvisoryEntryKind; slug: string } | null {
+	const [, name, slug] = ADVISORY_ENTRY.exec(text) ?? [];
+	const kind = ADVISORY_ENTRY_KINDS.find((known) => known === name);
+	return kind && slug ? { kind, slug } : null;
+}
+
 /** A security advisory as the public list shows it. */
 export interface PublicSecurityAdvisory {
 	/** Null when no CVE number was given out for it. */

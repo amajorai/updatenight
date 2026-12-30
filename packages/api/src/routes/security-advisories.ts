@@ -6,6 +6,7 @@ import {
 	type AdvisoryPackage,
 	type AdvisorySeverity,
 	type PublicSecurityAdvisory,
+	parseAdvisoryEntry,
 } from "@updatenight/types/security-advisories";
 import { Hono } from "hono";
 import { z } from "zod";
@@ -34,6 +35,12 @@ const listQuery = z.object({
 	ecosystem: z.enum(ADVISORY_ECOSYSTEMS).optional().catch(undefined),
 	// "1": only advisories about software in the directory.
 	affected: z.enum(["1"]).optional().catch(undefined),
+	// "tool:acme-editor": only advisories about this entry.
+	entry: z
+		.string()
+		.transform((text) => parseAdvisoryEntry(text) ?? undefined)
+		.optional()
+		.catch(undefined),
 	q: z.string().trim().max(100).optional().catch(undefined),
 	page: z.coerce.number().int().min(1).max(50).catch(1).default(1),
 });
@@ -53,6 +60,9 @@ export function advisoryListFilter(
 	}
 	if (query.affected) {
 		filter["entries.0"] = { $exists: true };
+	}
+	if (query.entry) {
+		filter.entries = { $elemMatch: query.entry };
 	}
 	if (query.q) {
 		filter.$or = anyFieldContains(query.q, [

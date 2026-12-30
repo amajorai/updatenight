@@ -1,7 +1,8 @@
 import { canonicalizeUrl } from "@updatenight/types/canonical-url";
-import type {
-	AdvisoryEntry,
-	AdvisoryPackage,
+import {
+	ADVISORY_ENTRY_KINDS,
+	type AdvisoryEntry,
+	type AdvisoryPackage,
 } from "@updatenight/types/security-advisories";
 
 /**
@@ -10,7 +11,6 @@ import type {
  * in the package's registry. An entry stores both as "url:<kind>:<address>"
  * in its `dedupeKeys`. Names are never compared.
  */
-const ENTRY_KINDS = ["tool", "skill", "mcp", "component-library"] as const;
 const REPOSITORY = /^https:\/\/github\.com\/[^/?#]+\/[^/?#]+$/;
 
 const REGISTRY_PAGES: Partial<Record<AdvisoryPackage["ecosystem"], string>> = {
@@ -50,7 +50,7 @@ export function advisoryMatchUrls({
 
 /** The keys an entry with this address may hold. */
 export function entryKeysOf(url: string): string[] {
-	return ENTRY_KINDS.map((kind) => `url:${kind}:${url}`);
+	return ADVISORY_ENTRY_KINDS.map((kind) => `url:${kind}:${url}`);
 }
 
 export interface KeyedEntry extends AdvisoryEntry {
