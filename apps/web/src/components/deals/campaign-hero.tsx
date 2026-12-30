@@ -1,9 +1,9 @@
 import { WORLDWIDE } from "@updatenight/types/deals";
-import { LocalTime } from "@updatenight/ui/components/time-zone";
 import { cn } from "@updatenight/ui/lib/utils";
 import type { ReactNode } from "react";
 import { type CampaignView, countryName } from "@/src/lib/deals";
 import { Countdown } from "./countdown";
+import { SaleDates } from "./sale-dates";
 
 // A small seeded random, so the stars and lit windows are the same on the
 // server and the client.
@@ -384,8 +384,7 @@ export function CampaignHero({
 					<p className="flex flex-wrap items-center gap-x-2 font-semibold text-[12px] text-white/60 uppercase tracking-[0.14em]">
 						Update Night Deals
 						<span className="text-white/30">/</span>
-						<LocalTime format="shortDate" value={campaign.startsAt} /> to{" "}
-						<LocalTime format="shortDate" value={campaign.endsAt} />
+						<SaleDates format="shortDate" sale={campaign} />
 					</p>
 					<div>
 						<h1

@@ -360,4 +360,12 @@ describe("SEO", () => {
 			description: "Pro plan. 12.12 deal from Acme, valid until 12 Dec 2026.",
 		});
 	});
+
+	test("a deal that ends at midnight is valid until the day before", () => {
+		expect(
+			dealPageText(deal({ endsAt: "2026-12-13T00:00:00.000Z" }), {
+				name: "12.12",
+			}).description
+		).toContain("valid until 12 Dec 2026.");
+	});
 });

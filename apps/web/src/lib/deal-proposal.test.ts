@@ -67,6 +67,7 @@ describe("calendar texts", () => {
 		expect(lastMoment("2027-12-12T16:00:00.000Z")).toBe(
 			"2027-12-12T15:59:59.999Z"
 		);
+		expect(lastMoment("soon")).toBe("soon");
 	});
 
 	test("says when submissions open", () => {

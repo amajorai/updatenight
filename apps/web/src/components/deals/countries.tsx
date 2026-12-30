@@ -2,6 +2,7 @@ import { formatTime, zonedDaysBetween } from "@updatenight/ui/lib/time-zone";
 import { cn } from "@updatenight/ui/lib/utils";
 import { Globe } from "lucide-react";
 import type { ReactNode } from "react";
+import { lastMoment } from "@/src/lib/deal-proposal";
 import type { DealCategory, FlagCountry } from "./types";
 
 // Country names come from countryName in lib/deals (Intl, every country);
@@ -217,14 +218,15 @@ export function hueFor(name: string): number {
 
 /**
  * "Ends today", "Ends tomorrow", "Ends 14 Dec", by the days of the viewer's
- * zone; urgent for the first two.
+ * zone; urgent for the first two. An end at midnight belongs to the day
+ * before; "Ended" follows the real end.
  */
 export function endsLabel(endsAt: string, now: Date, zone: string) {
-	const end = new Date(endsAt);
-	if (end.getTime() < now.getTime()) {
+	if (Date.parse(endsAt) <= now.getTime()) {
 		return { label: "Ended", urgent: false };
 	}
-	const days = zonedDaysBetween(now, end, zone);
+	const lastDay = lastMoment(endsAt);
+	const days = zonedDaysBetween(now, lastDay, zone);
 	if (days < 1) {
 		return { label: "Ends today", urgent: true };
 	}
@@ -232,7 +234,7 @@ export function endsLabel(endsAt: string, now: Date, zone: string) {
 		return { label: "Ends tomorrow", urgent: true };
 	}
 	return {
-		label: `Ends ${formatTime(end, "shortDate", zone)}`,
+		label: `Ends ${formatTime(lastDay, "shortDate", zone)}`,
 		urgent: false,
 	};
 }

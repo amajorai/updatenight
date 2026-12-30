@@ -59,9 +59,13 @@ export function isOneDaySale(
 	return Date.parse(season.endsAt) - Date.parse(season.startsAt) <= DAY_MS;
 }
 
-/** The last moment of a sale, so an end at midnight shows the day before. */
+/**
+ * The last moment of a sale or a deal, so an end at midnight shows the day
+ * before. A broken date stays as it is.
+ */
 export function lastMoment(endsAt: string): string {
-	return new Date(Date.parse(endsAt) - 1).toISOString();
+	const end = Date.parse(endsAt);
+	return Number.isNaN(end) ? endsAt : new Date(end - 1).toISOString();
 }
 
 export type SubmissionState = "later" | "open" | "soon";

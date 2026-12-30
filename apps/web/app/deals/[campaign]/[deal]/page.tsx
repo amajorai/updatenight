@@ -7,6 +7,7 @@ import { DealCard } from "@/src/components/deals/deal-card";
 import { ErrorState } from "@/src/components/error-state";
 import { JsonLd } from "@/src/components/json-ld";
 import { PageShell } from "@/src/components/page-shell";
+import { lastMoment } from "@/src/lib/deal-proposal";
 import {
 	campaignPath,
 	dealMerchant,
@@ -129,8 +130,8 @@ export default async function DealPage({ params }: Props) {
 				{merchant.name} {campaign.name} deal
 			</h1>
 			<p className="mt-1 text-[14px] text-foreground/60">
-				Valid until <LocalTime format="date" value={deal.endsAt} />. Worldwide
-				deals work in every country.
+				Valid until <LocalTime format="date" value={lastMoment(deal.endsAt)} />.
+				Worldwide deals work in every country.
 			</p>
 			<div className="mt-6 max-w-md">
 				<DealCard deal={deal} now={now} shareUrl={absoluteUrl(path)} />

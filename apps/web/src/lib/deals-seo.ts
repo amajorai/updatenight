@@ -1,5 +1,6 @@
 /** Canonical paths, page text and structured data of the /deals page. */
 import { WORLDWIDE } from "@updatenight/types/deals";
+import { lastMoment } from "./deal-proposal";
 import { countryName } from "./deals-countries";
 import { dealMerchant, formatDealDate } from "./deals-display";
 import {
@@ -65,7 +66,7 @@ export function dealPageText(
 		typeof deal.discountPercent === "number"
 			? `${deal.discountPercent}% off`
 			: undefined;
-	const until = formatDealDate(deal.endsAt);
+	const until = formatDealDate(lastMoment(deal.endsAt));
 	const headline = deal.headline.trim().replace(TRAILING_STOP, "");
 	return {
 		title: discount

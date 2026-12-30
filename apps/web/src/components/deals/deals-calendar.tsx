@@ -4,13 +4,12 @@ import { ArrowRight, CalendarClock } from "lucide-react";
 import Link from "next/link";
 import {
 	type CalendarSeason,
-	isOneDaySale,
-	lastMoment,
 	placesText,
 	submissionState,
 	submitHref,
 } from "@/src/lib/deal-proposal";
 import { type CampaignView, campaignPath } from "@/src/lib/deals";
+import { SaleDates } from "./sale-dates";
 
 const TEXT_LINK =
 	"rounded-sm font-medium text-foreground underline underline-offset-2 outline-none focus-visible:ring-2 focus-visible:ring-ring";
@@ -39,18 +38,6 @@ export function SubmissionsLine({
 		<>
 			Submissions open{" "}
 			<LocalTime format="date" value={season.submissionsOpenAt} />
-		</>
-	);
-}
-
-function SeasonDates({ season }: { season: CalendarSeason }) {
-	if (isOneDaySale(season)) {
-		return <LocalTime format="date" value={season.startsAt} />;
-	}
-	return (
-		<>
-			<LocalTime format="date" value={season.startsAt} /> to{" "}
-			<LocalTime format="date" value={lastMoment(season.endsAt)} />
 		</>
 	);
 }
@@ -96,7 +83,7 @@ export function DealsCalendar({
 								)}
 							</h3>
 							<p className="mt-1 text-[14px] text-foreground/70">
-								<SeasonDates season={season} />
+								<SaleDates format="date" sale={season} />
 								{" · "}
 								{placesText(season.countries)}
 							</p>
