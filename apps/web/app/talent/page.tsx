@@ -3,16 +3,23 @@ import { Search, UsersRound } from "lucide-react";
 import type { Metadata } from "next";
 import Link from "next/link";
 import { EmptyState } from "@/src/components/community/empty-state";
+import {
+	ListPager,
+	NothingListed,
+} from "@/src/components/community/list-pager";
 import { RailNote } from "@/src/components/community/rail-note";
 import { TalentCard } from "@/src/components/community/talent-card";
+import { ErrorState } from "@/src/components/error-state";
 import {
 	PRIMARY_ACTION,
 	pillClass,
 	SECTION_TITLE,
 } from "@/src/components/gallery/gallery-classes";
+import { ListPlace } from "@/src/components/list-place";
 import { NetworkLayout } from "@/src/components/network-layout";
 import { PageHeader } from "@/src/components/page-header";
 import { sectionRobots } from "@/src/lib/community-sections-data";
+import { listHref, pageOf, pagesOf } from "@/src/lib/list-pages";
 import { placeName } from "@/src/lib/names";
 import { serverFetch } from "@/src/lib/server-api";
 
@@ -36,15 +43,16 @@ const skillOptions = [
 	"Open source",
 ] as const;
 
+/** One page of the list, or null when the API could not answer. */
 async function getTalent(
 	query: URLSearchParams
-): Promise<PageResult<PublicBuilderProfile>> {
+): Promise<PageResult<PublicBuilderProfile> | null> {
 	try {
 		return await serverFetch<PageResult<PublicBuilderProfile>>(
 			`/api/community/talent?${query.toString()}`
 		);
 	} catch {
-		return { items: [], limit: 24, page: 1, total: 0 };
+		return null;
 	}
 }
 
@@ -72,10 +80,61 @@ function TalentRail() {
 	);
 }
 
+/** One page of the people, or why there are none on it. */
+function PeoplePage({
+	filters,
+	page,
+	result,
+}: {
+	filters: Record<string, string>;
+	page: number;
+	result: PageResult<PublicBuilderProfile>;
+}) {
+	if (result.items.length === 0) {
+		return (
+			<NothingListed
+				filters={filters}
+				noun="people"
+				path="/talent"
+				total={result.total}
+			>
+				<EmptyState
+					actionHref="/portfolio"
+					actionLabel="Create a public profile"
+					description="Make yours public and it shows up here."
+					icon={UsersRound}
+					title="No people yet"
+				/>
+			</NothingListed>
+		);
+	}
+	return (
+		<>
+			<ListPlace key={listHref("/talent", filters, page)} />
+			<div className="grid gap-4 sm:grid-cols-2">
+				{result.items.map((profile) => (
+					<TalentCard key={profile.handle} profile={profile} />
+				))}
+			</div>
+			<ListPager
+				filters={filters}
+				page={page}
+				pages={pagesOf(result.total, result.limit)}
+				path="/talent"
+			/>
+		</>
+	);
+}
+
 export default async function TalentPage({
 	searchParams,
 }: {
-	searchParams: Promise<{ openToWork?: string; q?: string; skill?: string }>;
+	searchParams: Promise<{
+		openToWork?: string;
+		page?: string;
+		q?: string;
+		skill?: string;
+	}>;
 }) {
 	const params = await searchParams;
 	const query = new URLSearchParams();
@@ -88,7 +147,10 @@ export default async function TalentPage({
 	if (params.openToWork === "true") {
 		query.set("openToWork", "true");
 	}
+	const page = pageOf(params.page);
+	const filters = Object.fromEntries(query);
 	query.set("limit", "24");
+	query.set("page", String(page));
 	const result = await getTalent(query);
 
 	return (
@@ -97,7 +159,11 @@ export default async function TalentPage({
 				<PageHeader title={placeName("/talent")} />
 
 				<search className="mt-8 block">
-					<form action="/talent" className="space-y-3">
+					<form
+						action="/talent"
+						className="space-y-3"
+						key={listHref("/talent", filters)}
+					>
 						<label className="sr-only" htmlFor="talent-search">
 							Search people
 						</label>
@@ -128,24 +194,14 @@ export default async function TalentPage({
 							{skillOptions.map((skill) => {
 								const active =
 									params.skill?.toLowerCase() === skill.toLowerCase();
-								const nextQuery = new URLSearchParams();
-								if (params.q) {
-									nextQuery.set("q", params.q);
-								}
-								if (!active) {
-									nextQuery.set("skill", skill);
-								}
-								if (params.openToWork === "true") {
-									nextQuery.set("openToWork", "true");
-								}
 								return (
 									<Link
 										aria-current={active ? "page" : undefined}
 										className={pillClass(active)}
-										href={
-											"/talent" +
-											(nextQuery.size ? `?${nextQuery.toString()}` : "")
-										}
+										href={listHref("/talent", {
+											...filters,
+											skill: active ? undefined : skill,
+										})}
 										key={skill}
 									>
 										{skill}
@@ -170,28 +226,23 @@ export default async function TalentPage({
 					<h2 className={SECTION_TITLE}>
 						{params.skill ? `${params.skill} builders` : "Everyone"}
 					</h2>
-					<span className="flex items-center gap-1 text-[13px] text-foreground/60">
-						<span>{result.total}</span>
-						<span>{result.total === 1 ? "profile" : "profiles"}</span>
-					</span>
+					{result && (
+						<span className="flex items-center gap-1 text-[13px] text-foreground/60">
+							<span>{result.total}</span>
+							<span>{result.total === 1 ? "profile" : "profiles"}</span>
+						</span>
+					)}
 				</div>
-				{result.items.length > 0 ? (
-					<div className="mt-4 grid gap-4 sm:grid-cols-2">
-						{result.items.map((profile) => (
-							<TalentCard key={profile.handle} profile={profile} />
-						))}
-					</div>
-				) : (
-					<div className="mt-4">
-						<EmptyState
-							actionHref="/portfolio"
-							actionLabel="Create a public profile"
-							description="Make yours public and it shows up here."
-							icon={UsersRound}
-							title="No people yet"
+				<div className="mt-4">
+					{result ? (
+						<PeoplePage filters={filters} page={page} result={result} />
+					) : (
+						<ErrorState
+							description="We could not load the people right now. Try again in a moment."
+							title="The people did not load"
 						/>
-					</div>
-				)}
+					)}
+				</div>
 			</div>
 		</NetworkLayout>
 	);

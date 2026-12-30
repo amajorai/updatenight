@@ -7,16 +7,19 @@ import { Input } from "@updatenight/ui/components/input";
 import { cn } from "@updatenight/ui/lib/utils";
 import { Bookmark, Folder, FolderPlus, X } from "lucide-react";
 import Link from "next/link";
-import { useState } from "react";
+import { useSearchParams } from "next/navigation";
+import { useEffect, useState } from "react";
 import {
 	type DiscoveryEntry,
 	DiscoveryRow,
 	DiscoveryShell,
 } from "@/src/components/discovery";
+import { ErrorState } from "@/src/components/error-state";
 import {
 	PRIMARY_ACTION,
 	pillClass,
 } from "@/src/components/gallery/gallery-classes";
+import { ListPlace } from "@/src/components/list-place";
 import { PageHeader } from "@/src/components/page-header";
 import { PageShell } from "@/src/components/page-shell";
 import { NewFolderProblem } from "@/src/components/save-popover-folders";
@@ -24,6 +27,7 @@ import { SignInLink } from "@/src/components/sign-in-link";
 import { entryGithub, entryOwnLogo } from "@/src/lib/catalog-entry";
 import { placeName } from "@/src/lib/names";
 import { createCollectionAction, deleteCollectionAction } from "./actions";
+import { chosenFolder, folderHref, UNSORTED } from "./folder-address";
 import { LibraryPagesSection } from "./library-pages";
 import type { CollectionItem, LibraryPages, SavedEntry } from "./types";
 
@@ -59,8 +63,10 @@ function chipClass(on: boolean): string {
 interface Props {
 	authenticated: boolean;
 	initialCollections: CollectionItem[];
-	pages: LibraryPages;
-	saves: SavedEntry[];
+	/** The pages of the browser extension, null when they did not load. */
+	pages: LibraryPages | null;
+	/** Null when the saves did not load. */
+	saves: SavedEntry[] | null;
 }
 
 function LibraryUnauthenticated() {
@@ -110,18 +116,31 @@ function LibraryEmpty({
 	);
 }
 
+/** The saves did not load: never the text of an empty list. */
+function LibraryFailed() {
+	return (
+		<PageShell width="narrow">
+			<PageHeader className="mb-8" title={placeName("/library")} />
+			<ErrorState
+				description="We could not load what you saved. It is still there. Try again in a moment."
+				title="Your saves did not load"
+			/>
+		</PageShell>
+	);
+}
+
 interface ContentProps {
 	initialCollections: CollectionItem[];
-	pages: LibraryPages;
+	pages: LibraryPages | null;
 	saves: SavedEntry[];
 }
 
 function LibraryContent({ saves, initialCollections, pages }: ContentProps) {
-	const hasPages = pages.items.length > 0;
+	const hasPages = pages !== null && pages.items.length > 0;
 	const { confirm, dialog } = useConfirm();
 	const [collections, setCollections] =
 		useState<CollectionItem[]>(initialCollections);
-	const [activeCollection, setActiveCollection] = useState<string | null>(null);
+	const params = useSearchParams();
 	const [collectionError, setCollectionError] = useState<string | null>(null);
 	const [deletingCollectionId, setDeletingCollectionId] = useState<
 		string | null
@@ -133,12 +152,22 @@ function LibraryContent({ saves, initialCollections, pages }: ContentProps) {
 		"limit" | "unavailable" | null
 	>(null);
 
+	// A folder made in the panel of a card comes with the page's new data.
+	useEffect(() => {
+		setCollections(initialCollections);
+	}, [initialCollections]);
+
 	// A save can still name a folder that was deleted a moment ago.
 	const unsortedSaves = saves.filter(
 		(s) => !collections.some((col) => s.collectionIds.includes(col._id))
 	);
+	// The folder is in the address, so Back and Forward keep it.
+	const activeCollection = chosenFolder(params, collections, unsortedSaves);
+	const setActiveCollection = (folder: string | null) => {
+		window.history.replaceState(null, "", folderHref(folder));
+	};
 	let filteredSaves = saves;
-	if (activeCollection === "__unsorted__") {
+	if (activeCollection === UNSORTED) {
 		filteredSaves = unsortedSaves;
 	} else if (activeCollection !== null) {
 		filteredSaves = saves.filter((s) =>
@@ -162,7 +191,10 @@ function LibraryContent({ saves, initialCollections, pages }: ContentProps) {
 		const result = await createCollectionAction(name).catch(() => null);
 		if (result?.collection) {
 			const { collection } = result;
-			setCollections((prev) => [collection, ...prev]);
+			setCollections((prev) => [
+				collection,
+				...prev.filter((c) => c._id !== collection._id),
+			]);
 			leaveNewFolder();
 		} else {
 			// The name stays, to try again.
@@ -215,6 +247,15 @@ function LibraryContent({ saves, initialCollections, pages }: ContentProps) {
 					<PageHeader className="mb-6" title={placeName("/library")} />
 
 					{hasPages ? <LibraryPagesSection initial={pages} /> : null}
+					{pages === null ? (
+						<div className="mb-10">
+							<ErrorState
+								description="We could not load the pages you saved with the browser extension. Try again in a moment."
+								title="Saved pages did not load"
+							/>
+						</div>
+					) : null}
+					<ListPlace key={activeCollection} />
 
 					<div className="mb-6 flex flex-wrap items-center gap-1.5">
 						<Button
@@ -268,11 +309,11 @@ function LibraryContent({ saves, initialCollections, pages }: ContentProps) {
 
 						{unsortedSaves.length > 0 && (
 							<Button
-								aria-pressed={activeCollection === "__unsorted__"}
-								className={chipClass(activeCollection === "__unsorted__")}
+								aria-pressed={activeCollection === UNSORTED}
+								className={chipClass(activeCollection === UNSORTED)}
 								onClick={() =>
 									setActiveCollection(
-										activeCollection === "__unsorted__" ? null : "__unsorted__"
+										activeCollection === UNSORTED ? null : UNSORTED
 									)
 								}
 								variant="ghost"
@@ -369,6 +410,9 @@ export function LibraryClient({
 }: Props) {
 	if (!authenticated) {
 		return <LibraryUnauthenticated />;
+	}
+	if (saves === null) {
+		return <LibraryFailed />;
 	}
 	return (
 		<LibraryContent

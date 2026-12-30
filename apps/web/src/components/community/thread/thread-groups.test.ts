@@ -1,8 +1,13 @@
 import { describe, expect, test } from "bun:test";
 import type { CommunityPost, ThreadReply } from "@updatenight/types";
 import {
+	answersOffset,
+	type GonePosts,
+	groupTotal,
+	keptAnswers,
 	postsAbove,
 	replyingToOf,
+	replyShown,
 	sentInto,
 	shownGroup,
 } from "./thread-groups";
@@ -84,6 +89,95 @@ describe("a group of answers", () => {
 		});
 		expect(ids(group.answers)).toEqual(["a", "b", "n1", "n2"]);
 		expect(ids(sentInto("r", [post("n1", "b")], sent))).toEqual(["n2"]);
+	});
+});
+
+describe("answers the viewer deleted or reported here", () => {
+	const gone = (list: [string, "deleted" | "unavailable"][]): GonePosts =>
+		new Map(list);
+
+	test("a deleted answer goes, but keeps its place over an answer", () => {
+		const group = [post("a"), post("b", "a"), post("c")];
+		expect(ids(keptAnswers(group, gone([["c", "deleted"]])))).toEqual([
+			"a",
+			"b",
+		]);
+		expect(ids(keptAnswers(group, gone([["a", "deleted"]])))).toEqual([
+			"a",
+			"b",
+			"c",
+		]);
+		const both = gone([
+			["a", "deleted"],
+			["b", "deleted"],
+		]);
+		expect(ids(keptAnswers(group, both))).toEqual(["c"]);
+	});
+
+	test("a deleted answer keeps its place while its answers are folded", () => {
+		const answered = { ...post("a"), replyCount: 1 };
+		const deleted = gone([["a", "deleted"]]);
+		expect(ids(keptAnswers([answered], deleted, true))).toEqual(["a"]);
+		expect(ids(keptAnswers([answered], deleted))).toEqual([]);
+	});
+
+	test("a reported answer goes with everything under it", () => {
+		const group = [post("a"), post("b", "a"), post("c", "b"), post("d")];
+		expect(ids(keptAnswers(group, gone([["a", "unavailable"]])))).toEqual([
+			"d",
+		]);
+	});
+
+	test("the rest of a group starts after what the server still has", () => {
+		const loaded = [post("a"), post("b")];
+		const deleted = gone([["a", "deleted"]]);
+		expect(answersOffset(loaded, deleted)).toBe(1);
+		const group = shownGroup({
+			extra: [],
+			gone: deleted,
+			open: false,
+			reply: reply(["a", "b"], 3),
+			sent: [],
+			total: 5,
+		});
+		expect(ids(group.answers)).toEqual(["b"]);
+		expect(group.left).toBe(3);
+	});
+
+	test("a group's size ends with its last answer", () => {
+		const loaded = [post("a"), post("b"), post("c"), post("d")];
+		const total = (count: number, items: CommunityPost[]) =>
+			groupTotal({
+				gone: gone([["a", "deleted"]]),
+				loaded,
+				next: { items, limit: 2, offset: 1, total: count },
+				replyId: "r",
+				sent: [post("n1", "b")],
+			});
+		// 6 on the server: b, c, d, two more and the one sent here.
+		expect(total(6, [post("c"), post("d")])).toBe(6);
+		expect(total(9, [post("d")])).toBe(4);
+	});
+
+	test("a direct reply keeps its place only over answers that show", () => {
+		const deleted = gone([["r", "deleted"]]);
+		expect(replyShown(reply([], 0), [], deleted)).toBe(false);
+		expect(replyShown(reply(["a"], 0), [], deleted)).toBe(true);
+		expect(replyShown(reply([], 0), [post("n1")], deleted)).toBe(true);
+		expect(
+			replyShown(
+				reply(["a"], 0),
+				[],
+				gone([
+					["r", "deleted"],
+					["a", "deleted"],
+				])
+			)
+		).toBe(false);
+		expect(replyShown(reply(["a"], 2), [], gone([["r", "unavailable"]]))).toBe(
+			false
+		);
+		expect(replyShown(reply([], 0), [], gone([]))).toBe(true);
 	});
 });
 

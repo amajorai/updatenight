@@ -48,10 +48,11 @@ interface ApiCollection {
 	name: string;
 }
 
+/** The saves and folders, or null when they could not be loaded. */
 async function fetchLibraryData(): Promise<{
 	saves: SavedEntry[];
 	collections: CollectionItem[];
-}> {
+} | null> {
 	try {
 		const [rawSaves, rawCollections] = await Promise.all([
 			serverFetch<ApiSave[]>("/api/library"),
@@ -94,18 +95,18 @@ async function fetchLibraryData(): Promise<{
 
 		return { saves, collections };
 	} catch {
-		return { saves: [], collections: [] };
+		return null;
 	}
 }
 
 const NO_PAGES: LibraryPages = { items: [], nextBefore: null };
 
-/** The first saved pages from the browser extension; none when the call fails. */
-async function fetchSavedPages(): Promise<LibraryPages> {
+/** The first saved pages from the browser extension; null when the call fails. */
+async function fetchSavedPages(): Promise<LibraryPages | null> {
 	const answer = await listPagesAction({});
 	return answer.ok
 		? { items: answer.items, nextBefore: answer.nextBefore }
-		: NO_PAGES;
+		: null;
 }
 
 export default async function LibraryPage() {
@@ -122,7 +123,7 @@ export default async function LibraryPage() {
 		);
 	}
 
-	const [{ saves, collections }, pages] = await Promise.all([
+	const [library, pages] = await Promise.all([
 		fetchLibraryData(),
 		fetchSavedPages(),
 	]);
@@ -130,9 +131,9 @@ export default async function LibraryPage() {
 	return (
 		<LibraryClient
 			authenticated={true}
-			initialCollections={collections}
+			initialCollections={library?.collections ?? []}
 			pages={pages}
-			saves={saves}
+			saves={library?.saves ?? null}
 		/>
 	);
 }

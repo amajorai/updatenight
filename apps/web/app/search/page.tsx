@@ -46,6 +46,8 @@ type ApiSearchResponse =
 
 interface SearchResult {
 	blurred: boolean;
+	/** The search was not done: this is not "no results". */
+	failed?: boolean;
 	items: SearchEntry[];
 	query: string;
 }
@@ -90,7 +92,7 @@ async function doSearch(
 		);
 
 		if (!res.ok) {
-			return { items: [], blurred: false, query: q };
+			return { items: [], blurred: false, failed: true, query: q };
 		}
 
 		const json = (await res.json()) as ApiSearchResponse;
@@ -134,7 +136,7 @@ async function doSearch(
 
 		return { items, blurred: false, query: q };
 	} catch {
-		return { items: [], blurred: false, query: q };
+		return { items: [], blurred: false, failed: true, query: q };
 	}
 }
 
@@ -145,11 +147,16 @@ export default async function SearchPage({
 }) {
 	const { q = "", kind } = await searchParams;
 
-	const { items, blurred, query } = await doSearch(q, kind, await headers());
+	const { items, blurred, failed, query } = await doSearch(
+		q,
+		kind,
+		await headers()
+	);
 
 	return (
 		<SearchClient
 			initialBlurred={blurred}
+			initialFailed={failed}
 			initialItems={items}
 			initialQuery={query}
 		/>

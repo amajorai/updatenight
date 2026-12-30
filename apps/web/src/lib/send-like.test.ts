@@ -1,6 +1,6 @@
 import { describe, expect, test } from "bun:test";
 import { fakeFetch } from "../testing/fake-fetch";
-import { type LikeState, pressedLike, sendLike } from "./send-like";
+import { type LikeState, pressedLike, sendLike, voteShown } from "./send-like";
 
 const PATH = "/api/community/feed/p1/like";
 const { answer, calls } = fakeFetch({ serverUrl: "https://api.example.test" });
@@ -75,5 +75,22 @@ describe("a press of the heart", () => {
 		server();
 		await sendLike(PATH, LIKED, false, (saved) => shown.push(saved));
 		expect(shown.at(-1)).toEqual(NOT_LIKED);
+	});
+});
+
+describe("the vote to show", () => {
+	test("is the one of the page when nothing was pressed", () => {
+		expect(voteShown(NOT_LIKED, undefined)).toEqual(NOT_LIKED);
+	});
+
+	test("stays when Back shows the page from before it", () => {
+		const made = { from: NOT_LIKED, vote: LIKED };
+		expect(voteShown({ ...NOT_LIKED }, made)).toEqual(LIKED);
+	});
+
+	test("gives way to a page that was read later", () => {
+		const made = { from: NOT_LIKED, vote: LIKED };
+		const later = { liked: true, likeCount: 9 };
+		expect(voteShown(later, made)).toEqual(later);
 	});
 });

@@ -18,6 +18,7 @@ import {
 	SECTION_TITLE,
 } from "@/src/components/gallery/gallery-classes";
 import { LaunchDays, LaunchList } from "@/src/components/launches/launch-list";
+import { ListPlace } from "@/src/components/list-place";
 import { NetworkLayout } from "@/src/components/network-layout";
 import { PageHeader } from "@/src/components/page-header";
 import { getServerSession } from "@/src/lib/auth-server";
@@ -162,6 +163,7 @@ export default async function LaunchesPage({
 				subtitle="New projects every day. Vote for the ones you like while their day lasts."
 				title={placeName("/launches")}
 			/>
+			<ListPlace key={before ?? "today"} />
 			{!before && (
 				<CurrentLaunches authenticated={authenticated} result={result} />
 			)}

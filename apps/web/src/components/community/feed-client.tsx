@@ -33,6 +33,7 @@ import {
 	newsFromTop,
 	newsPath,
 	postsPath,
+	withFreshTop,
 } from "./feed-live/feed-pages";
 import { FeedFoot, FeedRows, type FeedStatus } from "./feed-live/feed-rows";
 import { TabsWithNewPosts } from "./feed-live/new-posts-pill";
@@ -158,8 +159,18 @@ export function FeedClient({
 		if (keepsRows(initialPosts, initialNews)) {
 			return;
 		}
-		setPosts(firstPage(initialPosts, FEED_POSTS_PAGE));
-		setNews(firstPage(initialNews, FEED_NEWS_PAGE));
+		// The same feed again, after a post or a save: the pages loaded stay.
+		const same = latest.current === initialSort;
+		setPosts((current) =>
+			same
+				? withFreshTop(current, initialPosts, FEED_POSTS_PAGE, postKey)
+				: firstPage(initialPosts, FEED_POSTS_PAGE)
+		);
+		setNews((current) =>
+			same
+				? withFreshTop(current, initialNews, FEED_NEWS_PAGE, storyKey)
+				: firstPage(initialNews, FEED_NEWS_PAGE)
+		);
 		setSort(initialSort);
 		setStatus("idle");
 		setTrendingOn(serverTrending);

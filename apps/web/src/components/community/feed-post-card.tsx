@@ -20,7 +20,7 @@ import { postPagePath } from "@/src/lib/articles";
 import { postStatsPath } from "@/src/lib/follows";
 import { recordSignal, useCardSignals } from "@/src/lib/for-you-signals";
 import { useCountsOnScreen } from "@/src/lib/live-counts";
-import { postReplyCounts, useLiveState } from "@/src/lib/live-state";
+import { gonePosts, postReplyCounts, useLiveState } from "@/src/lib/live-state";
 import { isOwnHandle, useOwnHandle } from "@/src/lib/own-handle";
 import { hashtagsOf } from "@/src/lib/post-markdown";
 import type { CardFeedbackSurface } from "@/src/lib/self-library";
@@ -120,7 +120,7 @@ interface FeedPostCardProps {
 	surface?: CardFeedbackSurface;
 }
 
-/** One post of a feed; nothing once the viewer has deleted it. */
+/** One post of a feed; nothing once the viewer deleted or reported it. */
 export function FeedPostCard(props: FeedPostCardProps) {
 	return (
 		<HideDeleted postId={props.initialPost.id}>
@@ -154,7 +154,9 @@ function PostCard({
 	const replyCount =
 		useLiveState(postReplyCounts, initialPost.id) ?? initialPost.replyCount;
 	const onScreen = useCountsOnScreen(`post:${initialPost.id}`);
-	const topReply = initialPost.topReply ?? null;
+	const loadedReply = initialPost.topReply ?? null;
+	const replyGone = useLiveState(gonePosts, loadedReply?.id ?? "");
+	const topReply = replyGone ? null : loadedReply;
 
 	const { article } = initialPost;
 	const typeLabel = article ? "Article" : postTypeLabels[initialPost.type];

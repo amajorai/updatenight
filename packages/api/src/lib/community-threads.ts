@@ -203,6 +203,8 @@ async function ancestorsOf(
 	viewerId?: string
 ): Promise<PublicPost[]> {
 	const { CommunityPost } = await import("@updatenight/db");
+	// A post the viewer reported keeps its place, without its words.
+	const reported = new Set(await reportedPostIds(viewerId));
 	const chain: PublicPost[] = [];
 	let nextId = post.replyToId ?? null;
 	while (nextId && chain.length < MAX_ANCESTORS) {
@@ -213,7 +215,11 @@ async function ancestorsOf(
 			chain.push(unavailablePost(nextId));
 			break;
 		}
-		chain.push(publicPost(parent, viewerId));
+		chain.push(
+			reported.has(nextId)
+				? unavailablePost(nextId)
+				: publicPost(parent, viewerId)
+		);
 		nextId = parent.replyToId ?? null;
 	}
 	return chain.reverse();

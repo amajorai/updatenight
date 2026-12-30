@@ -35,7 +35,7 @@ import { apiDelete } from "@/src/lib/api";
 import { problemText } from "@/src/lib/api-error";
 import { articleEditPath, postPagePath } from "@/src/lib/articles";
 import { postStatsPath } from "@/src/lib/follows";
-import { deletedPosts } from "@/src/lib/live-state";
+import { type GoneWhy, gonePosts } from "@/src/lib/live-state";
 import { EditPostDialog } from "../edit-post/edit-post-dialog";
 
 type Noun = "article" | "post" | "reply";
@@ -113,7 +113,7 @@ export function PostMenu({
 	/** The viewer wrote it, so it can be deleted rather than reported. */
 	mine: boolean;
 	/** The post was reported or deleted: take it off the page. */
-	onGone: () => void;
+	onGone: (why: GoneWhy) => void;
 	post: Pick<
 		CommunityPost,
 		"article" | "attachments" | "author" | "body" | "id" | "tags" | "type"
@@ -137,14 +137,19 @@ export function PostMenu({
 		}
 	}
 
+	/** Every copy of the post on the site goes, not only this one. */
+	function leave(why: GoneWhy) {
+		gonePosts.set(post.id, why);
+		onGone(why);
+	}
+
 	async function remove() {
 		setWorking(true);
 		try {
 			await apiDelete(`/api/community/posts/${post.id}`);
 			setDeleting(false);
 			toast.success(DELETED[noun]);
-			deletedPosts.set(post.id, "deleted");
-			onGone();
+			leave("deleted");
 		} catch (error) {
 			toast.error(
 				problemText(error, `Could not delete the ${noun}. Try again.`)
@@ -211,7 +216,7 @@ export function PostMenu({
 			{everReported && (
 				<ReportDialog
 					onOpenChange={setReporting}
-					onReported={onGone}
+					onReported={() => leave("unavailable")}
 					open={reporting}
 					target={{
 						noun,

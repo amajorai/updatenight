@@ -2,6 +2,7 @@ import { describe, expect, test } from "bun:test";
 import type { CommunityPost, ThreadRepliesPage } from "@updatenight/types";
 import {
 	isDoubleTap,
+	loadNextPage,
 	loginHref,
 	moreRepliesLabel,
 	nextPageNumber,
@@ -75,6 +76,44 @@ describe("a page of replies", () => {
 		const both = withNextPage(first, { ...page(["b", "c"], 3), page: 2 });
 		expect(both.items.map((item) => item.post.id)).toEqual(["a", "b", "c"]);
 		expect(repliesLeft(both)).toBe(0);
+	});
+
+	test("a page full of what is shown already leads to the one after it", async () => {
+		// Two replies came in since: page 2 of Newest is what page 1 was.
+		const pages: Record<number, ThreadRepliesPage> = {
+			2: { ...page(["a", "b"], 5), page: 2 },
+			3: { ...page(["c"], 5), page: 3 },
+		};
+		const asked: number[] = [];
+		const merged = await loadNextPage({
+			base: page(["a", "b"], 3),
+			dropped: 0,
+			load: (at) => {
+				asked.push(at);
+				return Promise.resolve(pages[at] as ThreadRepliesPage);
+			},
+			sent: [],
+		});
+		expect(asked).toEqual([2, 3]);
+		expect(merged.items.map((item) => item.post.id)).toEqual(["a", "b", "c"]);
+		expect(repliesLeft(merged)).toBe(0);
+	});
+
+	test("one deleted here no longer takes a place on the server", () => {
+		const shown = page(["a", "b"], 5);
+		expect(nextPageNumber(shown, 1)).toBe(1);
+		const merged = withNextPage(shown, page(["b", "c"], 4), { dropped: 1 });
+		expect(merged.items.map((item) => item.post.id)).toEqual(["a", "b", "c"]);
+		expect(repliesLeft(merged)).toBe(2);
+	});
+
+	test("one sent here is on the screen, so it is not left to load", () => {
+		const merged = withNextPage(
+			page(["a", "b"], 5),
+			{ ...page(["b", "c"], 6), page: 2 },
+			{ sent: [post("n")] }
+		);
+		expect(repliesLeft(merged)).toBe(2);
 	});
 });
 

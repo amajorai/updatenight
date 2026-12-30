@@ -7,17 +7,24 @@ import { FolderKanban, Search } from "lucide-react";
 import type { Metadata } from "next";
 import Link from "next/link";
 import { EmptyState } from "@/src/components/community/empty-state";
+import {
+	ListPager,
+	NothingListed,
+} from "@/src/components/community/list-pager";
 import { ProjectCard } from "@/src/components/community/project-card";
 import { RailNote } from "@/src/components/community/rail-note";
+import { ErrorState } from "@/src/components/error-state";
 import {
 	PRIMARY_ACTION,
 	pillClass,
 	SECONDARY_ACTION,
 	SECTION_TITLE,
 } from "@/src/components/gallery/gallery-classes";
+import { ListPlace } from "@/src/components/list-place";
 import { NetworkLayout } from "@/src/components/network-layout";
 import { PageHeader } from "@/src/components/page-header";
 import { sectionRobots } from "@/src/lib/community-sections-data";
+import { listHref, pageOf, pagesOf } from "@/src/lib/list-pages";
 import { serverFetch } from "@/src/lib/server-api";
 
 const PAGE_METADATA: Metadata = {
@@ -40,15 +47,16 @@ const categories = [
 	{ label: "Open source", value: "Open source" },
 ] as const;
 
+/** One page of the list, or null when the API could not answer. */
 async function getProjects(
 	query: URLSearchParams
-): Promise<PageResult<ShowcaseProject>> {
+): Promise<PageResult<ShowcaseProject> | null> {
 	try {
 		return await serverFetch<PageResult<ShowcaseProject>>(
 			`/api/community/projects?${query.toString()}`
 		);
 	} catch {
-		return { items: [], limit: 24, page: 1, total: 0 };
+		return null;
 	}
 }
 
@@ -76,10 +84,61 @@ function ProjectsRail() {
 	);
 }
 
+/** One page of the projects, or why there are none on it. */
+function ProjectPage({
+	filters,
+	page,
+	result,
+}: {
+	filters: Record<string, string>;
+	page: number;
+	result: PageResult<ShowcaseProject>;
+}) {
+	if (result.items.length === 0) {
+		return (
+			<NothingListed
+				filters={filters}
+				noun="projects"
+				path="/projects"
+				total={result.total}
+			>
+				<EmptyState
+					actionHref="/portfolio"
+					actionLabel="Publish your first project"
+					description="Add yours and it shows up here."
+					icon={FolderKanban}
+					title="No projects yet"
+				/>
+			</NothingListed>
+		);
+	}
+	return (
+		<>
+			<ListPlace key={listHref("/projects", filters, page)} />
+			<div className="grid grid-cols-1 gap-x-5 gap-y-9 sm:grid-cols-2">
+				{result.items.map((project) => (
+					<ProjectCard key={project.id} project={project} />
+				))}
+			</div>
+			<ListPager
+				filters={filters}
+				page={page}
+				pages={pagesOf(result.total, result.limit)}
+				path="/projects"
+			/>
+		</>
+	);
+}
+
 export default async function ProjectsPage({
 	searchParams,
 }: {
-	searchParams: Promise<{ category?: string; q?: string; type?: string }>;
+	searchParams: Promise<{
+		category?: string;
+		page?: string;
+		q?: string;
+		type?: string;
+	}>;
 }) {
 	const params = await searchParams;
 	const search = new URLSearchParams();
@@ -97,8 +156,11 @@ export default async function ProjectsPage({
 	) {
 		search.set("type", params.type);
 	}
+	const page = pageOf(params.page);
+	const filters = Object.fromEntries(search);
 	search.set("limit", "24");
-	const { items: projects, total } = await getProjects(search);
+	search.set("page", String(page));
+	const result = await getProjects(search);
 
 	return (
 		<NetworkLayout active="projects" rightRail={<ProjectsRail />}>
@@ -114,7 +176,11 @@ export default async function ProjectsPage({
 				/>
 
 				<search className="mt-8">
-					<form action="/projects" className="flex flex-col gap-2 sm:flex-row">
+					<form
+						action="/projects"
+						className="flex flex-col gap-2 sm:flex-row"
+						key={listHref("/projects", filters)}
+					>
 						<label className="sr-only" htmlFor="project-search">
 							Search projects
 						</label>
@@ -161,22 +227,15 @@ export default async function ProjectsPage({
 
 				<div className="mt-4 flex flex-wrap gap-1.5">
 					{categories.map((category) => {
-						const href = new URLSearchParams();
-						if (params.q) {
-							href.set("q", params.q);
-						}
-						if (category.value) {
-							href.set("category", category.value);
-						}
-						if (params.type) {
-							href.set("type", params.type);
-						}
 						const isActive = (params.category ?? "") === category.value;
 						return (
 							<Link
 								aria-current={isActive ? "page" : undefined}
 								className={pillClass(isActive)}
-								href={`/projects${href.size ? `?${href.toString()}` : ""}`}
+								href={listHref("/projects", {
+									...filters,
+									category: category.value,
+								})}
 								key={category.value || "all"}
 							>
 								{category.label}
@@ -187,28 +246,23 @@ export default async function ProjectsPage({
 
 				<div className="mt-10 flex items-baseline justify-between gap-3">
 					<h2 className={SECTION_TITLE}>{params.category || "All projects"}</h2>
-					<span className="flex items-center gap-1 text-[13px] text-foreground/60">
-						<span>{total}</span>
-						<span>{total === 1 ? "project" : "projects"}</span>
-					</span>
+					{result && (
+						<span className="flex items-center gap-1 text-[13px] text-foreground/60">
+							<span>{result.total}</span>
+							<span>{result.total === 1 ? "project" : "projects"}</span>
+						</span>
+					)}
 				</div>
-				{projects.length > 0 ? (
-					<div className="mt-4 grid grid-cols-1 gap-x-5 gap-y-9 sm:grid-cols-2">
-						{projects.map((project) => (
-							<ProjectCard key={project.id} project={project} />
-						))}
-					</div>
-				) : (
-					<div className="mt-4">
-						<EmptyState
-							actionHref="/portfolio"
-							actionLabel="Publish your first project"
-							description="Add yours and it shows up here."
-							icon={FolderKanban}
-							title="No projects yet"
+				<div className="mt-4">
+					{result ? (
+						<ProjectPage filters={filters} page={page} result={result} />
+					) : (
+						<ErrorState
+							description="We could not load the projects right now. Try again in a moment."
+							title="The projects did not load"
 						/>
-					</div>
-				)}
+					)}
+				</div>
 			</div>
 		</NetworkLayout>
 	);

@@ -13,7 +13,8 @@ import { postPagePath } from "@/src/lib/articles";
 import { postStatsPath } from "@/src/lib/follows";
 import { useCountsOnScreen } from "@/src/lib/live-counts";
 import {
-	deletedPosts,
+	type GoneWhy,
+	gonePosts,
 	postReplyCounts,
 	useLiveState,
 } from "@/src/lib/live-state";
@@ -87,8 +88,8 @@ function askForReply(post: CommunityPost) {
 }
 
 /** Why a post is not there any more, also when the viewer just deleted it. */
-function useGone(post: CommunityPost): CommunityPost["gone"] {
-	return useLiveState(deletedPosts, post.id) ?? post.gone;
+export function useGone(post: CommunityPost): CommunityPost["gone"] {
+	return useLiveState(gonePosts, post.id) ?? post.gone;
 }
 
 /** The place of a post that was deleted or is hidden, in its thread. */
@@ -258,7 +259,7 @@ export function ThreadPost({
 	/** Draws the line from the picture down to the next post. */
 	line?: boolean;
 	/** The post was deleted or reported here. */
-	onGone?: () => void;
+	onGone?: (why: GoneWhy) => void;
 	post: CommunityPost;
 	/**
 	 * The page has the composer dock: the reply button answers this post in

@@ -111,20 +111,36 @@ export function withSentReplies(
 	};
 }
 
-/** The next page of replies after the ones shown, without repeats. */
+/**
+ * The next page of replies after the ones shown, without repeats. The server
+ * no longer counts the ones the viewer deleted or reported (`dropped`), and
+ * does count the ones they sent. When its last page is in, nothing is left.
+ */
 export function withNextPage(
 	page: ThreadRepliesPage,
-	next: ThreadRepliesPage
+	next: ThreadRepliesPage,
+	{ dropped = 0, sent = [] }: { dropped?: number; sent?: CommunityPost[] } = {}
 ): ThreadRepliesPage {
 	const shown = new Set(page.items.map((item) => item.post.id));
+	const items = [
+		...page.items,
+		...next.items.filter((item) => !shown.has(item.post.id)),
+	];
+	if (isLastPage(next)) {
+		return { ...next, items, total: items.length };
+	}
+	const held = new Set(items.map((item) => item.post.id));
+	const apart = sent.filter((post) => !held.has(post.id)).length;
 	return {
 		...next,
-		items: [
-			...page.items,
-			...next.items.filter((item) => !shown.has(item.post.id)),
-		],
-		total: Math.max(next.total, page.total),
+		items,
+		total: Math.max(items.length, next.total + dropped - apart),
 	};
+}
+
+/** Whether the server has no replies after this page of them. */
+export function isLastPage(page: ThreadRepliesPage): boolean {
+	return page.items.length < page.limit || page.page * page.limit >= page.total;
 }
 
 /** Replies not shown yet; a reply sent here counts as shown. */
@@ -132,9 +148,37 @@ export function repliesLeft(page: ThreadRepliesPage): number {
 	return Math.max(0, page.total - page.items.length);
 }
 
-/** The page to ask for next, from what the list already holds. */
-export function nextPageNumber(page: ThreadRepliesPage): number {
-	return Math.floor(page.items.length / Math.max(1, page.limit)) + 1;
+/**
+ * The page to ask for next, from what the list already holds. The ones the
+ * viewer deleted or reported (`dropped`) no longer take a place there.
+ */
+export function nextPageNumber(page: ThreadRepliesPage, dropped = 0): number {
+	const held = Math.max(0, page.items.length - dropped);
+	return Math.floor(held / Math.max(1, page.limit)) + 1;
+}
+
+/**
+ * Asks for pages after the ones shown until one brings something new: when
+ * others replied meanwhile, a page can hold only what is on the screen.
+ */
+export async function loadNextPage({
+	base,
+	dropped,
+	load,
+	sent,
+}: {
+	base: ThreadRepliesPage;
+	dropped: number;
+	load: (page: number) => Promise<ThreadRepliesPage>;
+	sent: CommunityPost[];
+}): Promise<ThreadRepliesPage> {
+	for (let at = nextPageNumber(base, dropped); ; at += 1) {
+		const next = await load(at);
+		const merged = withNextPage(base, next, { dropped, sent });
+		if (merged.items.length > base.items.length || isLastPage(next)) {
+			return merged;
+		}
+	}
 }
 
 /** A page of replies with nothing in it. */

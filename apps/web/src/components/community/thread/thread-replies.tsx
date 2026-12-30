@@ -3,47 +3,41 @@
 import type {
 	CommunityPost,
 	ItemRepliesResult,
-	ReplyAnswersPage,
 	ReplySort,
 	ReplyTargetType,
 	ThreadRepliesPage,
-	ThreadReply,
 } from "@updatenight/types";
 import { cn } from "@updatenight/ui/lib/utils";
 import { type ReactNode, useEffect, useRef, useState } from "react";
 import { toast } from "sonner";
 import { apiGet } from "@/src/lib/api";
 import {
+	type GoneWhy,
+	gonePosts,
+	moveReplyCount,
 	postReplyCounts,
 	sentReplies,
+	useAllLiveState,
 	useLiveState,
 } from "@/src/lib/live-state";
 import type { DockPlace } from "../../composer/composer-model";
 import { FloatingComposer } from "../../composer/floating-composer";
 import { RepliesHeading } from "./replies-heading";
+import { MORE, ReplyRow } from "./reply-row";
+import { postsAbove, replyShown } from "./thread-groups";
 import {
-	ANSWERS_STEP,
-	postsAbove,
-	replyingToOf,
-	shownGroup,
-} from "./thread-groups";
-import {
+	loadNextPage,
 	moreRepliesLabel,
-	nextPageNumber,
 	repliesLeft,
-	withNextPage,
 	withSentReplies,
 } from "./thread-model";
-import { ThreadPost, type ThreadViewer } from "./thread-post";
+import type { ThreadViewer } from "./thread-post";
 import { useReplySort } from "./use-reply-sort";
 
 /** Whose replies the list shows: a post's, or a news story's or entry's. */
 export type RepliesSource =
 	| { id: string; kind: "post" }
 	| { id: string; itemType: ReplyTargetType; kind: "item" };
-
-const MORE =
-	"inline-flex items-center rounded-full font-semibold text-[14px] text-foreground/60 outline-none transition-colors hover:text-foreground focus-visible:ring-2 focus-visible:ring-ring pointer-coarse:min-h-11";
 
 /** The key of a thread in the viewer's live state. */
 function sourceKey(source: RepliesSource): string {
@@ -83,117 +77,6 @@ function answersSource(source: RepliesSource, post: CommunityPost): boolean {
 }
 
 /**
- * A direct reply with its group one step in: every answer under it at any
- * depth, oldest first, the first two shown and the rest opened in place.
- * The thread line runs beside the group and ends with it.
- */
-function ReplyRow({
-	fresh: sentHere,
-	known,
-	reply,
-	sent,
-	viewer,
-}: {
-	/** The viewer just sent this reply: it fades in. */
-	fresh: boolean;
-	/** Every post the list shows, by id, for counting a new answer. */
-	known: Map<string, CommunityPost>;
-	reply: ThreadReply;
-	sent: CommunityPost[];
-	viewer: ThreadViewer | null;
-}) {
-	const [gone, setGone] = useState(false);
-	const [hidden, setHidden] = useState<string[]>([]);
-	const [extra, setExtra] = useState<CommunityPost[]>([]);
-	const [open, setOpen] = useState(false);
-	const [total, setTotal] = useState(reply.preview.length + reply.moreReplies);
-	const [loading, setLoading] = useState(false);
-	const group = shownGroup({ extra, open, reply, sent, total });
-	const answers = group.answers.filter((post) => !hidden.includes(post.id));
-	const fresh = new Set(sent.map((post) => post.id));
-	known.set(reply.post.id, reply.post);
-	for (const answer of [...reply.preview, ...extra, ...group.answers]) {
-		known.set(answer.id, answer);
-	}
-	if (gone) {
-		return null;
-	}
-
-	async function viewMore() {
-		if (!open && extra.length > 0) {
-			setOpen(true);
-			return;
-		}
-		setLoading(true);
-		try {
-			const offset = reply.preview.length + extra.length;
-			const next = await apiGet<ReplyAnswersPage>(
-				`/api/community/posts/${reply.post.id}/answers?offset=${offset}&limit=${ANSWERS_STEP}`
-			);
-			setExtra((list) => {
-				const have = new Set(
-					[...reply.preview, ...list].map((post) => post.id)
-				);
-				return [...list, ...next.items.filter((post) => !have.has(post.id))];
-			});
-			setTotal(next.total);
-			setOpen(true);
-		} catch {
-			toast.error("Could not load more replies.");
-		} finally {
-			setLoading(false);
-		}
-	}
-
-	const answered = answers.length > 0 || group.left > 0;
-	return (
-		<li className={cn(sentHere && "un-reply-in")}>
-			<ThreadPost
-				line={answered}
-				onGone={() => setGone(true)}
-				post={reply.post}
-				replyInDock
-				variant="reply"
-				viewer={viewer}
-			>
-				{answers.length > 0 && (
-					<ol className="mt-4 space-y-4">
-						{answers.map((answer) => (
-							<li
-								className={cn(fresh.has(answer.id) && "un-reply-in")}
-								key={answer.id}
-							>
-								<ThreadPost
-									onGone={() => setHidden((ids) => [...ids, answer.id])}
-									post={answer}
-									replyInDock
-									replyingTo={replyingToOf(answer, reply.post.id, answers)}
-									variant="nested"
-									viewer={viewer}
-								/>
-							</li>
-						))}
-					</ol>
-				)}
-				{(group.left > 0 || group.canHide) && (
-					<button
-						aria-expanded={group.left === 0}
-						className={cn(MORE, answers.length > 0 ? "mt-2" : "mt-3")}
-						disabled={loading}
-						onClick={group.left > 0 ? viewMore : () => setOpen(false)}
-						type="button"
-					>
-						{group.left > 0 &&
-							(loading ? "Loading..." : moreRepliesLabel(group.left))}
-						{group.left === 0 && "Hide replies"}
-					</button>
-				)}
-			</ThreadPost>
-		</li>
-	);
-}
-
-/**
  * The replies of a post or an item, as Threads lists them: Top or Newest,
  * each with its group of answers one step in, under a heading with the
  * count and the sort, and the floating composer at the foot of the screen.
@@ -201,22 +84,25 @@ function ReplyRow({
  * last in its column, so the composer sticks.
  */
 export function ThreadReplies({
+	closed = false,
 	count,
 	headingAction,
 	headingClassName,
 	initial,
-	onSent,
+	onCount,
 	place,
 	returnTo,
 	showEmptyHeading = false,
 	source,
 	viewer,
 }: {
+	/** The post of the page is gone: nobody can answer it here. */
+	closed?: boolean;
 	/** Every reply under the post or item, at any depth, for the heading. */
 	count: number;
 	initial: ThreadRepliesPage;
-	/** A reply was sent from here. */
-	onSent?: (post: CommunityPost) => void;
+	/** A reply was sent or deleted here, so the posts above count it too. */
+	onCount?: (change: 1 | -1) => void;
 	/** Where the composer writes: the post of the page, or the item. */
 	place: DockPlace;
 	/** The page's address, without the sort. */
@@ -236,27 +122,30 @@ export function ThreadReplies({
 		Partial<Record<ReplySort, ThreadRepliesPage>>
 	>({ [firstSort]: initial });
 	const [loading, setLoading] = useState(false);
+	const [failed, setFailed] = useState<ReplySort | null>(null);
 	const sent = useLiveState(sentReplies, sourceKey(source)) ?? [];
 	const sentIds = new Set(sent.map((post) => post.id));
 	const liveCount = useLiveState(postReplyCounts, countKey(source));
 	const sourceRef = useRef(source);
 	sourceRef.current = source;
+	const gone = useAllLiveState(gonePosts);
 	const known = useRef(new Map<string, CommunityPost>()).current;
 	const stored = pages[sort];
 	const base = stored ?? pages[firstSort] ?? initial;
-	const page = withSentReplies(
-		base,
-		sent.filter((post) => answersSource(source, post))
-	);
+	const sentHere = sent.filter((post) => answersSource(source, post));
+	const page = withSentReplies(base, sentHere);
+	const rows = page.items.filter((reply) => replyShown(reply, sent, gone));
+	const standing = page.total - page.items.length + rows.length;
 	const left = repliesLeft(base);
+	const sortFailed = failed === sort && !stored;
+	const sorting = !(stored || sortFailed);
 	const shownCount = liveCount ?? count;
 
 	useEffect(() => {
-		if (stored) {
+		if (stored || failed === sort) {
 			return;
 		}
 		let live = true;
-		setLoading(true);
 		loadPage(sourceRef.current, 1, Math.max(1, initial.limit), sort)
 			.then((next) => {
 				if (live) {
@@ -265,47 +154,55 @@ export function ThreadReplies({
 			})
 			.catch(() => {
 				if (live) {
-					toast.error("Could not sort the replies.");
-				}
-			})
-			.finally(() => {
-				if (live) {
-					setLoading(false);
+					setFailed(sort);
 				}
 			});
 		return () => {
 			live = false;
 		};
-	}, [initial.limit, sort, stored]);
+	}, [failed, initial.limit, sort, stored]);
 
 	function counted(post: CommunityPost) {
 		sentReplies.set(sourceKey(source), [
 			...(sentReplies.get(sourceKey(source)) ?? []),
 			post,
 		]);
+		moveCounts(post, 1);
+	}
+
+	/** One reply more or less under everything it sits under. */
+	function moveCounts(post: CommunityPost, change: 1 | -1) {
 		const key = countKey(source);
-		postReplyCounts.set(key, (postReplyCounts.get(key) ?? count) + 1);
+		moveReplyCount(key, count, change);
 		for (const above of postsAbove(post, known)) {
 			if (above.id !== key) {
-				postReplyCounts.set(
-					above.id,
-					(postReplyCounts.get(above.id) ?? above.replyCount) + 1
-				);
+				moveReplyCount(above.id, above.replyCount, change);
 			}
 		}
-		onSent?.(post);
+		onCount?.(change);
+	}
+
+	function forget(post: CommunityPost, why: GoneWhy) {
+		// The server counts a reported reply until a moderator hides it.
+		if (why === "deleted") {
+			moveCounts(post, -1);
+		}
 	}
 
 	async function showMore() {
 		setLoading(true);
 		try {
-			const next = await loadPage(
-				source,
-				nextPageNumber(base),
-				Math.max(1, base.limit),
-				sort
+			const limit = Math.max(1, base.limit);
+			const hidden = base.items.filter(
+				(reply) => !replyShown(reply, sent, gone)
 			);
-			setPages((all) => ({ ...all, [sort]: withNextPage(base, next) }));
+			const merged = await loadNextPage({
+				base,
+				dropped: hidden.length,
+				load: (at) => loadPage(source, at, limit, sort),
+				sent: sentHere.filter((post) => !gone.has(post.id)),
+			});
+			setPages((all) => ({ ...all, [sort]: merged }));
 		} catch {
 			toast.error("Could not load more replies.");
 		} finally {
@@ -315,20 +212,37 @@ export function ThreadReplies({
 
 	const listAndBar = (
 		<>
-			{page.items.length > 0 && (
+			{sortFailed && (
+				<div role="alert">
+					<p className="text-[14px] text-foreground/60">
+						Could not sort the replies.
+					</p>
+					<button
+						className={cn(MORE, "mt-2")}
+						onClick={() => setFailed(null)}
+						type="button"
+					>
+						Try again
+					</button>
+				</div>
+			)}
+			{rows.length > 0 && !sortFailed && (
 				<ol
-					aria-busy={loading && !stored}
+					aria-busy={sorting}
 					aria-label="Replies"
 					className={cn(
 						"space-y-6 transition-opacity",
-						loading && !stored && "opacity-60"
+						sorting && "opacity-60"
 					)}
 				>
-					{page.items.map((reply) => (
+					{rows.map((reply) => (
 						<ReplyRow
 							fresh={sentIds.has(reply.post.id)}
+							gone={gone}
+							inDock={!closed}
 							key={reply.post.id}
 							known={known}
+							onGone={forget}
 							reply={reply}
 							sent={sent}
 							viewer={viewer}
@@ -346,25 +260,30 @@ export function ThreadReplies({
 					{loading ? "Loading..." : moreRepliesLabel(left)}
 				</button>
 			)}
-			<FloatingComposer
-				onSent={counted}
-				place={place}
-				returnTo={returnTo}
-				viewer={viewer}
-			/>
+			{!closed && (
+				<FloatingComposer
+					onSent={counted}
+					place={place}
+					returnTo={returnTo}
+					viewer={viewer}
+				/>
+			)}
 		</>
 	);
 
 	return (
 		<>
-			{(showEmptyHeading || page.items.length > 0) && (
+			{(showEmptyHeading || rows.length > 0 || left > 0) && (
 				<RepliesHeading
 					action={headingAction}
 					className={headingClassName}
 					count={shownCount}
-					onChoose={choose}
+					onChoose={(next) => {
+						setFailed(null);
+						choose(next);
+					}}
 					path={returnTo}
-					showSort={page.total > 1}
+					showSort={standing > 1}
 					sort={sort}
 				/>
 			)}

@@ -51,6 +51,7 @@ import {
 } from "@/src/lib/offline/outbox";
 import { warmSavedItemsWhenIdle } from "@/src/lib/offline/saved-warm";
 import { useOnline } from "@/src/lib/offline/use-online";
+import { useForgetOnClose } from "@/src/lib/use-forget-on-close";
 
 interface SavePopoverProps {
 	className?: string;
@@ -108,6 +109,7 @@ export function SavePopover({
 	const [saveError, setSaveError] = useState<SaveFailure | null>(null);
 	const [loading, setLoading] = useState(false);
 	const [collectionUpdating, setCollectionUpdating] = useState(false);
+	const foldersChanged = useForgetOnClose(open || collectionUpdating);
 	const [newFolderMode, setNewFolderMode] = useState(false);
 	const [newFolderName, setNewFolderName] = useState("");
 	const [creatingFolder, setCreatingFolder] = useState(false);
@@ -329,6 +331,7 @@ export function SavePopover({
 		}
 
 		const previous = collectionIds;
+		foldersChanged();
 		setCollectionIds(next);
 		setSaveError(null);
 		setCollectionUpdating(true);

@@ -48,6 +48,20 @@ export async function sendLike(
 	}
 }
 
+/**
+ * The vote to show: the one made in this tab, as long as the page is the one
+ * from before it, which Back replays. A newer page knows better.
+ */
+export function voteShown(
+	page: LikeState,
+	made: { from: LikeState; vote: LikeState } | undefined
+): LikeState {
+	return made?.from.liked === page.liked &&
+		made.from.likeCount === page.likeCount
+		? made.vote
+		: page;
+}
+
 /** What the heart shows right after the press, before any answer. */
 export function pressedLike({ liked, likeCount }: LikeState): LikeState {
 	return {

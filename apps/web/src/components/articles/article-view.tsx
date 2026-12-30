@@ -32,11 +32,7 @@ import { articleEditPath, articlePath, readingTime } from "@/src/lib/articles";
 import { postStatsPath } from "@/src/lib/follows";
 import { leavePost } from "@/src/lib/leave-post";
 import { useCountsOnScreen } from "@/src/lib/live-counts";
-import {
-	deletedPosts,
-	postReplyCounts,
-	useLiveState,
-} from "@/src/lib/live-state";
+import { gonePosts, postReplyCounts, useLiveState } from "@/src/lib/live-state";
 import { ArticleCover } from "./article-image";
 
 /** Who wrote it and when, with how long it takes to read. */
@@ -143,10 +139,10 @@ export function ArticleView({
 	const router = useRouter();
 	const { post } = result;
 	const path = articlePath(post.id);
-	const deleted = useLiveState(deletedPosts, post.id);
+	const gone = useLiveState(gonePosts, post.id);
 	const mine = Boolean(viewer?.handle && viewer.handle === post.author.handle);
 	const held = Boolean(post.held);
-	const canChange = !(deleted || held);
+	const canChange = !(gone || held);
 
 	return (
 		<div className="flex min-h-full flex-col">
@@ -173,9 +169,11 @@ export function ArticleView({
 					)}
 				</div>
 			</div>
-			{deleted ? (
+			{gone ? (
 				<p className="rounded-2xl bg-frame px-5 py-10 text-center text-[14px] text-foreground/60">
-					This article was deleted.
+					{gone === "deleted"
+						? "This article was deleted."
+						: "This article isn't available."}
 				</p>
 			) : (
 				<article className="w-full max-w-[680px]">
@@ -204,6 +202,7 @@ export function ArticleView({
 			)}
 			{!held && (
 				<ThreadReplies
+					closed={Boolean(gone)}
 					count={post.replyCount}
 					initial={result.replies}
 					place={{

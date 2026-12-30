@@ -9,6 +9,7 @@ import {
 	pillClass,
 	QUIET_LINK,
 } from "@/src/components/gallery/gallery-classes";
+import { ListPlace } from "@/src/components/list-place";
 import { PageHeader } from "@/src/components/page-header";
 import { PageShell } from "@/src/components/page-shell";
 import {
@@ -56,6 +57,8 @@ export function FollowListView({
 	const pages = listPages(list);
 	const note = tab === "followers" ? hiddenFollowersNote(list.hidden) : null;
 	const empty = emptyText(tab, list.name);
+	// The list got shorter than the page of the address.
+	const past = list.items.length === 0 && list.page > 1 && list.total > 0;
 	const pageHref = (page: number) => (page > 1 ? `${base}?page=${page}` : base);
 
 	return (
@@ -88,7 +91,17 @@ export function FollowListView({
 					</Link>
 				</nav>
 			)}
-			{list.items.length === 0 && !note ? (
+			<ListPlace key={`${base}:${list.page}`} />
+			{past && (
+				<EmptyState
+					actionHref={base}
+					actionLabel="Go to the first page"
+					description="The list is shorter than this page number."
+					icon={Users}
+					title="Nothing on this page"
+				/>
+			)}
+			{!past && list.items.length === 0 && !note && (
 				<EmptyState
 					actionHref={followPagePath(kind, targetKey)}
 					actionLabel={`Back to ${list.name}`}
@@ -96,7 +109,8 @@ export function FollowListView({
 					icon={Users}
 					title={empty.title}
 				/>
-			) : (
+			)}
+			{list.items.length > 0 && (
 				<ul className="flex flex-col gap-2">
 					{list.items.map((item) => (
 						<li key={`${item.kind}:${item.key}`}>
@@ -127,7 +141,7 @@ export function FollowListView({
 				</ul>
 			)}
 			{note && <p className="mt-4 text-[13.5px] text-foreground/60">{note}</p>}
-			{pages > 1 && (
+			{pages > 1 && !past && (
 				<nav
 					aria-label="Pages"
 					className="mt-6 flex items-center justify-between gap-3"

@@ -2,14 +2,14 @@
 
 import type { CommunityPost, PostThreadResult } from "@updatenight/types";
 import { useRouter } from "next/navigation";
-import { type ReactNode, useState } from "react";
+import type { ReactNode } from "react";
 import { BackButton } from "@/src/components/back-button";
 import { leavePost } from "@/src/lib/leave-post";
-import { postReplyCounts } from "@/src/lib/live-state";
+import { moveReplyCount } from "@/src/lib/live-state";
 import { PostActivityButton } from "../insights/post-activity";
 import { ThreadItemHead } from "./thread-item-head";
 import { postExcerpt, postPath } from "./thread-model";
-import { ThreadPost, type ThreadViewer } from "./thread-post";
+import { ThreadPost, type ThreadViewer, useGone } from "./thread-post";
 import { ThreadReplies } from "./thread-replies";
 
 /** Where Back goes with no page before: up the thread, or home. */
@@ -38,26 +38,16 @@ export function PostThreadView({
 }) {
 	const router = useRouter();
 	const post = result.post;
-	const [ancestors, setAncestors] = useState(result.ancestors);
+	const { ancestors } = result;
+	const gone = useGone(post);
 	const above = pageAbove(result);
 	const path = postPath(post.id);
 
-	function forget(id: string) {
-		setAncestors((list) =>
-			list.map((item) =>
-				item.id === id ? { ...item, gone: "deleted" as const } : item
-			)
-		);
-	}
-
-	// A reply sent here sits under every post above this one too.
-	function counted(_sent: CommunityPost) {
-		for (const above of ancestors) {
-			if (!above.gone) {
-				postReplyCounts.set(
-					above.id,
-					(postReplyCounts.get(above.id) ?? above.replyCount) + 1
-				);
+	/** One reply more or less under these posts, which stand above it. */
+	function moveCounts(posts: CommunityPost[], change: 1 | -1) {
+		for (const one of posts) {
+			if (!one.gone) {
+				moveReplyCount(one.id, one.replyCount, change);
 			}
 		}
 	}
@@ -71,18 +61,27 @@ export function PostThreadView({
 				</h1>
 			</div>
 			{result.item && <ThreadItemHead item={result.item} line />}
-			{ancestors.map((ancestor) => (
+			{ancestors.map((ancestor, at) => (
 				<ThreadPost
 					key={ancestor.id}
 					line
-					onGone={() => forget(ancestor.id)}
+					onGone={(why) => {
+						if (why === "deleted") {
+							moveCounts(ancestors.slice(0, at), -1);
+						}
+					}}
 					post={ancestor}
 					variant="ancestor"
 					viewer={viewer}
 				/>
 			))}
 			<ThreadPost
-				onGone={() => leavePost(router, { above, path })}
+				onGone={(why) => {
+					if (why === "deleted") {
+						moveCounts(ancestors, -1);
+					}
+					leavePost(router, { above, path });
+				}}
 				post={post}
 				variant="focused"
 				viewer={viewer}
@@ -92,6 +91,7 @@ export function PostThreadView({
 			{/* Nobody can answer a post that waits for review. */}
 			{!post.held && (
 				<ThreadReplies
+					closed={Boolean(gone)}
 					count={post.replyCount}
 					headingAction={
 						insights ? (
@@ -102,7 +102,7 @@ export function PostThreadView({
 						) : undefined
 					}
 					initial={result.replies}
-					onSent={counted}
+					onCount={(change) => moveCounts(ancestors, change)}
 					place={{
 						focused: {
 							handle: post.author.handle,

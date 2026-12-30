@@ -7,6 +7,7 @@ import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useEffect, useRef, useState } from "react";
 import { toast } from "sonner";
+import { forgetKeptPagesAction } from "@/src/actions/kept-pages";
 import { loginHref } from "@/src/components/community/thread/thread-model";
 import {
 	PRIMARY_ACTION,
@@ -39,6 +40,7 @@ export function useFollow({
 	initial,
 	known = false,
 	kind,
+	onSaved,
 	signedInHint,
 	targetKey,
 }: {
@@ -47,6 +49,8 @@ export function useFollow({
 	/** `initial` is the viewer's own state: do not read it again. */
 	known?: boolean;
 	kind: FollowTargetKind;
+	/** After the server has saved a press. */
+	onSaved?: () => void;
 	signedInHint: boolean;
 	/** The handle of a person, the slug of a publisher. */
 	targetKey: string;
@@ -103,6 +107,7 @@ export function useFollow({
 					? apiPut<FollowState>(putPath)
 					: apiDelete<FollowState>(path))
 			);
+			onSaved?.();
 		} catch (error) {
 			setState(before);
 			if (error instanceof ApiError && error.status === 401) {
@@ -120,6 +125,11 @@ export function useFollow({
 	}
 
 	return { busy, state, toggle };
+}
+
+/** Back to a list of follows shows it as it is now. */
+function forgetLists() {
+	forgetKeptPagesAction().catch(() => undefined);
 }
 
 /**
@@ -145,6 +155,7 @@ export function FollowBar({
 	const { busy, state, toggle } = useFollow({
 		initial,
 		kind,
+		onSaved: forgetLists,
 		signedInHint,
 		targetKey,
 	});
@@ -167,9 +178,9 @@ export function FollowBar({
 				</Link>
 			) : (
 				<button
+					aria-busy={busy}
 					aria-pressed={state.followed}
 					className={state.followed ? SECONDARY_ACTION : PRIMARY_ACTION}
-					disabled={busy}
 					onClick={toggle}
 					type="button"
 				>

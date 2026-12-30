@@ -11,11 +11,24 @@ import {
 	SECONDARY_ACTION,
 } from "@/src/components/gallery/gallery-classes";
 import { timeAgo } from "@/src/lib/time-ago";
-import { deletePageAction, listPagesAction } from "./pages-actions";
+import {
+	deletePageAction,
+	listPagesAction,
+	type PagesQuery,
+} from "./pages-actions";
 import { type LibraryPage, type LibraryPages, PAGE_TYPE_LABELS } from "./types";
 
 const SEARCH_DELAY_MS = 300;
+const NOT_DELETED = "Could not delete this page. Try again.";
 const WWW_PREFIX = /^www\./;
+
+/** One page of the list. A request that gets no answer is an error too. */
+function readPages(query: PagesQuery): ReturnType<typeof listPagesAction> {
+	return listPagesAction(query).catch(() => ({
+		error: "Could not load your saved pages. Try again.",
+		ok: false as const,
+	}));
+}
 
 function hostOf(url: string): string {
 	try {
@@ -102,7 +115,10 @@ function PageRow({ page, now, deleting, onDelete }: RowProps) {
 					{when ? (
 						<>
 							<span aria-hidden="true">·</span>
-							<time dateTime={page.createdAt}>{when}</time>
+							{/* A minute can pass between the server and the browser. */}
+							<time dateTime={page.createdAt} suppressHydrationWarning>
+								{when}
+							</time>
 						</>
 					) : null}
 					{page.folder ? (
@@ -176,7 +192,7 @@ export function LibraryPagesSection({ initial }: { initial: LibraryPages }) {
 		const timer = setTimeout(
 			async () => {
 				setLoading(true);
-				const answer = await listPagesAction({ q: query, type });
+				const answer = await readPages({ q: query, type });
 				if (ticket !== request.current) {
 					return;
 				}
@@ -200,7 +216,7 @@ export function LibraryPagesSection({ initial }: { initial: LibraryPages }) {
 		}
 		const ticket = request.current;
 		setLoading(true);
-		const answer = await listPagesAction({
+		const answer = await readPages({
 			q: query,
 			type,
 			before: nextBefore,
@@ -237,10 +253,10 @@ export function LibraryPagesSection({ initial }: { initial: LibraryPages }) {
 		}
 		setDeletingId(page._id);
 		setError(null);
-		const result = await deletePageAction(page._id);
+		const result = await deletePageAction(page._id).catch(() => null);
 		setDeletingId(null);
-		if (!result.ok) {
-			setError("Could not delete this page. Try again.");
+		if (!result?.ok) {
+			setError(NOT_DELETED);
 			return;
 		}
 		setPages((current) => current.filter((item) => item._id !== page._id));

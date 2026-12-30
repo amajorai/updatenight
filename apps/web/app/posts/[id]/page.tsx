@@ -56,6 +56,9 @@ export async function generateMetadata({
 		return { robots: NO_INDEX, title: "Post not found" };
 	}
 	const { post } = result;
+	if (post.gone) {
+		return { robots: NO_INDEX, title: "Deleted post" };
+	}
 	const title = `${post.author.name} on Update Night`;
 	return buildMetadata({
 		absoluteTitle: true,
@@ -95,7 +98,7 @@ export default async function PostPage({
 			`${articlePath(result.post.id)}${sort === "newest" ? "?sort=newest" : ""}`
 		);
 	}
-	// A post that waits for review has no readers, so nothing to count.
+	// A post that waits for review or was deleted has no readers to count.
 	const held = Boolean(result.post.held);
 	const mine = viewer?.handle && viewer.handle === result.post.author.handle;
 	// The numbers of a post are its author's alone; the API checks it again.
@@ -103,7 +106,9 @@ export default async function PostPage({
 		mine && !held ? <PostInsightsPanel id={result.post.id} /> : undefined;
 	return (
 		<NetworkLayout active="home" wideRail={insights}>
-			{!held && <ContentViewTracker id={result.post.id} kind="post" />}
+			{!(held || result.post.gone) && (
+				<ContentViewTracker id={result.post.id} kind="post" />
+			)}
 			<PostThreadView
 				insights={insights}
 				key={result.post.id}

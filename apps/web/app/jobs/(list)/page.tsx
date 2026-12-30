@@ -11,6 +11,7 @@ import {
 import { JobsRail } from "@/src/components/jobs/jobs-rail";
 import { loadJobsViewer } from "@/src/components/jobs/jobs-viewer";
 import { JsonLd } from "@/src/components/json-ld";
+import { ListPlace } from "@/src/components/list-place";
 import { NetworkLayout } from "@/src/components/network-layout";
 import { PageHeader } from "@/src/components/page-header";
 import { isCommunitySectionOpen } from "@/src/lib/community-sections-data";
@@ -77,6 +78,7 @@ export default async function JobsPage({ searchParams }: JobsPageProps) {
 				subtitle="Open jobs from teams that proved their domain."
 				title={placeName("/jobs")}
 			/>
+			<ListPlace key={matchesOnly ? "matches" : `${jobsQuery(filters)}`} />
 			{matchesOnly ? (
 				<AllMatches viewer={viewer} />
 			) : (

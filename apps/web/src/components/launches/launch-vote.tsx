@@ -3,13 +3,18 @@
 import { buttonVariants } from "@updatenight/ui/components/button";
 import { cn } from "@updatenight/ui/lib/utils";
 import { useRouter } from "next/navigation";
-import { useState } from "react";
 import { toast } from "sonner";
 import { POST_ACTION } from "@/src/components/community/thread/post-actions";
 import { loginHref } from "@/src/components/community/thread/thread-model";
 import { LikeHeart } from "@/src/components/motion/like-heart";
 import { RollingCount } from "@/src/components/motion/rolling-count";
-import { type LikeState, pressedLike, sendLike } from "@/src/lib/send-like";
+import { launchVotes, useLiveState } from "@/src/lib/live-state";
+import {
+	type LikeState,
+	pressedLike,
+	sendLike,
+	voteShown,
+} from "@/src/lib/send-like";
 
 /** The vote on a launch of today: the heart of a post, one per member. */
 export function LaunchVote({
@@ -22,7 +27,10 @@ export function LaunchVote({
 	initial: LikeState;
 }) {
 	const router = useRouter();
-	const [vote, setVote] = useState(initial);
+	// The vote stays when Back replays the page from before it.
+	const vote = voteShown(initial, useLiveState(launchVotes, id));
+	const setVote = (next: LikeState) =>
+		launchVotes.set(id, { from: initial, vote: next });
 
 	async function toggle() {
 		if (!authenticated) {
