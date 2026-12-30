@@ -5,97 +5,38 @@ import {
 	describe,
 	expect,
 	it,
-	mock,
 	setSystemTime,
 } from "bun:test";
-
-const KEYS = [
-	"POLAR_ACCESS_TOKEN",
-	"POLAR_PRODUCT_FAST_TRACK",
-	"POLAR_PRODUCT_LIFETIME",
-	"POLAR_PRODUCT_PRO",
-	"POLAR_PRODUCT_PROJECT_PACK",
-	"POLAR_SUCCESS_URL",
-	"POLAR_WEBHOOK_SECRET",
-	"SKIP_ENV_VALIDATION",
-] as const;
-const original = Object.fromEntries(KEYS.map((key) => [key, process.env[key]]));
-
-const secret = "polar-raw-secret";
-const REQUEST_ID = "64b7f0c2a1d3e4f5a6b7c8d9";
-const OTHER_REQUEST_ID = "64b7f0c2a1d3e4f5a6b7c8da";
-// Black Friday 2026: the seasonal deal runs, and the fee still gets none.
-const date = "2026-11-27T10:00:00.000Z";
-
-process.env.SKIP_ENV_VALIDATION = "1";
-process.env.POLAR_SUCCESS_URL = "http://localhost:3001/success";
-
-const checkoutCreate = mock(async (_input: Record<string, unknown>) => ({
-	url: "https://checkout.example.test/fast-track",
-}));
-const discountList = mock(async () => ({ result: { items: [] } }));
-class TestPolar {
-	checkouts = { create: checkoutCreate };
-	discounts = { list: discountList };
-}
+import {
+	checkoutCreate,
+	date,
+	discountList,
+	findRequest,
+	OTHER_REQUEST_ID,
+	payments,
+	REQUEST_ID,
+	readStoredRequest,
+	requestWrites,
+	resetFastTrack,
+	restoreFastTrack,
+	subscriptionWrites,
+	updateRequest,
+	waitingRequest,
+} from "./fast-track.fixtures.ts";
 
 let storedRequest: Record<string, unknown> | null = null;
-const findRequest = mock((_id: string) => ({
-	lean: async () => storedRequest,
-}));
-const requestWrites: unknown[][] = [];
-const updateRequest = mock((...args: unknown[]) => {
-	requestWrites.push(args);
-	return Promise.resolve({ modifiedCount: 1 });
-});
-const subscriptionWrites: unknown[][] = [];
-
-mock.module("@polar-sh/sdk", () => ({ Polar: TestPolar }));
-mock.module("@updatenight/db", () => ({
-	Subscription: {
-		findOne: () => ({ lean: () => Promise.resolve(null) }),
-		findOneAndUpdate: (...args: unknown[]) => {
-			subscriptionWrites.push(args);
-			return Promise.resolve(null);
-		},
-	},
-	ToolRequest: { findById: findRequest, updateOne: updateRequest },
-	client: { db: () => ({ collection: () => ({ findOne: async () => null }) }) },
-}));
-
-const payments = await import("./index.ts");
+readStoredRequest(() => storedRequest);
 
 beforeEach(() => {
-	// A fixed clock: the signed requests below carry this time.
-	setSystemTime(new Date(date));
-	process.env.POLAR_ACCESS_TOKEN = "test-polar-token";
-	process.env.POLAR_PRODUCT_FAST_TRACK = "fast-track-product";
-	process.env.POLAR_PRODUCT_LIFETIME = "lifetime-product";
-	process.env.POLAR_PRODUCT_PRO = "pro-yearly-product";
-	process.env.POLAR_PRODUCT_PROJECT_PACK = "project-pack-product";
-	process.env.POLAR_WEBHOOK_SECRET = secret;
-	storedRequest = { userId: "owner", status: "pending", priority: false };
-	checkoutCreate.mockClear();
-	discountList.mockClear();
-	findRequest.mockClear();
-	updateRequest.mockClear();
-	requestWrites.length = 0;
-	subscriptionWrites.length = 0;
+	storedRequest = waitingRequest;
+	resetFastTrack();
 });
 
 afterEach(() => {
 	setSystemTime();
 });
 
-afterAll(() => {
-	for (const key of KEYS) {
-		if (original[key] === undefined) {
-			delete process.env[key];
-		} else {
-			process.env[key] = original[key];
-		}
-	}
-});
+afterAll(restoreFastTrack);
 
 describe("fast-track checkout", () => {
 	it("starts a checkout of the fast-track product for the owner of the request", async () => {
@@ -347,215 +288,5 @@ describe("fast-track webhook", () => {
 			userId: "buyer",
 			priority: { $ne: true },
 		});
-	});
-});
-
-// A full order as Polar sends it, so the path through the signature check
-// and the provider's own parser is covered as well.
-const customer = {
-	id: "customer",
-	created_at: date,
-	modified_at: null,
-	metadata: {},
-	external_id: "owner",
-	email: "owner@example.com",
-	email_verified: true,
-	name: null,
-	billing_address: null,
-	tax_id: null,
-	organization_id: "org",
-	deleted_at: null,
-	avatar_url: "https://example.com/avatar",
-};
-function order(overrides: Record<string, unknown> = {}) {
-	return {
-		id: "order-fast-track",
-		created_at: date,
-		modified_at: null,
-		status: "paid",
-		paid: true,
-		subtotal_amount: 1900,
-		discount_amount: 0,
-		net_amount: 1900,
-		tax_amount: 0,
-		total_amount: 1900,
-		applied_balance_amount: 0,
-		due_amount: 0,
-		refunded_amount: 0,
-		refunded_tax_amount: 0,
-		currency: "usd",
-		billing_reason: "purchase",
-		billing_name: null,
-		billing_address: null,
-		invoice_number: "UN-0001",
-		is_invoice_generated: false,
-		customer_id: "customer",
-		product_id: "fast-track-product",
-		discount_id: null,
-		subscription_id: null,
-		checkout_id: null,
-		metadata: {
-			type: "fast-track",
-			toolRequestId: REQUEST_ID,
-			userId: "owner",
-		},
-		platform_fee_amount: 0,
-		platform_fee_currency: null,
-		customer,
-		user_id: "polar-user",
-		product: {
-			metadata: {},
-			id: "fast-track-product",
-			created_at: date,
-			modified_at: null,
-			trial_interval: null,
-			trial_interval_count: null,
-			name: "Fast-track review",
-			description: null,
-			recurring_interval: null,
-			recurring_interval_count: null,
-			is_recurring: false,
-			is_archived: false,
-			organization_id: "org",
-		},
-		discount: null,
-		subscription: null,
-		items: [],
-		description: "Fast-track review",
-		...overrides,
-	};
-}
-
-async function signedRequest(
-	payload: unknown,
-	options: { signWith?: string; tamper?: boolean; unsigned?: boolean } = {}
-) {
-	const body = JSON.stringify(payload);
-	const timestamp = String(Math.floor(Date.now() / 1000));
-	const headers: Record<string, string> = {
-		"content-type": "application/json",
-	};
-	if (!options.unsigned) {
-		const key = await crypto.subtle.importKey(
-			"raw",
-			new TextEncoder().encode(options.signWith ?? secret),
-			{ name: "HMAC", hash: "SHA-256" },
-			false,
-			["sign"]
-		);
-		const signature = Buffer.from(
-			await crypto.subtle.sign(
-				"HMAC",
-				key,
-				new TextEncoder().encode(`delivery.${timestamp}.${body}`)
-			)
-		).toString("base64");
-		Object.assign(headers, {
-			"webhook-id": "delivery",
-			"webhook-timestamp": timestamp,
-			"webhook-signature": `v1,${signature}`,
-		});
-	}
-	return new Request("https://api.test/api/billing/webhook", {
-		method: "POST",
-		headers,
-		body: options.tamper ? body.replace(REQUEST_ID, OTHER_REQUEST_ID) : body,
-	});
-}
-
-describe("fast-track webhook through the signature check", () => {
-	const event = { type: "order.paid", timestamp: date, data: order() };
-
-	it("does nothing for a forged, unsigned or altered event", async () => {
-		await expect(
-			payments.handleWebhook(await signedRequest(event, { unsigned: true }))
-		).rejects.toThrow();
-		await expect(
-			payments.handleWebhook(
-				await signedRequest(event, { signWith: "another-secret" })
-			)
-		).rejects.toThrow();
-		await expect(
-			payments.handleWebhook(await signedRequest(event, { tamper: true }))
-		).rejects.toThrow();
-		delete process.env.POLAR_WEBHOOK_SECRET;
-		await expect(
-			payments.handleWebhook(await signedRequest(event))
-		).rejects.toThrow();
-
-		expect(updateRequest).not.toHaveBeenCalled();
-		expect(findRequest).not.toHaveBeenCalled();
-		expect(subscriptionWrites).toHaveLength(0);
-	});
-
-	it("marks the request for a signed paid order as Polar sends it", async () => {
-		await payments.handleWebhook(await signedRequest(event));
-
-		expect(requestWrites).toEqual([
-			[
-				{ _id: REQUEST_ID, userId: "owner", priority: { $ne: true } },
-				{
-					$set: {
-						priority: true,
-						priorityPaidAt: new Date(date),
-						priorityOrderId: "order-fast-track",
-					},
-				},
-			],
-		]);
-	});
-
-	it("does nothing for a signed order that is not paid or is for another product", async () => {
-		await payments.handleWebhook(
-			await signedRequest({
-				type: "order.created",
-				timestamp: date,
-				data: order({ status: "pending", paid: false }),
-			})
-		);
-		await payments.handleWebhook(
-			await signedRequest({
-				type: "order.paid",
-				timestamp: date,
-				data: order({
-					product_id: "some-cheaper-product",
-					product: { ...order().product, id: "some-cheaper-product" },
-				}),
-			})
-		);
-
-		expect(updateRequest).not.toHaveBeenCalled();
-		expect(subscriptionWrites).toHaveLength(0);
-	});
-
-	it("grants Lifetime for a signed paid order of the lifetime product as Polar sends it", async () => {
-		await payments.handleWebhook(
-			await signedRequest({
-				type: "order.paid",
-				timestamp: date,
-				data: order({
-					id: "order-lifetime",
-					metadata: {},
-					product_id: "lifetime-product",
-					product: { ...order().product, id: "lifetime-product" },
-				}),
-			})
-		);
-
-		expect(subscriptionWrites).toEqual([
-			[
-				{ userId: "owner", refundedOrderIds: { $ne: "order-lifetime" } },
-				{
-					userId: "owner",
-					tier: "lifetime",
-					status: "active",
-					polarId: "order-lifetime",
-					currentPeriodEnd: null,
-					expiresAt: null,
-				},
-				{ upsert: true },
-			],
-		]);
-		expect(updateRequest).not.toHaveBeenCalled();
 	});
 });

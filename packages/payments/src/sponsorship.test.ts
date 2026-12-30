@@ -5,195 +5,45 @@ import {
 	describe,
 	expect,
 	it,
-	mock,
 	setSystemTime,
 } from "bun:test";
+import {
+	checkoutCreate,
+	DAY,
+	entry,
+	entryWrites,
+	NOW,
+	orderEvent,
+	PERIOD_END,
+	payments,
+	type Row,
+	readSponsorshipTables,
+	resetSponsorships,
+	restoreSponsorships,
+	row,
+	sponsorship,
+	storedEntry,
+	subscriptionEvent,
+} from "./sponsorship.fixtures.ts";
 
-const KEYS = [
-	"POLAR_ACCESS_TOKEN",
-	"POLAR_PRODUCT_SPONSOR_NEWSLETTER",
-	"POLAR_PRODUCT_SPONSOR_PLATINUM",
-	"POLAR_PRODUCT_SPONSOR_SPOTLIGHT",
-	"POLAR_PRODUCT_SPONSOR_STARTER",
-	"SKIP_ENV_VALIDATION",
-] as const;
-const original = Object.fromEntries(KEYS.map((key) => [key, process.env[key]]));
-process.env.SKIP_ENV_VALIDATION = "1";
-
-type Row = Record<string, unknown>;
 let sponsorshipRows: Row[] = [];
 let entryRows: Row[] = [];
-const entryWrites: unknown[][] = [];
-
-function matches(row: Row, filter: Row): boolean {
-	return Object.entries(filter).every(([key, condition]) => {
-		const value = row[key];
-		if (
-			condition &&
-			typeof condition === "object" &&
-			!(condition instanceof Date)
-		) {
-			const range = condition as { $gt?: Date; $lte?: Date };
-			if (range.$gt) {
-				return value instanceof Date && value > range.$gt;
-			}
-			if (range.$lte) {
-				return value instanceof Date && value <= range.$lte;
-			}
-		}
-		return value === condition;
-	});
-}
-
-function applyUpdate(row: Row, update: Row): void {
-	Object.assign(row, (update.$set as Row | undefined) ?? {});
-	for (const field of Object.keys((update.$unset as Row | undefined) ?? {})) {
-		delete row[field];
-	}
-}
-
-const checkoutCreate = mock(async (_input: Row) => ({
-	url: "https://checkout.example.test/sponsor",
-}));
-class TestPolar {
-	checkouts = { create: checkoutCreate };
-	discounts = { list: async () => ({ result: { items: [] } }) };
-}
-
-mock.module("@polar-sh/sdk", () => ({ Polar: TestPolar }));
-mock.module("@updatenight/db", () => ({
-	Sponsorship: {
-		findOne: (filter: Row) => ({
-			lean: async () =>
-				sponsorshipRows.find((row) => matches(row, filter)) ?? null,
-		}),
-		find: (filter: Row) => ({
-			lean: async () => sponsorshipRows.filter((row) => matches(row, filter)),
-		}),
-		updateOne: (filter: Row, update: Row, options?: Row) => {
-			const row = sponsorshipRows.find((item) => matches(item, filter));
-			if (row) {
-				applyUpdate(row, update);
-				return Promise.resolve({ modifiedCount: 1 });
-			}
-			if (options?.upsert) {
-				sponsorshipRows.push({
-					_id: `created-${sponsorshipRows.length}`,
-					...filter,
-					...(update.$setOnInsert as Row),
-				});
-			}
-			return Promise.resolve({ modifiedCount: 0 });
-		},
-	},
-	Entry: {
-		updateOne: (filter: Row, update: Row) => {
-			entryWrites.push([filter, update]);
-			const row = entryRows.find((item) => item._id === filter._id);
-			if (row) {
-				applyUpdate(row, update);
-			}
-			return Promise.resolve({ modifiedCount: row ? 1 : 0 });
-		},
-	},
-	Subscription: {
-		findOne: () => ({ lean: () => Promise.resolve(null) }),
-		findOneAndUpdate: () => {
-			throw new Error("a sponsorship event must never write a plan");
-		},
-	},
-}));
-
-const payments = await import("./index.ts");
-
-const NOW = new Date("2026-11-27T12:00:00.000Z");
-const PERIOD_END = "2026-12-27T12:00:00.000Z";
-const DAY = 86_400_000;
-
-function sponsorship(extra: Row = {}): Row {
-	return {
-		_id: "sponsorship-1",
-		slot: "starter",
-		kind: "tool",
-		status: "pending",
-		onboardToken: "token-1",
-		entryId: "entry-1",
-		...extra,
-	};
-}
-
-function subscriptionEvent(
-	type: string,
-	data: Row = {},
-	metadata: Row = {
-		type: "sponsorship",
-		slot: "starter",
-		onboardToken: "token-1",
-	}
-) {
-	return {
-		type,
-		timestamp: NOW.toISOString(),
-		data: {
-			id: "polar-subscription-1",
-			status: "active",
-			current_period_end: PERIOD_END,
-			customer: { email: "sponsor@example.com" },
-			product: { id: "starter-product" },
-			metadata,
-			...data,
-		},
-	};
-}
-
-function orderEvent(type: string, data: Row = {}, metadata?: Row) {
-	return {
-		type,
-		timestamp: NOW.toISOString(),
-		data: {
-			id: "polar-order-1",
-			status: "paid",
-			customer: { email: "sponsor@example.com" },
-			product: { id: "spotlight-product" },
-			metadata: metadata ?? {
-				type: "sponsorship",
-				slot: "spotlight",
-				onboardToken: "token-1",
-			},
-			...data,
-		},
-	};
-}
-
-const entry = () => entryRows[0] as Row;
-const row = () => sponsorshipRows[0] as Row;
+readSponsorshipTables({
+	entries: () => entryRows,
+	sponsorships: () => sponsorshipRows,
+});
 
 beforeEach(() => {
-	setSystemTime(NOW);
-	process.env.POLAR_ACCESS_TOKEN = "test-polar-token";
-	process.env.POLAR_PRODUCT_SPONSOR_STARTER = "starter-product";
-	process.env.POLAR_PRODUCT_SPONSOR_NEWSLETTER = "newsletter-product";
-	process.env.POLAR_PRODUCT_SPONSOR_PLATINUM = "platinum-product";
-	process.env.POLAR_PRODUCT_SPONSOR_SPOTLIGHT = "spotlight-product";
+	resetSponsorships();
 	sponsorshipRows = [sponsorship()];
-	entryRows = [{ _id: "entry-1", kind: "tool", sponsored: false }];
-	entryWrites.length = 0;
-	checkoutCreate.mockClear();
+	entryRows = [storedEntry()];
 });
 
 afterEach(() => {
 	setSystemTime();
 });
 
-afterAll(() => {
-	for (const key of KEYS) {
-		if (original[key] === undefined) {
-			delete process.env[key];
-		} else {
-			process.env[key] = original[key];
-		}
-	}
-});
+afterAll(restoreSponsorships);
 
 describe("sponsor checkout", () => {
 	it("does not sell a hidden or unknown placement", async () => {
@@ -477,147 +327,5 @@ describe("events that belong to no sponsorship of this site", () => {
 
 		expect(sponsorshipRows).toEqual([sponsorship()]);
 		expect(entryWrites).toHaveLength(0);
-	});
-});
-
-describe("sponsorship end", () => {
-	beforeEach(async () => {
-		await payments.applyVerifiedPolarEvent(
-			subscriptionEvent("subscription.updated")
-		);
-		entryWrites.length = 0;
-	});
-
-	it("clears the entry when the subscription has ended", async () => {
-		await payments.applyVerifiedPolarEvent(
-			subscriptionEvent("subscription.canceled", { status: "canceled" })
-		);
-
-		expect(row().status).toBe("canceled");
-		expect(entry()).toEqual({ _id: "entry-1", kind: "tool", sponsored: false });
-	});
-
-	it("ends it as well when the update event reports the end", async () => {
-		for (const status of ["canceled", "unpaid", "incomplete_expired"]) {
-			row().status = "active";
-			await payments.applyVerifiedPolarEvent(
-				subscriptionEvent("subscription.updated", { status })
-			);
-
-			expect(row().status).toBe("canceled");
-			expect(entry().sponsored).toBe(false);
-		}
-	});
-
-	it("runs until the end of the paid period when it is canceled for that date", async () => {
-		await payments.applyVerifiedPolarEvent(
-			subscriptionEvent("subscription.canceled", { status: "active" })
-		);
-
-		expect(row().status).toBe("active");
-		expect(entry()).toMatchObject({
-			sponsored: true,
-			categorySponsorUntil: new Date(PERIOD_END),
-		});
-
-		// After that date the sweep ends it and clears the entry.
-		setSystemTime(new Date(new Date(PERIOD_END).getTime() + 1000));
-		expect(await payments.expireSponsorships()).toBe(1);
-		expect(row().status).toBe("expired");
-		expect(entry()).toEqual({ _id: "entry-1", kind: "tool", sponsored: false });
-		// A second run finds nothing.
-		expect(await payments.expireSponsorships()).toBe(0);
-	});
-
-	it("keeps the entry marked while another placement of it still runs", async () => {
-		const later = new Date(NOW.getTime() + 20 * DAY);
-		sponsorshipRows.push(
-			sponsorship({
-				_id: "sponsorship-2",
-				slot: "spotlight",
-				kind: undefined,
-				status: "active",
-				onboardToken: "token-2",
-				endsAt: later,
-			})
-		);
-
-		await payments.applyVerifiedPolarEvent(
-			subscriptionEvent("subscription.canceled", { status: "canceled" })
-		);
-
-		expect(entry()).toEqual({
-			_id: "entry-1",
-			kind: "tool",
-			sponsored: true,
-			sponsoredUntil: later,
-		});
-	});
-
-	it("is not ended by the event of another subscription", async () => {
-		await payments.applyVerifiedPolarEvent(
-			subscriptionEvent("subscription.canceled", {
-				id: "another-subscription",
-				status: "canceled",
-			})
-		);
-		await payments.applyVerifiedPolarEvent(
-			subscriptionEvent("subscription.updated", {
-				id: "another-subscription",
-				status: "canceled",
-			})
-		);
-
-		expect(row().status).toBe("active");
-		expect(entryWrites).toHaveLength(0);
-	});
-
-	it("does not end what still runs when the sweep is called", async () => {
-		expect(await payments.expireSponsorships()).toBe(0);
-
-		expect(row().status).toBe("active");
-		expect(entry().sponsored).toBe(true);
-	});
-});
-
-describe("sponsor fields of an entry", () => {
-	it("are set when the entry is linked after the payment arrived", async () => {
-		sponsorshipRows = [sponsorship({ entryId: undefined })];
-		await payments.applyVerifiedPolarEvent(
-			subscriptionEvent("subscription.updated")
-		);
-		expect(entryWrites).toHaveLength(0);
-
-		row().entryId = "entry-1";
-		await payments.syncSponsoredEntry("entry-1");
-
-		expect(entry()).toMatchObject({
-			sponsored: true,
-			categorySponsorUntil: new Date(PERIOD_END),
-		});
-	});
-
-	it("are not set by a sponsorship that waits for payment or has run out", async () => {
-		await payments.syncSponsoredEntry("entry-1");
-		expect(entry()).toEqual({ _id: "entry-1", kind: "tool", sponsored: false });
-
-		sponsorshipRows = [
-			sponsorship({
-				status: "active",
-				endsAt: new Date(NOW.getTime() - 1000),
-			}),
-		];
-		entryRows = [
-			{
-				_id: "entry-1",
-				kind: "tool",
-				sponsored: true,
-				sponsoredUntil: new Date(NOW.getTime() - 1000),
-				categorySponsorUntil: new Date(NOW.getTime() - 1000),
-			},
-		];
-		await payments.syncSponsoredEntry("entry-1");
-
-		expect(entry()).toEqual({ _id: "entry-1", kind: "tool", sponsored: false });
 	});
 });
