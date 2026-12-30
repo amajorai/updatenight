@@ -28,11 +28,22 @@ const buildEventSchema = new Schema(
 			enum: ["published", "cancelled"],
 			default: "published",
 		},
+		// Made by the form for one sending, so trying again after a lost answer
+		// finds this event. Left out when none was sent; never public.
+		eventKey: { type: String },
 	},
 	{ timestamps: true }
 );
 
 buildEventSchema.index({ status: 1, ownerPublic: 1, startsAt: 1, endsAt: 1 });
+// One event per sending of one person, however often the browser tries.
+buildEventSchema.index(
+	{ organizerId: 1, eventKey: 1 },
+	{
+		unique: true,
+		partialFilterExpression: { eventKey: { $type: "string" } },
+	}
+);
 
 const BuildEvent =
 	mongoose.models.BuildEvent ?? mongoose.model("BuildEvent", buildEventSchema);

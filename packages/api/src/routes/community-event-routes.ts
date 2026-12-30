@@ -1,7 +1,9 @@
 import { zValidator } from "@hono/zod-validator";
 import type { BuildEventRecord } from "@updatenight/db";
+import { isDuplicateKeyError } from "@updatenight/db/duplicate-key";
 import { isObjectId } from "@updatenight/db/object-id";
 import { Hono } from "hono";
+import { z } from "zod";
 import {
 	eventInputSchema,
 	eventQuerySchema,
@@ -16,6 +18,29 @@ import { overWriteBudget, TOO_MANY_WRITES } from "./community-write-budget.ts";
 
 // Build event routes. Mounted at "/" by community.ts.
 const community = new Hono<AppEnv>();
+
+/**
+ * What `POST /events` takes: the event, with the key the form made for this
+ * sending. Sending the same key again answers with the event it already made.
+ */
+const sentEventInputSchema = eventInputSchema.and(
+	z.object({ eventKey: z.uuid().optional() })
+);
+
+/** The id of the event that an earlier try of the same sending made, if any. */
+async function eventOfSending(
+	organizerId: string,
+	eventKey: string | undefined
+): Promise<string | null> {
+	if (!eventKey) {
+		return null;
+	}
+	const { BuildEvent } = await import("@updatenight/db");
+	const event = await BuildEvent.findOne({ eventKey, organizerId })
+		.select("_id")
+		.lean<Pick<BuildEventRecord, "_id"> | null>();
+	return event ? event._id.toString() : null;
+}
 
 /**
  * Adds or removes a participant on a listed event that also matches `match`.
@@ -87,13 +112,17 @@ community.get("/events/:eventId", async (c) => {
 community.post(
 	"/events",
 	requireUserMiddleware(),
-	zValidator("json", eventInputSchema),
+	zValidator("json", sentEventInputSchema),
 	async (c) => {
 		const user = c.get("user");
 		if (!user) {
 			return c.json({ error: "Unauthorized" }, 401);
 		}
 		const input = c.req.valid("json");
+		const earlier = await eventOfSending(user.id, input.eventKey);
+		if (earlier) {
+			return c.json({ id: earlier }, 200);
+		}
 		if (new Date(input.startsAt) < new Date()) {
 			return c.json({ error: "Start time must be in the future." }, 400);
 		}
@@ -107,16 +136,27 @@ community.post(
 			return c.json(TOO_MANY_WRITES, 429);
 		}
 
-		const event = await BuildEvent.create({
-			...input,
-			organizerId: user.id,
-			organizerHandle: profile.handle,
-			organizerName: profile.displayName,
-			ownerPublic: profile.isPublic,
-			startsAt: new Date(input.startsAt),
-			endsAt: new Date(input.endsAt),
-		});
-		return c.json({ id: event._id.toString() }, 201);
+		try {
+			const event = await BuildEvent.create({
+				...input,
+				organizerId: user.id,
+				organizerHandle: profile.handle,
+				organizerName: profile.displayName,
+				ownerPublic: profile.isPublic,
+				startsAt: new Date(input.startsAt),
+				endsAt: new Date(input.endsAt),
+			});
+			return c.json({ id: event._id.toString() }, 201);
+		} catch (error) {
+			// Two tries at once: the other one has the event.
+			const first = isDuplicateKeyError(error)
+				? await eventOfSending(user.id, input.eventKey)
+				: null;
+			if (first) {
+				return c.json({ id: first }, 200);
+			}
+			throw error;
+		}
 	}
 );
 

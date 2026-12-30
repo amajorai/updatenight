@@ -3,8 +3,10 @@ import {
 	dropEventDraft,
 	type EventDraft,
 	eventDraftOf,
+	keepEventAttempt,
 	keepEventDraft,
 	parseEventDraft,
+	readEventAttempt,
 	readEventDraft,
 	type TabStorage,
 } from "./event-draft";
@@ -80,7 +82,35 @@ describe("what was filled in for an event", () => {
 		).toEqual({ prize: "Swag" });
 	});
 
+	test("remembers the last try to list it until it is listed", () => {
+		const { held, open } = tab();
+		const attempt = { content: "{}", key: "key-1" };
+		expect(readEventAttempt("ana", open)).toBeNull();
+
+		keepEventDraft("ana", FIELDS, open);
+		keepEventAttempt("ana", attempt, open);
+		keepEventDraft("ana", { ...FIELDS, prize: "Swag" }, open);
+		expect(readEventAttempt("ana", open)).toEqual(attempt);
+		expect(readEventAttempt("ben", open)).toBeNull();
+
+		dropEventDraft(open);
+		expect(readEventAttempt("ana", open)).toBeNull();
+		expect(held.size).toBe(0);
+	});
+
+	test("ignores a stored try that is not one", () => {
+		const { held, open } = tab();
+		for (const raw of ["", "{", "7", '{"owner":"ana","attempt":{"key":7}}']) {
+			held.set("un:event-attempt:v1", raw);
+			expect(readEventAttempt("ana", open)).toBeNull();
+		}
+	});
+
 	test("a browser without storage only forgets", () => {
+		expect(readEventAttempt("ana", blocked)).toBeNull();
+		expect(() =>
+			keepEventAttempt("ana", { content: "{}", key: "key-1" }, blocked)
+		).not.toThrow();
 		expect(readEventDraft("ana", blocked)).toEqual({});
 		expect(keepEventDraft("ana", FIELDS, blocked)).toBe(false);
 		expect(() => dropEventDraft(blocked)).not.toThrow();

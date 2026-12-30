@@ -16,7 +16,7 @@ import { zonedInputToIso } from "@updatenight/ui/lib/time-zone";
 import { CalendarPlus } from "lucide-react";
 import { useRouter } from "next/navigation";
 import type { FormEvent } from "react";
-import { useState } from "react";
+import { useRef, useState } from "react";
 import { toast } from "sonner";
 import { PRIMARY_ACTION } from "@/src/components/gallery/gallery-classes";
 import { apiPost } from "@/src/lib/api";
@@ -24,7 +24,9 @@ import { ApiError, problemText } from "@/src/lib/api-error";
 import {
 	dropEventDraft,
 	eventDraftOf,
+	keepEventAttempt,
 	keepEventDraft,
+	readEventAttempt,
 	readEventDraft,
 } from "@/src/lib/event-draft";
 import {
@@ -34,6 +36,7 @@ import {
 	listHint,
 	listProblem,
 } from "@/src/lib/form-values";
+import { attemptFor, type SendAttempt } from "../composer/drafts";
 import { FieldLabel } from "./portfolio-project-fields";
 
 type EventMode = "online" | "in-person";
@@ -123,6 +126,19 @@ export function EventForm({
 	const [mode, setMode] = useState(() => eventMode(kept.mode));
 	const [startsAt, setStartsAt] = useState(kept.startsAt ?? "");
 	const [saving, setSaving] = useState(false);
+	const attempt = useRef<SendAttempt | null>(null);
+
+	/** The same key again for the same event, so it is never listed twice. */
+	function keyFor(payload: EventPayload): string {
+		const next = attemptFor(
+			attempt.current ?? readEventAttempt(owner),
+			JSON.stringify(payload),
+			() => crypto.randomUUID()
+		);
+		attempt.current = next;
+		keepEventAttempt(owner, next);
+		return next.key;
+	}
 
 	function keep(form: HTMLFormElement): boolean {
 		return keepEventDraft(owner, eventDraftOf(new FormData(form)));
@@ -148,7 +164,10 @@ export function EventForm({
 
 		setSaving(true);
 		try {
-			await apiPost("/api/community/events", payload);
+			await apiPost("/api/community/events", {
+				...payload,
+				eventKey: keyFor(payload),
+			});
 			dropEventDraft();
 			toast.success("Your event is listed");
 			onListed();

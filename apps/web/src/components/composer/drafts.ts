@@ -75,7 +75,8 @@ export function attemptFor(
 	return last?.content === content ? last : { content, key: makeKey() };
 }
 
-function isSendAttempt(value: unknown): value is SendAttempt {
+/** Whether a stored value is a try to post something. */
+export function isSendAttempt(value: unknown): value is SendAttempt {
 	const attempt = value as SendAttempt | null;
 	return (
 		typeof attempt === "object" &&

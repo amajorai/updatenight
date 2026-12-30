@@ -1,5 +1,6 @@
 import { describe, expect, it } from "bun:test";
 import { Brand } from "./brand.model";
+import { BuildEvent } from "./build-event.model";
 import { CommunityPost } from "./community-post.model";
 import { Entry } from "./entry.model";
 import { News } from "./news.model";
@@ -53,6 +54,21 @@ describe("indexes behind the public list queries", () => {
 		expect(sending?.[1]).toMatchObject({
 			unique: true,
 			partialFilterExpression: { postKey: { $type: "string" } },
+		});
+	});
+
+	it("keeps one event per sending and lets events without a key be", () => {
+		const sending = BuildEvent.schema
+			.indexes()
+			.find(
+				([keys]) =>
+					JSON.stringify(keys) ===
+					JSON.stringify({ organizerId: 1, eventKey: 1 })
+			);
+
+		expect(sending?.[1]).toMatchObject({
+			unique: true,
+			partialFilterExpression: { eventKey: { $type: "string" } },
 		});
 	});
 
