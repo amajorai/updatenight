@@ -24,7 +24,7 @@ bun install --frozen-lockfile
 echo "INSTALL_OK"
 
 cd apps/native
-bunx expo prebuild --platform ios --clean --no-install
+bun x expo prebuild --platform ios --clean --no-install
 echo "PREBUILD_OK"
 
 cd ios
