@@ -6,6 +6,7 @@ import {
 	expect,
 	it,
 	mock,
+	spyOn,
 } from "bun:test";
 import { Hono } from "hono";
 import type { AppEnv } from "../types.ts";
@@ -103,6 +104,33 @@ describe("billing webhook that the payment layer rejects", () => {
 		expect(response.status).toBe(400);
 		expect(await response.json()).toEqual({ error: "Webhook rejected" });
 		expect(handleWebhook).toHaveBeenCalledTimes(1);
+	});
+
+	it("leaves the kind of event and error in the log, and nothing about the buyer", async () => {
+		const log = spyOn(console, "error").mockImplementation(() => undefined);
+		try {
+			handleWebhook.mockImplementationOnce(() =>
+				Promise.reject(new TypeError("no plan for buyer@example.com"))
+			);
+			await billing.request("/webhook", {
+				method: "POST",
+				body: JSON.stringify({
+					type: "order.paid",
+					data: { customer: { email: "buyer@example.com" } },
+				}),
+			});
+			expect(log.mock.calls).toEqual([
+				["[billing] webhook failed: order.paid: TypeError"],
+			]);
+
+			handleWebhook.mockImplementationOnce(() => Promise.reject("stopped"));
+			await billing.request("/webhook", { method: "POST", body: "no json" });
+			expect(log.mock.calls[1]).toEqual([
+				"[billing] webhook failed: unknown event: string",
+			]);
+		} finally {
+			log.mockRestore();
+		}
 	});
 
 	it("gives the payment layer the raw body and the signature headers it verified", async () => {

@@ -39,6 +39,16 @@ const checkoutInputSchema = z
 		}
 	});
 
+/** The kind of a signed event, such as order.paid, for the log. */
+function eventTypeOf(body: string): string {
+	try {
+		const { type } = JSON.parse(body) as { type?: unknown };
+		return typeof type === "string" ? type.slice(0, 60) : "unknown event";
+	} catch {
+		return "unknown event";
+	}
+}
+
 // Webhook must be unauthenticated — Polar calls it directly
 billing.post("/webhook", async (c) => {
 	const secret = process.env.POLAR_WEBHOOK_SECRET ?? "";
@@ -72,7 +82,11 @@ billing.post("/webhook", async (c) => {
 				headers: c.req.raw.headers,
 			})
 		);
-	} catch {
+	} catch (error) {
+		// The message can name an account, so only the kinds are logged. Polar
+		// sends the event again after this answer.
+		const name = error instanceof Error ? error.name : typeof error;
+		console.error(`[billing] webhook failed: ${eventTypeOf(body)}: ${name}`);
 		return c.json({ error: "Webhook rejected" }, 400);
 	}
 	// The place in the Discord group follows the plan that is now stored.
