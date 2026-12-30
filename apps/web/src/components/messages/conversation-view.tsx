@@ -76,7 +76,9 @@ export function ConversationView({ initial }: { initial: ConversationDetail }) {
 	}
 
 	return (
-		<div ref={box}>
+		// Below lg the field rests on the line it sticks to (reply-dock.tsx), not
+		// above the page's own bottom room: the Ask button stands above that line.
+		<div className="max-lg:-mb-7" ref={box}>
 			<ConversationHead
 				onBlock={askBlock}
 				onDelete={askDelete}

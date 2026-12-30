@@ -118,7 +118,7 @@ export default async function ProjectsPage({
 						<label className="sr-only" htmlFor="project-search">
 							Search projects
 						</label>
-						<div className="flex h-10 min-w-0 flex-1 items-center gap-2.5 rounded-full bg-frame px-4 transition-colors focus-within:ring-2 focus-within:ring-ring hover:bg-frame-hover">
+						<div className="flex h-10 min-w-0 shrink-0 items-center gap-2.5 rounded-full bg-frame px-4 transition-colors focus-within:ring-2 focus-within:ring-ring hover:bg-frame-hover sm:flex-1">
 							<Search
 								aria-hidden="true"
 								className="size-4 shrink-0 text-foreground/40"

@@ -77,6 +77,13 @@ async function windowFor(person, view) {
 		reducedMotion: "reduce",
 		viewport: { height: view.height, width: view.width },
 	});
+	// The site is dark unless a person chose light; it does not ask the browser.
+	await context.addInitScript((theme) => {
+		// A mail preview is a closed frame without storage.
+		if (window === window.top) {
+			localStorage.setItem("theme", theme);
+		}
+	}, view.colorScheme);
 	if (person) {
 		await context.addCookies(
 			[...person.cookies].map(([name, value]) => ({ name, url: WEB, value }))
@@ -225,6 +232,34 @@ describe(`the real site in ${ENGINE}`, () => {
 		await page.waitForTimeout(2000);
 		assert.equal(await sheet.count(), 0, "Back opened the sheet again");
 		assert.equal(new URL(page.url()).pathname, "/directory");
+		await context.close();
+	});
+
+	it("covers no Send button on a phone", TIME, async () => {
+		const context = await windowFor(site.people.ada, VIEWS[1]);
+		const page = await context.newPage();
+		// Whether a finger in the middle and on each side meets the button itself.
+		const free = (button) => {
+			const { height, left, top, width } = button.getBoundingClientRect();
+			return [
+				[0.5, 0.5],
+				[0.5, 0.05],
+				[0.5, 0.95],
+				[0.05, 0.5],
+				[0.95, 0.5],
+			].every(([x, y]) =>
+				button.contains(
+					document.elementFromPoint(left + width * x, top + height * y)
+				)
+			);
+		};
+		await page.goto(`${WEB}/messages/${site.conversation}`, {
+			waitUntil: "load",
+		});
+		await page.getByRole("button", { name: "Ask Update Night" }).waitFor();
+		await page.waitForTimeout(2000);
+		const send = page.getByRole("button", { exact: true, name: "Send" });
+		assert.ok(await send.evaluate(free), "something covers Send");
 		await context.close();
 	});
 

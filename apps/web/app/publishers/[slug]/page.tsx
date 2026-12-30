@@ -12,7 +12,7 @@ import {
 	SECONDARY_ACTION,
 } from "@/src/components/gallery/gallery-classes";
 import { JsonLd } from "@/src/components/json-ld";
-import { PageShell } from "@/src/components/page-shell";
+import { PAGE_FRAME, PageShell } from "@/src/components/page-shell";
 import { OEmbedLink } from "@/src/components/share/oembed-link";
 import { PageShare } from "@/src/components/share/page-share";
 import { PublisherShare } from "@/src/components/share/publisher-share";
@@ -238,7 +238,9 @@ export default async function PublisherPage({ params, searchParams }: Props) {
 					{entries ? (
 						<BrandEntries entries={entries} />
 					) : (
-						<ErrorState description="We could not load this publisher's entries right now. The problem is on our side. Try again in a moment." />
+						<div className={PAGE_FRAME}>
+							<ErrorState description="We could not load this publisher's entries right now. The problem is on our side. Try again in a moment." />
+						</div>
 					)}
 				</div>
 			)}

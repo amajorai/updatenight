@@ -9,6 +9,7 @@ import {
 	DiscoveryShell,
 } from "@/src/components/discovery";
 import { SECTION_TITLE } from "@/src/components/gallery/gallery-classes";
+import { PAGE_FRAME } from "@/src/components/page-shell";
 
 interface Props {
 	entries: DiscoveryEntry[];
@@ -41,16 +42,23 @@ export function BrandEntries({ entries }: Props) {
 
 	if (entries.length === 0) {
 		return (
-			<EmptyState
-				description="Tools from this publisher appear here once they are published."
-				title="No published entries yet"
-			/>
+			<div className={PAGE_FRAME}>
+				<EmptyState
+					description="Tools from this publisher appear here once they are published."
+					title="No published entries yet"
+				/>
+			</div>
 		);
 	}
 
 	return (
 		<section aria-labelledby="publisher-directory">
-			<div className="mb-4 flex flex-wrap items-center justify-between gap-3">
+			<div
+				className={cn(
+					PAGE_FRAME,
+					"mb-4 flex flex-wrap items-center justify-between gap-3"
+				)}
+			>
 				<h2
 					className={`flex items-baseline gap-2 ${SECTION_TITLE}`}
 					id="publisher-directory"

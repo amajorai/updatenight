@@ -44,14 +44,14 @@ export function ShareBar({
 	return (
 		<div className={cn("flex items-center gap-1.5", className)}>
 			{label && (
-				<span className="mr-1 font-medium text-[11px] text-foreground/45 uppercase tracking-[0.1em]">
+				<span className="mr-1 font-medium text-[11px] text-foreground/45 uppercase tracking-[0.1em] max-sm:sr-only">
 					{label}
 				</span>
 			)}
 			<button
 				aria-label={copied ? "Link copied" : "Copy link"}
 				className={cn(
-					"inline-flex h-9 items-center gap-1.5 rounded-full px-3 font-medium text-[13px] transition-colors",
+					"inline-flex h-9 items-center gap-1.5 whitespace-nowrap rounded-full px-3 font-medium text-[13px] transition-colors",
 					copied
 						? "bg-foreground text-background"
 						: "bg-foreground/[0.06] text-foreground hover:bg-foreground/[0.1]"

@@ -47,6 +47,9 @@ class Person {
 			body: body === undefined ? undefined : JSON.stringify(body),
 			headers: {
 				...(body === undefined ? {} : { "Content-Type": "application/json" }),
+				// mongo() stops this process for seconds: a connection kept open can
+				// be gone by then, and the next call would fail on it.
+				Connection: "close",
 				Cookie: [...this.cookies].map(([k, v]) => `${k}=${v}`).join("; "),
 				Origin: WEB,
 			},
