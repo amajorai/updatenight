@@ -179,6 +179,41 @@ export const scenes = [
 		},
 	},
 	{
+		name: "back-keeps-the-place",
+		play: async ({ open, page, shot, site, view }) => {
+			if (view.width >= 500) {
+				return;
+			}
+			const place = () =>
+				page.evaluate(() => {
+					let box = document.getElementById("replies");
+					while (box && box.scrollTop === 0) {
+						box = box.parentElement;
+					}
+					return Math.round(box?.scrollTop ?? 0);
+				});
+			await open(`/news/${site.media.news.five}#replies`);
+			await loaded(page);
+			await page.waitForTimeout(1000);
+			const atReplies = await place();
+			await front(page).locator(".un-lb-trigger").scrollIntoViewIfNeeded();
+			const before = await place();
+			if (atReplies - before < 50) {
+				throw new Error(`no way back to tell: ${atReplies}, ${before}`);
+			}
+			await front(page).locator(".un-lb-trigger").click();
+			await viewer(page).waitFor();
+			await page.goBack();
+			await viewer(page).waitFor({ state: "hidden" });
+			await page.waitForTimeout(500);
+			const after = await place();
+			if (Math.abs(after - before) > 5) {
+				throw new Error(`Back moved the page from ${before} to ${after}`);
+			}
+			await shot("26-back-keeps-the-place");
+		},
+	},
+	{
 		context: { reducedMotion: "no-preference" },
 		name: "story-video",
 		play: async ({ open, page, shot, site }) => {

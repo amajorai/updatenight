@@ -13,6 +13,10 @@
  * so the next Back goes straight to the page before. One sheet handing over
  * to another (a menu row that opens a dialog) does the same.
  *
+ * With a `#part` in the address the browser would go to that part again on
+ * Back, away from where the reader was. So the entry under a sheet is told to
+ * leave the page where it is, until the sheet is closed.
+ *
  * The browser is passed in, so tests can run this against a fake history.
  */
 
@@ -20,6 +24,9 @@ export const BACK_STEP_KEY = "unBackStep";
 
 /** How long a link tap may take to turn into a page change. */
 export const NAVIGATION_WAIT_MS = 10_000;
+
+/** How long the browser may take to move the page after Back. */
+export const SCROLL_WAIT_MS = 100;
 
 /** One sheet, as the back steps see it. */
 export interface BackStepSheet {
@@ -56,6 +63,7 @@ export interface BackStepHost {
 			unused: string,
 			url?: string | URL | null
 		) => void;
+		scrollRestoration?: ScrollRestoration;
 		readonly state: unknown;
 	};
 	location: { readonly href: string };
@@ -138,6 +146,13 @@ export function createBackSteps(host: BackStepHost): BackSteps {
 		url == null ||
 		new URL(String(url), host.location.href).href === host.location.href;
 
+	/** Lets the browser move the page again, once no sheet is open. */
+	const freeScroll = () => {
+		if (history.scrollRestoration === "manual" && topIds().length === 0) {
+			history.scrollRestoration = "auto";
+		}
+	};
+
 	/** Takes a closed sheet's entry off the history, quietly. */
 	const takeOff = () => {
 		ownBackFrom = host.location.href;
@@ -191,6 +206,7 @@ export function createBackSteps(host: BackStepHost): BackSteps {
 					closing.delete(id);
 				}
 				replace(data, unused, url);
+				freeScroll();
 				return;
 			}
 			push(data, unused, url);
@@ -203,6 +219,8 @@ export function createBackSteps(host: BackStepHost): BackSteps {
 			(event) => {
 				const from = ownBackFrom;
 				ownBackFrom = null;
+				// The browser moves the page only after this event.
+				host.setTimeout(freeScroll, SCROLL_WAIT_MS);
 				if (from !== null && host.location.href === from) {
 					event.stopImmediatePropagation();
 				}
@@ -260,6 +278,9 @@ export function createBackSteps(host: BackStepHost): BackSteps {
 				closing.delete(last);
 				history.replaceState(state, "");
 			} else {
+				if (host.location.href.includes("#")) {
+					history.scrollRestoration = "manual";
+				}
 				history.pushState(state, "");
 			}
 		},

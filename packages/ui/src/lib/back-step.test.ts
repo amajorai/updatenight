@@ -5,10 +5,12 @@ import {
 	createBackSteps,
 	isPageChangeClick,
 	NAVIGATION_WAIT_MS,
+	SCROLL_WAIT_MS,
 	sheetIds,
 } from "./back-step";
 
 interface Entry {
+	scroll: ScrollRestoration;
 	state: unknown;
 	url: string;
 }
@@ -22,8 +24,8 @@ type Listener = (event: Event) => void;
  */
 function fakeTab(start = "https://un.test/directory") {
 	const entries: Entry[] = [
-		{ state: { page: "home" }, url: "https://un.test/" },
-		{ state: { page: "directory" }, url: start },
+		{ scroll: "auto", state: { page: "home" }, url: "https://un.test/" },
+		{ scroll: "auto", state: { page: "directory" }, url: start },
 	];
 	let index = 1;
 	const tasks: (() => void)[] = [];
@@ -72,6 +74,8 @@ function fakeTab(start = "https://un.test/directory") {
 			pushState: (data, _unused, url) => {
 				entries.splice(index + 1);
 				entries.push({
+					// A new entry starts with the choice of the one before it.
+					scroll: entries[index]?.scroll ?? "auto",
 					state: data,
 					url: new URL(String(url ?? entries[index]?.url), entries[index]?.url)
 						.href,
@@ -81,9 +85,16 @@ function fakeTab(start = "https://un.test/directory") {
 			replaceState: (data, _unused, url) => {
 				const here = entries[index] as Entry;
 				entries[index] = {
+					scroll: here.scroll,
 					state: data,
 					url: new URL(String(url ?? here.url), here.url).href,
 				};
+			},
+			get scrollRestoration() {
+				return entries[index]?.scroll ?? "auto";
+			},
+			set scrollRestoration(scroll) {
+				(entries[index] as Entry).scroll = scroll;
 			},
 			get state() {
 				return entries[index]?.state ?? null;
@@ -179,8 +190,8 @@ function sheet(
 	};
 }
 
-function setup() {
-	const tab = fakeTab();
+function setup(start?: string) {
+	const tab = fakeTab(start);
 	const steps = createBackSteps(tab.host);
 	tab.listenAsRouter();
 	return { steps, tab };
@@ -204,6 +215,37 @@ describe("phone sheet back steps", () => {
 
 		tab.back();
 		expect(tab.host.location.href).toBe("https://un.test/");
+	});
+
+	test("with a #part in the address, Back leaves the page where it is", () => {
+		const { steps, tab } = setup("https://un.test/news/1#replies");
+		const drawer = sheet(steps, "picture");
+		drawer.open();
+		tab.back();
+		// The browser reads this right after the event.
+		expect(tab.host.history.scrollRestoration).toBe("manual");
+		tab.wait(SCROLL_WAIT_MS);
+		expect(tab.host.history.scrollRestoration).toBe("auto");
+	});
+
+	test("a link in a sheet over a #part gives the new page its own scroll", () => {
+		const { steps, tab } = setup("https://un.test/news/1#replies");
+		const drawer = sheet(steps, "menu");
+		drawer.open();
+		tab.click("/directory");
+		drawer.close();
+		tab.host.history.pushState({ page: "directory" }, "", "/directory");
+		expect(tab.host.history.scrollRestoration).toBe("auto");
+	});
+
+	test("without a #part the browser's own scroll is left alone", () => {
+		const { steps, tab } = setup();
+		sheet(steps, "category").open();
+		expect(tab.entries.map((entry) => entry.scroll)).toEqual([
+			"auto",
+			"auto",
+			"auto",
+		]);
 	});
 
 	test("Forward opens it again without a new entry", () => {
