@@ -67,6 +67,17 @@ mock.module("evlog/ai", () => ({
 	createAILogger: () => ({ wrap: (model: unknown) => model }),
 	createEvlogIntegration: () => ({}),
 }));
+interface StreamOptions {
+	onError: (event: { error: unknown }) => void;
+	onFinish: () => void;
+}
+/** What the model does instead of the usual answer, when a test sets it. */
+let answerWith:
+	| ((
+			send: (part: Record<string, unknown>) => void,
+			options: StreamOptions
+	  ) => void)
+	| null = null;
 const actualAi = await import("ai");
 mock.module("ai", () => ({
 	...actualAi,
@@ -75,6 +86,7 @@ mock.module("ai", () => ({
 		messages: unknown;
 		system: string;
 		abortSignal: AbortSignal;
+		onError: StreamOptions["onError"];
 		onFinish: () => void;
 	}) => {
 		providerCalls++;
@@ -88,6 +100,11 @@ mock.module("ai", () => ({
 			toUIMessageStream: () =>
 				new ReadableStream({
 					start(controller) {
+						if (answerWith) {
+							answerWith((part) => controller.enqueue(part), options);
+							controller.close();
+							return;
+						}
 						controller.enqueue({ type: "start" });
 						controller.enqueue({ type: "text-start", id: "answer" });
 						controller.enqueue({
@@ -269,6 +286,79 @@ test("a chat with an id is saved for the member and read back on the next turn",
 	agent.conversations.clear();
 	await (await request(valid, headers)).text();
 	expect(agent.conversations.size).toBe(0);
+});
+
+const ownHeaders = {
+	Cookie: "session=value",
+	Origin: "https://frontend.example",
+};
+/** Asks, reads the answer to its end and lets the last save finish. */
+async function askToTheEnd(body: unknown) {
+	const response = await request(body, ownHeaders);
+	await response.text();
+	await new Promise((resolve) => setTimeout(resolve, 10));
+	return response.status;
+}
+function sayHi(send: (part: Record<string, unknown>) => void) {
+	send({ type: "text-start", id: "answer" });
+	send({ type: "text-delta", id: "answer", delta: "Hi" });
+	send({ type: "text-end", id: "answer" });
+}
+
+test("a chat deleted while it answers stays deleted", async () => {
+	signedIn = true;
+	quota.state.allowed = true;
+	agent.reset();
+	let savedFirst = false;
+	answerWith = (send, options) => {
+		savedFirst = agent.conversations.delete("user/chat-0002");
+		send({ type: "start" });
+		sayHi(send);
+		send({ type: "finish" });
+		options.onFinish();
+	};
+	try {
+		expect(await askToTheEnd({ id: "chat-0002", ...valid })).toBe(200);
+	} finally {
+		answerWith = null;
+	}
+	expect(savedFirst).toBe(true);
+	expect(agent.conversations.has("user/chat-0002")).toBe(false);
+});
+
+test("a question is only counted when something was answered", async () => {
+	signedIn = true;
+	quota.reset();
+	agent.reset();
+	const failAfter =
+		(before: typeof sayHi): typeof answerWith =>
+		(send, options) => {
+			send({ type: "start" });
+			before(send);
+			options.onError({ error: new Error("provider down") });
+			send({ type: "error", errorText: "failed" });
+		};
+	try {
+		answerWith = failAfter(() => undefined);
+		await askToTheEnd({ id: "chat-0003", ...valid });
+		expect(quota.refundQuota.mock.calls).toEqual([["personal-user", "chat"]]);
+
+		// Half an answer is an answer.
+		answerWith = failAfter(sayHi);
+		await askToTheEnd({ id: "chat-0004", ...valid });
+		expect(quota.refundQuota).toHaveBeenCalledTimes(1);
+	} finally {
+		answerWith = null;
+	}
+	await askToTheEnd({ id: "chat-0005", ...valid });
+	expect(quota.refundQuota).toHaveBeenCalledTimes(1);
+
+	// The server failed before it asked the model.
+	agent.module.loadConversationMessages.mockImplementationOnce(() =>
+		Promise.reject(new Error("database down"))
+	);
+	expect(await askToTheEnd({ id: "chat-0006", ...valid })).toBe(500);
+	expect(quota.refundQuota).toHaveBeenCalledTimes(2);
 });
 
 test("the chat reads the page for the signed-in member, and answers without it when that fails", async () => {

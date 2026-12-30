@@ -51,16 +51,18 @@ export async function runSubagentTask(options: SubagentOptions) {
 	if (count >= MAX_RUNNING_TASKS) {
 		return { state: "failed", error: TASK_BUSY_MESSAGE };
 	}
-	const started = await agent.startTask(userId, {
-		chatId,
-		taskId,
-		title: input.title,
-	});
-	if (!started) {
-		return { state: "failed", error: TASK_FAILED_MESSAGE };
-	}
+	// Counted before anything is awaited: the model can ask for several tasks
+	// in one step, and they all start at the same moment.
 	running.set(userId, count + 1);
 	try {
+		const started = await agent.startTask(userId, {
+			chatId,
+			taskId,
+			title: input.title,
+		});
+		if (!started) {
+			return { state: "failed", error: TASK_FAILED_MESSAGE };
+		}
 		const { text } = await generateText({
 			model,
 			system: subagentSystem(),

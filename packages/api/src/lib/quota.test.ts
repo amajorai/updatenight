@@ -26,9 +26,8 @@ mock.module("@updatenight/db", () => ({
 	Subscription: { findOne },
 }));
 
-const { consumeQuota, getQuotaUsage, getUserTier, weekWindow } = await import(
-	"./quota.ts"
-);
+const { consumeQuota, getQuotaUsage, getUserTier, refundQuota, weekWindow } =
+	await import("./quota.ts");
 
 // The limits a request is checked against, read from the filter of the write.
 function checkedLimits(): number[] {
@@ -101,6 +100,27 @@ describe("subscription tier access", () => {
 		await getUserTier("user-1");
 
 		expect(findOne).toHaveBeenCalledWith({ userId: "user-1" });
+	});
+});
+
+describe("giving a use back", () => {
+	it("takes one off the day and off this week, never below zero", async () => {
+		await refundQuota("org-1", "chat");
+
+		expect(updateOne.mock.calls).toEqual([
+			[
+				{ chatWindowUsed: { $gt: 0 }, id: "org-1" },
+				{ $inc: { chatWindowUsed: -1 } },
+			],
+			[
+				{
+					chatWeekReset: weekWindow(new Date()).key,
+					chatWeekUsed: { $gt: 0 },
+					id: "org-1",
+				},
+				{ $inc: { chatWeekUsed: -1 } },
+			],
+		]);
 	});
 });
 

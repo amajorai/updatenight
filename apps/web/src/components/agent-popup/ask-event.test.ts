@@ -1,4 +1,5 @@
 import { describe, expect, test } from "bun:test";
+import { CHAT_QUESTION_MAX_LENGTH } from "@updatenight/types/agent";
 import { ASK_MAX_LENGTH, onAsk, questionOf, requestAsk } from "./ask-event";
 
 describe("a question for the chat", () => {
@@ -9,6 +10,10 @@ describe("a question for the chat", () => {
 		);
 		expect(questionOf("  ")).toBeNull();
 		expect(questionOf({ text: "hi" })).toBeNull();
+	});
+
+	test("is never longer than the server takes", () => {
+		expect(questionOf("x".repeat(5000))?.length).toBe(CHAT_QUESTION_MAX_LENGTH);
 	});
 
 	test("reaches the chat, which takes it", () => {

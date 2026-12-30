@@ -4,6 +4,7 @@ import {
 	MESSAGE_BOXES,
 	type MessageSettings,
 } from "@updatenight/types";
+import { apiGet } from "@/src/lib/api";
 import { createLiveState } from "@/src/lib/live-state";
 import type { UnsentMessage } from "@/src/lib/messages";
 
@@ -30,6 +31,21 @@ export const unsentMessages = createLiveState<UnsentMessage[]>();
 
 /** Who may write to the viewer, and who they blocked, under "me". */
 export const messageSettings = createLiveState<MessageSettings>();
+
+export const SETTINGS_PATH = "/api/messages/settings";
+
+/**
+ * Reads the settings again after a block or an unblock in a conversation, so
+ * the account page lists the blocked people as they are now, on Back too.
+ */
+export async function refreshMessageSettings() {
+	messageSettings.reset();
+	try {
+		messageSettings.sync("me", await apiGet<MessageSettings>(SETTINGS_PATH));
+	} catch {
+		// The account page then shows what the server gives it.
+	}
+}
 
 function changeRows(
 	id: string,

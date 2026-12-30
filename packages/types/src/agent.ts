@@ -6,6 +6,9 @@
  * (lib/agent/agent-contract.ts), built on the constants below.
  */
 
+/** The longest text of one question to the chat. */
+export const CHAT_QUESTION_MAX_LENGTH = 2000;
+
 /** What a change does, as the approve card and the activity rows show it. */
 export const AGENT_ACTION_KINDS = [
 	"create",

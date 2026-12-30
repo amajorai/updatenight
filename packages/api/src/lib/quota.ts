@@ -338,6 +338,32 @@ export async function checkAndConsumeQuota(
 	return (await consumeQuota(orgId, tier, type)).allowed;
 }
 
+/**
+ * Gives back one use that was counted for nothing: the answer never came.
+ * A week that is over is left alone, and no counter goes below zero.
+ */
+export async function refundQuota(
+	orgId: string,
+	type: QuotaType
+): Promise<void> {
+	const fields = QUOTA_FIELDS[type];
+	const organizations = client.db().collection("organization");
+	await Promise.all([
+		organizations.updateOne(
+			{ id: orgId, [fields.windowUsed]: { $gt: 0 } },
+			{ $inc: { [fields.windowUsed]: -1 } }
+		),
+		organizations.updateOne(
+			{
+				id: orgId,
+				[fields.weekReset]: weekWindow(new Date()).key,
+				[fields.weekUsed]: { $gt: 0 },
+			},
+			{ $inc: { [fields.weekUsed]: -1 } }
+		),
+	]);
+}
+
 function usageOf(
 	org: Record<string, unknown> | null,
 	fields: QuotaFields,

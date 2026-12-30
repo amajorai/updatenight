@@ -22,6 +22,7 @@ import {
 
 const world = messageWorld();
 let viewer: Viewer = null;
+let session: unknown = null;
 let enabled = true;
 let over: string[] = [];
 
@@ -36,7 +37,8 @@ const app = appWithViewer(
 		enabled: () => enabled,
 		overLimit: async (kind) => over.includes(kind),
 	}),
-	() => viewer
+	() => viewer,
+	() => session
 );
 
 const NOBODYS_ID = "66db0000000000000000ffff";
@@ -87,6 +89,7 @@ async function openConversation(): Promise<SentMessage> {
 beforeEach(() => {
 	world.reset();
 	enabled = true;
+	session = null;
 	over = [];
 	sequence = 100;
 });
@@ -117,6 +120,25 @@ describe("who gets an answer", () => {
 		] as const) {
 			expect((await call(null, method, path)).status).toBe(401);
 		}
+	});
+
+	it("answers nobody who is signed in as somebody else", async () => {
+		const { conversationId: id } = await openConversation();
+		session = { session: { impersonatedBy: "an-admin" }, user: { id: BOB } };
+		for (const [method, path] of [
+			["GET", "/unread"],
+			["GET", "/settings"],
+			["GET", "/conversations"],
+			["GET", `/conversations/${id}`],
+			["DELETE", `/conversations/${id}`],
+		] as const) {
+			expect((await call(BOB, method, path)).status).toBe(403);
+		}
+		expect((await write(BOB, id, "Not from Bob")).status).toBe(403);
+		expect(world.db.DirectMessage.rows).toHaveLength(1);
+
+		session = { session: { id: "own" }, user: { id: BOB } };
+		expect((await call(BOB, "GET", `/conversations/${id}`)).status).toBe(200);
 	});
 
 	it("gives a third person the same answer as for no conversation", async () => {
@@ -279,6 +301,20 @@ describe("deleting", () => {
 		expect(world.db.DirectMessage.rows).toHaveLength(1);
 		await call(CLEO, "DELETE", `/conversations/${id}`);
 		expect(world.db.DirectMessage.rows).toHaveLength(0);
+	});
+});
+
+describe("deleting a message and then the conversation", () => {
+	it("keeps no text that both people deleted", async () => {
+		const { conversationId: id, message } = await openConversation();
+		await write(CLEO, id, "Only Bob deletes this");
+		await call(CLEO, "DELETE", `/conversations/${id}/messages/${message.id}`);
+		await call(BOB, "DELETE", `/conversations/${id}`);
+
+		expect(world.db.DirectMessage.rows.map(({ body }) => body)).toEqual([
+			"Only Bob deletes this",
+		]);
+		expect((await detail(CLEO, id)).messages).toHaveLength(1);
 	});
 });
 

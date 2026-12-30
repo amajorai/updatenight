@@ -21,9 +21,7 @@ import { useLiveState } from "@/src/lib/live-state";
 import { messageError } from "@/src/lib/messages";
 import { placeName } from "@/src/lib/names";
 import { MESSAGE_SETTINGS_ID } from "./message-settings-id";
-import { messageSettings } from "./message-state";
-
-const SETTINGS_PATH = "/api/messages/settings";
+import { messageSettings, SETTINGS_PATH } from "./message-state";
 
 const AUDIENCES: Record<MessageAudience, { hint: string; label: string }> = {
 	everyone: {

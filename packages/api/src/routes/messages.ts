@@ -54,6 +54,12 @@ const defaultDeps: MessageRouteDeps = {
 	overLimit: overMessageLimit,
 };
 
+/** Whether an admin is signed in as somebody else. */
+function isImpersonated(session: unknown): boolean {
+	const found = session as { session?: { impersonatedBy?: unknown } } | null;
+	return Boolean(found?.session?.impersonatedBy);
+}
+
 // One answer for a conversation of other people, a message that is not in
 // it, and one that does not exist.
 const NOT_FOUND = { error: "Not found" } as const;
@@ -122,6 +128,14 @@ export function createMessageRoutes(deps: MessageRouteDeps = defaultDeps) {
 		await next();
 	});
 	routes.use("*", requireUserMiddleware());
+	// Messages are for the two people in them. An admin who signed in as one
+	// of them can neither read nor write any.
+	routes.use("*", async (c, next) => {
+		if (isImpersonated(c.get("session"))) {
+			return c.json({ error: "Messages are private to their account." }, 403);
+		}
+		await next();
+	});
 
 	const viewerId = (c: Context<AppEnv>) => c.get("user")?.id ?? "";
 

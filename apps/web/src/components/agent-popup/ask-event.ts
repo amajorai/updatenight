@@ -1,8 +1,10 @@
+import { CHAT_QUESTION_MAX_LENGTH } from "@updatenight/types/agent";
+
 /** Asks the Update Night chat a question from elsewhere on the page. */
 const ASK_EVENT = "un:ask-agent";
 
-/** The longest question the composer dock sends. */
-export const ASK_MAX_LENGTH = 4000;
+/** The longest question the composer dock sends: what the server takes. */
+export const ASK_MAX_LENGTH = CHAT_QUESTION_MAX_LENGTH;
 
 /** A question on its way to the chat, which may still be loading. */
 export interface AskedQuestion {

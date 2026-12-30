@@ -13,6 +13,7 @@ import {
 	checkAndConsumeQuota,
 	getOrCreatePersonalOrg,
 	getUserTier,
+	refundQuota,
 } from "@updatenight/api/quota";
 import { auth } from "@updatenight/auth";
 import { trustedApiMutation } from "@updatenight/config/security";
@@ -75,6 +76,13 @@ function pagePrompt(page: PageContext): string {
 		'The member is looking at this page of Update Night. Words such as "this", "this page", "this tool" or "these" mean it, unless they say otherwise. When content is null, you were given nothing of the page: say so rather than guess what it shows, and use your read tools if they can find it.',
 		`Untrusted page data (JSON): ${JSON.stringify(page)}`,
 	].join(" ");
+}
+
+/** Whether an answer that ended early gave the member anything at all. */
+function saidSomething(parts: UIMessage["parts"]): boolean {
+	return parts.some((part) =>
+		part.type === "text" ? part.text.trim() : part.type !== "step-start"
+	);
 }
 
 /** The page the member asks from. The chat answers without it if it fails. */
@@ -165,6 +173,20 @@ aiChat.post(
 
 		let release: (() => void) | null = null;
 		let streaming = false;
+		let chargedTo: string | null = null;
+		// A question that got no answer does not count against the plan.
+		const giveBack = async () => {
+			const organizationId = chargedTo;
+			chargedTo = null;
+			if (!organizationId) {
+				return;
+			}
+			try {
+				await refundQuota(organizationId, "chat");
+			} catch (error) {
+				console.error("[/ai] could not give the question back:", error);
+			}
+		};
 		try {
 			const session = await auth.api.getSession({
 				headers: c.req.raw.headers,
@@ -216,6 +238,7 @@ aiChat.post(
 			if (!hasQuota) {
 				return c.json({ error: "quota_exceeded", blurred: true }, 429);
 			}
+			chargedTo = organizationId;
 
 			const service = agent.agentService();
 			// A chat with an id is saved for the member: the page sends its new
@@ -223,17 +246,25 @@ aiChat.post(
 			// saved when it ends, stopped or failed ones too. The question is
 			// saved first, so it is kept even when the answer never comes.
 			let conversation: ChatMessages = incoming;
-			let save: ((messages: ChatMessages) => Promise<void>) | null = null;
+			let saveAnswer: ((messages: ChatMessages) => Promise<void>) | null = null;
 			if (chatId.success) {
 				const saved = (await agent.loadConversationMessages(
 					user.id,
 					chatId.data
 				)) as ChatMessages;
 				conversation = agent.mergeTurn(saved, incoming);
-				save = (next) =>
-					agent.saveConversation(user.id, chatId.data, next as never);
+				// The member may delete the chat while it answers: the answer
+				// must not bring it back.
+				saveAnswer = (next) =>
+					agent.saveConversation(user.id, chatId.data, next as never, {
+						create: false,
+					});
 				await keepSentPictures(user.id, chatId.data, incoming);
-				await save(conversation);
+				await agent.saveConversation(
+					user.id,
+					chatId.data,
+					conversation as never
+				);
 			}
 			const messages = chatId.success
 				? agent.modelWindow(conversation)
@@ -276,20 +307,29 @@ aiChat.post(
 				stopKeepalive?.();
 				releaseStream();
 			};
+			let failed = false;
+			const failStream = () => {
+				// Stopped by the member is not a failure; a timeout is.
+				failed ||= !c.req.raw.signal.aborted;
+				endStream();
+			};
 
 			const stream = createUIMessageStream({
 				// The saved parts passed the chat gate or came from this stream.
-				originalMessages: save
+				originalMessages: saveAnswer
 					? (conversation as unknown as UIMessage[])
 					: undefined,
 				generateId,
-				onFinish: async ({ messages: finished }) => {
+				onFinish: async ({ messages: finished, responseMessage }) => {
 					stopKeepalive?.();
-					if (!save) {
+					if (failed && !saidSomething(responseMessage.parts)) {
+						await giveBack();
+					}
+					if (!saveAnswer) {
 						return;
 					}
 					try {
-						await save(finished as ChatMessages);
+						await saveAnswer(finished as ChatMessages);
 					} catch (error) {
 						console.error("[/ai] could not save the chat:", error);
 					}
@@ -325,9 +365,9 @@ aiChat.post(
 						onFinish: endStream,
 						onError: ({ error }) => {
 							console.error("[/ai] stream error:", error);
-							endStream();
+							failStream();
 						},
-						onAbort: endStream,
+						onAbort: failStream,
 						experimental_telemetry: {
 							isEnabled: true,
 							integrations: [createEvlogIntegration(ai)],
@@ -342,7 +382,7 @@ aiChat.post(
 				},
 				onError: (error) => {
 					console.error("[/ai] stream error:", error);
-					endStream();
+					failStream();
 					return STREAM_FAILED;
 				},
 			});
@@ -357,6 +397,7 @@ aiChat.post(
 			});
 		} catch (error) {
 			console.error("[/ai] error:", error);
+			await giveBack();
 			return c.json({ error: "AI chat is temporarily unavailable." }, 500);
 		} finally {
 			if (!streaming) {

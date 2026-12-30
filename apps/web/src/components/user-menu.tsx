@@ -31,7 +31,6 @@ import {
 	User,
 } from "lucide-react";
 import Link from "next/link";
-import { useRouter } from "next/navigation";
 import { useEffect, useState } from "react";
 import { toast } from "sonner";
 import { ONBOARD_AGENT_LABEL } from "@/src/components/agent-onboarding/agent-onboarding-button";
@@ -223,7 +222,6 @@ export function AccountMenu({
 	user: Viewer;
 	variant?: AccountMenuVariant;
 }) {
-	const router = useRouter();
 	const unreadMessages = useUnreadMessages();
 
 	const handleSignOut = async () => {
@@ -242,7 +240,9 @@ export function AccountMenu({
 						forgetLiveState();
 						resetItemReactions();
 						await purgeUserData();
-						router.push("/");
+						// A full load: the router keeps the pages of this account and
+						// would show them again on Back.
+						window.location.assign("/");
 					},
 				},
 			});

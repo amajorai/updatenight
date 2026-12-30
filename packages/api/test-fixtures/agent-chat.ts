@@ -33,11 +33,16 @@ export function fakeAgentChat() {
 			structuredClone(conversations.get(`${userId}/${chatId}`) ?? [])
 	);
 	const saveConversation = mock(
-		(userId: string, chatId: string, messages: SavedMessage[]) => {
-			conversations.set(
-				`${userId}/${chatId}`,
-				structuredClone(messagesToSave(messages))
-			);
+		(
+			userId: string,
+			chatId: string,
+			messages: SavedMessage[],
+			{ create }: { create: boolean } = { create: true }
+		) => {
+			const key = `${userId}/${chatId}`;
+			if (create || conversations.has(key)) {
+				conversations.set(key, structuredClone(messagesToSave(messages)));
+			}
 			return Promise.resolve();
 		}
 	);

@@ -1,7 +1,11 @@
 import { beforeEach, describe, expect, it } from "bun:test";
 import { fakeAgentChat } from "@updatenight/api/test-fixtures/agent-chat";
 import type { LanguageModel } from "ai";
-import { runSubagentTask, TASK_FAILED_MESSAGE } from "./ai-subagent.ts";
+import {
+	runSubagentTask,
+	TASK_BUSY_MESSAGE,
+	TASK_FAILED_MESSAGE,
+} from "./ai-subagent.ts";
 
 const usage = {
 	inputTokens: { total: 1, noCache: 1, cacheRead: 0, cacheWrite: 0 },
@@ -100,6 +104,21 @@ describe("a subagent task", () => {
 		expect(agent.module.finishTask).toHaveBeenCalledWith("person-1", "call-1", {
 			error: TASK_FAILED_MESSAGE,
 		});
+	});
+
+	it("runs two at once and no more, also when three start together", async () => {
+		const model = fakeModel([[{ type: "text", text: "Done." }]]);
+		const outcomes = await Promise.all(
+			["call-3", "call-4", "call-5"].map((id) => run(model, id))
+		);
+		expect(outcomes.map(({ state }) => state)).toEqual([
+			"done",
+			"done",
+			"failed",
+		]);
+		expect(outcomes[2]?.error).toBe(TASK_BUSY_MESSAGE);
+		// Both places are free again.
+		expect((await run(model, "call-6")).state).toBe("done");
 	});
 
 	it("does not run a task id twice", async () => {

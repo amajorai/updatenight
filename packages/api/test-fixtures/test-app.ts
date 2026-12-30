@@ -9,7 +9,8 @@ export type Viewer = AppEnv["Variables"]["user"];
 
 // A Hono app that sets the viewer read from `viewer` on every request and
 // mounts `route` (any route app of this package) under `path`. The viewer is
-// read per request, so a test can change it between calls.
+// read per request, so a test can change it between calls. `session` is the
+// answer of getSession, for routes that look at the session itself.
 export function appWithViewer<
 	E extends Env,
 	S extends Schema,
@@ -17,10 +18,12 @@ export function appWithViewer<
 >(
 	path: string,
 	route: Hono<E, S, BasePath>,
-	viewer: () => Viewer
+	viewer: () => Viewer,
+	session: () => unknown = () => null
 ): Hono<AppEnv> {
 	const app = new Hono<AppEnv>();
 	app.use("*", async (c, next) => {
+		c.set("session", session());
 		c.set("user", viewer());
 		// Two-step sign-in has its own tests (middleware/guards.two-step.test.ts).
 		c.set("twoStepCheck", async () => null);

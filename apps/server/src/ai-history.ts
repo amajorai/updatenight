@@ -1,7 +1,10 @@
 import type { ActionRecord } from "@updatenight/api/agent";
 import { MAX_MESSAGE_PICTURES } from "@updatenight/api/agent-picture-data";
 import type { ChatPictureFile } from "@updatenight/api/agent-pictures";
-import { AGENT_TASK_TOOL_NAME } from "@updatenight/types/agent";
+import {
+	AGENT_TASK_TOOL_NAME,
+	CHAT_QUESTION_MAX_LENGTH,
+} from "@updatenight/types/agent";
 import type { ModelMessage } from "ai";
 import type { z } from "zod";
 import { type ChatInput, chatInput } from "./ai-security.ts";
@@ -24,7 +27,6 @@ import { type ChatInput, chatInput } from "./ai-security.ts";
  */
 
 export const MAX_CHAT_MESSAGES = 32;
-export const MAX_CHAT_MESSAGE_CHARACTERS = 2000;
 export const MAX_ASSISTANT_TEXT_CHARACTERS = 8000;
 export const MAX_CHAT_HISTORY_CHARACTERS = 24_000;
 /** The most parts of a member's message, its pictures not counted. */
@@ -136,7 +138,7 @@ function checkUserMessage(
 		} else if (
 			part.type === "text" &&
 			(part.text.trim().length === 0 ||
-				part.text.length > MAX_CHAT_MESSAGE_CHARACTERS)
+				part.text.length > CHAT_QUESTION_MAX_LENGTH)
 		) {
 			context.addIssue({ code: "custom", message: "Invalid text.", path });
 		}

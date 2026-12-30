@@ -49,6 +49,7 @@ import { CONVERSATIONS_QUERY_KEY, HistoryList } from "./history-list";
 import { ChatLoading, storeChatId, useOpenChat } from "./open-chat";
 import { PageContextProvider, usePageContext } from "./page-context-bar";
 import { SLOTS, STARTERS } from "./popup-slots";
+import { withSavedMessages } from "./saved-messages";
 import { useSendAsked } from "./use-asked";
 import { ChatPicturesContext, useChatPictures } from "./use-chat-pictures";
 
@@ -190,22 +191,19 @@ export default function AgentPopup({
 	useEffect(() => {
 		const reopened = open && !wasOpen.current;
 		wasOpen.current = open;
-		if (!reopened || busy || !started) {
+		if (!reopened || busy || messages.length === 0) {
 			return;
 		}
 		fetchConversation(chatId)
 			.then((saved) => {
 				if (saved && saved.messages.length > 0) {
 					setMessages((current) =>
-						current.at(-1)?.id === saved.messages.at(-1)?.id &&
-						current.length === saved.messages.length
-							? current
-							: saved.messages
+						withSavedMessages(current, messages, saved.messages)
 					);
 				}
 			})
 			.catch(() => undefined);
-	}, [busy, chatId, open, setMessages, started]);
+	}, [busy, chatId, messages, open, setMessages]);
 
 	const waiting = isWaitingForApproval(messages, settled, Date.now());
 	useEffect(() => {

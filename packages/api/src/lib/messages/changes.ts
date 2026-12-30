@@ -109,7 +109,14 @@ export async function clearConversation(
 	const current = (await DirectConversation.findOne({
 		_id: conversation._id,
 	}).lean()) as DirectConversationRecord | null;
-	const theirs = current?.clearedAt?.[otherMember(conversation, userId)];
+	const otherId = otherMember(conversation, userId);
+	// The other person may have deleted some of the messages one by one.
+	await DirectMessage.deleteMany({
+		conversationId: String(conversation._id),
+		createdAt: { $lte: now },
+		deletedFor: otherId,
+	});
+	const theirs = current?.clearedAt?.[otherId];
 	if (theirs) {
 		await DirectMessage.deleteMany({
 			conversationId: String(conversation._id),

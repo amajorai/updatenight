@@ -142,12 +142,14 @@ export async function loadConversationMessages(
 
 /**
  * Saves the conversation's messages, making it on the first turn. The title
- * follows the member's first words until they rename it.
+ * follows the member's first words until they rename it. With `create` off
+ * a conversation that was deleted meanwhile stays deleted.
  */
 export async function saveConversation(
 	userId: string,
 	chatId: string,
-	messages: SavedMessage[]
+	messages: SavedMessage[],
+	{ create }: { create: boolean } = { create: true }
 ): Promise<void> {
 	const AgentConversation = await collection();
 	const kept = messagesToSave(messages);
@@ -158,7 +160,7 @@ export async function saveConversation(
 			$set: { messages: kept, messageCount: kept.length },
 			$setOnInsert: { renamed: false, title },
 		},
-		{ upsert: true }
+		{ upsert: create }
 	);
 	await AgentConversation.updateOne(
 		{ userId, chatId, renamed: { $ne: true }, title: { $ne: title } },

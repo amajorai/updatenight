@@ -22,6 +22,7 @@ import {
 	dropConversation,
 	messageDrafts,
 	readConversation,
+	refreshMessageSettings,
 	unsentMessages,
 } from "./message-state";
 import { usePoll } from "./use-poll";
@@ -230,6 +231,7 @@ export function useConversation(initial: ConversationDetail) {
 		if (done) {
 			dropConversation(id);
 			changed({ blocked: true, send: "closed" });
+			refreshMessageSettings();
 		}
 	}
 
@@ -240,6 +242,7 @@ export function useConversation(initial: ConversationDetail) {
 		);
 		if (done) {
 			changed({ blocked: false });
+			refreshMessageSettings();
 		}
 	}
 

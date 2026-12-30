@@ -10,6 +10,8 @@ import {
 	useLayoutEffect,
 	useRef,
 } from "react";
+import { requireConnection } from "@/src/lib/offline/use-online";
+import { ASK_MAX_LENGTH } from "./ask-event";
 import { AddPictureButton, PictureStrip } from "./chat-pictures";
 import { PageContextBar } from "./page-context-bar";
 import { ChatPicturesContext } from "./use-chat-pictures";
@@ -59,7 +61,8 @@ export function Composer({
 
 	const send = () => {
 		const content = value.trim();
-		if (empty || busy || uploading) {
+		// Offline nothing is sent, so the words stay in the field.
+		if (empty || busy || uploading || !requireConnection()) {
 			return;
 		}
 		onSend({ role: "user", content });
@@ -101,6 +104,7 @@ export function Composer({
 					className="min-h-9 flex-1 resize-none bg-transparent py-2 text-[14px] text-foreground leading-[1.4] outline-none placeholder:text-muted-foreground"
 					enterKeyHint="send"
 					id={id}
+					maxLength={ASK_MAX_LENGTH}
 					onChange={(event) => onChange(event.target.value)}
 					onKeyDown={onKeyDown}
 					placeholder="Ask Update Night"

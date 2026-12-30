@@ -46,6 +46,9 @@ export function fakeChatQuota(orgId = "personal-org-1") {
 			async (_organizationId: string, _tier: string, _kind: string) =>
 				state.allowed
 		),
+		refundQuota: mock(async (_organizationId: string, _kind: string) => {
+			// Counted by the mock.
+		}),
 	};
 	const expectChatTaken = () =>
 		expect(module.checkAndConsumeQuota).toHaveBeenCalledWith(
