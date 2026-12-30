@@ -64,6 +64,17 @@ describe("ownProfileTarget", () => {
 		).toBe("/login?redirect=%2Fportfolio");
 	});
 
+	it("sends a visitor back to the sheet they asked for", () => {
+		expect(
+			ownProfileTarget({
+				from: "/portfolio",
+				handle: null,
+				search: new URLSearchParams("sheet=edit&x=//example.com"),
+				signedIn: false,
+			})
+		).toBe("/login?redirect=%2Fportfolio%3Fsheet%3Dedit");
+	});
+
 	it("sends you to your own page with the tab and sheet asked for", () => {
 		expect(
 			ownProfileTarget({

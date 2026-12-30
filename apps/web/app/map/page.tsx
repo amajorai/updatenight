@@ -1,10 +1,11 @@
 import type { WorldMapResult } from "@updatenight/types/map-places";
 import { MapPin } from "lucide-react";
 import type { Metadata } from "next";
+import type { ReactNode } from "react";
 import { EmptyState } from "@/src/components/community/empty-state";
+import { OwnPlaceNote } from "@/src/components/community/map/own-place-note";
 import { PlacePeople } from "@/src/components/community/map/place-people";
 import { WorldMap } from "@/src/components/community/map/world-map";
-import { RailNote } from "@/src/components/community/rail-note";
 import {
 	RULED,
 	SECTION_TITLE,
@@ -12,12 +13,12 @@ import {
 } from "@/src/components/gallery/gallery-classes";
 import { NetworkLayout } from "@/src/components/network-layout";
 import { PageHeader } from "@/src/components/page-header";
+import { getServerSession } from "@/src/lib/auth-server";
 import { placeName } from "@/src/lib/names";
+import { getOwnProfile } from "@/src/lib/own-profile";
 import { buildMetadata, COMMUNITY_INDEXABLE } from "@/src/lib/seo/metadata";
 import { serverFetch } from "@/src/lib/server-api";
-import { builderCount } from "@/src/lib/world-map";
-
-const EDIT_PROFILE = "/portfolio?sheet=edit";
+import { builderCount, EDIT_MAP_PLACE } from "@/src/lib/world-map";
 
 export const metadata: Metadata = buildMetadata({
 	description:
@@ -35,18 +36,33 @@ async function getMap(): Promise<WorldMapResult | null> {
 	}
 }
 
-function MapBody({ map }: { map: WorldMapResult | null }) {
+/** The viewer's own profile, null for a visitor. */
+async function getViewerProfile() {
+	return (await getServerSession()) ? await getOwnProfile() : null;
+}
+
+function MapBody({
+	map,
+	ownPlace,
+}: {
+	map: WorldMapResult | null;
+	/** The viewer's own place, here on screens without the right column. */
+	ownPlace: ReactNode;
+}) {
 	if (!map) {
 		return (
-			<p className="text-[14px] text-foreground/55">
-				The map did not load. Try again in a minute.
-			</p>
+			<>
+				<p className="text-[14px] text-foreground/55">
+					The map did not load. Try again in a minute.
+				</p>
+				<div className="mt-6 xl:hidden">{ownPlace}</div>
+			</>
 		);
 	}
 	if (map.places.length === 0) {
 		return (
 			<EmptyState
-				actionHref={EDIT_PROFILE}
+				actionHref={EDIT_MAP_PLACE}
 				actionLabel="Edit your profile"
 				description="Turn on the world map in your profile and pick a country or city."
 				icon={MapPin}
@@ -60,6 +76,7 @@ function MapBody({ map }: { map: WorldMapResult | null }) {
 			<p className="mt-2 text-[12px] text-foreground/45">
 				Map shape: Natural Earth.
 			</p>
+			<div className="mt-6 xl:hidden">{ownPlace}</div>
 			<div className="mt-10 flex items-baseline justify-between gap-3">
 				<h2 className={SECTION_TITLE}>All places</h2>
 				<span className={TAG}>{builderCount(map.total)}</span>
@@ -80,27 +97,16 @@ function MapBody({ map }: { map: WorldMapResult | null }) {
  * on are here, at the country or city they picked from a list.
  */
 export default async function MapPage() {
-	const map = await getMap();
+	const [map, profile] = await Promise.all([getMap(), getViewerProfile()]);
+	const ownPlace = <OwnPlaceNote profile={profile} />;
 	return (
-		<NetworkLayout
-			active="talent"
-			rightRail={
-				<RailNote
-					href={EDIT_PROFILE}
-					linkLabel="Edit your profile"
-					title="Add yourself"
-				>
-					Turn on the world map in your profile and pick a country or city. It
-					is off until you do.
-				</RailNote>
-			}
-		>
+		<NetworkLayout active="talent" wideRail={ownPlace}>
 			<PageHeader
 				subtitle="Builders by the country or city they chose to share."
 				title={placeName("/map")}
 			/>
 			<div className="mt-8">
-				<MapBody map={map} />
+				<MapBody map={map} ownPlace={ownPlace} />
 			</div>
 		</NetworkLayout>
 	);

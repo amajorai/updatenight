@@ -94,17 +94,17 @@ export function ownProfileTarget({
 	search,
 	signedIn,
 }: {
-	/** The address asked for, to come back to after signing in. */
+	/** The path asked for, to come back to after signing in. */
 	from: string;
 	handle: string | null;
 	search: URLSearchParams;
 	signedIn: boolean;
 }): string {
-	if (!signedIn) {
-		return `/login?redirect=${encodeURIComponent(from)}`;
-	}
 	const tab = personTabOf(search.get("tab"));
 	const sheet = personSheetOf(search.get("sheet"));
+	if (!signedIn) {
+		return `/login?redirect=${encodeURIComponent(from + personQuery({ sheet, tab }))}`;
+	}
 	if (!handle) {
 		return personPagePath(OWN_DRAFT_HANDLE, {
 			sheet: sheet === "import" ? sheet : "edit",

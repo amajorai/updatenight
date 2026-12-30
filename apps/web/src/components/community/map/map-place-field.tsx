@@ -65,8 +65,8 @@ export function MapPlaceField({
 					<span className="block font-medium">Show me on the world map</span>
 					<span className="mt-1 block text-foreground/50">
 						Anyone can see your name at the country or city you pick here. We
-						never use your device's location. Hiding your profile turns this
-						off.
+						never use your device's location. The map only has public profiles,
+						so hiding yours turns this off.
 					</span>
 				</span>
 			</label>

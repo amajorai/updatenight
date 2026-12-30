@@ -15,6 +15,7 @@ import { after, before, describe, it } from "node:test";
 import { chromium, webkit } from "playwright";
 import { jobCases } from "./real-site.jobs.mjs";
 import { checkLinks, lookAt } from "./real-site.look.mjs";
+import { mapCases } from "./real-site.map.mjs";
 import { addresses } from "./real-site.pages.mjs";
 import { seed, seedProblems } from "./real-site.seed.mjs";
 import {
@@ -333,6 +334,7 @@ describe(`the real site in ${ENGINE}`, () => {
 		await context.close();
 	});
 
+	mapCases({ out: OUT, people: () => site.people, views: VIEWS, windowFor });
 	jobCases({ out: OUT, site: () => site, views: VIEWS, windowFor });
 
 	it("hides messages when they are off", TIME, async () => {
