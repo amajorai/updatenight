@@ -10,6 +10,8 @@ import {
 	stopNativeFixture,
 	webUrl,
 } from "./native-workflows.fixture.mjs";
+import { articlePost, photoPost, servePhotos } from "./post-media.fixture.mjs";
+import { APP_CODE, RECOVERY_CODE } from "./sign-in-steps.fixture.mjs";
 
 // SITE_URL of lib/site.ts, which this plain script cannot import.
 const SITE_URL = "https://app.updatenight.com";
@@ -237,6 +239,80 @@ describe("native app browser workflows", () => {
 			assert.deepEqual(pageErrors, []);
 		} finally {
 			await context.close();
+		}
+	});
+
+	it("shows the photos of a post and opens one, and opens an article on the website", async () => {
+		const { context, page, pageErrors } = await openNativePage({
+			posts: [photoPost, articlePost],
+		});
+		try {
+			await servePhotos(context);
+			await page.reload({ waitUntil: "domcontentloaded" });
+			await page.getByText(photoPost.body, { exact: true }).waitFor();
+			// The photo that is gone leaves its place to the others.
+			const second = page.getByRole("button", { name: "Photo 2 of 2 from Ada Builder" });
+			await second.waitFor();
+			assert.equal(await page.getByRole("button", { name: "A photo that is gone" }).count(), 0);
+			const box = await second.boundingBox();
+			assert.ok(box && box.width > 100 && box.height > 100, "a photo should have a size");
+
+			await second.click();
+			await page.getByText("2 of 2", { exact: true }).waitFor();
+			assert.equal(new URL(page.url()).pathname, "/", "a photo should not open the post");
+			await page.getByRole("button", { name: "Close" }).click();
+			await page.getByText("2 of 2", { exact: true }).waitFor({ state: "detached" });
+			await page.getByRole("button", { name: "A blue lamp on a desk" }).click();
+			await page.getByText("1 of 2", { exact: true }).waitFor();
+			await page.getByText("A blue lamp on a desk", { exact: true }).waitFor();
+			await page.getByRole("button", { name: "Close" }).click();
+
+			assert.equal(await page.getByText(articlePost.body, { exact: true }).count(), 0);
+			await page.getByText("Article · 4 min read", { exact: true }).waitFor();
+			const articleAddress = `${SITE_URL}/articles/${articlePost.id}`;
+			const article = await followExternalUrl(context, page, articleAddress, () =>
+				page.getByText(articlePost.article.title, { exact: true }).click(),
+			);
+			assert.equal(article.url(), articleAddress);
+			assert.deepEqual(pageErrors, []);
+		} finally {
+			await context.close();
+		}
+	});
+
+	it("asks for the second step of a sign-in and takes both kinds of code", async () => {
+		for (const way of ["app", "recovery"]) {
+			const { context, page, fixture, pageErrors } = await openNativePage({ secondStep: true });
+			try {
+				await page.goto(`${webUrl}/sign-in`, { waitUntil: "domcontentloaded" });
+				const signIn = async () => {
+					await page.getByPlaceholder("you@example.com").fill("builder@example.test");
+					await page.getByPlaceholder("Your password").fill("right-password");
+					await page.getByText("Sign in", { exact: true }).last().click();
+					await page.getByText("Confirm it is you", { exact: true }).waitFor();
+				};
+				await signIn();
+				if (way === "app") {
+					await page.getByText("Start again", { exact: true }).click();
+					await signIn();
+					const code = page.getByPlaceholder("123456");
+					await code.fill("111 111");
+					await page
+						.getByText("That code is not right. Check the app and try again.", { exact: true })
+						.waitFor();
+					assert.equal(await code.inputValue(), "");
+					await code.fill(APP_CODE);
+				} else {
+					await page.getByText("Use a recovery code", { exact: true }).click();
+					await page.getByPlaceholder("One of the codes you saved").fill(RECOVERY_CODE);
+					await page.getByText("Confirm", { exact: true }).click();
+				}
+				await page.getByText("Confirm it is you", { exact: true }).waitFor({ state: "detached" });
+				assert.ok(fixture.session, "the right code should sign in");
+				assert.deepEqual(pageErrors, []);
+			} finally {
+				await context.close();
+			}
 		}
 	});
 

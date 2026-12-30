@@ -1,5 +1,4 @@
 import { useForm } from "@tanstack/react-form";
-import { useQueryClient } from "@tanstack/react-query";
 import * as WebBrowser from "expo-web-browser";
 import {
 	Button,
@@ -8,7 +7,6 @@ import {
 	Label,
 	Spinner,
 	TextField,
-	useToast,
 } from "heroui-native";
 import { useRef, useState } from "react";
 import { Pressable, Text, type TextInput, View } from "react-native";
@@ -24,7 +22,8 @@ import {
 } from "@/lib/captcha";
 import { errorWords } from "@/lib/error-words";
 import { SITE_URL } from "@/lib/site";
-import { needsSecondStep, TWO_STEP_WORDS } from "@/lib/two-step";
+import { needsSecondStep } from "@/lib/two-step";
+import { useSignedIn } from "@/lib/use-signed-in";
 
 export type AuthMode = "sign-in" | "sign-up";
 
@@ -110,13 +109,15 @@ export function AuthForm({
 	mode,
 	onModeChange,
 	onDone,
+	onSecondStep,
 }: {
 	mode: AuthMode;
 	onModeChange: (mode: AuthMode) => void;
 	onDone: () => void;
+	/** The password was right and the account asks for its second step. */
+	onSecondStep: () => void;
 }) {
-	const queryClient = useQueryClient();
-	const { toast } = useToast();
+	const signedIn = useSignedIn(onDone);
 	const emailRef = useRef<TextInput>(null);
 	const passwordRef = useRef<TextInput>(null);
 	const captchaRef = useRef<TurnstileHandle>(null);
@@ -175,17 +176,10 @@ export function AuthForm({
 				return;
 			}
 			if (needsSecondStep(answer.data)) {
-				fail(TWO_STEP_WORDS);
+				onSecondStep();
 				return;
 			}
-			// Likes, saves and the profile now belong to this person. Only after
-			// the answer: before it the phone has not stored the session yet.
-			queryClient.resetQueries();
-			toast.show({
-				variant: "success",
-				label: signingUp ? "Account created" : "Signed in",
-			});
-			onDone();
+			signedIn(signingUp ? "Account created" : "Signed in");
 		},
 	});
 	const submit = () => {

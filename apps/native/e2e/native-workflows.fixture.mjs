@@ -7,6 +7,7 @@ import { createServer } from "node:net";
 import { createRequire } from "node:module";
 import { resolve } from "node:path";
 import { chromium } from "playwright";
+import { secondStepRefusal } from "./sign-in-steps.fixture.mjs";
 
 const nativeRoot = resolve(import.meta.dirname, "..");
 const nativeRequire = createRequire(resolve(nativeRoot, "package.json"));
@@ -179,6 +180,7 @@ export async function openNativePage({
 	news = [seedNewsItem],
 	posts = [seedPost],
 	colorScheme = "light",
+	secondStep = false,
 } = {}) {
 	const context = await browser.newContext({
 		viewport: { width: 390, height: 844 },
@@ -228,7 +230,14 @@ export async function openNativePage({
 		if (method === "OPTIONS") return send({}, 204);
 		if (url.pathname === "/api/auth/get-session") return send(fixture.session);
 		if (url.pathname === "/api/auth/sign-in/email" && method === "POST") {
+			if (secondStep) return send({ twoFactorRedirect: true, twoFactorMethods: ["totp"] });
 			return send({ message: "Invalid email or password", code: "INVALID_EMAIL_OR_PASSWORD" }, 401);
+		}
+		if (url.pathname.startsWith("/api/auth/two-factor/") && method === "POST") {
+			const refusal = secondStepRefusal(url.pathname, payload?.code);
+			if (refusal) return send(refusal, 401);
+			fixture.session = makeSession();
+			return send({ token: "native-e2e-session-token", user: fixture.session.user });
 		}
 		if (url.pathname === "/api/auth/sign-up/email" && method === "POST") {
 			fixture.session = makeSession(String(payload?.name ?? ""), String(payload?.email ?? ""));

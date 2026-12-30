@@ -1,14 +1,38 @@
 import { router, Stack, useLocalSearchParams } from "expo-router";
+import { useState } from "react";
 import { Text, View } from "react-native";
 import { KeyboardAwareScrollView } from "react-native-keyboard-controller";
 
 import { AuthForm, type AuthMode } from "@/components/auth-form";
+import { SecondStepForm } from "@/components/second-step-form";
+
+function headingOf(
+	mode: AuthMode,
+	secondStep: boolean,
+): { subtitle: string; title: string } {
+	if (secondStep) {
+		return {
+			subtitle: "Your account asks for a second step.",
+			title: "Confirm it is you",
+		};
+	}
+	return mode === "sign-up"
+		? {
+				subtitle: "Save tools, like posts and keep up with AI news.",
+				title: "Create your account",
+			}
+		: {
+				subtitle: "Sign in with your email and password.",
+				title: "Welcome back",
+			};
+}
 
 export default function SignInScreen() {
 	// The mode lives in the route, so it is the same after Back.
 	const params = useLocalSearchParams<{ mode?: string }>();
 	const mode: AuthMode = params.mode === "sign-up" ? "sign-up" : "sign-in";
-	const signingUp = mode === "sign-up";
+	const [secondStep, setSecondStep] = useState(false);
+	const { subtitle, title } = headingOf(mode, secondStep);
 
 	const close = () => {
 		if (router.canGoBack()) {
@@ -21,7 +45,7 @@ export default function SignInScreen() {
 	return (
 		<>
 			<Stack.Screen
-				options={{ title: signingUp ? "Create account" : "Sign in" }}
+				options={{ title: mode === "sign-up" ? "Create account" : "Sign in" }}
 			/>
 			<KeyboardAwareScrollView
 				bottomOffset={24}
@@ -31,20 +55,24 @@ export default function SignInScreen() {
 			>
 				<View className="mb-6 gap-1">
 					<Text className="font-semibold text-2xl text-foreground">
-						{signingUp ? "Create your account" : "Welcome back"}
+						{title}
 					</Text>
-					<Text className="text-muted text-sm">
-						{signingUp
-							? "Save tools, like posts and keep up with AI news."
-							: "Sign in with your email and password."}
-					</Text>
+					<Text className="text-muted text-sm">{subtitle}</Text>
 				</View>
-				<AuthForm
-					key={mode}
-					mode={mode}
-					onDone={close}
-					onModeChange={(next) => router.setParams({ mode: next })}
-				/>
+				{secondStep ? (
+					<SecondStepForm
+						onDone={close}
+						onRestart={() => setSecondStep(false)}
+					/>
+				) : (
+					<AuthForm
+						key={mode}
+						mode={mode}
+						onDone={close}
+						onModeChange={(next) => router.setParams({ mode: next })}
+						onSecondStep={() => setSecondStep(true)}
+					/>
+				)}
 			</KeyboardAwareScrollView>
 		</>
 	);

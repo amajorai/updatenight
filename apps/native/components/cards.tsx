@@ -6,6 +6,7 @@ import { memo } from "react";
 import { Image, Pressable, Share, Text, View } from "react-native";
 
 import { LikeButton, ReplyCount } from "@/components/like-button";
+import { ArticlePreview, PostPhotos } from "@/components/post-media";
 import { Avatar, Badge } from "@/components/ui";
 import type { Entry } from "@/lib/api";
 import {
@@ -16,6 +17,7 @@ import {
 	setPostLike,
 } from "@/lib/community-api";
 import { compactNumber, kindLabel, pricingLabel, timeAgo } from "@/lib/format";
+import { articlePath } from "@/lib/post-media";
 import { postWords } from "@/lib/post-words";
 import { SITE_URL } from "@/lib/site";
 
@@ -70,6 +72,7 @@ export const PostCard = memo(function PostCard({
 			</View>
 		);
 	}
+	const { article } = post;
 	const body = (
 		<View className="gap-2 px-4 py-4">
 			<View className="flex-row items-center gap-2">
@@ -86,13 +89,24 @@ export const PostCard = memo(function PostCard({
 					</Text>
 				</View>
 			</View>
-			<Text
-				className="text-[15px] text-foreground leading-[22px]"
-				numberOfLines={pressable ? 8 : undefined}
-				selectable={!pressable}
-			>
-				{postWords(post.body)}
-			</Text>
+			{article ? (
+				// The body of an article only repeats the words of its card.
+				<ArticlePreview article={article} id={post.id} />
+			) : (
+				<PostPhotos
+					author={post.author.name}
+					photos={post.attachments ?? []}
+				/>
+			)}
+			{article || !post.body ? null : (
+				<Text
+					className="text-[15px] text-foreground leading-[22px]"
+					numberOfLines={pressable ? 8 : undefined}
+					selectable={!pressable}
+				>
+					{postWords(post.body)}
+				</Text>
+			)}
 			{post.tags.length > 0 ? (
 				<View className="flex-row flex-wrap gap-1.5">
 					{post.tags.slice(0, 4).map((tag) => (
@@ -114,8 +128,8 @@ export const PostCard = memo(function PostCard({
 					onPress={pressable ? open : undefined}
 				/>
 				<ShareButton
-					path={`/posts/${post.id}`}
-					title={`Post by ${post.author.name}`}
+					path={article ? articlePath(post.id) : `/posts/${post.id}`}
+					title={article?.title ?? `Post by ${post.author.name}`}
 				/>
 			</View>
 		</View>
