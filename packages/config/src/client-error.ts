@@ -24,6 +24,20 @@ export const CLIENT_ERROR_SOURCES = [
 
 export type ClientErrorSource = (typeof CLIENT_ERROR_SOURCES)[number];
 
+/** How far a page had come, by document.readyState. */
+const READY_STATES = ["loading", "interactive", "complete"] as const;
+
+/** What the page was doing when React gave up on a part of it (#419). */
+export interface ClientErrorPageState {
+	/** The browser had the whole answer of the page itself. */
+	loaded: boolean | null;
+	/** A part had not come from the server yet, at the report. */
+	partWaiting: boolean | null;
+	/** The same, at the moment the page ended; null when it was not seen. */
+	partWaitingAtEnd: boolean | null;
+	readyState: (typeof READY_STATES)[number];
+}
+
 /** A report after the API checked and cleaned it. */
 export interface ClientErrorReport {
 	/** The build of the web app (next.config.ts UN_BUILD_ID). */
@@ -45,6 +59,8 @@ export interface ClientErrorReport {
 	name: string;
 	/** The page's path, without its query or hash. */
 	page: string;
+	/** Only with React error #419, a part the server did not finish. */
+	pageState: ClientErrorPageState | null;
 	/** The id of the API request that failed, when the error was one. */
 	requestId: string | null;
 	source: ClientErrorSource;
@@ -137,6 +153,27 @@ function styles(value: unknown): string[] | null {
 	return kept.length > 0 ? kept : null;
 }
 
+function flag(value: unknown): boolean | null {
+	return typeof value === "boolean" ? value : null;
+}
+
+function pageState(value: unknown): ClientErrorPageState | null {
+	if (!value || typeof value !== "object") {
+		return null;
+	}
+	const raw = value as Record<string, unknown>;
+	const readyState = READY_STATES.find((state) => state === raw.readyState);
+	if (!readyState) {
+		return null;
+	}
+	return {
+		loaded: flag(raw.loaded),
+		partWaiting: flag(raw.partWaiting),
+		partWaitingAtEnd: flag(raw.partWaitingAtEnd),
+		readyState,
+	};
+}
+
 /**
  * The report in `input` when it is one, cleaned and clipped; null when it is
  * not (no error id, an unknown source, no message and no name).
@@ -168,6 +205,7 @@ export function normalizeClientError(input: unknown): ClientErrorReport | null {
 		missingStyles: styles(raw.missingStyles),
 		name: name ?? "Error",
 		page: typeof raw.page === "string" ? scrubPage(raw.page) : "/",
+		pageState: pageState(raw.pageState),
 		requestId: requestIdOrNull(raw.requestId),
 		source,
 		stack: text(raw.stack, LIMIT.stack),

@@ -96,5 +96,6 @@ describe("describeError", () => {
 		expect(typeof body.build).toBe("string");
 		expect(body.errorId).toBe("abc123def456");
 		expect(body).toHaveProperty("missingStyles");
+		expect(body.pageState).toBeNull();
 	});
 });

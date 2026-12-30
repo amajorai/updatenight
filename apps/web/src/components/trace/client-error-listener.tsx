@@ -2,6 +2,7 @@
 
 import { useEffect } from "react";
 import { isOfflineError } from "@/src/lib/api-error";
+import { watchPageEnd } from "@/src/lib/trace/page-state";
 import { reportClientError } from "@/src/lib/trace/report-client-error";
 
 /** Browser noise that is not a fault of the site. */
@@ -34,6 +35,7 @@ function foreign(filename: string | undefined): boolean {
  */
 export function ClientErrorListener() {
 	useEffect(() => {
+		const stopWatching = watchPageEnd();
 		function onError(event: ErrorEvent) {
 			if (foreign(event.filename) || ignored(event.error, event.message)) {
 				return;
@@ -52,6 +54,7 @@ export function ClientErrorListener() {
 		window.addEventListener("error", onError);
 		window.addEventListener("unhandledrejection", onRejection);
 		return () => {
+			stopWatching();
 			window.removeEventListener("error", onError);
 			window.removeEventListener("unhandledrejection", onRejection);
 		};

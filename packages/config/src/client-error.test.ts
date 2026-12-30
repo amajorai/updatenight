@@ -20,6 +20,13 @@ const GOOD = {
 	lastRequestId: "a1b2c3d4e5f6",
 	requestId: "x9y8z7w6v5u4",
 	missingStyles: ["https://updatenight.com/_next/static/chunks/a1b2.css?v=abc"],
+	pageState: {
+		loaded: true,
+		partWaiting: false,
+		partWaitingAtEnd: true,
+		readyState: "interactive",
+		title: "not kept",
+	},
 	viewport: "390x844",
 };
 
@@ -36,6 +43,12 @@ describe("a client error report", () => {
 			missingStyles: ["https://updatenight.com/_next/static/chunks/a1b2.css"],
 			name: "TypeError",
 			page: "/posts/abc",
+			pageState: {
+				loaded: true,
+				partWaiting: false,
+				partWaitingAtEnd: true,
+				readyState: "interactive",
+			},
 			requestId: "x9y8z7w6v5u4",
 			source: "boundary",
 			stack:
@@ -62,10 +75,12 @@ describe("a client error report", () => {
 			lastRequestId: "line\nbreak",
 			requestId: 42,
 			missingStyles: [7, ""],
+			pageState: { partWaiting: true, readyState: "gone" },
 			viewport: "huge",
 			stack: 7,
 		});
 		expect(report?.missingStyles).toBeNull();
+		expect(report?.pageState).toBeNull();
 		expect(report?.build).toBeNull();
 		expect(report?.commit).toBeNull();
 		expect(report?.lastRequestId).toBeNull();

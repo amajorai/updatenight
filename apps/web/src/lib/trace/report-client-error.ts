@@ -12,6 +12,7 @@ import { isRequestId, newRequestId } from "@updatenight/config/request-id";
 import { BUILD_ID } from "@/src/lib/fresh/build-id";
 import { GIT_SHA } from "./build-info";
 import { missingStyles } from "./missing-styles";
+import { isUnfinishedPart, pageState } from "./page-state";
 import { lastRequestId } from "./request-ids";
 
 /** Most reports one page load sends. */
@@ -73,6 +74,7 @@ export function clientErrorBody(
 		commit: GIT_SHA,
 		lastRequestId: lastRequestId(),
 		missingStyles: missingStyles(),
+		pageState: isUnfinishedPart(described.message) ? pageState() : null,
 		viewport:
 			typeof window === "undefined"
 				? null
