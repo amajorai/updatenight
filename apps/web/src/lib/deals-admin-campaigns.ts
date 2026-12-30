@@ -95,22 +95,38 @@ export function campaignToForm(campaign: AdminCampaignRow): CampaignFormValues {
 }
 
 /**
+ * The stored moment when the form still shows its day, else null. The form
+ * knows only the day, so a day nobody changed must not lose its time.
+ */
+function keptMoment(day: string, stored: string | undefined): Date | null {
+	return stored && day && day === isoToDateInput(stored)
+		? new Date(stored)
+		: null;
+}
+
+/**
  * An invite or reminder day: the typed value, or the default when empty.
- * Must be a real day before the start.
+ * Must be a real day before the start. A stored moment that was not changed
+ * may also be the start itself, as the API allows.
  */
 function campaignNoticeDay(
 	typed: string,
 	fallback: string,
 	startsAt: Date | null,
+	stored: string | undefined,
 	labels: { invalid: string; late: string }
 ): { date: Date | null; error?: string } {
 	const value = typed.trim() || fallback;
-	const date = value ? dateInputToDate(value) : null;
+	const kept = keptMoment(value, stored);
+	const date = kept ?? dateInputToDate(value);
 	if (typed.trim() && !date) {
 		return { date, error: labels.invalid };
 	}
-	if (startsAt && date && date.getTime() >= startsAt.getTime()) {
-		return { date, error: labels.late };
+	if (startsAt && date) {
+		const lead = startsAt.getTime() - date.getTime();
+		if (lead < 0 || (lead === 0 && !kept)) {
+			return { date, error: labels.late };
+		}
 	}
 	return { date };
 }
@@ -122,12 +138,22 @@ interface CampaignDates {
 	startsAt: Date;
 }
 
+type StoredCampaignDates = Pick<
+	AdminCampaignRow,
+	"endsAt" | "inviteAt" | "reminderAt" | "startsAt"
+>;
+
 function validateCampaignDates(
 	values: CampaignFormValues,
-	errors: FieldErrors<CampaignField>
+	errors: FieldErrors<CampaignField>,
+	stored?: StoredCampaignDates
 ): CampaignDates | null {
-	const startsAt = dateInputToDate(values.startsAt);
-	const endsAt = dateInputToEndOfDay(values.endsAt);
+	const startsAt =
+		keptMoment(values.startsAt.trim(), stored?.startsAt) ??
+		dateInputToDate(values.startsAt);
+	const endsAt =
+		keptMoment(values.endsAt.trim(), stored?.endsAt) ??
+		dateInputToEndOfDay(values.endsAt);
 	if (!startsAt) {
 		errors.startsAt = "Pick a start day.";
 	}
@@ -142,6 +168,7 @@ function validateCampaignDates(
 		values.inviteAt,
 		defaults.inviteAt,
 		startsAt,
+		stored?.inviteAt,
 		{
 			invalid: "Pick a valid invite day.",
 			late: "Invites must go out before the start.",
@@ -151,6 +178,7 @@ function validateCampaignDates(
 		values.reminderAt,
 		defaults.reminderAt,
 		startsAt,
+		stored?.reminderAt,
 		{
 			invalid: "Pick a valid reminder day.",
 			late: "Reminders must go out before the start.",
@@ -180,9 +208,14 @@ function validateCampaignDates(
  * millisecond, so endsAt is always after startsAt), inviteAt and reminderAt
  * before startsAt (empty means the defaults, 30 and 7 days before), at least
  * one country and one kind.
+ *
+ * `stored` is the campaign being edited. A date whose day was not changed
+ * goes back exactly as it is stored, and an emptied description is sent, so
+ * that the API removes it.
  */
 export function validateCampaignForm(
-	values: CampaignFormValues
+	values: CampaignFormValues,
+	stored?: StoredCampaignDates | null
 ): ValidationResult<CampaignField, CampaignInput> {
 	const errors: FieldErrors<CampaignField> = {};
 	const name = values.name.trim();
@@ -197,7 +230,7 @@ export function validateCampaignForm(
 		errors.slug = "Use lower case letters, digits and single dashes.";
 	}
 
-	const dates = validateCampaignDates(values, errors);
+	const dates = validateCampaignDates(values, errors, stored ?? undefined);
 
 	const countries = normalizeCountries(values.countries);
 	if (countries.length === 0) {
@@ -219,7 +252,7 @@ export function validateCampaignForm(
 		ok: true,
 		value: {
 			countries,
-			...(description ? { description } : {}),
+			...(description || stored ? { description } : {}),
 			endsAt: dates.endsAt.toISOString(),
 			inviteAt: dates.inviteAt.toISOString(),
 			kinds,

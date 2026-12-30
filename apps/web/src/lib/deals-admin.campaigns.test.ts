@@ -7,6 +7,15 @@ import {
 	validateCampaignForm,
 } from "./deals-admin.ts";
 
+/** 12.12 in Singapore: midnight there is 16:00 UTC. */
+const singaporeRow = {
+	...campaignRow,
+	endsAt: "2026-12-12T16:00:00.000Z",
+	inviteAt: "2026-11-11T16:00:00.000Z",
+	reminderAt: "2026-12-04T16:00:00.000Z",
+	startsAt: "2026-12-11T16:00:00.000Z",
+};
+
 describe("campaign form", () => {
 	it("builds the request body with default invite and reminder days", () => {
 		const result = validateCampaignForm(campaignForm);
@@ -113,6 +122,61 @@ describe("campaign form", () => {
 		const result = validateCampaignForm(form);
 		expect(result.ok && result.value.endsAt).toBe(campaignRow.endsAt);
 		expect(result.ok && result.value.inviteAt).toBe(campaignRow.inviteAt);
+	});
+
+	it("keeps the stored times when only the name changes", () => {
+		const form = campaignToForm(singaporeRow);
+		const result = validateCampaignForm(
+			{ ...form, name: "12.12 again" },
+			singaporeRow
+		);
+		expect(result.ok && result.value).toMatchObject({
+			endsAt: singaporeRow.endsAt,
+			inviteAt: singaporeRow.inviteAt,
+			name: "12.12 again",
+			reminderAt: singaporeRow.reminderAt,
+			startsAt: singaporeRow.startsAt,
+		});
+	});
+
+	it("moves only the date whose day was changed", () => {
+		const form = campaignToForm(singaporeRow);
+		const result = validateCampaignForm(
+			{ ...form, endsAt: "2026-12-13", reminderAt: "2026-12-01" },
+			singaporeRow
+		);
+		expect(result.ok && result.value).toMatchObject({
+			endsAt: "2026-12-13T23:59:59.999Z",
+			inviteAt: singaporeRow.inviteAt,
+			reminderAt: "2026-12-01T00:00:00.000Z",
+			startsAt: singaporeRow.startsAt,
+		});
+	});
+
+	it("still refuses a start that moves before the kept invite", () => {
+		const form = campaignToForm(singaporeRow);
+		const result = validateCampaignForm(
+			{ ...form, startsAt: "2026-11-11" },
+			singaporeRow
+		);
+		expect(!result.ok && result.errors.inviteAt).toBe(
+			"Invites must go out before the start."
+		);
+	});
+
+	it("saves a stored invite at the very start, which the API allows", () => {
+		const row = { ...singaporeRow, inviteAt: singaporeRow.startsAt };
+		const result = validateCampaignForm(campaignToForm(row), row);
+		expect(result.ok && result.value.inviteAt).toBe(row.startsAt);
+	});
+
+	it("sends an emptied description of a stored campaign", () => {
+		const row = { ...singaporeRow, description: "The yearly sale." };
+		const form = campaignToForm(row);
+		const emptied = validateCampaignForm({ ...form, description: " " }, row);
+		expect(emptied.ok && emptied.value.description).toBe("");
+		const same = validateCampaignForm(form, row);
+		expect(same.ok && same.value.description).toBe("The yearly sale.");
 	});
 
 	it("makes slugs from names", () => {

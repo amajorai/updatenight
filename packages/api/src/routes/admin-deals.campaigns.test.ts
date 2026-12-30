@@ -83,6 +83,16 @@ describe("admin campaigns", () => {
 		});
 	});
 
+	it("empties the description when a patch sends an empty one", async () => {
+		const response = await call(`/campaigns/${CAMPAIGN_ID}`, {
+			method: "PATCH",
+			role: "admin",
+			body: { description: "" },
+		});
+		expect(response.status).toBe(200);
+		expect(lastCampaignSet).toEqual({ description: "" });
+	});
+
 	it("rejects an invite after the start", () => {
 		expect(
 			campaignDatesError({

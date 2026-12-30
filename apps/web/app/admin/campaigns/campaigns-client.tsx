@@ -27,6 +27,7 @@ import {
 	CAMPAIGN_STATUS_OPTIONS,
 	type CampaignField,
 	type CampaignFormValues,
+	type CampaignInput,
 	campaignToForm,
 	DEAL_KIND_OPTIONS,
 	type DealStatusCounts,
@@ -69,21 +70,23 @@ function kindLabels(kinds: readonly string[]): string {
 }
 
 interface CampaignEditorProps {
-	creating: boolean;
-	initial: CampaignFormValues;
+	/** The campaign being edited, null for a new one. */
+	editing: AdminCampaignRow | null;
 	onCancel: () => void;
-	onSubmit: (values: CampaignFormValues) => Promise<void>;
+	onSubmit: (input: CampaignInput) => Promise<void>;
 	saving: boolean;
 }
 
 function CampaignEditor({
-	creating,
-	initial,
+	editing,
 	onCancel,
 	onSubmit,
 	saving,
 }: CampaignEditorProps) {
-	const [values, setValues] = useState(initial);
+	const creating = editing === null;
+	const [values, setValues] = useState(() =>
+		editing ? campaignToForm(editing) : EMPTY_CAMPAIGN_FORM
+	);
 	const [slugTouched, setSlugTouched] = useState(!creating);
 	const [errors, setErrors] = useState<FieldErrors<CampaignField>>({});
 	const defaults = defaultCampaignReminders(values.startsAt);
@@ -106,13 +109,13 @@ function CampaignEditor({
 
 	async function handleSubmit(event: FormEvent<HTMLFormElement>) {
 		event.preventDefault();
-		const result = validateCampaignForm(values);
+		const result = validateCampaignForm(values, editing);
 		if (!result.ok) {
 			setErrors(result.errors);
 			return;
 		}
 		setErrors({});
-		await onSubmit(values);
+		await onSubmit(result.value);
 	}
 
 	function describedBy(field: CampaignField): string | undefined {
@@ -329,17 +332,13 @@ export function AdminCampaignsClient({
 		setError(null);
 	}
 
-	async function submitCampaign(values: CampaignFormValues) {
-		const result = validateCampaignForm(values);
-		if (!result.ok) {
-			return;
-		}
+	async function submitCampaign(input: CampaignInput) {
 		setSaving(true);
 		setError(null);
 		try {
 			const response = editing
-				? await guarded.updateCampaignAction(editing._id, result.value)
-				: await guarded.createCampaignAction(result.value);
+				? await guarded.updateCampaignAction(editing._id, input)
+				: await guarded.createCampaignAction(input);
 			if (!response.ok) {
 				setError(response.error ?? "Could not save the campaign.");
 				return;
@@ -476,8 +475,7 @@ export function AdminCampaignsClient({
 					)}
 					{editorOpen && (
 						<CampaignEditor
-							creating={editing === null}
-							initial={editing ? campaignToForm(editing) : EMPTY_CAMPAIGN_FORM}
+							editing={editing}
 							key={editing?._id ?? "new"}
 							onCancel={closeEditor}
 							onSubmit={submitCampaign}
