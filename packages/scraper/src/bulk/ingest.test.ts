@@ -5,6 +5,7 @@ import {
 	parseStarredItems,
 } from "./github-stars-source.ts";
 import { ingestMessages, reconcileLegacyRows, upsertShares } from "./ingest.ts";
+import { WAITING_TRIAGE } from "./job.ts";
 import { GITHUB_STARS_CHANNEL, type SourceMessage } from "./shares.ts";
 
 function message(
@@ -388,5 +389,53 @@ describe("ingest of GitHub stars", () => {
 		expect(counts).toEqual({ inserted: 0, updated: 0, unchanged: 1 });
 		expect(fake.RawSource.updates).toEqual([]);
 		expect(fake.RawSource.byId(legacy)?.rawText).toBe("old import");
+	});
+
+	test("a star the old cron route stored and nothing read is taken over once", async () => {
+		const fake = fakeDeps();
+		const oldRow = (name: string, fields: Doc = {}) =>
+			fake.RawSource.seed({
+				kind: "github",
+				ref: "job-1",
+				url: `https://github.com/acme/${name}`,
+				rawText: `old text of ${name}`,
+				processed: false,
+				...fields,
+			});
+		const left = oldRow("left");
+		const handled = [
+			oldRow("done", { processed: true }),
+			oldRow("tool", { entryId: "entry-1" }),
+			oldRow("story", { newsId: "news-1" }),
+			oldRow("sorted", { triage: { type: "skip" } }),
+		];
+		const before = handled.map((id) =>
+			structuredClone(fake.RawSource.byId(id))
+		);
+		const { messages } = parseStarredItems(
+			["left", "done", "tool", "story", "sorted"].map((name) =>
+				star(`acme/${name}`)
+			)
+		);
+
+		const result = await ingestMessages(fake.deps, messages);
+
+		expect(result).toMatchObject({
+			inserted: 0,
+			updated: 1,
+			skippedLegacy: 4,
+		});
+		// It is now a waiting row of the stars import, with its old text kept.
+		const waiting = await fake.RawSource.find(WAITING_TRIAGE).lean();
+		expect(waiting.map((row) => row._id)).toEqual([left]);
+		expect(waiting[0]).toMatchObject({
+			rawText: "old text of left",
+			rawPayload: { channelName: GITHUB_STARS_CHANNEL },
+			processed: false,
+		});
+		expect(handled.map((id) => fake.RawSource.byId(id))).toEqual(before);
+
+		const again = await ingestMessages(fake.deps, messages);
+		expect(again).toMatchObject({ inserted: 0, updated: 0, unchanged: 1 });
 	});
 });

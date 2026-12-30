@@ -16,11 +16,13 @@ const runGithubStarsJob = mock((_options: { limit?: number }) =>
 );
 // The other GitHub job on /github-stars: it imports the repositories the
 // owner starred, and must never run for a star count call.
-const discoverGitHubStars = mock(() => Promise.resolve([]));
+const ingestGithubStars = mock(() => Promise.resolve({}));
+const claimAndRun = mock(() => Promise.resolve("job-1"));
 
 mock.module("@updatenight/scraper", () => ({
 	MAX_GITHUB_STARS_LIMIT: 1000,
-	discoverGitHubStars,
+	claimAndRun,
+	ingestGithubStars,
 	runGithubStarsJob,
 }));
 
@@ -33,7 +35,8 @@ beforeEach(() => {
 	process.env.CRON_SECRET = SECRET;
 	failure = undefined;
 	runGithubStarsJob.mockClear();
-	discoverGitHubStars.mockClear();
+	ingestGithubStars.mockClear();
+	claimAndRun.mockClear();
 });
 
 afterAll(original.restore);
@@ -53,7 +56,8 @@ test("a star count run reads the job's default batch and answers its numbers", a
 	expect(await response.json()).toEqual({ ok: true, ...STATS });
 	expect(runGithubStarsJob).toHaveBeenCalledWith({ limit: undefined });
 	// It is its own route, not the import of starred repositories.
-	expect(discoverGitHubStars).not.toHaveBeenCalled();
+	expect(ingestGithubStars).not.toHaveBeenCalled();
+	expect(claimAndRun).not.toHaveBeenCalled();
 });
 
 test("the limit of a star count run is capped", async () => {

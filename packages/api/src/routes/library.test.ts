@@ -84,8 +84,10 @@ describe("saved component previews", () => {
 			organizationId: null,
 		});
 		expect(sort).toHaveBeenCalledWith({ createdAt: -1 });
+		// Only published entries are filled in; the save itself always stays.
 		expect(populate).toHaveBeenCalledWith({
 			path: "entryId",
+			match: { status: "published" },
 			select: ENTRY_LIST_FIELDS,
 		});
 		expect(data[0]?.entryId).toMatchObject({

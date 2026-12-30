@@ -56,7 +56,9 @@ organizations.get("/:orgId/library", async (c) => {
 	const { Save } = await import("@updatenight/db");
 	const saves = await Save.find({ organizationId: orgId })
 		.sort({ createdAt: -1 })
-		.populate("entryId")
+		// The same rule as the personal library: a save of an entry that is not
+		// published stays, without its entry.
+		.populate({ path: "entryId", match: { status: "published" } })
 		.lean();
 	return c.json(saves);
 });

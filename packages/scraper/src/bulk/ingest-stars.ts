@@ -21,11 +21,32 @@ async function distinctUrls(
 	return new Set(found);
 }
 
+interface GithubRow {
+	entryId?: unknown;
+	newsId?: unknown;
+	processed?: boolean;
+	rawPayload?: { channelName?: string };
+	triage?: unknown;
+	url?: string;
+}
+
+/**
+ * A GitHub row the import may write to: its own, or one the old cron route
+ * stored and nothing ever read. A row of the old one-at-a-time import that
+ * was handled, or became an entry, is not.
+ */
+export function isOpenStarRow(row: GithubRow): boolean {
+	return (
+		row.rawPayload?.channelName === GITHUB_STARS_CHANNEL ||
+		(row.processed === false && !(row.entryId || row.newsId || row.triage))
+	);
+}
+
 /**
  * Leaves out the stars the chat scrape already handled: a live Discord or
- * Telegram row for the URL, a catalog entry, or a row of the old GitHub
- * import. Stars that already have a star row pass, so a rerun changes
- * nothing.
+ * Telegram row for the URL, a catalog entry, or a handled row of the
+ * old GitHub import. Stars that already have a star row pass, so a rerun
+ * changes nothing.
  */
 export async function skipHandledStars(
 	deps: PipelineDeps,
@@ -40,7 +61,7 @@ export async function skipHandledStars(
 		};
 	}
 	const urls = stars.map((share) => share.url);
-	const [starUrls, chatUrls, legacyUrls, entries] = await Promise.all([
+	const [starUrls, chatUrls, oldRows, entries] = await Promise.all([
 		distinctUrls(
 			deps,
 			{ kind: "github", "rawPayload.channelName": GITHUB_STARS_CHANNEL },
@@ -54,16 +75,18 @@ export async function skipHandledStars(
 			},
 			urls
 		),
-		distinctUrls(
-			deps,
-			{
-				kind: "github",
-				"rawPayload.channelName": { $ne: GITHUB_STARS_CHANNEL },
-			},
-			urls
-		),
+		deps.models.RawSource.find({
+			kind: "github",
+			"rawPayload.channelName": { $ne: GITHUB_STARS_CHANNEL },
+			url: { $in: urls },
+		})
+			.select({ url: 1, processed: 1, entryId: 1, newsId: 1, triage: 1 })
+			.lean() as Promise<GithubRow[]>,
 		loadEntryIndex(deps),
 	]);
+	const legacyUrls = new Set(
+		oldRows.filter((row) => !isOpenStarRow(row)).map((row) => String(row.url))
+	);
 	const filtered = filterStarShares(stars, {
 		starUrls,
 		chatUrls,

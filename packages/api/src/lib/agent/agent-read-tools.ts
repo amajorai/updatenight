@@ -7,7 +7,8 @@ import { runKeywordSearch, TEXT_SCORE } from "../keyword-search.ts";
 /**
  * The read tools of the agent. They run without asking: one searches the
  * published catalog, the other lists the signed-in member's own personal
- * saves. Neither writes, and the saves query carries the member's id.
+ * saves that are still published. Neither writes, and the saves query carries
+ * the member's id.
  */
 
 export const CATALOG_RESULTS = 8;
@@ -122,6 +123,7 @@ export async function findSavedTools(
 		.limit(SAVED_WINDOW)
 		.populate({
 			path: "entryId",
+			match: { status: "published" },
 			select: "componentLibrarySlug componentSlug kind name slug tagline",
 		})
 		.lean()) as { entryId?: EntryRow | null }[];

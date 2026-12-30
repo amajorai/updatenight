@@ -1,6 +1,7 @@
 import { isDuplicateKeyError } from "@updatenight/db/duplicate-key";
 import { z } from "zod";
 import { canonicalizeUrl } from "./canonical-url.ts";
+import type { SourceContent } from "./content.ts";
 import type { PipelineDeps } from "./deps.ts";
 import {
 	markSkipped,
@@ -54,11 +55,17 @@ function hostName(url: string): string {
 	}
 }
 
-async function newsInputOf(
+/** What the model reads about a row, and the page when it was not read. */
+interface NewsSource {
+	failedPage?: SourceContent;
+	input: NewsInput;
+}
+
+async function newsSourceOf(
 	deps: PipelineDeps,
 	row: Row,
 	id: string
-): Promise<NewsInput> {
+): Promise<NewsSource> {
 	const payload = (row.rawPayload ?? {}) as Partial<SharePayload>;
 	const input: NewsInput = {
 		id,
@@ -69,19 +76,48 @@ async function newsInputOf(
 		...(row.sourceDate ? { sharedAt: new Date(row.sourceDate) } : {}),
 	};
 	if (skipsPageFetch(row.url)) {
-		return input;
+		return { input };
 	}
 	const content = await deps.fetchContent(row.url);
 	if (content.state !== "ok") {
-		return input;
+		return { input, failedPage: content };
 	}
 	return {
-		...input,
-		pageTitle: content.meta.title,
-		content: [content.meta.description, content.text]
-			.filter(Boolean)
-			.join("\n"),
+		input: {
+			...input,
+			pageTitle: content.meta.title,
+			content: [content.meta.description, content.text]
+				.filter(Boolean)
+				.join("\n"),
+		},
 	};
+}
+
+/**
+ * Closes a row with nothing to read. A page that could not be read this time
+ * keeps its row, as in extract: a limit that lifts by itself costs nothing,
+ * any other failure one of its attempts.
+ */
+async function handleUnreadable(
+	deps: PipelineDeps,
+	stats: StageResult,
+	row: Row,
+	page?: SourceContent
+): Promise<void> {
+	if (page?.retryLater) {
+		stats.deferred = (stats.deferred ?? 0) + 1;
+		deps.log(`news: put off ${row.url}: ${page.error ?? "retry later"}`);
+		return;
+	}
+	if (page?.state === "unreadable") {
+		stats.errors++;
+		const reason = `page unreadable and no shared context (${page.error ?? "unknown"})`;
+		deps.log(`news: failed ${row.url}: ${reason}`);
+		await recordFailure(deps, row, `news: ${reason}`);
+		return;
+	}
+	await markSkipped(deps, row, "no readable text");
+	stats.skipped++;
 }
 
 /**
@@ -201,17 +237,16 @@ export async function runNews(
 	);
 
 	const writeBatch = async (batch: Row[]) => {
-		const inputs = await Promise.all(
-			batch.map((row, i) => newsInputOf(deps, row, String(i + 1)))
+		const sources = await Promise.all(
+			batch.map((row, i) => newsSourceOf(deps, row, String(i + 1)))
 		);
 		const readable: Array<{ row: Row; input: NewsInput }> = [];
 		for (const [i, row] of batch.entries()) {
-			const input = inputs[i] as NewsInput;
+			const { input, failedPage } = sources[i] as NewsSource;
 			if (hasReadableContext(input)) {
 				readable.push({ row, input });
 			} else {
-				await markSkipped(deps, row, "no readable text");
-				stats.skipped++;
+				await handleUnreadable(deps, stats, row, failedPage);
 			}
 		}
 		if (readable.length === 0) {

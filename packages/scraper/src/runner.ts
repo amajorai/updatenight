@@ -405,6 +405,11 @@ async function processBackfillEntry(
 	return false;
 }
 
+/**
+ * Fills missing covers and screenshots of `limit` entries: the never-checked
+ * ones first, then the ones checked longest ago. Each entry looked at gets
+ * the date, also when nothing was found, so the next run goes on with others.
+ */
 export async function backfillImages(
 	limit = 10
 ): Promise<{ processed: number; updated: number; errors: number }> {
@@ -419,7 +424,9 @@ export async function backfillImages(
 			{ "screenshots.0": { $exists: false } },
 		],
 		status: { $ne: "archived" },
-	}).limit(limit);
+	})
+		.sort({ imagesCheckedAt: 1, _id: 1 })
+		.limit(limit);
 	// biome-ignore lint/suspicious/noExplicitAny: mongoose lean
 	const entries = (await entryQuery.lean()) as any[];
 
@@ -439,6 +446,12 @@ export async function backfillImages(
 		} catch {
 			errors++;
 		}
+		// A check is not a change of the entry: its updated date stays.
+		await Entry.updateOne(
+			{ _id: entry._id },
+			{ $set: { imagesCheckedAt: new Date() } },
+			{ timestamps: false }
+		);
 	}
 
 	return { processed: entries.length, updated, errors };

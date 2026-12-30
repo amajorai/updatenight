@@ -199,6 +199,8 @@ export interface Entry {
 	 */
 	github?: Partial<EntryGithubWatch>;
 	homepageUrl: string;
+	/** When the image backfill last looked for a missing picture. */
+	imagesCheckedAt?: Date;
 	installSnippet?: string;
 	kind: CatalogEntryKind;
 	/** Every picture and video of the website and the README. */

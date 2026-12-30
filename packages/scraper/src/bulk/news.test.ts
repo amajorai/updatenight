@@ -58,12 +58,12 @@ function answerByUrl(table: Record<string, Doc | null> = {}) {
 	});
 }
 
+/** A page that loaded and has no text. */
 const EMPTY_PAGE = (url: string): SourceContent => ({
-	state: "unreadable",
+	state: "ok",
 	url,
 	text: "",
 	meta: {},
-	error: "timeout",
 });
 
 function setup(
@@ -274,7 +274,7 @@ describe("news stage", () => {
 		});
 	});
 
-	test("a row with nothing to read is skipped without a call", async () => {
+	test("a page that loads and is empty is skipped at once without a call", async () => {
 		const fake = setup({}, { "https://empty.dev/post": EMPTY_PAGE("x") });
 		const empty = fake.RawSource.seed(newsRow("https://empty.dev/post"));
 

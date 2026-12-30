@@ -24,43 +24,19 @@ cron.use("*", async (c, next) => {
 	await next();
 });
 
+// The import of starred repositories, as the admin page starts it: store the
+// new stars, then sort and write them in the background.
 cron.post("/github-stars", async (c) => {
 	try {
-		const { discoverGitHubStars } = await import("@updatenight/scraper");
-		const { RawSource, ScrapeJob } = await connectedDb();
-		const candidates = await discoverGitHubStars();
-		const job = await ScrapeJob.create({
-			status: "queued",
-			sourceKind: "github",
-			inputSize: candidates.length,
-			extractedCount: 0,
-			errors: [],
-		});
-		let created = 0;
-		for (const c2 of candidates) {
-			const result = await RawSource.findOneAndUpdate(
-				{ kind: "github", url: c2.url },
-				{
-					$setOnInsert: {
-						kind: "github",
-						ref: job._id.toString(),
-						url: c2.url,
-						rawText: c2.rawText,
-						processed: false,
-					},
-				},
-				{ upsert: true, includeResultMetadata: true }
-			);
-			if (result?.lastErrorObject?.updatedExisting === false) {
-				created++;
-			}
-		}
-		job.inputSize = created;
-		await job.save();
+		const { claimAndRun, ingestGithubStars } = await import(
+			"@updatenight/scraper"
+		);
+		const result = await ingestGithubStars();
+		const jobId = await claimAndRun("github");
 		return c.json({
-			jobId: job._id,
-			newSources: created,
-			total: candidates.length,
+			jobId,
+			total: result.messages,
+			newUrls: result.inserted,
 		});
 	} catch (err) {
 		return c.json(

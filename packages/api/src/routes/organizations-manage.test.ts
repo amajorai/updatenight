@@ -1,5 +1,5 @@
 import { beforeEach, describe, expect, it, mock } from "bun:test";
-import { fakeQuery } from "@updatenight/db/testing/fake-query";
+import { fakeQuery, type QueryLog } from "@updatenight/db/testing/fake-query";
 import {
 	fakeStorage,
 	fileForm,
@@ -29,9 +29,12 @@ const updateOrganization = mock(
 );
 
 let saves: Record<string, unknown>[] = [];
+let savesQuery: QueryLog = {};
 let deletedSave: Record<string, unknown> | null = null;
 const Save = {
-	find: mock((_filter: Record<string, unknown>) => fakeQuery(() => saves)),
+	find: mock((_filter: Record<string, unknown>) =>
+		fakeQuery(() => saves, savesQuery)
+	),
 	findOneAndDelete: mock((_filter: Record<string, unknown>) =>
 		Promise.resolve(deletedSave)
 	),
@@ -99,6 +102,7 @@ beforeEach(() => {
 	memberQueries = [];
 	storage.reset();
 	saves = [];
+	savesQuery = {};
 	deletedSave = { _id: "save-1" };
 	tools = [];
 	storedTool = null;
@@ -163,6 +167,21 @@ describe("team library", () => {
 
 		expect(await response.json()).toEqual(saves);
 		expect(Save.find.mock.calls[0]?.[0]).toEqual({ organizationId: ORG });
+	});
+
+	it("fills in published entries only and keeps the save of any other", async () => {
+		saves = [
+			{ _id: "save-1", entryId: { _id: "entry-1", name: "Live tool" } },
+			{ _id: "save-2", entryId: null },
+		];
+		const response = await request("GET", "/library");
+
+		expect(savesQuery.populate).toEqual({
+			path: "entryId",
+			match: { status: "published" },
+		});
+		// The save without its entry is still listed, so it can be removed.
+		expect(await response.json()).toEqual(saves);
 	});
 
 	it("lets a member delete only saves they added, and an admin any save", async () => {

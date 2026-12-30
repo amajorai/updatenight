@@ -36,7 +36,13 @@ library.get("/", async (c) => {
 	const { Save } = await import("@updatenight/db");
 	const saves = (await Save.find({ userId: user.id, organizationId: null })
 		.sort({ createdAt: -1 })
-		.populate({ path: "entryId", select: ENTRY_LIST_FIELDS })
+		// Only published entries, as in the entry lists: a save of any other one
+		// stays, without its entry, and shows it again once it is published.
+		.populate({
+			path: "entryId",
+			match: { status: "published" },
+			select: ENTRY_LIST_FIELDS,
+		})
 		.lean()) as Record<string, unknown>[];
 	// Each saved entry with its maker, as the entry lists answer it.
 	return c.json(await withHeldEntryBrands(saves));

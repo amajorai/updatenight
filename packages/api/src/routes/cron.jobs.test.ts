@@ -7,51 +7,25 @@ import { cronPost } from "../../test-fixtures/cron-requests.ts";
 // database and the embedder are stubbed: nothing leaves the process.
 const SECRET = "cron-jobs-fixture-credential";
 
-interface Candidate {
-	rawText: string;
-	url: string;
-}
-let candidates: Candidate[] = [];
-let knownUrls = new Set<string>();
-let upserts: { filter: Record<string, unknown>; update: unknown }[] = [];
-let savedJobs: { inputSize: number }[] = [];
+let steps: string[] = [];
 let failure: Error | null = null;
 
-const discoverGitHubStars = mock(() =>
-	failure ? Promise.reject(failure) : Promise.resolve(candidates)
-);
+const ingestGithubStars = mock(() => {
+	steps.push("ingest");
+	return failure
+		? Promise.reject(failure)
+		: Promise.resolve({ messages: 3, inserted: 2 });
+});
+const claimAndRun = mock((kind: string) => {
+	steps.push(`import ${kind}`);
+	return Promise.resolve("job-1");
+});
 const ingestTelegramPosts = mock((_days: number) =>
 	failure ? Promise.reject(failure) : Promise.resolve(4)
 );
 const ingestAllDiscordChannels = mock(() =>
 	failure ? Promise.reject(failure) : Promise.resolve()
 );
-
-const ScrapeJob = {
-	create: mock((fields: Record<string, unknown>) => {
-		const job = {
-			...fields,
-			// Like an ObjectId: a string in JSON and through toString.
-			_id: { toJSON: () => "job-1", toString: () => "job-1" },
-			inputSize: fields.inputSize as number,
-			save: () => {
-				savedJobs.push({ inputSize: job.inputSize });
-				return Promise.resolve();
-			},
-		};
-		return Promise.resolve(job);
-	}),
-};
-const RawSource = {
-	findOneAndUpdate: mock(
-		(filter: { url: string } & Record<string, unknown>, update: unknown) => {
-			upserts.push({ filter, update });
-			const updatedExisting = knownUrls.has(filter.url);
-			knownUrls.add(filter.url);
-			return Promise.resolve({ lastErrorObject: { updatedExisting } });
-		}
-	),
-};
 
 interface StoredEntry {
 	_id: { toString(): string };
@@ -75,16 +49,15 @@ const embedEntry = mock((entry: { _id: string }) =>
 );
 
 mock.module("@updatenight/scraper", () => ({
-	discoverGitHubStars,
+	claimAndRun,
 	ingestAllDiscordChannels,
+	ingestGithubStars,
 	ingestTelegramPosts,
 }));
 mock.module("@updatenight/db", () => ({
 	connectMongo: () => Promise.resolve(),
 	embeddedEntryIds: () => Promise.resolve(embeddedIds),
 	Entry,
-	RawSource,
-	ScrapeJob,
 }));
 mock.module("@updatenight/ai", () => ({ embedEntry }));
 
@@ -96,22 +69,18 @@ const originalError = console.error;
 beforeEach(() => {
 	process.env.CRON_SECRET = SECRET;
 	console.error = () => undefined;
-	candidates = [];
-	knownUrls = new Set();
-	upserts = [];
-	savedJobs = [];
+	steps = [];
 	failure = null;
 	publishedEntries = [];
 	embeddedIds = new Set();
 	entryQueries = [];
 	failingEmbeds = new Set();
 	for (const fn of [
-		discoverGitHubStars,
+		claimAndRun,
+		ingestGithubStars,
 		ingestTelegramPosts,
 		ingestAllDiscordChannels,
 		embedEntry,
-		ScrapeJob.create,
-		RawSource.findOneAndUpdate,
 	]) {
 		fn.mockClear();
 	}
@@ -137,7 +106,8 @@ describe("every cron job", () => {
 			expect((await run(path, null)).status).toBe(401);
 			expect((await run(path, `${SECRET}x`)).status).toBe(401);
 		}
-		expect(discoverGitHubStars).not.toHaveBeenCalled();
+		expect(ingestGithubStars).not.toHaveBeenCalled();
+		expect(claimAndRun).not.toHaveBeenCalled();
 		expect(ingestTelegramPosts).not.toHaveBeenCalled();
 		expect(ingestAllDiscordChannels).not.toHaveBeenCalled();
 		expect(embedEntry).not.toHaveBeenCalled();
@@ -145,49 +115,25 @@ describe("every cron job", () => {
 });
 
 describe("GitHub stars job", () => {
-	it("queues each new starred repository once and counts only the new ones", async () => {
-		knownUrls.add("https://github.com/acme/known");
-		candidates = [
-			{ url: "https://github.com/acme/new-one", rawText: "one" },
-			{ url: "https://github.com/acme/known", rawText: "known" },
-			{ url: "https://github.com/acme/new-two", rawText: "two" },
-		];
+	it("stores the new stars, then starts the import of what waits", async () => {
 		const response = await run("/github-stars");
 
 		expect(response.status).toBe(200);
 		expect(await response.json()).toEqual({
 			jobId: "job-1",
-			newSources: 2,
 			total: 3,
+			newUrls: 2,
 		});
-		expect(upserts.map((call) => call.filter)).toEqual(
-			candidates.map((candidate) => ({ kind: "github", url: candidate.url }))
-		);
-		// An existing row is never overwritten: everything sits in $setOnInsert.
-		for (const { update } of upserts) {
-			expect(Object.keys(update as object)).toEqual(["$setOnInsert"]);
-		}
-		expect(savedJobs).toEqual([{ inputSize: 2 }]);
+		expect(steps).toEqual(["ingest", "import github"]);
 	});
 
-	it("records an empty job when nothing was starred", async () => {
-		const response = await run("/github-stars");
-
-		expect(await response.json()).toEqual({
-			jobId: "job-1",
-			newSources: 0,
-			total: 0,
-		});
-		expect(upserts).toEqual([]);
-	});
-
-	it("answers 500 with the reason and writes no job when discovery fails", async () => {
+	it("answers 500 with the reason and starts no import when the read fails", async () => {
 		failure = new Error("rate limited");
 		const response = await run("/github-stars");
 
 		expect(response.status).toBe(500);
 		expect(await response.json()).toEqual({ error: "rate limited" });
-		expect(ScrapeJob.create).not.toHaveBeenCalled();
+		expect(claimAndRun).not.toHaveBeenCalled();
 	});
 });
 

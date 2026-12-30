@@ -102,6 +102,8 @@ const entrySchema = new Schema(
 		// when the covers stage last checked it. Old documents have neither.
 		coverSource: { type: String, enum: COVER_SOURCES },
 		coverCheckedAt: { type: Date },
+		// When the image backfill last looked for a missing cover or screenshot.
+		imagesCheckedAt: { type: Date },
 		body: {
 			overview: { type: String },
 			useCases: { type: String },

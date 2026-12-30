@@ -49,7 +49,7 @@
   },
   "SavedEntry": {
     "type": "object",
-    "description": "One saved entry with the entry itself in `entryId`, in the list fields and with its maker. `entryId` is null when the entry no longer exists.",
+    "description": "One saved entry with the entry itself in `entryId`, in the list fields and with its maker. `entryId` is null when the entry no longer exists or is not published.",
     "properties": {
       "_id": {
         "type": "string",

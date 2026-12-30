@@ -11,11 +11,14 @@ import {
 	resolveStarsUser,
 	type StarSkipCounts,
 } from "./github-stars-source.ts";
-import { closePrivateStarRows, skipHandledStars } from "./ingest-stars.ts";
+import {
+	closePrivateStarRows,
+	isOpenStarRow,
+	skipHandledStars,
+} from "./ingest-stars.ts";
 import { BULK_KINDS, bulkRowFilter, startStageJob } from "./job.ts";
 import {
 	collectShares,
-	GITHUB_STARS_CHANNEL,
 	mergePayload,
 	type ShareKind,
 	type SharePayload,
@@ -78,11 +81,8 @@ async function upsertShare(
 			url: share.url,
 		}).lean();
 		if (existing) {
-			// A github row of the old one-at-a-time import is not ours to change.
-			if (
-				share.kind === "github" &&
-				existing.rawPayload?.channelName !== GITHUB_STARS_CHANNEL
-			) {
+			// A github row the old one-at-a-time import handled is not ours to change.
+			if (share.kind === "github" && !isOpenStarRow(existing)) {
 				return "unchanged";
 			}
 			return await updateShare(deps, existing, share);
