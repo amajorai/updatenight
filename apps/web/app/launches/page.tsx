@@ -21,10 +21,10 @@ import { LaunchDays, LaunchList } from "@/src/components/launches/launch-list";
 import { ListPlace } from "@/src/components/list-place";
 import { NetworkLayout } from "@/src/components/network-layout";
 import { PageHeader } from "@/src/components/page-header";
-import { getServerSession } from "@/src/lib/auth-server";
 import { COMMUNITY_MIN_ENTRIES } from "@/src/lib/community-sections";
 import { placeName } from "@/src/lib/names";
 import { serverFetch } from "@/src/lib/server-api";
+import { getSessionIfKnown } from "@/src/lib/session-if-known";
 import { NO_INDEX } from "@/src/lib/site";
 
 type LaunchesSearch = Promise<{ before?: string | string[] }>;
@@ -148,7 +148,7 @@ export default async function LaunchesPage({
 	const before = await beforeOf(searchParams);
 	const [result, session] = await Promise.all([
 		getLaunches(before),
-		getServerSession(),
+		getSessionIfKnown(),
 	]);
 	const authenticated = Boolean(session?.user);
 

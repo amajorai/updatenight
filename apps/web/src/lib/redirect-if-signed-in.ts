@@ -1,7 +1,7 @@
 import "server-only";
 import { redirect } from "next/navigation";
 import { authReturnPath } from "@/src/lib/auth-return-path";
-import { getServerSession } from "@/src/lib/auth-server";
+import { getSessionIfKnown } from "@/src/lib/session-if-known";
 
 type AuthPageSearchParams = Promise<{ redirect?: string | string[] }>;
 
@@ -12,7 +12,7 @@ type AuthPageSearchParams = Promise<{ redirect?: string | string[] }>;
 export async function redirectIfSignedIn(
 	searchParams: AuthPageSearchParams
 ): Promise<void> {
-	const session = await getServerSession();
+	const session = await getSessionIfKnown();
 	if (session) {
 		redirect(authReturnPath((await searchParams).redirect));
 	}

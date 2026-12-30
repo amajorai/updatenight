@@ -13,6 +13,7 @@ import { useState } from "react";
 import { toast } from "sonner";
 import { PRIMARY_ACTION } from "@/src/components/gallery/gallery-classes";
 import { apiPut } from "@/src/lib/api";
+import { problemText } from "@/src/lib/api-error";
 import { commaList, formText } from "@/src/lib/form-values";
 import type { ProfileInput } from "@/src/lib/person-page";
 import { MapPlaceField } from "./map/map-place-field";
@@ -82,7 +83,7 @@ export function ProfileForm({
 			onSaved(saved);
 		} catch (error) {
 			toast.error(
-				error instanceof Error ? error.message : "Could not save profile."
+				problemText(error, "Could not save your profile. Try again.")
 			);
 		} finally {
 			setSaving(false);
@@ -121,6 +122,12 @@ export function ProfileForm({
 							title="Letters, numbers, - and _"
 						/>
 					</div>
+					{profile && (
+						<p className="mt-1.5 text-[12px] text-foreground/60">
+							After a change, links to your old handle still lead to you until
+							somebody else takes it.
+						</p>
+					)}
 				</div>
 				<div>
 					<FieldLabel htmlFor="profile-account-type">I am here as</FieldLabel>

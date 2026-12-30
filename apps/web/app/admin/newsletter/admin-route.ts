@@ -11,7 +11,7 @@ import { statusMessage } from "./refusal-words";
 
 const NO_STORE = { "Cache-Control": "no-store" };
 
-function refusal(status: 401 | 403, format: "json" | "text"): Response {
+function refusal(status: 401 | 403 | 503, format: "json" | "text"): Response {
 	const message = statusMessage(status);
 	return format === "json"
 		? Response.json({ error: message }, { status, headers: NO_STORE })
@@ -24,13 +24,16 @@ function refusal(status: 401 | 403, format: "json" | "text"): Response {
 /**
  * Null for a signed-in admin (the check of the admin layout: the session of
  * the request's cookie, read from the auth server). Otherwise the answer to
- * give at once: 401 without a session, 403 for any other account. Nothing of
- * the request's body is read.
+ * give at once: 401 without a session, 403 for any other account, 503 when
+ * the session could not be checked. Nothing of the request's body is read.
  */
 export async function adminRouteRefusal(
 	format: "json" | "text" = "json"
 ): Promise<Response | null> {
-	const session = await getServerSession();
+	const session = await getServerSession().catch(() => undefined);
+	if (session === undefined) {
+		return refusal(503, format);
+	}
 	if (!session?.user) {
 		return refusal(401, format);
 	}

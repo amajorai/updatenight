@@ -13,7 +13,6 @@ import { HomeRail } from "@/src/components/community/home-rail";
 import { NetworkLayout } from "@/src/components/network-layout";
 import type { NewsStory } from "@/src/components/news/news-card";
 import { ONBOARD_CARD_COOKIE } from "@/src/lib/agent-onboarding-card";
-import { getServerSession } from "@/src/lib/auth-server";
 import { type ApiEntry, toEntry } from "@/src/lib/directory-entries";
 import { FEED_ISSUES_PATH, feedIssues } from "@/src/lib/feed-issues";
 import { FEED_NEWS_PAGE, FEED_POSTS_PAGE } from "@/src/lib/feed-mix";
@@ -37,6 +36,7 @@ import {
 } from "@/src/lib/home-rail-data";
 import { homeMetadata } from "@/src/lib/seo/pages";
 import { serverFetch } from "@/src/lib/server-api";
+import { getSessionIfKnown } from "@/src/lib/session-if-known";
 import {
 	accountClosedWelcome,
 	showWelcomeBanner,
@@ -95,7 +95,7 @@ export default async function HomePage({
 	// Trending shows only when the API ranks enough to fill it. Decided here,
 	// so the tab never flashes in or out; when the API cannot say, it hides.
 	const [session, trending] = await Promise.all([
-		getServerSession(),
+		getSessionIfKnown(),
 		publicJson<unknown>(TRENDING_STATUS_PATH, null).then(trendingShown),
 	]);
 	const sort = feedSort(params.sort, forYouFirst, trending);

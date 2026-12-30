@@ -108,6 +108,19 @@ describe("own builder profile", () => {
 		expect(calls["BuildEvent.updateMany"]).toHaveLength(1);
 	});
 
+	it("frees a handle from the links of whoever had it before", async () => {
+		session.viewer = signedIn;
+		results["BuilderProfile.findOneAndUpdate"] = publicProfile;
+		await send("PUT", "/profile/self", input);
+
+		expect(calls["BuilderProfile.updateMany"]).toEqual([
+			[
+				{ earlierHandles: "ada-builds", userId: { $ne: "user-1" } },
+				{ $pull: { earlierHandles: "ada-builds" } },
+			],
+		]);
+	});
+
 	it("hides all of the user's work before it saves a private profile", async () => {
 		session.viewer = signedIn;
 		results["BuilderProfile.findOneAndUpdate"] = {

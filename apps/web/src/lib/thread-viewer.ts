@@ -1,8 +1,8 @@
 import "server-only";
 import type { BuilderPortfolioResult } from "@updatenight/types";
 import type { ThreadViewer } from "@/src/components/community/thread/thread-post";
-import { getServerSession } from "./auth-server";
 import { serverFetch } from "./server-api";
+import { getSessionIfKnown } from "./session-if-known";
 
 async function ownHandle(): Promise<string | null> {
 	try {
@@ -21,7 +21,7 @@ async function ownHandle(): Promise<string | null> {
  * set up a builder profile.
  */
 export async function getThreadViewer(): Promise<ThreadViewer | null> {
-	const session = await getServerSession();
+	const session = await getSessionIfKnown();
 	if (!session) {
 		return null;
 	}

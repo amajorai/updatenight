@@ -1,5 +1,8 @@
 import "server-only";
 import { headers } from "next/headers";
+import { cache } from "react";
+import { serverFetch } from "./server-api";
+import { hasSessionCookieIn } from "./session-cookie";
 
 type Session = {
 	user: {
@@ -15,30 +18,21 @@ type Session = {
 	};
 } | null;
 
-export async function getServerSession(): Promise<Session> {
-	try {
-		const headersList = await headers();
-		const cookie = headersList.get("cookie") ?? "";
-		const res = await fetch(
-			`${process.env.NEXT_PUBLIC_SERVER_URL}/api/auth/get-session`,
-			{
-				headers: { cookie },
-				cache: "no-store",
-			}
-		);
-		if (!res.ok) {
-			return null;
-		}
-		const data = (await res.json()) as { session?: Session; user?: unknown };
-		if (!data || typeof data !== "object") {
-			return null;
-		}
-		// Better Auth returns { session, user } at top level
-		if ("user" in data && data.user) {
-			return data as Session;
-		}
-		return null;
-	} catch {
+/**
+ * The session of the viewer, null when they are signed out. Read once per
+ * request, however many layouts and pages ask.
+ *
+ * It throws when the check itself failed: taken for "signed out", a member
+ * would be sent to sign in although their session is fine. The page then
+ * shows its error screen with a retry. A browser without a session cookie is
+ * signed out for sure, so visitors are never asked about. A page that anyone
+ * may read takes getSessionIfKnown (./session-if-known.ts).
+ */
+export const getServerSession = cache(async (): Promise<Session> => {
+	if (!hasSessionCookieIn((await headers()).get("cookie"))) {
 		return null;
 	}
-}
+	// Better Auth answers { session, user }, or null for a session that ended.
+	const answer = await serverFetch<Session>("/api/auth/get-session");
+	return answer?.user ? answer : null;
+});

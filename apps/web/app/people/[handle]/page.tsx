@@ -1,8 +1,4 @@
-import type {
-	CommunityPost,
-	FollowState,
-	PublicPersonResult,
-} from "@updatenight/types";
+import type { CommunityPost, PublicPersonResult } from "@updatenight/types";
 import type { TodoListResult } from "@updatenight/types/todos";
 import { UserAvatar } from "@updatenight/ui/components/user-avatar";
 import { cn } from "@updatenight/ui/lib/utils";
@@ -11,7 +7,6 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound, redirect } from "next/navigation";
 import type { ReactNode } from "react";
-import { cache } from "react";
 import { EmptyState } from "@/src/components/community/empty-state";
 import { CARD, CARD_TEXT } from "@/src/components/community/home-rail-parts";
 import {
@@ -41,10 +36,8 @@ import { MessageButton } from "@/src/components/messages/message-button";
 import { NetworkLayout } from "@/src/components/network-layout";
 import { PageShare } from "@/src/components/share/page-share";
 import { UsageCard } from "@/src/components/usage/usage-card";
-import { isNotFoundError } from "@/src/lib/api-error";
 import { ARTICLE_DRAFTS_PATH, NEW_ARTICLE_PATH } from "@/src/lib/articles";
 import { getServerSession } from "@/src/lib/auth-server";
-import { followApiPath } from "@/src/lib/follows";
 import { areMessagesOn } from "@/src/lib/messages-server";
 import { getOwnProfile } from "@/src/lib/own-profile";
 import {
@@ -55,34 +48,22 @@ import {
 	personTabOf,
 	suggestHandle,
 } from "@/src/lib/person-page";
+import {
+	getFollows,
+	getPerson,
+	getTodos,
+	getUsage,
+} from "@/src/lib/person-reads";
+import { redirectFromEarlierHandle } from "@/src/lib/person-redirect";
 import { personMetadata } from "@/src/lib/seo/person-metadata";
-import { serverFetch } from "@/src/lib/server-api";
 import { personShareSubject } from "@/src/lib/share/subjects";
 import { hasSessionCookie } from "@/src/lib/shell-viewer";
 import { NO_INDEX } from "@/src/lib/site";
 import { getThreadViewer } from "@/src/lib/thread-viewer";
-import { hasUsage, type PublicUsage } from "@/src/lib/usage";
-import { isUsageSyncOn } from "@/src/lib/usage-server";
+import { hasUsage } from "@/src/lib/usage";
 
 type PersonParams = Promise<{ handle: string }>;
 type PersonSearch = Promise<Record<string, string | string[] | undefined>>;
-
-// One read per visit: the tab title and the page share it. Null only when there
-// is no such person; any other failure shows the error screen.
-const getPerson = cache(
-	async (handle: string): Promise<PublicPersonResult | null> => {
-		try {
-			return await serverFetch<PublicPersonResult>(
-				`/api/community/people/${encodeURIComponent(handle)}`
-			);
-		} catch (error) {
-			if (isNotFoundError(error)) {
-				return null;
-			}
-			throw error;
-		}
-	}
-);
 
 /** The tab says whose page it is, as the heading does. */
 export async function generateMetadata({
@@ -98,43 +79,6 @@ export async function generateMetadata({
 	return person
 		? personMetadata(person.profile)
 		: { robots: NO_INDEX, title: "Page not found" };
-}
-
-/**
- * Their token usage, or null when they do not share it (the API's 404) or
- * usage sync is switched off.
- */
-async function getUsage(handle: string): Promise<PublicUsage | null> {
-	if (!isUsageSyncOn()) {
-		return null;
-	}
-	try {
-		return await serverFetch<PublicUsage>(
-			`/api/usage/users/${encodeURIComponent(handle)}`
-		);
-	} catch {
-		return null;
-	}
-}
-
-/** Their follower and following counts, null when they could not load. */
-async function getFollows(handle: string): Promise<FollowState | null> {
-	try {
-		return await serverFetch<FollowState>(followApiPath("person", handle));
-	} catch {
-		return null;
-	}
-}
-
-/** Their public todos, null when they could not load. */
-async function getTodos(handle: string): Promise<TodoListResult | null> {
-	try {
-		return await serverFetch<TodoListResult>(
-			`/api/todos/people/${encodeURIComponent(handle)}`
-		);
-	} catch {
-		return null;
-	}
 }
 
 /** The quiet mark of a page only its owner can see. */
@@ -404,6 +348,7 @@ export default async function PersonPage({
 	if (!result) {
 		notFound();
 	}
+	redirectFromEarlierHandle(handle, result.profile, await searchParams);
 	const messagesOn = await messagesAsked;
 	const usageSummary = usage?.summary ?? null;
 	const { counts, image, own, profile, streak } = result;

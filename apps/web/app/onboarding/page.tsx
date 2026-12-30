@@ -2,7 +2,6 @@ import type { Metadata } from "next";
 import { ErrorState } from "@/src/components/error-state";
 import { OnboardingFlow } from "@/src/components/onboarding/onboarding-flow";
 import { PageShell } from "@/src/components/page-shell";
-import { getServerSession } from "@/src/lib/auth-server";
 import { loadOnboardingPools } from "@/src/lib/onboarding-candidates";
 import { suggestHandle } from "@/src/lib/person-page";
 import type {
@@ -10,6 +9,7 @@ import type {
 	OwnProfileAnswer,
 } from "@/src/lib/profile-import";
 import { serverFetch } from "@/src/lib/server-api";
+import { getSessionIfKnown } from "@/src/lib/session-if-known";
 import { NO_INDEX } from "@/src/lib/site";
 
 export const metadata: Metadata = {
@@ -25,7 +25,7 @@ export const metadata: Metadata = {
  * would save over it.
  */
 async function loadImporter(): Promise<OnboardingImporter | null> {
-	const session = await getServerSession();
+	const session = await getSessionIfKnown();
 	if (!session) {
 		return null;
 	}

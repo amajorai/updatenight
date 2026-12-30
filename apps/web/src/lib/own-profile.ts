@@ -36,12 +36,13 @@ export async function ownProfileRedirect(
 	request: NextRequest,
 	from: string
 ): Promise<Response> {
-	const session = await getServerSession();
+	// Undefined when the check failed: `/people/me` asks again and says so.
+	const session = await getServerSession().catch(() => undefined);
 	const location = ownProfileTarget({
 		from,
-		handle: session ? await getOwnHandle() : null,
+		handle: session ? await getOwnHandle() : undefined,
 		search: request.nextUrl.searchParams,
-		signedIn: Boolean(session),
+		signedIn: session !== null,
 	});
 	return new Response(null, {
 		status: 307,

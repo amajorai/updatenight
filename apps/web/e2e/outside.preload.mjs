@@ -10,9 +10,16 @@ import { ASKED, isHere, isMadeUp, OUTSIDE } from "./outside.mjs";
 const ASKS_OTHERS =
 	/(bulk.guarded-fetch|src.component-libraries-fetch|src.webhook-post|api.src.lib.preview)\.ts$/;
 
+const failsHere = (init) =>
+	new Headers(init?.headers).get("cookie")?.includes("made-up-failure=session");
+
 const real = globalThis.fetch;
 globalThis.fetch = Object.assign(async (input, init) => {
 	const { hostname } = new URL(input instanceof Request ? input.url : input);
+	// A scene with this cookie has a session that cannot be checked.
+	if (String(input).endsWith("/get-session") && failsHere(init)) {
+		return Response.json({ message: "made up" }, { status: 500 });
+	}
 	if (isHere(hostname)) {
 		return real(input, init);
 	}

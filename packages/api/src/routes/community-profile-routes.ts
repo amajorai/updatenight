@@ -15,6 +15,11 @@ import {
 	THREAD_STARTS,
 	underWhatTheyAnswer,
 } from "../lib/community-threads.ts";
+import {
+	handlesLeftBehind,
+	profileOfHandle,
+	takeOverHandle,
+} from "../lib/earlier-handles.ts";
 import { heldPostsOf } from "../lib/held-posts.ts";
 import { postingStreak } from "../lib/posting-streak.ts";
 import { requireUserMiddleware } from "../middleware/guards.ts";
@@ -80,6 +85,9 @@ community.put(
 		if (handleOwner) {
 			return c.json({ error: "That handle is already taken." }, 409);
 		}
+		const before = await BuilderProfile.findOne({ userId: user.id })
+			.select("handle earlierHandles")
+			.lean<BuilderProfileRecord | null>();
 		if (!input.isPublic) {
 			await Promise.all([
 				CommunityPost.updateMany(
@@ -100,7 +108,10 @@ community.put(
 			const profile = await BuilderProfile.findOneAndUpdate(
 				{ userId: user.id },
 				{
-					$set: input,
+					$set: {
+						...input,
+						earlierHandles: handlesLeftBehind(before, input.handle),
+					},
 					$setOnInsert: { userId: user.id },
 				},
 				{
@@ -115,6 +126,7 @@ community.put(
 			}
 
 			await Promise.all([
+				takeOverHandle(profile),
 				CommunityPost.updateMany(
 					{ authorId: user.id },
 					{
@@ -210,7 +222,8 @@ async function profileImage(userId: string): Promise<string | null> {
 }
 
 /**
- * A person's page. Everyone sees a public profile and its listed work. The
+ * A person's page, also at a handle they had before: `profile.handle` then
+ * differs from the one asked for. Everyone sees a public profile and its listed work. The
  * owner also sees their own page while it is hidden, with all their
  * published work (hiding a profile hides that work from everyone else) and
  * their posts that wait for review, marked as held.
@@ -218,14 +231,8 @@ async function profileImage(userId: string): Promise<string | null> {
 community.get("/people/:handle", async (c) => {
 	const handle = c.req.param("handle").toLowerCase();
 	const viewerId = c.get("user")?.id;
-	const { BuilderProfile, CommunityPost, ShowcaseProject } = await import(
-		"@updatenight/db"
-	);
-	const profile = await BuilderProfile.findOne(
-		viewerId
-			? { handle, $or: [{ isPublic: true }, { userId: viewerId }] }
-			: { handle, isPublic: true }
-	).lean<BuilderProfileRecord | null>();
+	const { CommunityPost, ShowcaseProject } = await import("@updatenight/db");
+	const profile = await profileOfHandle(handle, viewerId);
 	const own = Boolean(profile && viewerId && profile.userId === viewerId);
 	if (!(profile && (profile.isPublic || own))) {
 		return c.json({ error: "Profile not found." }, 404);

@@ -126,6 +126,12 @@ describe("public people pages", () => {
 
 		expect(response.status).toBe(404);
 		expect(calls["ShowcaseProject.find"]).toBeUndefined();
+		// Nobody has it now, so whoever had it before is asked for. A visitor
+		// is never led to a hidden profile.
+		expect(calls["BuilderProfile.findOne"]).toEqual([
+			[{ handle: "missing", isPublic: true }],
+			[{ earlierHandles: "missing", isPublic: true }],
+		]);
 	});
 
 	it("carries the account's picture", async () => {

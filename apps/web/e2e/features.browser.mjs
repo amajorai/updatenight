@@ -29,6 +29,9 @@ import {
 const ENGINE = process.env.WEB_E2E_BROWSER === "webkit" ? "webkit" : "chromium";
 const OUT = process.env.REAL_SITE_OUT ?? path.join(REPO, "screenshots/site");
 const SCENES_FILE = /^feature-(.+)\.scenes\.mjs$/;
+// The scenes share one address, so the ones that show failures use up its
+// error reports. The failure that was not reported is still a problem here.
+const REPORTS_FULL = "/api/client-errors answered 429";
 const ONLY = process.env.FEATURES?.match(/[\w-]+/g);
 const SETTLE_MS = 700;
 const VIEWS = [
@@ -141,8 +144,9 @@ async function play(feature, scene, view) {
 	} finally {
 		await context.close();
 	}
+	const expected = [REPORTS_FULL, ...(scene.expected ?? [])];
 	return [...problems].filter(
-		(problem) => !scene.expected?.some((words) => problem.includes(words))
+		(problem) => !expected.some((words) => problem.includes(words))
 	);
 }
 

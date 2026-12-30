@@ -167,6 +167,29 @@ export const scenes = [
 		},
 	},
 	{
+		// An old link leads to the person's page of today, tab and all (#444).
+		name: "earlier-handle",
+		play: async ({ open, page, shot, site }) => {
+			const { nia } = site.people;
+			const lands = async (asked, handle) => {
+				await open(`/people/${asked}?tab=posts`);
+				await page.waitForURL(
+					({ pathname, search }) =>
+						pathname === `/people/${handle}` && search === "?tab=posts"
+				);
+				await page.getByText(`@${handle}`).first().waitFor();
+			};
+			await nia.profile({ handle: "nia-renamed" });
+			try {
+				await lands(NIA, "nia-renamed");
+				await shot("18-earlier-handle");
+			} finally {
+				await nia.profile();
+			}
+			await lands("nia-renamed", NIA);
+		},
+	},
+	{
 		expected: ["answered 404", "console:"],
 		name: "nobody-here",
 		play: async ({ open, page, shot }) => {

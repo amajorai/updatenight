@@ -20,13 +20,13 @@ import { TagLinks } from "@/src/components/tags/tag-links";
 import { TimeAgo } from "@/src/components/time-ago";
 import { ContentViewTracker } from "@/src/components/view-tracker";
 import { isNotFoundError } from "@/src/lib/api-error";
-import { getServerSession } from "@/src/lib/auth-server";
 import { compactCount } from "@/src/lib/home-rail-data";
 import { allStoryMedia } from "@/src/lib/media";
 import { newsItemPath, sourceHost, withRef } from "@/src/lib/news";
 import { buildMetadata, NEWS_ITEMS_INDEXABLE } from "@/src/lib/seo/metadata";
 import { newsItemJsonLd, storyImageUrls } from "@/src/lib/seo/news-article";
 import { serverFetch } from "@/src/lib/server-api";
+import { getSessionIfKnown } from "@/src/lib/session-if-known";
 import { newsShareSubject } from "@/src/lib/share/subjects";
 import { NO_INDEX } from "@/src/lib/site";
 
@@ -90,7 +90,7 @@ export default async function NewsStoryPage({
 	const { id } = await params;
 	const [story, session] = await Promise.all([
 		getStory(id),
-		getServerSession(),
+		getSessionIfKnown(),
 	]);
 	if (!story) {
 		notFound();

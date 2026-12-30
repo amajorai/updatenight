@@ -8,10 +8,14 @@ import { beforeEach, describe, expect, mock, test } from "bun:test";
 
 type Session = { user: { email: string; id: string; role?: string } } | null;
 let session: Session = null;
+let checkFails = false;
 const apiCalls: { body: unknown; path: string }[] = [];
 
 mock.module("@/src/lib/auth-server", () => ({
-	getServerSession: () => Promise.resolve(session),
+	getServerSession: () =>
+		checkFails
+			? Promise.reject(new Error("no answer"))
+			: Promise.resolve(session),
 }));
 mock.module("./newsletter-fetch", () => ({
 	adminApiRequest: (path: string, init: RequestInit = {}) => {
@@ -81,6 +85,7 @@ function upload(body: BodyInit, headers: Record<string, string> = {}) {
 
 beforeEach(() => {
 	session = null;
+	checkFails = false;
 	apiCalls.length = 0;
 });
 
@@ -98,6 +103,16 @@ describe("the import upload route", () => {
 			const answer = (await response.json()) as { error: string };
 			expect(answer.error).toContain("admin account");
 		}
+		expect(apiCalls).toEqual([]);
+	});
+
+	test("answers 503 when the session cannot be checked, not 401", async () => {
+		checkFails = true;
+		const { stream, taken } = endless(MB);
+		const response = await POST(upload(stream));
+		expect(response.status).toBe(503);
+		expect(taken.pieces).toBe(0);
+		expect((await GET()).status).toBe(503);
 		expect(apiCalls).toEqual([]);
 	});
 

@@ -12,6 +12,9 @@ const builderProfileSchema = new Schema(
 			lowercase: true,
 			trim: true,
 		},
+		// The handles this profile had before: their links lead to it until
+		// somebody else takes the handle.
+		earlierHandles: { type: [String], default: [], index: true },
 		displayName: { type: String, required: true, trim: true, maxlength: 80 },
 		accountType: {
 			type: String,
