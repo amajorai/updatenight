@@ -145,7 +145,8 @@ export function TokenUsageSettings({ initial }: { initial: MyUsage }) {
 			</h2>
 			<p className="text-[14px] text-muted-foreground">
 				Show how much you build with Claude Code, Codex and Gemini CLI. Only day
-				totals are sent: tokens, cost, model and project folder name.
+				totals are sent: tokens, cost, model and project folder name, with a
+				random id for each computer so they add up.
 			</p>
 
 			{hasProfile ? (

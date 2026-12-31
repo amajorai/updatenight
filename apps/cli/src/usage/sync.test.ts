@@ -97,10 +97,20 @@ describe("describeSyncBody", () => {
 		);
 		expect(line).not.toContain("\n");
 	});
+
+	test("says that the id of the computer goes along", () => {
+		const line = describeSyncBody({
+			device: "3b7c1c9e-5d0a-4c55-9a53-0f5f7d1f2a01",
+			pricesAsOf: PRICES_AS_OF,
+			rows: [row("2026-12-11")],
+		});
+		expect(line).toContain(" · a random id for this computer · totals only");
+	});
 });
 
 describe("postUsageSync", () => {
 	const body: UsageSyncBody = {
+		device: "3b7c1c9e-5d0a-4c55-9a53-0f5f7d1f2a01",
 		pricesAsOf: PRICES_AS_OF,
 		rows: [row("2026-12-11")],
 	};

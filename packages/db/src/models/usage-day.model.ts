@@ -1,5 +1,6 @@
 import { USAGE_NAME_MAX, USAGE_TOOLS } from "@updatenight/types/usage";
 import mongoose from "mongoose";
+import { USAGE_DAY_KEY } from "../usage-device-migration.ts";
 
 const { Schema } = mongoose;
 
@@ -12,6 +13,11 @@ const { Schema } = mongoose;
 const usageDaySchema = new Schema(
 	{
 		userId: { type: String, required: true },
+		/**
+		 * The random id the CLI made for the computer, or "" from a CLI that
+		 * sends none. Never shown to anybody.
+		 */
+		device: { type: String, default: "", maxlength: 36 },
 		/** YYYY-MM-DD in the owner's local time. */
 		day: { type: String, required: true },
 		tool: { type: String, enum: USAGE_TOOLS, required: true },
@@ -28,12 +34,10 @@ const usageDaySchema = new Schema(
 	{ versionKey: false }
 );
 
-// One row per owner, day, tool, model and project: a sync replaces the days
-// it sends.
-usageDaySchema.index(
-	{ userId: 1, day: 1, tool: 1, model: 1, project: 1 },
-	{ unique: true }
-);
+// One row per owner, computer, day, tool, model and project: a sync replaces
+// the days it sends, of its own computer only. A database with the index from
+// before the computers needs scripts/migrate-usage-devices.ts.
+usageDaySchema.index(USAGE_DAY_KEY, { unique: true });
 // The leaderboard of a day or a week reads every row since that day.
 usageDaySchema.index({ day: 1 });
 

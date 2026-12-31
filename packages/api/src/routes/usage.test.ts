@@ -152,7 +152,19 @@ function stored(userId: string, overrides: Partial<UsageDayRow> = {}): Doc {
 	return { _id: newId(), ...row(overrides), userId };
 }
 
-const syncBody = (rows: UsageDayRow[]) => ({ pricesAsOf: "2026-12-01", rows });
+const syncBody = (rows: UsageDayRow[], device?: string) => ({
+	device,
+	pricesAsOf: "2026-12-01",
+	rows,
+});
+
+const LAPTOP = "3b7c1c9e-5d0a-4c55-9a53-0f5f7d1f2a01";
+const DESKTOP = "a4a0f0de-27b6-4f0c-8d6e-6c1a2b3c4d02";
+/** The stored rows as "computer model tokens", in order. */
+const storedByDevice = () =>
+	usageRows
+		.map((doc) => `${doc.device ?? "none"} ${doc.model} ${doc.inputTokens}`)
+		.toSorted();
 
 function post(path: string, body: unknown) {
 	return usage.request(path, jsonInit("POST", body));
@@ -243,6 +255,49 @@ describe("POST /usage/sync", () => {
 		await post("/sync", syncBody([row({ inputTokens: 250 })]));
 
 		expect(usageRows.map((doc) => doc.inputTokens)).toEqual([250]);
+	});
+
+	it("adds up two computers that worked on the same day", async () => {
+		await post("/sync", syncBody([row({ inputTokens: 100 })], LAPTOP));
+		await post("/sync", syncBody([row({ inputTokens: 40 })], DESKTOP));
+
+		expect(usageRows).toHaveLength(2);
+		const mine = (await (await usage.request("/me")).json()) as {
+			summary: { totals: { tokens: number } };
+		};
+		expect(mine.summary.totals.tokens).toBe(140);
+	});
+
+	it("replaces only the rows of the computer that syncs", async () => {
+		await post("/sync", syncBody([row({ model: "a" })], LAPTOP));
+		await post("/sync", syncBody([row({ model: "a" })], DESKTOP));
+		await post(
+			"/sync",
+			syncBody([row({ inputTokens: 7, model: "b" })], LAPTOP)
+		);
+
+		expect(storedByDevice()).toEqual([`${LAPTOP} b 7`, `${DESKTOP} a 100`]);
+	});
+
+	it("takes the place of rows without a computer on the days it sends", async () => {
+		usageRows = [
+			stored(ADA.id, { model: "a" }),
+			{ ...stored(ADA.id, { model: "b" }), device: "" },
+			stored(ADA.id, { day: YESTERDAY, model: "kept" }),
+		];
+
+		await post("/sync", syncBody([row({ model: "a" })], LAPTOP));
+
+		expect(storedByDevice()).toEqual([`${LAPTOP} a 100`, "none kept 100"]);
+	});
+
+	it("still takes a sync without a computer, and leaves the others alone", async () => {
+		usageRows = [stored(ADA.id, { model: "a" })];
+		usageRows.push({ ...stored(ADA.id, { model: "a" }), device: LAPTOP });
+
+		await post("/sync", syncBody([row({ inputTokens: 5, model: "a" })]));
+
+		expect(storedByDevice()).toEqual([" a 5", `${LAPTOP} a 100`]);
 	});
 
 	it("keeps the stored day when the new rows can not be written", async () => {

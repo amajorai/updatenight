@@ -99,7 +99,7 @@ async function addUsage(ada) {
 		usageOnLeaderboard: true,
 		usageSharing: true,
 	});
-	await ada.call("POST", "/usage/sync", {
+	const sync = {
 		pricesAsOf: at(0).slice(0, 10),
 		rows: [1, 2, 3].map((days) => ({
 			cacheReadTokens: 900_000,
@@ -112,7 +112,21 @@ async function addUsage(ada) {
 			project: "log-lantern",
 			tool: "claude-code",
 		})),
-	});
+	};
+	// First a CLI that sends no computer, then two computers, one of them
+	// twice. Only the two computers may count, once each.
+	const [laptop, desktop] = [crypto.randomUUID(), crypto.randomUUID()];
+	await ada.call("POST", "/usage/sync", sync);
+	for (const device of [laptop, desktop, laptop]) {
+		await ada.call("POST", "/usage/sync", { ...sync, device });
+	}
+	const { summary } = await ada.call("GET", "/usage/me");
+	const expected = 2 * 3 * (900_000 + 40_000 + 120_000 + 30_000);
+	if (summary?.totals.tokens !== expected) {
+		throw new Error(
+			`Two computers synced ${expected} tokens, but the site counts ${summary?.totals.tokens}.`
+		);
+	}
 }
 
 /** Fills the catalog and returns an address part for each kind of page. */

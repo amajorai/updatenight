@@ -17,8 +17,9 @@ const USAGE_SYNC_OFF = "usage-sync-off";
 /**
  * The body `un usage --sync` sends: the rows of the last USAGE_SYNC_MAX_DAYS
  * days, newest days first, at most USAGE_SYNC_MAX_ROWS rows. The server
- * replaces the stored rows of every day it receives, so a day is sent whole
- * or not at all: when there are too many rows, the oldest days are left out.
+ * replaces what this computer stored for every day it receives, so a day is
+ * sent whole or not at all: when there are too many rows, the oldest days are
+ * left out.
  */
 export const buildSyncBody = (
 	rows: readonly UsageDayRow[],
@@ -50,7 +51,8 @@ export const describeSyncBody = (body: UsageSyncBody): string => {
 		body.rows.some((row) => row.tool === tool),
 	);
 	const range = days.length > 0 ? ` (${days[0]} to ${days.at(-1)})` : "";
-	return `Sending ${body.rows.length} rows · ${days.length} days${range} · tools: ${tools.join(", ") || "none"} · totals only, no prompts, code or paths`;
+	const device = body.device ? " · a random id for this computer" : "";
+	return `Sending ${body.rows.length} rows · ${days.length} days${range} · tools: ${tools.join(", ") || "none"}${device} · totals only, no prompts, code or paths`;
 };
 
 const syncResultSchema = z.object({

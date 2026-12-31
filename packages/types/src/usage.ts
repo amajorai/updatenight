@@ -38,8 +38,16 @@ export interface UsageDayRow {
 	readonly tool: UsageTool;
 }
 
-/** POST /api/usage/sync body. A sync replaces the stored rows of the days it sends. */
+/**
+ * POST /api/usage/sync body. A sync replaces the rows its computer stored for
+ * the days it sends; the rows of the person's other computers stay.
+ */
 export interface UsageSyncBody {
+	/**
+	 * The random id the CLI made for this computer, a UUID. It is never the
+	 * computer's name. A CLI from before the ids sends none.
+	 */
+	readonly device?: string;
 	/** The date of the price table the costs came from, YYYY-MM-DD. */
 	readonly pricesAsOf: string;
 	readonly rows: readonly UsageDayRow[];

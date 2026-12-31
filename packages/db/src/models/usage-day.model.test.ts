@@ -2,17 +2,37 @@ import { describe, expect, it } from "bun:test";
 import { BuilderProfile } from "./builder-profile.model";
 import { UsageDay } from "./usage-day.model";
 
+const totals = {
+	cacheReadTokens: 0,
+	cacheWriteTokens: 0,
+	costUsd: 0,
+	inputTokens: 1,
+	outputTokens: 1,
+};
+
 describe("token usage storage", () => {
-	it("keeps one row per owner, day, tool, model and project", () => {
+	it("keeps one row per owner, computer, day, tool, model and project", () => {
 		const unique = UsageDay.schema
 			.indexes()
-			.find(
-				([keys]) =>
-					JSON.stringify(keys) ===
-					JSON.stringify({ userId: 1, day: 1, tool: 1, model: 1, project: 1 })
-			);
+			.filter(([, options]) => options?.unique)
+			.map(([keys]) => Object.keys(keys));
 
-		expect(unique?.[1]).toMatchObject({ unique: true });
+		expect(unique).toEqual([
+			["userId", "device", "day", "tool", "model", "project"],
+		]);
+	});
+
+	it("stores a row without a computer as an empty text", () => {
+		const row = new UsageDay({
+			...totals,
+			day: "2026-12-11",
+			model: "m",
+			tool: "codex",
+			userId: "user-ada",
+		});
+
+		expect(row.validateSync()).toBeUndefined();
+		expect(row.get("device")).toBe("");
 	});
 
 	it("indexes the day for the leaderboard of a day or a week", () => {
@@ -36,13 +56,9 @@ describe("token usage storage", () => {
 
 	it("refuses a tool the CLI does not read", () => {
 		const row = new UsageDay({
-			cacheReadTokens: 0,
-			cacheWriteTokens: 0,
-			costUsd: 0,
+			...totals,
 			day: "2026-12-11",
-			inputTokens: 1,
 			model: "m",
-			outputTokens: 1,
 			tool: "notepad",
 			userId: "user-ada",
 		});

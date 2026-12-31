@@ -104,6 +104,19 @@ describe("usage sync validation", () => {
 		expect(sync(rows.slice(1)).success).toBe(true);
 	});
 
+	it("takes a random id as the computer, and never a name", () => {
+		const body = { pricesAsOf: "2026-12-01", rows: [row()] };
+		const device = crypto.randomUUID();
+
+		expect(usageSyncSchema.parse({ ...body, device }).device).toBe(device);
+		expect(usageSyncSchema.parse(body).device).toBeUndefined();
+		for (const name of ["", "adas-laptop", "DESKTOP-1234567"]) {
+			expect(usageSyncSchema.safeParse({ ...body, device: name }).success).toBe(
+				false
+			);
+		}
+	});
+
 	it("needs the date of the price table", () => {
 		expect(usageSyncSchema.safeParse({ rows: [row()] }).success).toBe(false);
 	});

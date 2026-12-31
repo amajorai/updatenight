@@ -35,7 +35,7 @@ To show your usage on your Update Night profile and the leaderboard, turn on usa
 un usage --sync
 ~~~
 
-A sync sends only day totals: tokens, cost, tool, model and the project folder name. Prompts, code, file contents and paths never leave your computer. Turning sharing off deletes the synced days.
+A sync sends only day totals (tokens, cost, tool, model and the project folder name) and a random id for this computer, so the totals of your computers add up. The id is not the computer's name. Prompts, code, file contents and paths never leave your computer. Turning sharing off deletes the synced days.
 
 ## Progress posts
 

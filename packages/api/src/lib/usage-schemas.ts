@@ -101,6 +101,8 @@ export function syncDayWindow(now: Date = new Date()): {
 
 export const usageSyncSchema = z
 	.object({
+		// Only a UUID, so the name of a computer can never be stored.
+		device: z.uuid().optional(),
 		pricesAsOf: dateField,
 		rows: z.array(rowSchema).max(USAGE_SYNC_MAX_ROWS),
 	})

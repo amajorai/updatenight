@@ -80,32 +80,53 @@ async function storedRows(userId: string): Promise<UsageDayRow[]> {
 		.lean<UsageDayRow[]>() as Promise<UsageDayRow[]>;
 }
 
+/** Rows without a computer hold "", or no field when they are older than it. */
+const NO_DEVICE = ["", null];
+
 /**
- * Makes the stored rows of `days` the rows of a sync. The new rows are written
- * first and only then the ones the sync no longer has go away, so a write that
- * fails halfway never leaves a day empty.
+ * Makes the rows one computer has stored for `days` the rows of its sync. The
+ * rows of the person's other computers stay. Rows without a computer come from
+ * a CLI that sent no id yet; the first sync with an id takes their place, or
+ * the same work would count twice.
+ *
+ * The new rows are written first and only then the ones the sync no longer has
+ * go away, so a write that fails halfway never leaves a day empty.
  */
 async function replaceDays(
 	userId: string,
+	device: string,
 	days: string[],
 	rows: UsageDayRow[]
 ): Promise<void> {
 	const { UsageDay } = await import("@updatenight/db");
-	const before = await UsageDay.find({ userId, day: { $in: days } })
-		.select("day tool model project")
-		.lean<(UsageDayRow & { _id: unknown })[]>();
+	const before = await UsageDay.find({
+		userId,
+		day: { $in: days },
+		device: { $in: [device, ...NO_DEVICE] },
+	})
+		.select("device day tool model project")
+		.lean<(UsageDayRow & { _id: unknown; device?: string | null })[]>();
 	const updatedAt = new Date();
 	await UsageDay.bulkWrite(
 		rows.map(({ day, tool, model, project, ...totals }) => ({
 			updateOne: {
-				filter: { userId, day, tool, model, project },
-				update: { $set: { ...totals, updatedAt } },
+				filter: {
+					userId,
+					device: device || { $in: NO_DEVICE },
+					day,
+					tool,
+					model,
+					project,
+				},
+				update: { $set: { ...totals, device, updatedAt } },
 				upsert: true,
 			},
 		}))
 	);
 	const kept = new Set(rows.map(usageRowKey));
-	const gone = before.filter((row) => !kept.has(usageRowKey(row)));
+	const gone = before.filter(
+		(row) => (row.device ?? "") !== device || !kept.has(usageRowKey(row))
+	);
 	if (gone.length > 0) {
 		await UsageDay.deleteMany({
 			userId,
@@ -156,8 +177,8 @@ usage.use("*", async (c, next) => {
 	await next();
 });
 
-// A sync replaces the stored rows of every day it sends. Sharing is checked
-// before the body, so a CLI with sharing off learns what to do first.
+// A sync replaces what its computer stored for every day it sends. Sharing is
+// checked before the body, so a CLI with sharing off learns what to do first.
 usage.post("/sync", requireUserMiddleware(), async (c) => {
 	const user = c.get("user");
 	if (!user) {
@@ -187,7 +208,7 @@ usage.post("/sync", requireUserMiddleware(), async (c) => {
 	const rows = mergeUsageRows(parsed.data.rows);
 	const days = [...new Set(rows.map((row) => row.day))];
 	if (days.length > 0) {
-		await replaceDays(user.id, days, rows);
+		await replaceDays(user.id, parsed.data.device ?? "", days, rows);
 	}
 	return c.json({ profileUrl: profileUrl(profile), stored: rows.length });
 });
