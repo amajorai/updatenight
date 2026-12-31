@@ -93,18 +93,24 @@ export function InfiniteList({
 	const [next, setNext] = useState(page + 1);
 	const [status, setStatus] = useState<Status>("idle");
 	const busy = useRef(false);
+	// The newest page asked for. Its cards join in a transition, which can take
+	// a while on a long list; until then `next` is still that page, and it was
+	// asked for and added a second time.
+	const asked = useRef(page);
 	const sentinel = useRef<HTMLDivElement>(null);
 	const done = next > pages;
 
 	const loadNext = useCallback(async () => {
-		if (busy.current || next > pages) {
+		if (busy.current || next > pages || next <= asked.current) {
 			return;
 		}
 		busy.current = true;
+		asked.current = next;
 		setStatus("loading");
 		try {
 			const node = await loadPage(next);
 			if (node === null) {
+				asked.current = next - 1;
 				setStatus("stale");
 				return;
 			}
@@ -118,6 +124,7 @@ export function InfiniteList({
 				setStatus("idle");
 			});
 		} catch (error) {
+			asked.current = next - 1;
 			setStatus(failedStatus(error));
 		} finally {
 			busy.current = false;
