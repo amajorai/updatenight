@@ -11,17 +11,22 @@
 // another site Safari never says that the page is left (no beforeunload): the
 // Navigation API does, and without it (Safari before 26.2) every failure waits.
 //
+// A style file is asked for once more first (mend-styles.ts): only when that
+// fails too does the page load again.
+//
 // It runs as an inline script at the top of every page (app/layout.tsx),
 // before any of the site's code: a chunk that the page's HTML names and
 // that fails to load would otherwise fail before React starts, with no
 // listener of the app in place to see it.
 
+import { isMissing } from "@/src/lib/trace/missing-styles";
 import {
 	claimReload,
 	isBuiltCodeUrl,
 	isStaleCodeError,
 	type ReloadMarks,
 } from "./fresh-build";
+import { type StyleLink, type StylesPage, styleMender } from "./mend-styles";
 
 const BACKSLASH = String.fromCharCode(92);
 
@@ -38,7 +43,12 @@ export interface GuardEvent {
 	/** pageshow: the page was kept whole and is opened again with Back. */
 	persisted?: unknown;
 	reason?: unknown;
-	target?: { href?: unknown; src?: unknown; tagName?: unknown } | null;
+	target?: {
+		href?: unknown;
+		rel?: unknown;
+		src?: unknown;
+		tagName?: unknown;
+	} | null;
 }
 
 /** A page about to be opened in place of this one, or a step within it. */
@@ -54,6 +64,7 @@ export interface GuardWindow {
 		listener: (event: GuardEvent) => void,
 		capture?: boolean
 	) => void;
+	document: StylesPage;
 	location: { origin: string; reload: () => void };
 	/** Newer browsers only. */
 	navigation?: {
@@ -77,9 +88,12 @@ export function staleCodeGuard(
 	claim: typeof claimReload,
 	isStale: typeof isStaleCodeError,
 	isBuilt: typeof isBuiltCodeUrl,
+	mender: typeof styleMender,
+	isMissingStyle: typeof isMissing,
 	leavingMs: number,
 	unsureMs: number
 ): void {
+	const styles = mender(win.location.origin, isBuilt, isMissingStyle);
 	let leaving = false;
 	let times = 0;
 	let failed = false;
@@ -131,6 +145,9 @@ export function staleCodeGuard(
 	// Safari also calls a page shown for the first time when it drops what the
 	// page still loads for the next one: its reader is on the way out then.
 	win.addEventListener("pageshow", (event) => {
+		// All that the page asked for is here or lost by now, and a style file
+		// can be lost without an error event.
+		styles.mendAll(win.document);
 		if (event.persisted) {
 			stayed();
 		}
@@ -146,6 +163,9 @@ export function staleCodeGuard(
 				file = target?.src;
 			} else if (tag.toUpperCase() === "LINK") {
 				file = target?.href;
+				if (typeof file === "string" && styles.mend(target as StyleLink)) {
+					return;
+				}
 			}
 			if (
 				(typeof file === "string" && isBuilt(file, win.location.origin)) ||
@@ -167,5 +187,5 @@ export function staleCodeGuard(
 /** The inline script that starts the guard for a build. */
 export function staleCodeGuardScript(build: string): string {
 	const id = JSON.stringify(build).replaceAll("<", `${BACKSLASH}u003c`);
-	return `(${staleCodeGuard.toString()})(window,${id},${claimReload.toString()},${isStaleCodeError.toString()},${isBuiltCodeUrl.toString()},${LEAVING_MS},${UNSURE_MS});`;
+	return `(${staleCodeGuard.toString()})(window,${id},${claimReload.toString()},${isStaleCodeError.toString()},${isBuiltCodeUrl.toString()},${styleMender.toString()},${isMissing.toString()},${LEAVING_MS},${UNSURE_MS});`;
 }

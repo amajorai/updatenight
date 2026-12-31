@@ -1,5 +1,6 @@
 import { beforeEach, describe, expect, test } from "bun:test";
 
+import type { StyleLink } from "./mend-styles";
 import {
 	type GuardEvent,
 	type GuardNavigation,
@@ -17,6 +18,8 @@ const ORIGIN = "https://app.updatenight.com";
 let marks: ReturnType<typeof memoryMarks>;
 let reloads: number;
 let timers: { ms: number; run: () => void }[];
+/** The style files of the page, in their order. */
+let links: (StyleLink & { tagName: string })[];
 
 /** The wait of a failure ends, the longer one of a page left does not. */
 function afterTheWait() {
@@ -38,6 +41,7 @@ function loadPage(build = "b1", old = false) {
 		addEventListener: (type, listener) => {
 			listeners.set(type, listener);
 		},
+		document: { querySelectorAll: () => links },
 		location: {
 			origin: ORIGIN,
 			reload: () => {
@@ -65,6 +69,21 @@ function loadPage(build = "b1", old = false) {
 	};
 }
 
+/** A style file in the page, lost unless it has rules. */
+function styleLink(href: string, rules = 0, rel = "stylesheet") {
+	const link: (typeof links)[number] = {
+		after: (next) => {
+			links.splice(links.indexOf(link) + 1, 0, next as typeof link);
+		},
+		cloneNode: () => styleLink(href, 0, rel),
+		href,
+		rel,
+		sheet: rules ? ({ cssRules: { length: rules } } as CSSStyleSheet) : null,
+		tagName: "LINK",
+	};
+	return link;
+}
+
 const missingChunk: GuardEvent = {
 	target: {
 		src: `${ORIGIN}/_next/static/chunks/app/play/page-1a2b.js`,
@@ -76,6 +95,7 @@ beforeEach(() => {
 	marks = memoryMarks();
 	reloads = 0;
 	timers = [];
+	links = [];
 });
 
 describe("the stale-code guard", () => {
@@ -198,6 +218,50 @@ describe("the stale-code guard", () => {
 		expect(reloads).toBe(0);
 		// Still there long after: it was not left.
 		timers[0]?.run();
+		expect(reloads).toBe(1);
+	});
+
+	test("a style file that fails is asked for once more, in its place", () => {
+		const [first, lost, last] = ["a", "b", "c"].map(
+			(name) => `${ORIGIN}/_next/static/chunks/${name}.css`
+		) as [string, string, string];
+		links = [styleLink(first, 3), styleLink(lost), styleLink(last, 3)];
+		const page = loadPage();
+		page.error({ target: links[1] });
+		const wanted = [first, lost, `${lost}?again=1`, last];
+		expect(links.map(({ href }) => href)).toEqual(wanted);
+		page.show(false);
+		expect(links.map(({ href }) => href)).toEqual(wanted);
+		expect(reloads).toBe(0);
+		// The second try fails too: the file is gone, so the page loads again.
+		page.error({ target: links[2] });
+		expect(links).toHaveLength(4);
+		expect(reloads).toBe(1);
+	});
+
+	test("a style file lost without an error is found when the page shows", () => {
+		const lost = `${ORIGIN}/_next/static/chunks/b.css?dpl=9`;
+		links = [
+			styleLink(`${ORIGIN}/_next/static/chunks/a.css`, 3),
+			styleLink(lost),
+			styleLink("https://fonts.example/c.css"),
+		];
+		const page = loadPage();
+		page.show(false);
+		page.show(true);
+		expect(links.map(({ href }) => href)).toEqual([
+			`${ORIGIN}/_next/static/chunks/a.css`,
+			lost,
+			`${lost}&again=1`,
+			"https://fonts.example/c.css",
+		]);
+		expect(reloads).toBe(0);
+	});
+
+	test("a preload that fails is not mended: the page loads again", () => {
+		links = [styleLink(`${ORIGIN}/_next/static/chunks/a.css`, 0, "preload")];
+		loadPage().error({ target: links[0] });
+		expect(links).toHaveLength(1);
 		expect(reloads).toBe(1);
 	});
 

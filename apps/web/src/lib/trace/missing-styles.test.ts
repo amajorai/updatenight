@@ -1,6 +1,6 @@
 import { describe, expect, test } from "bun:test";
 
-import { missingStyles } from "./missing-styles";
+import { isMissing, missingStyles } from "./missing-styles";
 
 const FAILED = { cssRules: [] };
 const LOADED = { cssRules: [{}, {}] };
@@ -43,6 +43,15 @@ describe("missingStyles", () => {
 				})
 			)
 		).toBeNull();
+	});
+
+	test("rules of the site's own file that cannot be read were lost", () => {
+		const link = {
+			href: "https://updatenight.com/a.css",
+			sheet: OTHER_SITE as unknown as CSSStyleSheet,
+		};
+		expect(isMissing(link, "https://updatenight.com")).toBe(true);
+		expect(isMissing(link, "https://other.example")).toBe(false);
 	});
 
 	test("carries at most three", () => {
