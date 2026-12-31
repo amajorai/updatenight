@@ -1,9 +1,24 @@
-import { describe, expect, test } from "bun:test";
+import { describe, expect, mock, test } from "bun:test";
 import { resetCommunityCounts } from "@/src/lib/community-sections-data";
 import { STATIC_SITEMAP_PATHS, siteUrlFor } from "@/src/lib/seo/sitemap";
 import { SITE_URL } from "@/src/lib/site";
 import { fakeFetch } from "@/src/testing/fake-fetch";
-import sitemap, { dynamic, generateSitemaps } from "./sitemap";
+
+// The docs pages are made by the build, so the test brings its own two.
+const DOCS_CHANGED = "2026-12-20T08:00:00.000Z";
+mock.module("@/src/docs/lib/source", () => ({
+	source: {
+		getPages: () => [
+			{ data: {}, url: "/docs" },
+			{ data: { lastModified: new Date(DOCS_CHANGED) }, url: "/docs/cli" },
+		],
+	},
+}));
+const {
+	default: sitemap,
+	dynamic,
+	generateSitemaps,
+} = await import("./sitemap");
 
 const { answer, calls } = fakeFetch({ serverUrl: "http://api.test" });
 
@@ -60,12 +75,29 @@ describe("sitemap files", () => {
 		const urls = (await sitemap({ id: Promise.resolve("static") })).map(
 			(item) => item.url
 		);
-		expect(urls).toEqual(
-			STATIC_SITEMAP_PATHS.map((item) => siteUrlFor(SITE_URL, item.path))
-		);
+		const paths = [
+			...STATIC_SITEMAP_PATHS.map((item) => item.path),
+			"/docs",
+			"/docs/cli",
+		];
+		expect(urls).toEqual(paths.map((path) => siteUrlFor(SITE_URL, path)));
 		expect(urls).toContain(`${SITE_URL}/news`);
 		// Without counts from the API, no community section is listed.
 		expect(urls).not.toContain(`${SITE_URL}/stacks`);
+	});
+
+	test("the static file lists every docs page with its last change", async () => {
+		resetCommunityCounts();
+		stubApi({});
+		const items = await sitemap({ id: Promise.resolve("static") });
+		expect(items.filter((item) => item.url.includes("/docs"))).toEqual([
+			{ priority: 0.5, url: `${SITE_URL}/docs` },
+			{
+				lastModified: DOCS_CHANGED,
+				priority: 0.5,
+				url: `${SITE_URL}/docs/cli`,
+			},
+		]);
 	});
 
 	test("the static file lists the community sections with 3 or more real entries", async () => {

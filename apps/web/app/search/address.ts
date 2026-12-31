@@ -1,4 +1,5 @@
 import { CATALOG_ENTRY_KINDS, type CatalogEntryKind } from "@updatenight/types";
+import { cutText } from "@/src/lib/cut-text";
 
 /** The longest text the search API takes. */
 const MAX_QUERY = 500;
@@ -24,6 +25,6 @@ export function searchFromAddress(params: SearchParams): {
 	const kind = first(params.kind);
 	return {
 		kind: CATALOG_ENTRY_KINDS.find((known) => known === kind),
-		q: (first(params.q) ?? "").trim().slice(0, MAX_QUERY),
+		q: cutText((first(params.q) ?? "").trim(), MAX_QUERY).trim(),
 	};
 }

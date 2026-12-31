@@ -23,6 +23,11 @@ describe("searchFromAddress", () => {
 		expect(searchFromAddress({ q: "a".repeat(501) }).q).toHaveLength(500);
 	});
 
+	it("does not cut a long text inside an emoji", () => {
+		const start = "a".repeat(499);
+		expect(searchFromAddress({ q: `${start}🚀 more` }).q).toBe(start);
+	});
+
 	it("is an empty search without a text", () => {
 		expect(searchFromAddress({}).q).toBe("");
 	});

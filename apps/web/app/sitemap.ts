@@ -1,5 +1,7 @@
 import type { MetadataRoute } from "next";
 import { loadNewsletterSitemap } from "@/src/components/newsletter/sitemap-paths";
+import { docsSitemapPaths } from "@/src/docs/lib/sitemap-paths";
+import { source } from "@/src/docs/lib/source";
 import { ADS_ENABLED } from "@/src/lib/ads-flag";
 import { loadOpenCommunityPaths } from "@/src/lib/community-sections-data";
 import { isNewsletterPublic } from "@/src/lib/newsletter-public";
@@ -52,6 +54,7 @@ async function sitemapPaths(id: string): Promise<SitemapPath[]> {
 			...staticSitemapPaths(ADS_ENABLED, community),
 			...newsletter,
 			...security,
+			...docsSitemapPaths(source.getPages()),
 		];
 	}
 	if (parsed.kind === "extra") {
