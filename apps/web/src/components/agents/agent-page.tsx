@@ -171,7 +171,10 @@ export function AgentPage({
 						</Prose>
 					)}
 				</div>
-				<aside className="min-w-0 space-y-5 lg:sticky lg:top-6 lg:self-start">
+				<aside
+					aria-label="Facts"
+					className="min-w-0 space-y-5 lg:sticky lg:top-6 lg:self-start"
+				>
 					<Facts entry={entry} />
 					{entry.categories.length > 0 && (
 						<div className="flex flex-wrap gap-1.5">

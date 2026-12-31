@@ -110,12 +110,15 @@ function EmptyState({
 	action,
 	className,
 	description,
+	headingLevel: Heading,
 	icon,
 	title,
 }: {
 	action?: React.ReactNode;
 	className?: string;
 	description?: React.ReactNode;
+	/** Makes the title a heading, for a page that has no other. */
+	headingLevel?: "h1" | "h2";
 	icon?: React.ReactNode;
 	title: React.ReactNode;
 }) {
@@ -135,7 +138,9 @@ function EmptyState({
 						{icon}
 					</EmptyMedia>
 				)}
-				<EmptyTitle className="text-base">{title}</EmptyTitle>
+				<EmptyTitle className="text-base">
+					{Heading ? <Heading>{title}</Heading> : title}
+				</EmptyTitle>
 				{description && <EmptyDescription>{description}</EmptyDescription>}
 			</EmptyHeader>
 			{action && <EmptyContent>{action}</EmptyContent>}

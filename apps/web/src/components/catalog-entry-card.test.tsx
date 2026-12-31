@@ -118,6 +118,29 @@ describe("the Save button on a card", () => {
 	}
 });
 
+describe("the picture of the first card", () => {
+	const PUBLISHER: DiscoveryEntry = {
+		...TOOL,
+		ogImage: "https://github.com/dotnet.png",
+		variant: "publisher",
+	};
+
+	test("loads at once when the card is first on the page", () => {
+		const html = renderToStaticMarkup(
+			<CatalogEntryCard entry={PUBLISHER} headingLevel="h2" priority />
+		);
+		expect(html).toContain('fetchPriority="high"');
+		expect(html).not.toContain('loading="lazy"');
+		expect(html).toContain("<h2");
+	});
+
+	test("waits until it comes near on every other card", () => {
+		const html = renderToStaticMarkup(<CatalogEntryCard entry={PUBLISHER} />);
+		expect(html).not.toContain('fetchPriority="high"');
+		expect(html).toContain('loading="lazy"');
+	});
+});
+
 describe("entryMaker", () => {
 	test("keeps the card fields of a list item's brand", () => {
 		expect(

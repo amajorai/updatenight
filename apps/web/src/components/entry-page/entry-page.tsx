@@ -299,7 +299,11 @@ export function EntryPage({
 						<Prose title="Install">
 							{/* The card stays still; the line scrolls (and fades) inside it. */}
 							<div className="rounded-xl bg-frame">
-								<pre className="overflow-x-auto px-4 py-3.5 font-sans text-[14px] text-foreground/85">
+								<pre
+									className="overflow-x-auto rounded-xl px-4 py-3.5 font-sans text-[14px] text-foreground/85 outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-inset"
+									// biome-ignore lint/a11y/noNoninteractiveTabindex: a keyboard reader scrolls the long line; Safari gives a scrolling box no focus by itself
+									tabIndex={0}
+								>
 									<code className="font-sans">{entry.installSnippet}</code>
 								</pre>
 							</div>
@@ -323,7 +327,10 @@ export function EntryPage({
 						</div>
 					)}
 				</div>
-				<aside className="min-w-0 space-y-5 lg:sticky lg:top-6 lg:self-start">
+				<aside
+					aria-label="Facts"
+					className="min-w-0 space-y-5 lg:sticky lg:top-6 lg:self-start"
+				>
 					{panel}
 				</aside>
 			</div>

@@ -62,3 +62,9 @@ describe("a search the API refused", () => {
 		expect(html).not.toContain("mongo is down");
 	});
 });
+
+test("the search page has one title for screen readers", async () => {
+	const html = await pageFor(new Response("<html>", { status: 429 }));
+	expect(html.split("<h1")).toHaveLength(2);
+	expect(html).toContain('<h1 class="sr-only">Search</h1>');
+});

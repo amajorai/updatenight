@@ -34,6 +34,9 @@ export function DiscoveryRow({
 		return null;
 	}
 
+	// Without a title of its own the row sits right under the page's title.
+	const headingLevel = title ? "h3" : "h2";
+
 	const badgeVariantMap = {
 		brand: "brand",
 		new: "secondary",
@@ -73,7 +76,11 @@ export function DiscoveryRow({
 				{header}
 				<div className="grid grid-cols-1 gap-x-5 gap-y-9 md:grid-cols-3 xl:grid-cols-4 min-[480px]:grid-cols-2">
 					{items.map((e) => (
-						<CatalogEntryCard entry={e} key={e._id} />
+						<CatalogEntryCard
+							entry={e}
+							headingLevel={headingLevel}
+							key={e._id}
+						/>
 					))}
 				</div>
 			</section>
@@ -87,7 +94,12 @@ export function DiscoveryRow({
 					{header}
 					<div className="flex flex-col gap-2">
 						{items.map((e) => (
-							<CatalogEntryCard entry={e} key={e._id} layout="row" />
+							<CatalogEntryCard
+								entry={e}
+								headingLevel={headingLevel}
+								key={e._id}
+								layout="row"
+							/>
 						))}
 					</div>
 				</div>
@@ -102,7 +114,7 @@ export function DiscoveryRow({
 				<div className="columns-1 gap-4 md:columns-3 lg:columns-4 min-[480px]:columns-2">
 					{items.map((e) => (
 						<div className="mb-4 break-inside-avoid" key={e._id}>
-							<CatalogEntryCard entry={e} />
+							<CatalogEntryCard entry={e} headingLevel={headingLevel} />
 						</div>
 					))}
 				</div>
@@ -118,7 +130,14 @@ export function DiscoveryRow({
 				itemClassName={CAROUSEL_ITEM}
 				items={items}
 				place={place}
-				renderItem={(e) => <CatalogEntryCard className="h-full" entry={e} />}
+				renderItem={(e) => (
+					<CatalogEntryCard
+						className="h-full"
+						entry={e}
+						headingLevel={headingLevel}
+						priority={!title && e === items[0]}
+					/>
+				)}
 			/>
 		</section>
 	);

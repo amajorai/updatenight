@@ -229,6 +229,7 @@ function LifetimeBanner({
 					of <span className="tabular-nums">{LIFETIME_CAP}</span> spots left.
 				</p>
 				<Progress
+					aria-label="Lifetime spots taken"
 					className="mb-4"
 					value={Math.max(1, ((LIFETIME_CAP - remaining) / LIFETIME_CAP) * 100)}
 				/>

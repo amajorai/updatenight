@@ -93,10 +93,12 @@ function CardLink(props: EntryCardLinkProps) {
 function EntryMedia({
 	entry,
 	fit = "cover",
+	priority = false,
 	sizes,
 }: {
 	entry: DiscoveryEntry;
 	fit?: "cover" | "contain";
+	priority?: boolean;
 	sizes: string;
 }) {
 	const [failed, setFailed] = useState(false);
@@ -112,8 +114,10 @@ function EntryMedia({
 	}
 	const picture = {
 		alt: "",
+		fetchPriority: priority ? ("high" as const) : undefined,
 		height: 180,
 		onError: () => setFailed(true),
+		priority,
 		sizes,
 		src,
 		width: 320,
@@ -194,6 +198,7 @@ export function CatalogEntryCard({
 	feedback,
 	headingLevel,
 	layout = "grid",
+	priority = false,
 	showChanged = false,
 }: {
 	/** Extra badges after the kind and pricing badges. */
@@ -208,6 +213,8 @@ export function CatalogEntryCard({
 	feedback?: CardFeedbackSurface;
 	headingLevel?: "h2" | "h3" | "h4";
 	layout?: EntryCardLayout;
+	/** The first picture of the page: it loads at once, before the others. */
+	priority?: boolean;
 	/**
 	 * Say when the entry last changed on the line under a gallery card. For a
 	 * list in the order of the last change, where the date explains the order.
@@ -228,7 +235,14 @@ export function CatalogEntryCard({
 				kindLabel="Publisher"
 				layout={layout}
 				linkComponent={CardLink}
-				media={<EntryMedia entry={entry} fit="contain" sizes={sizes} />}
+				media={
+					<EntryMedia
+						entry={entry}
+						fit="contain"
+						priority={priority}
+						sizes={sizes}
+					/>
+				}
 				showPricing={false}
 			/>
 		);
@@ -241,6 +255,7 @@ export function CatalogEntryCard({
 		headingLevel,
 		href,
 		layout,
+		priority,
 		showChanged,
 		sizes,
 	};
@@ -259,6 +274,7 @@ interface ToolCardProps {
 	headingLevel?: "h2" | "h3" | "h4";
 	href: string;
 	layout: EntryCardLayout;
+	priority: boolean;
 	showChanged: boolean;
 	sizes: string;
 }
@@ -298,7 +314,8 @@ function ToolCardWithFeedback({
 function toolMedia(
 	entry: DiscoveryEntry,
 	layout: EntryCardLayout,
-	sizes: string
+	sizes: string,
+	priority: boolean
 ): React.ReactNode {
 	if (layout === "compact") {
 		return;
@@ -322,7 +339,7 @@ function toolMedia(
 			/>
 		);
 	}
-	return <EntryMedia entry={entry} sizes={sizes} />;
+	return <EntryMedia entry={entry} priority={priority} sizes={sizes} />;
 }
 
 /**
@@ -340,6 +357,7 @@ function ToolCard({
 	headingLevel,
 	href,
 	layout,
+	priority,
 	showChanged,
 	sizes,
 }: ToolCardProps) {
@@ -412,7 +430,7 @@ function ToolCard({
 			imageComponent={CardImage}
 			layout={layout}
 			linkComponent={CardLink}
-			media={toolMedia(entry, layout, sizes)}
+			media={toolMedia(entry, layout, sizes, priority)}
 			publisher={
 				maker && underCard ? { logo: maker.logo, name: maker.name } : null
 			}

@@ -217,14 +217,15 @@ export default async function SharedStackPage({
 
 			{groups.map((group) => (
 				<section className="mt-10" key={group.kind}>
-					{groups.length > 1 && (
-						<h2 className={`${SECTION_TITLE} mb-4`}>
-							{group.title}
-							<span className="ml-2 font-normal text-foreground/60 tabular-nums">
-								{group.items.length}
-							</span>
-						</h2>
-					)}
+					{/* One kind alone needs no title to look at, only one to hear. */}
+					<h2
+						className={groups.length > 1 ? `${SECTION_TITLE} mb-4` : "sr-only"}
+					>
+						{group.title}
+						<span className="ml-2 font-normal text-foreground/60 tabular-nums">
+							{group.items.length}
+						</span>
+					</h2>
 					<StackItems items={group.items} />
 				</section>
 			))}

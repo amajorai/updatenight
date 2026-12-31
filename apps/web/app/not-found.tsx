@@ -57,6 +57,7 @@ export default function NotFound() {
 					</div>
 				}
 				description="This page does not exist or was moved. Search for it, or browse the catalog."
+				headingLevel="h1"
 				icon={<SearchX aria-hidden="true" className="size-5" />}
 				title="Page not found"
 			/>

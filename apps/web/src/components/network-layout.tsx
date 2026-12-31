@@ -67,7 +67,10 @@ export function NetworkLayout({
 				<SidePanelButton>{rightRail}</SidePanelButton>
 				{children}
 			</div>
-			<aside className="hidden w-[350px] shrink-0 xl:block">
+			<aside
+				aria-label="Side panel"
+				className="hidden w-[350px] shrink-0 xl:block"
+			>
 				<StickyRail className="space-y-4">
 					<RailSearch />
 					{wideRail}

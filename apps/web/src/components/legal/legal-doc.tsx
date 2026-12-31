@@ -80,7 +80,12 @@ export function Table({
 	return (
 		<div className="mt-4 rounded-2xl bg-frame">
 			{/* The card stays still; the table scrolls (and fades) inside it. */}
-			<div className="overflow-x-auto rounded-[inherit]">
+			<section
+				aria-label={caption}
+				className="overflow-x-auto rounded-[inherit] outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-inset"
+				// biome-ignore lint/a11y/noNoninteractiveTabindex: a keyboard reader scrolls the wide table; Safari gives a scrolling box no focus by itself
+				tabIndex={0}
+			>
 				<table className="w-full min-w-[560px] border-collapse text-left text-[14px]">
 					<caption className="sr-only">{caption}</caption>
 					<thead>
@@ -113,7 +118,7 @@ export function Table({
 						))}
 					</tbody>
 				</table>
-			</div>
+			</section>
 		</div>
 	);
 }

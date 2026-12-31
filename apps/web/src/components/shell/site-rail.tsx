@@ -257,7 +257,12 @@ export function SiteRail({
 	const savedAt = leaderboardAt + (leaderboardOpen ? 1 : 0);
 
 	return (
-		<aside className={RAIL_ASIDE} data-site-rail="" ref={rail}>
+		<aside
+			aria-label="Site menu"
+			className={RAIL_ASIDE}
+			data-site-rail=""
+			ref={rail}
+		>
 			<div className={RAIL_PANEL}>
 				<Link
 					aria-label="Update Night home"

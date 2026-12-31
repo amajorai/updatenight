@@ -66,8 +66,13 @@ function renderResults({
 		return (
 			<div className="grid grid-cols-1 gap-4 lg:grid-cols-3 min-[480px]:grid-cols-2">
 				<ListPlace key={query} />
-				{items.map((entry) => (
-					<CatalogEntryCard entry={entry} key={entry._id} />
+				{items.map((entry, index) => (
+					<CatalogEntryCard
+						entry={entry}
+						headingLevel="h2"
+						key={entry._id}
+						priority={index === 0}
+					/>
 				))}
 			</div>
 		);
@@ -126,8 +131,10 @@ export function SearchClient({
 
 	return (
 		<div className={`${PAGE_FRAME} ${PAGE_TOP} pb-8`}>
+			<h1 className="sr-only">Search</h1>
 			<form className="mb-2 flex gap-2" onSubmit={handleSubmit}>
 				<Input
+					aria-label="Search Update Night"
 					className="flex-1 border-0 bg-frame shadow-none focus-visible:border-transparent focus-visible:ring-0"
 					inputSize="lg"
 					maxLength={500}

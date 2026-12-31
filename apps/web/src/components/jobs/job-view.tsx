@@ -187,7 +187,7 @@ export function JobView({
 						{job.description}
 					</p>
 				</section>
-				<aside className="space-y-5">
+				<aside aria-label="Facts" className="space-y-5">
 					<Facts job={job} />
 					<JobTools stack={job.stack} />
 				</aside>
