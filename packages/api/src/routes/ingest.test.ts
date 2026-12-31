@@ -4,41 +4,71 @@ import type { AppEnv } from "../types.ts";
 
 // Admin link ingest. The database and the scraper are stubbed, and the real
 // role guard runs in front of the routes.
-let knownUrls = new Set<string>();
-let upserts: { filter: { kind: string; url: string }; update: unknown }[] = [];
-let createdSources: Record<string, unknown>[] = [];
+interface SourceRow {
+	_id: string;
+	kind: string;
+	processed: boolean;
+	ref: string;
+	url: string;
+}
+let sources: SourceRow[] = [];
+let liveJobs = new Set<string>();
 let jobs: Record<string, unknown>[] = [];
 
+const answers = <T>(rows: T[]) => ({
+	select: () => ({ lean: () => Promise.resolve(rows) }),
+});
 const ScrapeJob = {
+	base: { isValidObjectId: () => true },
 	create: (fields: Record<string, unknown>) => {
 		jobs.push(fields);
-		// Like an ObjectId: a string in JSON and through toString.
-		const id = `job-${jobs.length}`;
-		return Promise.resolve({
-			...fields,
-			_id: { toJSON: () => id, toString: () => id },
-		});
+		return Promise.resolve({ ...fields, _id: `job-${jobs.length}` });
 	},
+	find: (filter: { _id: { $in: string[] } }) =>
+		answers(filter._id.$in.map((_id) => ({ _id }))),
 };
 const RawSource = {
-	create: (fields: Record<string, unknown>) => {
-		createdSources.push(fields);
-		return Promise.resolve(fields);
-	},
+	find: (filter: { url: { $in: string[] } }) =>
+		answers(sources.filter((row) => filter.url.$in.includes(row.url))),
 	findOneAndUpdate: (
 		filter: { kind: string; url: string },
-		update: unknown
+		update: { $setOnInsert: Omit<SourceRow, "_id"> }
 	) => {
-		upserts.push({ filter, update });
-		const updatedExisting = knownUrls.has(filter.url);
-		knownUrls.add(filter.url);
-		return Promise.resolve({ lastErrorObject: { updatedExisting } });
+		const known = sources.find(
+			(row) => row.kind === filter.kind && row.url === filter.url
+		);
+		if (!known) {
+			sources.push({
+				...update.$setOnInsert,
+				_id: `source-${sources.length + 1}`,
+			});
+		}
+		return Promise.resolve(known ?? null);
+	},
+	updateOne: (filter: { _id: string }, update: { $set: { ref: string } }) => {
+		const row = sources.find((source) => source._id === filter._id);
+		Object.assign(row ?? {}, update.$set);
+		return Promise.resolve({ modifiedCount: row ? 1 : 0 });
 	},
 };
+/** A link that an earlier import left in the store. */
+function stored(url: string, fields: Partial<SourceRow> = {}) {
+	sources.push({
+		_id: `source-${sources.length + 1}`,
+		kind: "manual",
+		processed: true,
+		ref: "old-job",
+		url,
+		...fields,
+	});
+}
 const runJob = mock((_jobId: string) => Promise.resolve());
 
 mock.module("@updatenight/db", () => ({ RawSource, ScrapeJob }));
-mock.module("@updatenight/scraper", () => ({ runJob }));
+mock.module("@updatenight/scraper", () => ({
+	isJobAlive: (job: { _id: string }) => liveJobs.has(job._id),
+	runJob,
+}));
 
 const { ingest } = await import("./ingest.ts");
 
@@ -47,9 +77,8 @@ const app = appWithViewer("/ingest", ingest, () => currentUser);
 
 beforeEach(() => {
 	currentUser = { id: "admin-1", role: "admin" } as AppEnv["Variables"]["user"];
-	knownUrls = new Set();
-	upserts = [];
-	createdSources = [];
+	sources = [];
+	liveJobs = new Set();
 	jobs = [];
 	runJob.mockClear();
 });
@@ -75,8 +104,7 @@ describe("ingest access", () => {
 			);
 		}
 		expect(jobs).toEqual([]);
-		expect(upserts).toEqual([]);
-		expect(createdSources).toEqual([]);
+		expect(sources).toEqual([]);
 	});
 
 	it("refuses a cookie request from a foreign origin", async () => {
@@ -97,7 +125,7 @@ describe("ingest access", () => {
 
 describe("bulk paste", () => {
 	it("takes each web link from the text once, without the punctuation after it, and counts only the new ones", async () => {
-		knownUrls.add("https://known.example/tool");
+		stored("https://known.example/tool");
 		const text = [
 			"Try https://a.example/x and http://b.example/y.",
 			"Again (https://a.example/x), also https://known.example/tool",
@@ -107,24 +135,24 @@ describe("bulk paste", () => {
 
 		expect(response.status).toBe(200);
 		expect(await response.json()).toEqual({
+			doneCount: 1,
 			jobId: "job-1",
-			urlCount: 4,
 			newCount: 3,
+			retryCount: 0,
 			skipped: 1,
+			urlCount: 4,
+			waitingCount: 0,
 		});
-		expect(upserts.map((call) => call.filter.url)).toEqual([
-			"https://a.example/x",
-			"http://b.example/y",
-			"https://known.example/tool",
-			"https://c.example/z",
+		// The link that was imported before stays with its own job.
+		expect(sources.map((row) => [row.url, row.ref])).toEqual([
+			["https://known.example/tool", "old-job"],
+			["https://a.example/x", "job-1"],
+			["http://b.example/y", "job-1"],
+			["https://c.example/z", "job-1"],
 		]);
-		// An existing row is never overwritten.
-		for (const { update } of upserts) {
-			expect(Object.keys(update as object)).toEqual(["$setOnInsert"]);
-		}
 		expect(jobs[0]).toMatchObject({
 			inputSize: 4,
-			sourceKind: "text-paste",
+			sourceKind: "manual",
 			status: "queued",
 		});
 	});
@@ -158,13 +186,13 @@ describe("bulk paste", () => {
 	it("records an empty job for text without links", async () => {
 		const response = await post("/bulk", { text: "no links here" });
 
-		expect(await response.json()).toEqual({
+		expect(await response.json()).toMatchObject({
 			jobId: "job-1",
-			urlCount: 0,
 			newCount: 0,
 			skipped: 0,
+			urlCount: 0,
 		});
-		expect(upserts).toEqual([]);
+		expect(sources).toEqual([]);
 	});
 
 	it("refuses empty text and unknown overrides before any write", async () => {
@@ -186,28 +214,56 @@ describe("bulk paste", () => {
 });
 
 describe("single link", () => {
-	it("queues one source under a new job", async () => {
-		const response = await post("/url", { url: "https://a.example/tool" });
+	const url = "https://a.example/tool";
 
-		expect(await response.json()).toEqual({
-			jobId: "job-1",
-			url: "https://a.example/tool",
+	it("queues the link under a new job and starts that job", async () => {
+		const started = new Promise<string>((resolve) => {
+			runJob.mockImplementationOnce((jobId) => {
+				resolve(jobId);
+				return Promise.resolve();
+			});
 		});
-		expect(jobs[0]).toMatchObject({ inputSize: 1, sourceKind: "url" });
-		expect(createdSources).toEqual([
-			{
-				kind: "url",
-				processed: false,
-				ref: "job-1",
-				url: "https://a.example/tool",
-			},
-		]);
+		const response = await post("/url", { url });
+
+		expect(await response.json()).toMatchObject({
+			jobId: "job-1",
+			newCount: 1,
+			url,
+		});
+		expect(await started).toBe("job-1");
+		expect(jobs[0]).toMatchObject({ inputSize: 1, sourceKind: "manual" });
+		expect(sources).toMatchObject([{ processed: false, ref: "job-1", url }]);
+	});
+
+	it("answers a link that was imported before, and keeps it once", async () => {
+		stored(url);
+		const response = await post("/url", { url });
+
+		expect(response.status).toBe(200);
+		expect(await response.json()).toMatchObject({ newCount: 0, skipped: 1 });
+		expect(sources).toHaveLength(1);
+	});
+
+	it("takes over a link whose job is over, and leaves one that still runs", async () => {
+		stored(url, { processed: false });
+		expect(await (await post("/url", { url })).json()).toMatchObject({
+			retryCount: 1,
+			skipped: 0,
+		});
+		expect(sources[0]?.ref).toBe("job-1");
+
+		liveJobs.add("job-1");
+		expect(await (await post("/url", { url })).json()).toMatchObject({
+			retryCount: 0,
+			skipped: 1,
+		});
+		expect(sources[0]?.ref).toBe("job-1");
 	});
 
 	it("refuses a value that is not a URL before any write", async () => {
 		expect((await post("/url", { url: "not a url" })).status).toBe(400);
 		expect((await post("/url", {})).status).toBe(400);
 		expect(jobs).toEqual([]);
-		expect(createdSources).toEqual([]);
+		expect(sources).toEqual([]);
 	});
 });

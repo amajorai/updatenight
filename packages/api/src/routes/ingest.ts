@@ -2,11 +2,43 @@ import { zValidator } from "@hono/zod-validator";
 import { Hono } from "hono";
 import { z } from "zod";
 import { linksInText } from "../lib/links-in-text.ts";
+import { queuePastedLinks } from "../lib/pasted-links.ts";
 import { requireRoleMiddleware } from "../middleware/guards.ts";
 
 const ingest = new Hono();
 
 ingest.use("*", requireRoleMiddleware("admin"));
+
+/**
+ * Starts one import job for the links, the same as the paste box of the admin
+ * page. A link that was imported before is not imported again.
+ */
+async function startImport(urls: string[]) {
+	const { ScrapeJob } = await import("@updatenight/db");
+	const job = await ScrapeJob.create({
+		status: "queued",
+		sourceKind: "manual",
+		inputSize: urls.length,
+		extractedCount: 0,
+		errors: [],
+		aliveAt: new Date(),
+	});
+	const jobId = job._id.toString();
+	const counts = await queuePastedLinks(urls, jobId);
+
+	import("@updatenight/scraper")
+		.then(({ runJob }) => runJob(jobId))
+		.catch((error: unknown) => {
+			// What goes wrong with a link is on the job. This is the job itself.
+			console.error(`[ingest] job ${jobId} did not run:`, error);
+		});
+
+	return {
+		jobId,
+		...counts,
+		skipped: counts.doneCount + counts.waitingCount,
+	};
+}
 
 ingest.post(
 	"/bulk",
@@ -19,51 +51,8 @@ ingest.post(
 		})
 	),
 	async (c) => {
-		const { RawSource, ScrapeJob } = await import("@updatenight/db");
-		const body = c.req.valid("json");
-
-		const urls = linksInText(body.text);
-
-		const job = await ScrapeJob.create({
-			status: "queued",
-			sourceKind: "text-paste",
-			inputSize: urls.length,
-			extractedCount: 0,
-			errors: [],
-		});
-
-		let added = 0;
-		for (const url of urls) {
-			const result = await RawSource.findOneAndUpdate(
-				{ kind: "text-paste", url },
-				{
-					$setOnInsert: {
-						kind: "text-paste",
-						ref: job._id.toString(),
-						url,
-						processed: false,
-					},
-				},
-				{ upsert: true, includeResultMetadata: true }
-			);
-			if (result?.lastErrorObject?.updatedExisting === false) {
-				added++;
-			}
-		}
-
-		const jobId = job._id.toString();
-		import("@updatenight/scraper")
-			.then(({ runJob }) => runJob(jobId))
-			.catch((_err) => {
-				// background job — errors tracked in ScrapeJob.errors
-			});
-
-		return c.json({
-			jobId: job._id,
-			urlCount: urls.length,
-			newCount: added,
-			skipped: urls.length - added,
-		});
+		const urls = linksInText(c.req.valid("json").text);
+		return c.json({ urlCount: urls.length, ...(await startImport(urls)) });
 	}
 );
 
@@ -77,25 +66,8 @@ ingest.post(
 		})
 	),
 	async (c) => {
-		const { RawSource, ScrapeJob } = await import("@updatenight/db");
-		const body = c.req.valid("json");
-
-		const job = await ScrapeJob.create({
-			status: "queued",
-			sourceKind: "url",
-			inputSize: 1,
-			extractedCount: 0,
-			errors: [],
-		});
-
-		await RawSource.create({
-			kind: "url",
-			ref: job._id.toString(),
-			url: body.url,
-			processed: false,
-		});
-
-		return c.json({ jobId: job._id, url: body.url });
+		const { url } = c.req.valid("json");
+		return c.json({ url, ...(await startImport([url])) });
 	}
 );
 
