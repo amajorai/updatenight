@@ -292,6 +292,29 @@ describe("component page enrichment", () => {
 		});
 	});
 
+	it("names a component without its library or an unfilled template", async () => {
+		const at = (slug: string) =>
+			`https://ui.example.com/docs/components/${slug}`;
+		const enriched = await enrichComponents(
+			{ ...library, name: "Example UI" },
+			["dock", "beam"].map((slug) => ({
+				block: false,
+				docsUrl: at(slug),
+				name: slug,
+				slug,
+			})),
+			fakeNetwork(
+				{},
+				{
+					[at("dock")]: page("Mac Dock | Example UI", "A dock.", "/dock.png"),
+					[at("beam")]: page("{{mediatitle}}", "A beam.", "/beam.png"),
+				}
+			),
+			"sitemap"
+		);
+		expect(enriched.map((item) => item.name)).toEqual(["Mac Dock", "beam"]);
+	});
+
 	it("takes page media and descriptions but not the site defaults many pages share", async () => {
 		const pages: Record<string, string> = {};
 		for (const slug of ["a", "b", "c"]) {

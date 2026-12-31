@@ -15,6 +15,8 @@ const TRAILING_SLASHES_RE = /\/+$/;
 const WWW_PREFIX_RE = /^www\./;
 /** Path prefixes a component page sits under, most specific first. */
 const COMPONENT_PATH_PREFIXES = ["/docs/components/", "/components/", "/ui/"];
+/** A route of the site's own code, such as "[...not-found]", is no page. */
+const ROUTE_PATTERN_RE = /[[\]{}*]|^:/;
 const MAX_CHILD_SITEMAPS = 8;
 const CHILD_SITEMAP_HINT_RE = /component|docs|ui|page/i;
 
@@ -82,6 +84,20 @@ export function parseSitemap(xml: string, sitemapUrl: string): ParsedSitemap {
 	};
 }
 
+/** The component a path segment names, if it names one. */
+function componentSlugOf(segment: string): string | undefined {
+	let decoded: string;
+	try {
+		decoded = decodeURIComponent(segment);
+	} catch {
+		return;
+	}
+	const slug = ROUTE_PATTERN_RE.test(decoded)
+		? undefined
+		: toComponentSlug(decoded);
+	return slug && !isSkippedComponentSlug(slug) ? slug : undefined;
+}
+
 /**
  * Component pages among sitemap URLs: one path segment right after
  * `/docs/components/`, `/components/` or `/ui/`. A slug found under more
@@ -111,14 +127,8 @@ export function componentPagesFromUrls(
 		if (!segment || segment.includes("/")) {
 			continue;
 		}
-		let decoded: string;
-		try {
-			decoded = decodeURIComponent(segment);
-		} catch {
-			continue;
-		}
-		const slug = toComponentSlug(decoded);
-		if (!slug || isSkippedComponentSlug(slug)) {
+		const slug = componentSlugOf(segment);
+		if (!slug) {
 			continue;
 		}
 		const previous = found.get(slug);

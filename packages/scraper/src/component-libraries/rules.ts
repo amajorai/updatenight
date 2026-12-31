@@ -20,6 +20,11 @@ const BROKEN_LIST_RE = /,\s*(and\s+)?(?=[,.]|$)/g;
 const PLACEHOLDER_DESCRIPTION_RE =
 	/^(an?|the)\s+(ui\s+|react\s+|vue\s+|svelte\s+)?(component|block)\.?$/i;
 const TITLE_SEPARATOR_RE = /^\s+[-|:·]\s+(.+)$/;
+/** Captured, so that split() keeps the separators. */
+const TITLE_PARTS_RE = /(\s+[-|:·\u2013\u2014]\s+)/;
+/** A template value nobody filled in, such as "{{title}}". */
+const TEMPLATE_VALUE_RE = /\{\{|\}\}|\$\{|<%/;
+const MAX_COMPONENT_TITLE_LENGTH = 60;
 
 /** Replaces em and en dashes the way the catalog writes text. */
 export function stripDashes(value: string): string {
@@ -113,6 +118,34 @@ export function usefulDescription(
 		return "";
 	}
 	return text;
+}
+
+/**
+ * The name of a component from the title of its page, without the name of the
+ * library before or after it ("Dock | Acme UI" is "Dock"). Undefined for a
+ * title that is no name: a template value or a long one.
+ */
+export function componentTitle(
+	title: string | undefined,
+	libraryNames: ReadonlyArray<string | undefined> = []
+): string | undefined {
+	if (!title || TEMPLATE_VALUE_RE.test(title)) {
+		return;
+	}
+	const known = new Set(
+		libraryNames.map((name) => name?.trim().toLowerCase()).filter(Boolean)
+	);
+	const isLibrary = (part: string | undefined) =>
+		known.has(part?.trim().toLowerCase() ?? "");
+	const parts = title.trim().split(TITLE_PARTS_RE);
+	while (parts.length > 1 && isLibrary(parts.at(-1))) {
+		parts.splice(-2);
+	}
+	while (parts.length > 1 && isLibrary(parts[0])) {
+		parts.splice(0, 2);
+	}
+	const name = stripDashes(parts.join("")).trim();
+	return name && name.length <= MAX_COMPONENT_TITLE_LENGTH ? name : undefined;
 }
 
 export interface ComponentStatusInput {

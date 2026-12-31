@@ -12,10 +12,10 @@ import type {
 	LibraryInput,
 } from "./discover-types.ts";
 import { isUnread } from "./fetch-failure.ts";
-import { genericValues, stripDashes } from "./rules.ts";
+import { componentTitle, genericValues, stripDashes } from "./rules.ts";
+import { siteHost } from "./sitemap.ts";
 
 const PAGE_CONCURRENCY = 3;
-const MAX_PAGE_TITLE_LENGTH = 60;
 
 interface PageRead {
 	metadata?: ComponentPageMetadata;
@@ -105,15 +105,14 @@ export async function enrichComponents(
 	const genericImages = genericValues(
 		reads.map((read) => read.metadata?.image)
 	);
-	const genericTitles = genericValues(
-		reads.map((read) => read.metadata?.title)
+	const host = URL.canParse(library.homepageUrl)
+		? siteHost(new URL(library.homepageUrl).hostname)
+		: undefined;
+	const useShadcnDemos = host === "ui.shadcn.com";
+	const titles = reads.map((read) =>
+		componentTitle(read.metadata?.title, [library.name, host])
 	);
-	let useShadcnDemos = false;
-	try {
-		useShadcnDemos = new URL(library.homepageUrl).hostname === "ui.shadcn.com";
-	} catch {
-		// not a URL
-	}
+	const genericTitles = genericValues(titles);
 
 	return components.map((component, index) => {
 		const read = reads[index] ?? {};
@@ -129,12 +128,9 @@ export async function enrichComponents(
 			metadata.image && !genericImages.has(metadata.image)
 				? metadata.image
 				: undefined;
+		const pageTitle = titles[index];
 		const title =
-			metadata.title &&
-			metadata.title.length <= MAX_PAGE_TITLE_LENGTH &&
-			!genericTitles.has(metadata.title)
-				? stripDashes(metadata.title)
-				: undefined;
+			pageTitle && !genericTitles.has(pageTitle) ? pageTitle : undefined;
 		const preview = chooseComponentPreview(
 			component.slug,
 			{ ...metadata, image, video: metadata.video },

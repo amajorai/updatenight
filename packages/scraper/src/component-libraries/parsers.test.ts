@@ -161,6 +161,19 @@ describe("sitemap parsing", () => {
 		]);
 	});
 
+	it("takes no route pattern of the site's own code as a component", () => {
+		expect(
+			componentPagesFromUrls(
+				[
+					"https://ui.example.com/components/[...not-found]",
+					"https://ui.example.com/components/%5Bslug%5D",
+					"https://ui.example.com/components/dock",
+				],
+				400
+			).map((page) => page.slug)
+		).toEqual(["dock"]);
+	});
+
 	it("follows a sitemap index one level, same site only, docs maps first", () => {
 		const parsed = parseSitemap(
 			fixture("sitemap-index.xml"),

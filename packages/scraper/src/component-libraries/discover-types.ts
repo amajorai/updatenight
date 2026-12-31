@@ -37,6 +37,7 @@ export interface LibraryInput {
 	description?: string;
 	docsUrl?: string;
 	homepageUrl: string;
+	name?: string;
 	repoUrl?: string;
 }
 

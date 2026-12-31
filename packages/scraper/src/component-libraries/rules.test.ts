@@ -1,6 +1,7 @@
 import { describe, expect, it } from "bun:test";
 import {
 	cleanTagline,
+	componentTitle,
 	decideComponentStatus,
 	genericValues,
 	MAX_TAGLINE_LENGTH,
@@ -91,5 +92,27 @@ describe("generic page values", () => {
 		expect(generic.has("own")).toBe(false);
 		expect(generic.has("library text")).toBe(true);
 		expect(genericValues(["a", "a"]).size).toBe(0);
+	});
+});
+
+describe("component titles", () => {
+	it("leaves out the name of the library before or after the title", () => {
+		const names = ["Acme UI", "ui.acme.dev"];
+		expect(componentTitle("Image reveal | Acme UI", names)).toBe(
+			"Image reveal"
+		);
+		expect(componentTitle("Dock \u2014 Acme UI | acme ui", names)).toBe("Dock");
+		expect(componentTitle("ui.acme.dev - Dock theme", names)).toBe(
+			"Dock theme"
+		);
+		expect(componentTitle("Tabs - Vertical", names)).toBe("Tabs - Vertical");
+		// A library with one component of the same name.
+		expect(componentTitle("Acme UI", names)).toBe("Acme UI");
+	});
+
+	it("takes no title that is no name", () => {
+		expect(componentTitle("{{mediatitle}}")).toBeUndefined();
+		expect(componentTitle("x".repeat(61))).toBeUndefined();
+		expect(componentTitle(undefined)).toBeUndefined();
 	});
 });
