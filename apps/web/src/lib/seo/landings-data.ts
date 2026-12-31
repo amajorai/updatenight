@@ -1,8 +1,10 @@
 import {
 	ALTERNATIVES_LIMIT,
+	alternativesPath,
 	categoryFromSlug,
 	type LandingKind,
 } from "@updatenight/types/landings";
+import { permanentRedirect } from "next/navigation";
 import { isNotFoundError } from "@/src/lib/api-error";
 import { publicFetch } from "@/src/lib/public-api";
 import { itemsOf } from "./api-shape";
@@ -79,6 +81,12 @@ async function alternativesFallback(
 			return null;
 		}
 		throw error;
+	}
+	// A duplicate merged into another entry: its page moves there, as the
+	// entry page does (see fetchEntryDetail).
+	const kept = (detail as { slug?: unknown } | null)?.slug;
+	if (typeof kept === "string" && kept && kept !== slug) {
+		permanentRedirect(alternativesPath(kind, kept));
 	}
 	const categories =
 		typeof detail === "object" &&

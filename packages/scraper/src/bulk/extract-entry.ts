@@ -154,8 +154,11 @@ export async function buildEntryFields(
 	);
 	const tagline = answer.tagline ? stripDashes(answer.tagline) : "";
 	const description = answer.description ? stripDashes(answer.description) : "";
-	const pageRead = content.state === "ok";
-	const status = pageRead
+	const kind = answer.kind ?? triageKind;
+	// The page of a component is under its library. A shared link names no
+	// library, so a component waits as a draft until a person gives it one.
+	const canPublish = content.state === "ok" && kind !== "component";
+	const status = canPublish
 		? decideEntryStatus({
 				name,
 				tagline,
@@ -164,7 +167,6 @@ export async function buildEntryFields(
 				confidence: answer.confidence,
 			})
 		: "draft";
-	const kind = answer.kind ?? triageKind;
 	// The publisher the AI names; when it names none, or the lookup fails,
 	// the maker the tool's own addresses name (a draft only joins a maker
 	// that exists). A component has none of its own: it belongs to its

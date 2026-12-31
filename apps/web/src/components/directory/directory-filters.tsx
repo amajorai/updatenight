@@ -105,6 +105,9 @@ export function DirectoryFilters({
 						)}
 						defaultValue={q}
 						id="directory-q"
+						// A new search makes a new field: the browser keeps typed
+						// words in the old one, whatever its starting value.
+						key={q ?? ""}
 						name="q"
 						placeholder={
 							type.id === "all"

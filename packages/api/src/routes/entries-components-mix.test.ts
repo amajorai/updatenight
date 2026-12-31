@@ -31,6 +31,7 @@ mock.module("@updatenight/db", () => ({
 			return mixOrder.map((_id) => ({ _id }));
 		}),
 		countDocuments: mock(() => components.length),
+		distinct: mock(() => []),
 		find: mock((filter: Row) => fakeQuery(() => findRows(filter), {})),
 	},
 }));
@@ -78,7 +79,12 @@ describe("the mixed list of single components", () => {
 		expect(answer.total).toBe(3);
 		expect(pipelines).toHaveLength(1);
 		expect(pipelines[0]?.[0]).toEqual({
-			$match: { status: "published", kind: "component" },
+			$match: {
+				status: "published",
+				kind: "component",
+				componentLibrarySlug: { $nin: [null, ""] },
+				componentSlug: { $nin: [null, ""] },
+			},
 		});
 	});
 

@@ -40,6 +40,7 @@ mock.module("@updatenight/db", () => ({
 	Entry: {
 		aggregate: aggregateEntries,
 		countDocuments: countEntries,
+		distinct: () => [],
 		find: findEntries,
 		findOne: findOneEntry,
 	},
@@ -463,37 +464,6 @@ describe("catalog detail payload", () => {
 					block: true,
 				},
 			],
-		});
-	});
-});
-
-describe("components in lists", () => {
-	it("leaves single components out of a list without a kind unless asked", async () => {
-		await entries.request("/");
-		expect(listFilter).toEqual({
-			status: "published",
-			kind: { $ne: "component" },
-		});
-
-		await entries.request("/?includeComponents=true");
-		expect(listFilter).toEqual({ status: "published" });
-
-		await entries.request("/?kind=component");
-		expect(listFilter).toEqual({ status: "published", kind: "component" });
-	});
-
-	it("accepts library as a short form of componentLibrarySlug", async () => {
-		await entries.request("/?kind=component&library=magic-ui");
-		expect(listFilter).toEqual({
-			status: "published",
-			kind: "component",
-			componentLibrarySlug: "magic-ui",
-		});
-
-		await entries.request("/?library=magic-ui");
-		expect(listFilter).toEqual({
-			status: "published",
-			componentLibrarySlug: "magic-ui",
 		});
 	});
 });

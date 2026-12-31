@@ -24,7 +24,9 @@ import {
 	entryListSort,
 } from "../lib/entry-list-query.ts";
 import { ITEM_ORIGINS, withOrigin } from "../lib/item-origin.ts";
+import { keptEntryOf } from "../lib/kept-entry.ts";
 import { withComponentCounts, withLibraryStats } from "../lib/library-stats.ts";
+import { openComponentsFilter } from "../lib/open-components.ts";
 import {
 	PublicWriteLimitError,
 	publicWriteIdentity,
@@ -182,6 +184,9 @@ entries.get(
 		if (params.slugs !== undefined) {
 			filter.slug = { $in: slugList(params.slugs) };
 		}
+		if (kind === "component" && !librarySlug) {
+			Object.assign(filter, await openComponentsFilter());
+		}
 		const page = buildEntryListPage(params);
 		const sort = params.sort ?? defaultEntryListSort(params.q);
 		const mixed = sort === "mix" && kind === "component";
@@ -225,25 +230,12 @@ entries.get(
 entries.get("/:kind/:slug", async (c) => {
 	const { kind, slug } = c.req.param();
 	const { Brand, Entry } = await import("@updatenight/db");
-	let stored = await Entry.findOne({ kind, slug, status: "published" })
-		.select(ENTRY_DETAIL_EXCLUDED_FIELDS)
-		.lean();
-	if (!stored) {
-		// A duplicate merged into another entry answers with that entry; the
-		// site then moves its page to the kept entry's address.
-		const merged = (await Entry.findOne({ kind, slug, status: "archived" })
-			.select("duplicateOf")
-			.lean()) as { duplicateOf?: unknown } | null;
-		stored = merged?.duplicateOf
-			? await Entry.findOne({
-					_id: merged.duplicateOf,
-					kind,
-					status: "published",
-				})
-					.select(ENTRY_DETAIL_EXCLUDED_FIELDS)
-					.lean()
-			: null;
-	}
+	// A duplicate merged into another entry answers with that entry; the site
+	// then moves its page to the kept entry's address.
+	const stored =
+		(await Entry.findOne({ kind, slug, status: "published" })
+			.select(ENTRY_DETAIL_EXCLUDED_FIELDS)
+			.lean()) ?? (await keptEntryOf(kind, slug));
 	if (!stored) {
 		return c.json({ error: "Not found" }, 404);
 	}

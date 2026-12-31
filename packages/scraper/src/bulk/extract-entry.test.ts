@@ -115,6 +115,14 @@ describe("buildEntryFields: the maker", () => {
 		expect(asked).toEqual([]);
 	});
 
+	test("a component has no library, so it waits as a draft", async () => {
+		const { build } = setup(() => Promise.resolve(undefined));
+		const component = (await build({ kind: "component" }))?.fields;
+		expect(component?.status).toBe("draft");
+		expect(component?.publishedAt).toBeUndefined();
+		expect((await build())?.fields.status).toBe("published");
+	});
+
 	test("without a maker linker the tool is written without one", async () => {
 		const { build, fake } = setup(() => Promise.resolve(undefined));
 		fake.deps.makers = undefined;

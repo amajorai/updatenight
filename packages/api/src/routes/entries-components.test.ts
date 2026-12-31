@@ -17,6 +17,7 @@ mock.module("@updatenight/db", () => ({
 			listFilter = filter;
 			return 0;
 		}),
+		distinct: mock(() => ["old-ui"]),
 		find: mock((filter: Record<string, unknown>) => {
 			if ("parentLibraryId" in filter) {
 				return fakeQuery(() => component, componentLog);
@@ -84,7 +85,12 @@ describe("components in lists", () => {
 		expect(listFilter).toEqual({ status: "published" });
 
 		await entries.request("/?kind=component");
-		expect(listFilter).toEqual({ status: "published", kind: "component" });
+		expect(listFilter).toEqual({
+			status: "published",
+			kind: "component",
+			componentLibrarySlug: { $nin: [null, "", "old-ui"] },
+			componentSlug: { $nin: [null, ""] },
+		});
 	});
 
 	it("accepts library as a short form of componentLibrarySlug", async () => {

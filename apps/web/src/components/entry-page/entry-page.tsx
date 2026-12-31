@@ -9,6 +9,7 @@ import { LocalTime } from "@updatenight/ui/components/time-zone";
 import Link from "next/link";
 import type { ReactNode } from "react";
 import { EntryHeader } from "@/src/components/entry-page/entry-header";
+import { type Fact, FactList } from "@/src/components/entry-page/fact-list";
 import type { OverflowItem } from "@/src/components/entry-page/overflow-row";
 import { ImageCarousel } from "@/src/components/image-carousel";
 import { MediaGallery } from "@/src/components/media-gallery/media-gallery";
@@ -63,7 +64,7 @@ function Prose({ title, children }: { title: string; children: ReactNode }) {
 }
 
 function Facts({ entry }: { entry: EntryDetail }) {
-	const rows: [string, ReactNode][] = [];
+	const rows: Fact[] = [];
 	if (entry.brand) {
 		rows.push([
 			"Publisher",
@@ -134,18 +135,7 @@ function Facts({ entry }: { entry: EntryDetail }) {
 			</a>,
 		]);
 	}
-	return (
-		<dl className="divide-y divide-border rounded-2xl border border-border text-[14px]">
-			{rows.map(([label, value]) => (
-				<div className="flex justify-between gap-4 px-4 py-3" key={label}>
-					<dt className="shrink-0 text-foreground/60">{label}</dt>
-					<dd className="min-w-0 truncate text-right text-foreground">
-						{value}
-					</dd>
-				</div>
-			))}
-		</dl>
-	);
+	return <FactList facts={rows} />;
 }
 
 /** The frame of the pictures: edge to edge on phones, rounded on desktop. */
