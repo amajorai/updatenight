@@ -1,5 +1,4 @@
 import { zValidator } from "@hono/zod-validator";
-import { canonicalizeUrl } from "@updatenight/types/canonical-url";
 import { Hono } from "hono";
 import { z } from "zod";
 import {
@@ -12,6 +11,12 @@ import {
 	relinkEditedStory,
 	storyBeforeEdit,
 } from "../lib/story-outlet-link.ts";
+import {
+	keyOfMovedStory,
+	linkTaken,
+	sourceKeyOf,
+} from "../lib/story-source-key.ts";
+import { uniqueWrite } from "../lib/unique-write.ts";
 import type { AppEnv } from "../types.ts";
 import { literal } from "./admin-deals-shared.ts";
 
@@ -47,18 +52,10 @@ adminNews.post(
 		const user = c.get("user") as { id: string };
 		const body = c.req.valid("json");
 		// One story per source page, the same rule the scraper follows.
-		const sourceKey = canonicalizeUrl(body.sourceUrl) ?? body.sourceUrl;
-		const same = await News.findOne({ sourceKey })
-			.select("_id title status")
-			.lean<{ _id: unknown; status: string; title: string } | null>();
-		if (same) {
-			return c.json(
-				{
-					error: `This link is already a story: "${same.title}".`,
-					story: { id: String(same._id), status: same.status },
-				},
-				409
-			);
+		const sourceKey = sourceKeyOf(body.sourceUrl);
+		const taken = await linkTaken(sourceKey);
+		if (taken) {
+			return c.json(taken, 409);
 		}
 		// A story from the admin form is curated: a person picked it.
 		const item = await News.create({
@@ -90,12 +87,26 @@ adminNews.patch(
 		const { News, AuditLog } = await import("@updatenight/db");
 		const user = c.get("user") as { id: string };
 		const body = c.req.valid("json");
-		const before = await storyBeforeEdit(c.req.param("id"), body);
-		const item = await News.findByIdAndUpdate(
-			c.req.param("id"),
-			{ $set: body },
-			{ new: true }
+		const id = c.req.param("id");
+		const before = await storyBeforeEdit(id, body);
+		// With another link the story also moves to the key of that link.
+		const sourceKey = await keyOfMovedStory(id, body.sourceUrl);
+		const taken = sourceKey ? await linkTaken(sourceKey, id) : null;
+		if (taken) {
+			return c.json(taken, 409);
+		}
+		const saved = await uniqueWrite(() =>
+			News.findByIdAndUpdate(
+				id,
+				{ $set: { ...body, ...(sourceKey ? { sourceKey } : {}) } },
+				{ new: true }
+			)
 		);
+		if (saved.taken) {
+			// Another story took the link since it was looked up.
+			return c.json({ error: "This link is already a story." }, 409);
+		}
+		const item = saved.value;
 		if (!item) {
 			return c.json({ error: "Not found" }, 404);
 		}

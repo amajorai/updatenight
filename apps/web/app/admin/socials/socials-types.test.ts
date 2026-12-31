@@ -1,7 +1,9 @@
 import { describe, expect, it } from "bun:test";
 import {
 	linksFor,
+	type SocialPostResult,
 	shortestLimit,
+	stillToPost,
 	toSocialPost,
 	toSocialsStatus,
 } from "./socials-types.ts";
@@ -74,6 +76,25 @@ describe("admin socials status", () => {
 			"https://x.com/un/status/1",
 			null,
 		]);
+	});
+
+	it("keeps only the accounts without the post chosen after a partly failed one", () => {
+		const result = (
+			accountId: string,
+			status: SocialPostResult["status"]
+		): SocialPostResult => ({
+			accountId,
+			error: null,
+			externalUrl: null,
+			label: accountId,
+			platform: "x",
+			status,
+		});
+		const results = [result("a", "sent"), result("b", "failed")];
+
+		expect([...stillToPost(new Set(["a", "b"]), results)]).toEqual(["b"]);
+		// One that was ticked meanwhile stays as well.
+		expect([...stillToPost(new Set(["a", "c"]), results)]).toEqual(["c"]);
 	});
 
 	it("finds the shortest limit of the chosen, switched-on accounts", () => {

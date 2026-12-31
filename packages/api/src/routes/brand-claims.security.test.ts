@@ -131,3 +131,21 @@ test("of two claims on a publisher of a deleted team only one gets it", async ()
 	expect(claim.status).toBe("pending");
 	expect(writes).toBe(0);
 });
+
+test("an approval that broke off after the publisher was given can be finished", async () => {
+	Object.assign(brand, {
+		orgId: "org",
+		verified: true,
+		verifiedBy: "domain",
+		verifiedDomain: "acme.test",
+	});
+	expect((await approve()).status).toBe(200);
+	expect(claim.status).toBe("approved");
+	expect(brand).toEqual({
+		_id: "brand",
+		orgId: "org",
+		verified: true,
+		verifiedBy: "domain",
+		verifiedDomain: "acme.test",
+	});
+});

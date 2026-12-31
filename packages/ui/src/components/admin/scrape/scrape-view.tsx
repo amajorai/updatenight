@@ -20,7 +20,10 @@ import {
 	EMPTY_SCRAPE_STATUS,
 	SCRAPE_SOURCES,
 	type ScrapeApi,
+	startTrigger,
+	type TriggerOutcome,
 	type TriggerResult,
+	triggerNotice,
 } from "@updatenight/ui/lib/admin/scrape";
 import { useState } from "react";
 
@@ -38,24 +41,21 @@ export function ScrapeView({ api }: { api: ScrapeApi }) {
 		queryKey: SCRAPE_STATUS_KEY,
 	});
 	const [triggering, setTriggering] = useState<string | null>(null);
-	const [triggerResult, setTriggerResult] = useState<
-		(TriggerResult & { kind: string }) | null
-	>(null);
+	const [outcome, setOutcome] = useState<TriggerOutcome | null>(null);
 
 	async function runTrigger(
 		kind: string,
 		trigger: () => Promise<TriggerResult>
 	) {
 		setTriggering(kind);
-		setTriggerResult(null);
-		try {
-			setTriggerResult({ ...(await trigger()), kind });
+		setOutcome(null);
+		const next = await startTrigger(kind, trigger);
+		setOutcome(next);
+		if (next.ok) {
+			// A failed read leaves the status as it was; it never throws here.
 			await loadStatus();
-		} catch {
-			setTriggerResult({ jobId: "", kind });
-		} finally {
-			setTriggering(null);
 		}
+		setTriggering(null);
 	}
 
 	return (
@@ -87,15 +87,10 @@ export function ScrapeView({ api }: { api: ScrapeApi }) {
 					})}
 				</div>
 
-				{triggerResult && (
-					<AdminNotice className="mt-3" tone="info">
-						<span className="font-medium">{triggerResult.kind}</span> job
-						started
-						{triggerResult.total !== undefined &&
-							` · ${triggerResult.total} URLs`}
-						{triggerResult.newUrls !== undefined &&
-							` · ${triggerResult.newUrls} new`}
-						{". Processing in the background. Refresh to check."}
+				{outcome && (
+					<AdminNotice className="mt-3" tone={outcome.ok ? "info" : "warning"}>
+						<span className="font-medium">{outcome.kind}</span>{" "}
+						{triggerNotice(outcome)}
 					</AdminNotice>
 				)}
 			</section>

@@ -270,6 +270,29 @@ export function linksFor(
 	return links.filter((link) => link.provider === platform);
 }
 
+/**
+ * What a page says when no usable answer came back for a post: it may be out,
+ * and a second try would then post it twice.
+ */
+export const POST_UNKNOWN =
+	"No answer came back, so the post may be out. Look at the accounts before you post again.";
+
+/**
+ * The accounts that stay chosen after a post: all but the ones that have it,
+ * so a second try does not post to them twice.
+ */
+export function stillToPost(
+	chosen: ReadonlySet<string>,
+	results: readonly SocialPostResult[]
+): Set<string> {
+	const sent = new Set(
+		results
+			.filter((result) => result.status === "sent")
+			.map((result) => result.accountId)
+	);
+	return new Set([...chosen].filter((id) => !sent.has(id)));
+}
+
 /** The shortest length limit of the chosen accounts, or null for none. */
 export function shortestLimit(
 	accounts: readonly SocialAccount[],

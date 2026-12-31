@@ -92,7 +92,28 @@ function cloudflareFailure(error: unknown): Outcome<never> {
 	throw error;
 }
 
-/** Owners see every admin; other admins see their own row. */
+/**
+ * The addresses whose account is no admin any more. They keep forwarding
+ * until somebody removes them, so an owner has to see them.
+ */
+function formerAdmins(
+	admins: AdminMailUser[],
+	records: AdminMailRecord[]
+): AdminMailUser[] {
+	const current = new Set(admins.map((admin) => admin.id));
+	return records
+		.filter((record) => !current.has(record.userId))
+		.map((record) => ({
+			id: record.userId,
+			name: "Former admin",
+			email: record.destination,
+		}));
+}
+
+/**
+ * Owners see every admin, and every address a former admin still has; other
+ * admins see their own row.
+ */
 export async function listMail(ctx: MailContext): Promise<MailList> {
 	const { actor, client, owners, store } = ctx;
 	const owner = isMailOwner(actor, owners);
@@ -102,9 +123,11 @@ export async function listMail(ctx: MailContext): Promise<MailList> {
 			: store.findAdmin(actor.id).then((user) => (user ? [user] : [])),
 		store.list(),
 	]);
+	const people = owner ? [...admins, ...formerAdmins(admins, records)] : admins;
 	const byUser = new Map(records.map((record) => [record.userId, record]));
+	const hasAddress = people.some((person) => byUser.has(person.id));
 	let verified: Map<string, boolean> | null = null;
-	if (admins.some((admin) => byUser.has(admin.id))) {
+	if (hasAddress) {
 		try {
 			const destinations = await client.listDestinations();
 			verified = new Map(
@@ -116,20 +139,19 @@ export async function listMail(ctx: MailContext): Promise<MailList> {
 			}
 		}
 	}
-	const cloudflareOk =
-		verified !== null || !admins.some((admin) => byUser.has(admin.id));
+	const cloudflareOk = verified !== null || !hasAddress;
 	return {
 		domain: MAIL_DOMAIN,
 		isOwner: owner,
 		viewerId: actor.id,
 		cloudflareOk,
-		rows: admins
-			.map((admin) =>
+		rows: people
+			.map((person) =>
 				row(
-					admin,
-					byUser.get(admin.id),
+					person,
+					byUser.get(person.id),
 					verified,
-					canManageMail(actor, admin.id, owners)
+					canManageMail(actor, person.id, owners)
 				)
 			)
 			.toSorted((a, b) => byViewerThenName(a, b, actor.id)),

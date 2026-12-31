@@ -439,6 +439,37 @@ describe("listMail", () => {
 		expect(list.rows[2]?.verified).toBe(false);
 	});
 
+	it("shows an owner the address of a former admin, to remove it", async () => {
+		const former = "64f0c0ffee0ddba11c0ffee9";
+		store.records.push({
+			userId: former,
+			handle: "cleo",
+			destination: "cleo@example.com",
+			ruleId: "own-9",
+		});
+		cf.verified.set("cleo@example.com", true);
+		const list = await listMail(as(OWNER));
+
+		expect(list.rows).toHaveLength(4);
+		expect(list.rows.find((row) => row.userId === former)).toEqual({
+			userId: former,
+			name: "Former admin",
+			email: "cleo@example.com",
+			handle: "cleo",
+			address: "cleo@updatenight.com",
+			destination: "cleo@example.com",
+			verified: true,
+			canEdit: true,
+		});
+		expect((await listMail(as(ADA))).rows).toHaveLength(1);
+
+		expect(await removeMail(as(OWNER), former)).toEqual({
+			ok: true,
+			value: null,
+		});
+		expect((await listMail(as(OWNER))).rows).toHaveLength(3);
+	});
+
 	it("still lists the addresses when Cloudflare does not answer", async () => {
 		cf.client.listDestinations = () =>
 			Promise.reject(new CloudflareError("Cloudflare did not answer.", 0));

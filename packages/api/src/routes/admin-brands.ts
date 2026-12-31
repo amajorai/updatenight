@@ -2,7 +2,9 @@ import { zValidator } from "@hono/zod-validator";
 import { Hono } from "hono";
 import { z } from "zod";
 import { adminBrandPatchSchema } from "../lib/admin-content-schemas.ts";
+import { unlinkEntriesOf } from "../lib/entry-maker-unlink.ts";
 import { unlinkStoriesOf } from "../lib/outlet-brands.ts";
+import { uniqueWrite } from "../lib/unique-write.ts";
 import type { AppEnv } from "../types.ts";
 
 /**
@@ -20,6 +22,7 @@ adminBrands.post(
 		const { ids } = c.req.valid("json");
 		// Their news stories lose the outlet, so the next sweep links them again.
 		await unlinkStoriesOf(ids);
+		await unlinkEntriesOf(ids);
 		await Brand.deleteMany({ _id: { $in: ids } });
 		return c.json({ ok: true });
 	}
@@ -67,11 +70,13 @@ adminBrands.patch(
 		if (!Brand.base.isValidObjectId(id)) {
 			return c.json({ error: "Not found" }, 404);
 		}
-		const brand = await Brand.findByIdAndUpdate(
-			id,
-			{ $set: c.req.valid("json") },
-			{ new: true }
+		const saved = await uniqueWrite(() =>
+			Brand.findByIdAndUpdate(id, { $set: c.req.valid("json") }, { new: true })
 		);
+		if (saved.taken) {
+			return c.json({ error: "Slug already exists" }, 409);
+		}
+		const brand = saved.value;
 		if (!brand) {
 			return c.json({ error: "Not found" }, 404);
 		}
@@ -86,6 +91,7 @@ adminBrands.delete("/brands/:id", async (c) => {
 		return c.json({ error: "Not found" }, 404);
 	}
 	await unlinkStoriesOf([id]);
+	await unlinkEntriesOf([id]);
 	await Brand.findByIdAndDelete(id);
 	return c.json({ ok: true });
 });

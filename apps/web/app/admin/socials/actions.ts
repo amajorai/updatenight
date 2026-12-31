@@ -4,6 +4,7 @@ import { adminSocialsSwitchOn } from "@/src/lib/admin-socials/switch";
 import { apiErrorText, referralApi } from "@/src/lib/referral/server";
 import {
 	isSocialPlatform,
+	POST_UNKNOWN,
 	type SocialAccount,
 	type SocialPlatform,
 	type SocialPost,
@@ -21,14 +22,25 @@ const OFF: SocialsResult = { ok: false, error: "Socials is off on this site." };
 const ACCOUNT_ID = /^[A-Za-z0-9_-]{1,80}$/;
 const LOGIN_ID = /^[A-Za-z0-9_.:-]{4,200}$/;
 
+// The code the API gives a fault of its own; it says nothing to a person.
+const SERVER_FAULT = "internal_error";
+
+/** True when an answer does not tell whether the API did what was asked. */
+function isLost(status: number, body: unknown): boolean {
+	const reason = apiErrorText(body);
+	return (
+		(status === 0 || status >= 500) && (!reason || reason === SERVER_FAULT)
+	);
+}
+
 async function send(
 	path: string,
 	method: "DELETE" | "PATCH" | "POST",
 	body: unknown,
 	fallback: string
-): Promise<{ body: unknown; result: SocialsResult }> {
+): Promise<{ body: unknown; lost: boolean; result: SocialsResult }> {
 	if (!adminSocialsSwitchOn()) {
-		return { body: null, result: OFF };
+		return { body: null, lost: false, result: OFF };
 	}
 	const answer = await referralApi(`${BASE}${path}`, {
 		method,
@@ -36,10 +48,11 @@ async function send(
 		body: body === undefined ? undefined : JSON.stringify(body),
 	});
 	if (answer.status >= 200 && answer.status < 300) {
-		return { body: answer.body, result: { ok: true } };
+		return { body: answer.body, lost: false, result: { ok: true } };
 	}
 	return {
 		body: answer.body,
+		lost: isLost(answer.status, answer.body),
 		result: { ok: false, error: apiErrorText(answer.body) ?? fallback },
 	};
 }
@@ -269,7 +282,7 @@ export async function postToSocialsAction(input: {
 	if (!words || accountIds.length === 0) {
 		return { ok: false, error: "Write a post and choose an account." };
 	}
-	const { body, result } = await send(
+	const { body, lost, result } = await send(
 		"/post",
 		"POST",
 		{
@@ -285,6 +298,10 @@ export async function postToSocialsAction(input: {
 		: null;
 	if (post) {
 		return { ok: true, post };
+	}
+	// The API said yes without a readable post, or did not say anything.
+	if (lost || result.ok) {
+		return { ok: false, error: POST_UNKNOWN };
 	}
 	return { ok: false, error: result.error ?? "Nothing was posted." };
 }

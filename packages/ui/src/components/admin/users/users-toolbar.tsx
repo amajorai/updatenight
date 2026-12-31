@@ -6,12 +6,12 @@ import {
 	AdminGridToolbar,
 } from "@updatenight/ui/components/admin/admin-grid-toolbar";
 import { AdminSearch } from "@updatenight/ui/components/admin/admin-search";
-import type { UserRow } from "@updatenight/ui/lib/admin/users";
+import { type UserRow, usersShown } from "@updatenight/ui/lib/admin/users";
 
 /**
- * The bar above the users grid: an email search that asks the server when
- * Enter or the search button is pressed, the grid menus, and the bulk actions
- * (or the user count when nothing is selected).
+ * The bar above the users grid: a search on name and email that asks the
+ * server when Enter or the search button is pressed, the grid menus, and the
+ * bulk actions (or the user count when nothing is selected).
  */
 export function UsersToolbar({
 	actions,
@@ -36,7 +36,7 @@ export function UsersToolbar({
 			busy={busy}
 			idle={
 				<span className="pl-2 text-muted-foreground text-sm tabular-nums">
-					{total} users
+					{usersShown(total)}
 				</span>
 			}
 			selectedCount={selectedCount}
@@ -46,7 +46,7 @@ export function UsersToolbar({
 				label="Search users"
 				loading={loading}
 				onSearch={onSearch}
-				placeholder="Search by email…"
+				placeholder="Search by name or email…"
 			/>
 		</AdminGridToolbar>
 	);

@@ -51,7 +51,9 @@ export async function withoutDeletedTeam(
 /**
  * Gives a free publisher to the team and verifies it. Every write names the
  * owner it takes over from, none or the deleted team, so of two claims only
- * one gets the page. Returns false when the page is gone or claimed.
+ * one gets the page. A page the team has already is verified and counts as
+ * given, so an approval that broke off after this step can be finished.
+ * Returns false when the page is gone or another team runs it.
  */
 export async function givePublisher(
 	brandId: unknown,
@@ -76,6 +78,15 @@ export async function givePublisher(
 	const brand = await Brand.findById(brandId)
 		.select("orgId")
 		.lean<{ orgId?: string | null } | null>();
+	if (brand?.orgId && String(brand.orgId) === orgId) {
+		return Boolean(
+			await Brand.findOneAndUpdate(
+				{ _id: brandId, orgId: brand.orgId },
+				{ $set: { verified: true } },
+				{ new: true }
+			)
+		);
+	}
 	if (!brand?.orgId || (await isClaimed(brand))) {
 		return false;
 	}

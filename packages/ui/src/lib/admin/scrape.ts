@@ -1,3 +1,4 @@
+import { errorMessage } from "@updatenight/ui/lib/admin/action-result";
 import type { AutoScrapeApi } from "@updatenight/ui/lib/admin/auto-scrape";
 
 /** What a "Scrape all" call returns. */
@@ -5,6 +6,40 @@ export interface TriggerResult {
 	jobId: string;
 	newUrls?: number;
 	total?: number;
+}
+
+/** What became of a "Scrape all": the job it started, or why there is none. */
+export type TriggerOutcome =
+	| { kind: string; ok: true; started: TriggerResult }
+	| { error: string; kind: string; ok: false };
+
+/** Starts a "Scrape all" and reports a failed start instead of throwing. */
+export async function startTrigger(
+	kind: string,
+	trigger: () => Promise<TriggerResult>
+): Promise<TriggerOutcome> {
+	try {
+		return { kind, ok: true, started: await trigger() };
+	} catch (error) {
+		return {
+			error: errorMessage(error, "Try again in a moment."),
+			kind,
+			ok: false,
+		};
+	}
+}
+
+/** What the page says after the name of the source: "job started · 3 URLs…". */
+export function triggerNotice(outcome: TriggerOutcome): string {
+	if (!outcome.ok) {
+		return `job did not start. ${outcome.error}`;
+	}
+	const { newUrls, total } = outcome.started;
+	const counts = [
+		total === undefined ? null : ` · ${total} URLs`,
+		newUrls === undefined ? null : ` · ${newUrls} new`,
+	].filter(Boolean);
+	return `job started${counts.join("")}. Processing in the background. Refresh to check.`;
 }
 
 /** The result of an import that ran before the call answered. */

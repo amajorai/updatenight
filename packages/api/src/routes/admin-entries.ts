@@ -3,6 +3,10 @@
 
 import { zValidator } from "@hono/zod-validator";
 import {
+	isDedupeKeyConflict,
+	isDuplicateKeyError,
+} from "@updatenight/db/duplicate-key";
+import {
 	buildComponentEntrySlug,
 	isComponentSlug,
 } from "@updatenight/types/component-library";
@@ -14,6 +18,7 @@ import {
 } from "../lib/admin-entry-schemas.ts";
 import { hardDeleteEntries } from "../lib/entry-hard-delete.ts";
 import { notifyEntriesPublished } from "../lib/indexnow-publish.ts";
+import { uniqueWrite } from "../lib/unique-write.ts";
 import type { AppEnv } from "../types.ts";
 import { literal } from "./admin-deals-shared.ts";
 
@@ -50,6 +55,20 @@ function entryUpdate(values: Record<string, unknown>, hasBody: boolean) {
 		? { $set: set, $unset: unset }
 		: { $set: set };
 }
+
+/** Why a slug is refused: another entry of the kind, or library, has it. */
+function slugTaken(kind: string): { error: string } {
+	return {
+		error:
+			kind === "component"
+				? "That slug already exists in this library"
+				: "An entry with this kind and slug already exists",
+	};
+}
+
+/** A second entry of the same product is another fault than a taken slug. */
+const isSlugConflict = (error: unknown) =>
+	isDuplicateKeyError(error) && !isDedupeKeyConflict(error);
 
 interface ComponentFields {
 	componentPreview?: unknown;
@@ -181,15 +200,7 @@ admin.post("/entries", zValidator("json", entryCreateSchema), async (c) => {
 		entry = await Entry.create(entryValues);
 	} catch (err: unknown) {
 		if ((err as { code?: number })?.code === 11_000) {
-			return c.json(
-				{
-					error:
-						body.kind === "component"
-							? "That slug already exists in this library"
-							: "An entry with this kind and slug already exists",
-				},
-				409
-			);
+			return c.json(slugTaken(body.kind), 409);
 		}
 		throw err;
 	}
@@ -257,11 +268,19 @@ admin.patch("/entries/:id", zValidator("json", entryPatchSchema), async (c) => {
 		...component.values,
 	};
 
-	const entry = await Entry.findByIdAndUpdate(
-		c.req.param("id"),
-		entryUpdate(patch, Boolean(existing.body)),
-		{ new: true }
+	const saved = await uniqueWrite(
+		() =>
+			Entry.findByIdAndUpdate(
+				c.req.param("id"),
+				entryUpdate(patch, Boolean(existing.body)),
+				{ new: true }
+			),
+		isSlugConflict
 	);
+	if (saved.taken) {
+		return c.json(slugTaken(nextKind), 409);
+	}
+	const entry = saved.value;
 	if (!entry) {
 		return c.json({ error: "Not found" }, 404);
 	}

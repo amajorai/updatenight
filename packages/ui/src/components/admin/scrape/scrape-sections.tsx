@@ -43,8 +43,8 @@ export function PurgeSection({ purge }: { purge: ScrapeApi["purge"] }) {
 		try {
 			const result = await purge(kind, processed);
 			notify.success(`Purged ${result.deleted} sources`);
-		} catch {
-			notify.error("Purge failed");
+		} catch (error) {
+			notify.error(errorMessage(error, "Purge failed"));
 		} finally {
 			setPurging(null);
 		}

@@ -4,9 +4,9 @@ const GITHUB_ID = "4100170";
 const LONG_WORDS =
 	"Reads very long logs from many machines at once, puts them in order, says in plain words what went wrong and which change most likely did it";
 
-const json = (body, status = 200) =>
+const json = (body, status = 200, headers = {}) =>
 	new Response(JSON.stringify(body), {
-		headers: { "content-type": "application/json" },
+		headers: { "content-type": "application/json", ...headers },
 		status,
 	});
 
@@ -73,7 +73,10 @@ function github(request) {
 	}
 	const name = pathname.replace("/users/", "");
 	if (name === "busy-hour") {
-		return json({ message: "API rate limit exceeded" }, 403);
+		// GitHub says so in this header; a 403 without it is a refusal.
+		return json({ message: "API rate limit exceeded" }, 403, {
+			"x-ratelimit-remaining": "0",
+		});
 	}
 	return users[name] ? json(users[name]) : json({ message: "Not Found" }, 404);
 }

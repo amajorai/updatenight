@@ -33,7 +33,7 @@ async function createUser(page, { email, name, role }) {
 // Searches /admin/users for `value`, submitting with the keyboard key `key`
 // on the focused search button, and waits for the fixture to get the query.
 async function searchUsers(page, value, key) {
-	const search = page.getByPlaceholder("Search by email…");
+	const search = page.getByPlaceholder("Search by name or email…");
 	await waitForReactHandler(page, search);
 	await search.fill(value);
 	const searchButton = page.getByRole("button", { name: "Search users" });

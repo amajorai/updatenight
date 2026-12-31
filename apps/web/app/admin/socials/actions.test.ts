@@ -1,5 +1,6 @@
 import { afterAll, beforeEach, describe, expect, it, mock } from "bun:test";
 import { ADMIN_SOCIALS_ENV } from "@/src/lib/admin-socials/switch";
+import { POST_UNKNOWN } from "./socials-types.ts";
 
 interface Call {
 	init?: RequestInit;
@@ -214,5 +215,29 @@ describe("admin socials actions", () => {
 				imageUrl: "",
 			})
 		).toEqual({ ok: false, error: "Sign in to Treg before posting." });
+	});
+
+	it("do not say that nothing was posted when nobody knows", async () => {
+		const post = () =>
+			postToSocialsAction({
+				text: "Hello",
+				accountIds: ["acc_1"],
+				linkUrl: "",
+				imageUrl: "",
+			});
+		for (const lost of [
+			{ status: 0, body: null },
+			{ status: 500, body: { error: "internal_error" } },
+			{ status: 504, body: null },
+			{ status: 200, body: {} },
+		]) {
+			answer = lost;
+			expect(await post()).toEqual({ ok: false, error: POST_UNKNOWN });
+		}
+		// A refusal is an answer: the API did not post.
+		answer = { status: 429, body: null };
+		expect(await post()).toEqual({ ok: false, error: "Nothing was posted." });
+		answer = { status: 502, body: { error: "Treg is down" } };
+		expect(await post()).toEqual({ ok: false, error: "Treg is down" });
 	});
 });

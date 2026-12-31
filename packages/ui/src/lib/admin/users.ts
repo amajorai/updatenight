@@ -21,6 +21,16 @@ export interface SessionRow {
 	userAgent?: string | null;
 }
 
+/** The most accounts the server sends for one search, the newest ones. */
+export const USERS_LISTED_MAX = 100;
+
+/** How many users the list shows, and that there may be more. */
+export function usersShown(total: number): string {
+	return total >= USERS_LISTED_MAX
+		? `Newest ${total} users. Search to find others.`
+		: `${total} ${total === 1 ? "user" : "users"}`;
+}
+
 /** The roles an admin can give, in the order the menus list them. */
 export const USER_ROLES = ["user", "editor", "admin"] as const;
 

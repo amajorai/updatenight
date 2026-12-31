@@ -312,7 +312,7 @@ export function registerAdminOperationFlows() {
 	flow("filters the user table from the visible search control", async () => {
 		const page = await openAdminUsers();
 		await page.getByText(seedUser.email).waitFor();
-		const search = page.getByPlaceholder("Search by email…");
+		const search = page.getByPlaceholder("Search by name or email…");
 		await search.fill(seedUser.email);
 		const searchButton = page.getByRole("button", { name: "Search users" });
 		await searchButton.waitFor({ state: "visible" });

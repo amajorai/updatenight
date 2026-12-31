@@ -165,6 +165,14 @@ const Entry = {
 			log
 		);
 	}),
+	updateMany: mock((filter: Row, update: Row) => {
+		record("Entry.updateMany", filter, update);
+		const matched = db.entries.filter((entry) => matchesFilter(entry, filter));
+		for (const entry of matched) {
+			applyUpdate(entry, update);
+		}
+		return Promise.resolve({ modifiedCount: matched.length });
+	}),
 };
 
 mock.module("@updatenight/db", () => ({

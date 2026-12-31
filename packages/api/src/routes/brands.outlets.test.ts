@@ -414,6 +414,7 @@ describe("deleting a publisher that is an outlet", () => {
 		expect(calls.map((call) => call.name)).toEqual([
 			"Brand.findOne",
 			"News.updateMany",
+			"Entry.updateMany",
 			"Brand.deleteOne",
 		]);
 		expect(callsOf("News.updateMany")).toEqual([

@@ -18,9 +18,11 @@ import { guardActions } from "@/src/lib/two-step/confirm";
 import { postToSocialsAction } from "./actions";
 import {
 	PLATFORM_INFO,
+	POST_UNKNOWN,
 	type SocialAccount,
 	type SocialPost,
 	shortestLimit,
+	stillToPost,
 } from "./socials-types";
 
 // The API may ask for a second step before it does these.
@@ -129,11 +131,16 @@ export function SocialPostForm({
 				setLinkUrl("");
 				setImageUrl("");
 			} else {
+				// The accounts that have the post are unticked, so Post tries only
+				// the others again.
+				setChosen((current) => stillToPost(current, answer.post.results));
 				toast.error(
-					`Posted to ${sent.length} of ${answer.post.results.length}. See below.`
+					`Posted to ${sent.length} of ${answer.post.results.length}. Only the failed ones are still ticked.`
 				);
 			}
 			onPosted(answer.post);
+		} catch {
+			setError(POST_UNKNOWN);
 		} finally {
 			setBusy(false);
 		}

@@ -71,10 +71,15 @@ const Entry = {
 		entryQuery.filter = filter;
 		return fakeQuery([{ name: "Tool" }], entryQuery);
 	},
+	updateMany: (...args: unknown[]) => {
+		entryUpdates.push(args);
+		return Promise.resolve({ modifiedCount: 0 });
+	},
 };
 
-// Every write to the news stories.
+// Every write to the news stories and to the entries.
 let storyUpdates: unknown[][] = [];
+let entryUpdates: unknown[][] = [];
 const News = {
 	updateMany: (...args: unknown[]) => {
 		storyUpdates.push(args);
@@ -120,6 +125,7 @@ beforeEach(() => {
 	storedBrand = { _id: BRAND_ID, slug: "acme", name: "Acme" };
 	brandCalls = {};
 	storyUpdates = [];
+	entryUpdates = [];
 	claimCalls = {};
 	pendingClaim = null;
 	entryQuery = {};
@@ -289,16 +295,20 @@ describe("admin brand routes", () => {
 		viewer = admin;
 		expect(await (await send("DELETE", "/acme")).json()).toEqual({ ok: true });
 		expect(brandCalls.findOne?.[0]).toEqual([{ slug: "acme" }]);
-		// Its news stories lose the outlet, and only the brand found is deleted.
+		// Its news stories lose the outlet and its entries the maker, and only
+		// the brand found is deleted.
 		// brands.outlets.test.ts checks the order and the stories themselves.
-		expect(storyUpdates).toEqual([
+		const unlinked = [
 			[{ brandId: { $in: [BRAND_ID] } }, { $unset: { brandId: 1 } }],
-		]);
+		];
+		expect(storyUpdates).toEqual(unlinked);
+		expect(entryUpdates).toEqual(unlinked);
 		expect(brandCalls.deleteOne).toEqual([[{ _id: BRAND_ID }]]);
 
 		storedBrand = null;
 		expect((await send("DELETE", "/gone")).status).toBe(404);
 		expect(storyUpdates).toHaveLength(1);
+		expect(entryUpdates).toHaveLength(1);
 		expect(brandCalls.deleteOne).toHaveLength(1);
 	});
 });

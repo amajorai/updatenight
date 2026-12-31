@@ -75,6 +75,10 @@ const deleteById = mock((filter: TestDocument) => {
 const unlinkStories = mock((_filter: TestDocument, _update: TestDocument) =>
 	Promise.resolve({ modifiedCount: 0 })
 );
+// Its entries lose their maker.
+const unlinkEntries = mock((_filter: TestDocument, _update: TestDocument) =>
+	Promise.resolve({ modifiedCount: 0 })
+);
 const updateById = mock((id: string, operation: unknown) => {
 	const brand = brands.find((item) => item._id === id);
 	if (brand) {
@@ -121,6 +125,7 @@ mock.module("@updatenight/db", () => ({
 		findOneAndUpdate: updateBySlug,
 		findByIdAndUpdate: updateById,
 	},
+	Entry: { updateMany: unlinkEntries },
 	News: { updateMany: unlinkStories },
 }));
 mock.module("@updatenight/env/server", () => ({ env: storageEnv }));
@@ -290,16 +295,19 @@ describe("admin publisher brand API workflows", () => {
 		expect(deniedDelete.status).toBe(403);
 		expect(deleteById).not.toHaveBeenCalled();
 		expect(unlinkStories).not.toHaveBeenCalled();
+		expect(unlinkEntries).not.toHaveBeenCalled();
 
 		const deleted = await callEmpty("admin", "/publisher-to-delete", "DELETE");
 		expect(deleted.status).toBe(200);
 		expect(await deleted.json()).toEqual({ ok: true });
-		expect(unlinkStories.mock.calls).toEqual([
+		const unlinked = [
 			[
 				{ brandId: { $in: ["cccccccccccccccccccccccc"] } },
 				{ $unset: { brandId: 1 } },
 			],
-		]);
+		];
+		expect(unlinkStories.mock.calls).toEqual(unlinked);
+		expect(unlinkEntries.mock.calls).toEqual(unlinked);
 		expect(findBrand("publisher-to-delete")).toBeUndefined();
 		expect(findBrand("primary-publisher")).toBeDefined();
 	});

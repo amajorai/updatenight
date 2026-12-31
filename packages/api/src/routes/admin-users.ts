@@ -31,8 +31,11 @@ admin.get("/users", async (c) => {
 	// Users are managed by Better-Auth in the users collection
 	// This is a read-only endpoint
 	const { User } = await import("@updatenight/db");
-	const q = c.req.query("q");
-	const filter = q ? { email: { $regex: literal(q), $options: "i" } } : {};
+	const q = c.req.query("q")?.trim();
+	const words = { $regex: literal(q ?? ""), $options: "i" };
+	const filter = q
+		? { $or: [{ name: words }, { username: words }, { email: words }] }
+		: {};
 	const users = (await User.find(filter)
 		.select("-password")
 		.sort({ createdAt: -1 })

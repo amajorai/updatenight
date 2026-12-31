@@ -8,6 +8,7 @@ import {
 	withEntryBrandsFrom,
 } from "../lib/entry-brands.ts";
 import { ENTRY_LIST_FIELDS } from "../lib/entry-list-query.ts";
+import { unlinkEntriesOf } from "../lib/entry-maker-unlink.ts";
 import { newsPage, newsPageParams, PUBLISHED_NEWS } from "../lib/news-list.ts";
 import { OUTLET_FIELDS, type OutletBrandRow } from "../lib/news-outlets.ts";
 import {
@@ -334,8 +335,8 @@ brands.patch(
 );
 
 // DELETE /brands/:slug deletes the brand. Its news stories lose the outlet
-// first: if the delete then fails, the brand is still there and the next
-// outlet sweep links them to it again.
+// and its entries the maker first: if the delete then fails, the brand is still
+// there and the next sweeps link them to it again.
 brands.delete("/:slug", async (c) => {
 	const { Brand } = await connectedDb();
 	const { slug } = c.req.param();
@@ -344,6 +345,7 @@ brands.delete("/:slug", async (c) => {
 		return c.json({ error: "Not found" }, 404);
 	}
 	await unlinkStoriesOf([brand._id]);
+	await unlinkEntriesOf([brand._id]);
 	await Brand.deleteOne({ _id: brand._id });
 	return c.json({ ok: true });
 });

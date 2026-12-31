@@ -1,8 +1,21 @@
 "use server";
 
 import type { AutoScrapeStatus } from "@updatenight/types";
-import { sendJson } from "@/src/lib/server-action";
+import {
+	type ActionResult,
+	runActionWith,
+	sendJson,
+} from "@/src/lib/server-action";
 import { serverFetch } from "@/src/lib/server-api";
+
+// The writes report a failure instead of throwing it: the words of an error
+// that a server action throws never reach the page on the live site.
+
+/** What a write returns: its fields, or why it failed. */
+type Written<T extends object> = ActionResult & Partial<T>;
+
+const NOT_STARTED = "The import did not start. Try again in a moment.";
+const NO_JOB = "Try again in a moment.";
 
 export interface TriggerResult {
 	jobId: string;
@@ -23,11 +36,9 @@ export interface ComponentLibraryImportInput {
 
 export async function importComponentLibrary(
 	input: ComponentLibraryImportInput
-): Promise<ImportJob> {
-	return await sendJson<ImportJob>(
-		"/api/admin/scrape/component-library",
-		"POST",
-		input
+): Promise<Written<ImportJob>> {
+	return await runActionWith(NOT_STARTED, () =>
+		sendJson<ImportJob>("/api/admin/scrape/component-library", "POST", input)
 	);
 }
 
@@ -74,44 +85,51 @@ export async function fetchScrapeStatus() {
 	};
 }
 
-export async function importGithubStars(count: number): Promise<ImportJob> {
-	return await sendJson<ImportJob>("/api/admin/scrape/github-import", "POST", {
-		count,
-	});
-}
-
-export async function triggerGithubScrape(): Promise<TriggerResult> {
-	return await serverFetch<TriggerResult>("/api/admin/scrape/github-trigger", {
-		method: "POST",
-	});
-}
-
-export async function importDiscord(count: number): Promise<ImportJob> {
-	return await sendJson<ImportJob>("/api/admin/scrape/discord-import", "POST", {
-		count,
-	});
-}
-
-export async function triggerDiscordScrape(): Promise<TriggerResult> {
-	return await serverFetch<TriggerResult>("/api/admin/scrape/discord-trigger", {
-		method: "POST",
-	});
-}
-
-export async function importTelegram(count: number): Promise<ImportJob> {
-	return await sendJson<ImportJob>(
-		"/api/admin/scrape/telegram-import",
-		"POST",
-		{ count }
+export async function importGithubStars(
+	count: number
+): Promise<Written<ImportJob>> {
+	return await runActionWith(NOT_STARTED, () =>
+		sendJson<ImportJob>("/api/admin/scrape/github-import", "POST", { count })
 	);
 }
 
-export async function triggerTelegramScrape(): Promise<TriggerResult> {
-	return await serverFetch<TriggerResult>(
-		"/api/admin/scrape/telegram-trigger",
-		{
+export async function triggerGithubScrape(): Promise<Written<TriggerResult>> {
+	return await runActionWith(NO_JOB, () =>
+		serverFetch<TriggerResult>("/api/admin/scrape/github-trigger", {
 			method: "POST",
-		}
+		})
+	);
+}
+
+export async function importDiscord(
+	count: number
+): Promise<Written<ImportJob>> {
+	return await runActionWith(NOT_STARTED, () =>
+		sendJson<ImportJob>("/api/admin/scrape/discord-import", "POST", { count })
+	);
+}
+
+export async function triggerDiscordScrape(): Promise<Written<TriggerResult>> {
+	return await runActionWith(NO_JOB, () =>
+		serverFetch<TriggerResult>("/api/admin/scrape/discord-trigger", {
+			method: "POST",
+		})
+	);
+}
+
+export async function importTelegram(
+	count: number
+): Promise<Written<ImportJob>> {
+	return await runActionWith(NOT_STARTED, () =>
+		sendJson<ImportJob>("/api/admin/scrape/telegram-import", "POST", { count })
+	);
+}
+
+export async function triggerTelegramScrape(): Promise<Written<TriggerResult>> {
+	return await runActionWith(NO_JOB, () =>
+		serverFetch<TriggerResult>("/api/admin/scrape/telegram-trigger", {
+			method: "POST",
+		})
 	);
 }
 
@@ -123,24 +141,32 @@ export async function fetchImageBackfillStats() {
 	}>("/api/admin/scrape/image-backfill/stats");
 }
 
+export interface BackfillResult {
+	errors: number;
+	processed: number;
+	updated: number;
+}
+
 export async function runImageBackfill(
 	limit: number
-): Promise<{ processed: number; updated: number; errors: number }> {
-	return await sendJson<{
-		processed: number;
-		updated: number;
-		errors: number;
-	}>("/api/admin/scrape/image-backfill", "POST", { limit });
+): Promise<Written<BackfillResult>> {
+	return await runActionWith("Backfill failed", () =>
+		sendJson<BackfillResult>("/api/admin/scrape/image-backfill", "POST", {
+			limit,
+		})
+	);
 }
 
 export async function purgeRawSources(
 	kind: string,
 	processed: string
-): Promise<{ ok: boolean; deleted: number }> {
-	return await sendJson<{ ok: boolean; deleted: number }>(
-		"/api/admin/scrape/raw-sources/purge",
-		"POST",
-		{ kind, processed }
+): Promise<Written<{ deleted: number }>> {
+	return await runActionWith("Purge failed", () =>
+		sendJson<{ deleted: number }>(
+			"/api/admin/scrape/raw-sources/purge",
+			"POST",
+			{ kind, processed }
+		)
 	);
 }
 
@@ -153,10 +179,12 @@ export interface TextPasteJob extends ImportJob {
 	waitingCount: number;
 }
 
-export async function submitTextPaste(text: string): Promise<TextPasteJob> {
-	return await sendJson<TextPasteJob>("/api/admin/scrape/text-paste", "POST", {
-		text,
-	});
+export async function submitTextPaste(
+	text: string
+): Promise<Written<TextPasteJob>> {
+	return await runActionWith("Submit failed", () =>
+		sendJson<TextPasteJob>("/api/admin/scrape/text-paste", "POST", { text })
+	);
 }
 
 export async function getJobStatus(jobId: string): Promise<{
@@ -179,8 +207,8 @@ export async function fetchAutoScrapeStatus(): Promise<AutoScrapeStatus> {
 	return await serverFetch<AutoScrapeStatus>("/api/admin/scrape/auto");
 }
 
-export async function runAutoScrapeNow(): Promise<ImportJob> {
-	return await serverFetch<ImportJob>("/api/admin/scrape/auto/run", {
-		method: "POST",
-	});
+export async function runAutoScrapeNow(): Promise<Written<ImportJob>> {
+	return await runActionWith("The run did not start", () =>
+		serverFetch<ImportJob>("/api/admin/scrape/auto/run", { method: "POST" })
+	);
 }

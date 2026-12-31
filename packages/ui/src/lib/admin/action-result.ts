@@ -26,6 +26,21 @@ function isRefusal(value: unknown): value is AdminActionResult {
 }
 
 /**
+ * The answer of a write that reports failure instead of throwing, for a page
+ * that expects a throw. A server action has to report: the words of an error
+ * it throws are replaced on the live site.
+ */
+export function orThrow<T extends object>(
+	result: AdminActionResult & Partial<T>,
+	fallback: string
+): T {
+	if (!result.ok) {
+		throw new Error(result.error ?? fallback);
+	}
+	return result as unknown as T;
+}
+
+/**
  * Runs a write that fails by throwing or by returning an AdminActionResult
  * with ok false, and reports either way as an AdminActionResult.
  */
