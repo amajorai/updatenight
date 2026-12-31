@@ -1,11 +1,13 @@
 import type { CatalogEntryKind } from "@updatenight/types/entry";
 import type { ItemOrigin } from "@updatenight/types/origin";
 import { canonicalTag } from "@updatenight/types/tags";
+import { normalizeCategory } from "@updatenight/types/taxonomy";
 import { originFilter } from "./item-origin.ts";
 import { TEXT_SCORE } from "./keyword-search.ts";
 import { pageSkip } from "./paged-find.ts";
 
 export interface EntryListFilters {
+	/** A comma list; the slug and the name of a category find the same entries. */
 	category?: string;
 	componentLibrarySlug?: string;
 	/**
@@ -75,6 +77,21 @@ const splitFilterValues = (value: string): string[] =>
 		.map((part) => part.trim())
 		.filter(Boolean);
 
+/**
+ * The stored names a category filter looks for. Entries carry the name
+ * ("Developer Tools"), callers send the slug, the name or an older word for it
+ * ("cli"). The text as given stays in the list: some entries still carry a
+ * category from before the fixed names.
+ */
+const storedCategories = (value: string): string[] => [
+	...new Set(
+		splitFilterValues(value).flatMap((category) => {
+			const name = normalizeCategory(category);
+			return name ? [name, category] : [category];
+		})
+	),
+];
+
 export const buildEntryListFilter = (
 	filters: EntryListFilters
 ): Record<string, unknown> => {
@@ -90,7 +107,7 @@ export const buildEntryListFilter = (
 	}
 
 	if (filters.category) {
-		const categories = splitFilterValues(filters.category);
+		const categories = storedCategories(filters.category);
 		if (categories.length === 1) {
 			filter.categories = categories[0];
 		} else if (categories.length > 1) {

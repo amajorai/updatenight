@@ -1,4 +1,5 @@
 import { expect, test } from "bun:test";
+import { CATALOG_CATEGORIES } from "@updatenight/types/taxonomy";
 import {
 	buildEntryListFilter,
 	buildEntryListPage,
@@ -82,7 +83,7 @@ test("entry list filters support comma-separated category and tag values", () =>
 	expect(filter).toEqual({
 		status: "published",
 		kind: "component",
-		categories: { $in: ["components", "design"] },
+		categories: { $in: ["UI Components", "components", "Design", "design"] },
 		componentLibrarySlug: "shadcn-ui",
 		pricing: "free",
 		$text: { $search: "button" },
@@ -93,14 +94,25 @@ test("entry list filters support comma-separated category and tag values", () =>
 test("entry list filters keep single categories and tags as exact matches", () => {
 	expect(
 		buildEntryListFilter({
-			category: "ui",
+			category: "UI Components",
 			tags: "animated",
 		})
 	).toEqual({
 		status: "published",
-		categories: "ui",
+		categories: "UI Components",
 		tags: "animated",
 	});
+});
+
+test("the slug, the name and an old word of a category find its entries", () => {
+	const categoriesOf = (category: string) =>
+		buildEntryListFilter({ category }).categories;
+	for (const { name, slug } of CATALOG_CATEGORIES) {
+		expect(categoriesOf(name)).toBe(name);
+		expect(categoriesOf(slug)).toEqual({ $in: [name, slug] });
+	}
+	expect(categoriesOf("cli")).toEqual({ $in: ["Developer Tools", "cli"] });
+	expect(categoriesOf("Novelty")).toBe("Novelty");
 });
 
 test("every spelling of a tag filters by its main form", () => {

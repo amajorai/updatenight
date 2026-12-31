@@ -27,7 +27,7 @@ Search published entries by text and optional filters.
 |-----------|------|----------|-------------|
 | `q` | string | No | Search text, up to 500 characters |
 | `kind` | string | No | `tool`, `skill`, `mcp`, `component-library`, or `component` |
-| `category` | string | No | Category slug |
+| `category` | string | No | Category slug or name, see `list_categories` |
 | `pricing` | string | No | `free`, `freemium`, `paid`, `open-source`, or `unknown` |
 | `componentLibrarySlug` | string | No | Limit component results to one library |
 | `limit` | number | No | Page size from 1 to 200; defaults to 24 |
@@ -55,7 +55,7 @@ The result has a `files` array of `{ path, content }` objects and may include an
 
 ## list_categories
 
-Takes no arguments. Returns the category slugs used by catalog entries.
+Takes no arguments. Returns the category slugs that `search` takes.
 
 ## list_news
 
@@ -73,4 +73,4 @@ Install the `updatenight-mcp` binary to use the local stdio server. It exposes `
 
 `list_by_category` accepts a catalog `kind`, a category slug, and a page size. The hosted server supports the same operation through `search` by passing `kind` and `category`.
 
-The available category slugs are `agent-framework`, `typescript`, `python`, `llm`, `embedding`, `vector-db`, `rag`, `mcp-server`, `cli`, `sdk`, `ui`, `testing`, `observability`, `deployment`, `fine-tuning`, `data`, `multimodal`, `voice`, `code-gen`, and `search`.
+The available category slugs are `llms-and-models`, `ai-agents`, `coding-assistants`, `agent-skills`, `mcp`, `rag-and-search`, `machine-learning`, `developer-tools`, `ui-components`, `design`, `frontend`, `backend`, `databases`, `devops-and-cloud`, `security`, `data-and-analytics`, `mobile`, `mobile-apps`, `desktop-and-os`, `game-dev`, `audio-and-voice`, `image-and-video`, `productivity`, `automation`, `hardware-and-iot`, `ar-and-vr`, `web3`, and `learning`.

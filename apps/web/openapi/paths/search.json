@@ -48,7 +48,7 @@
                     "slug": "example-tool",
                     "name": "Example Tool",
                     "tagline": "A useful tool",
-                    "categories": ["agent-framework"],
+                    "categories": ["AI Agents"],
                     "pricing": "free",
                     "homepageUrl": "https://example.com",
                     "status": "published"

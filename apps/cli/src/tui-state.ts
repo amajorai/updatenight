@@ -1,4 +1,5 @@
 import type { CatalogEntryKind } from "@updatenight/types/entry";
+import { CATALOG_CATEGORIES } from "@updatenight/types/taxonomy";
 import type { Entry, NewsItem } from "./api.ts";
 
 // The tabs, browse filters and list selection of the catalog TUI, as plain
@@ -23,27 +24,7 @@ export const CATEGORIES: readonly {
 	readonly slug: string | null;
 }[] = [
 	{ label: "All categories", slug: null },
-	{ label: "Agent Frameworks", slug: "agent-framework" },
-	{ label: "TypeScript", slug: "typescript" },
-	{ label: "Python", slug: "python" },
-	{ label: "LLMs", slug: "llm" },
-	{ label: "Embeddings", slug: "embedding" },
-	{ label: "Vector DBs", slug: "vector-db" },
-	{ label: "RAG", slug: "rag" },
-	{ label: "MCP Servers", slug: "mcp-server" },
-	{ label: "CLIs", slug: "cli" },
-	{ label: "SDKs", slug: "sdk" },
-	{ label: "UI", slug: "ui" },
-	{ label: "Testing", slug: "testing" },
-	{ label: "Observability", slug: "observability" },
-	{ label: "Deployment", slug: "deployment" },
-	{ label: "Search", slug: "search" },
-	{ label: "Code Gen", slug: "code-gen" },
-	{ label: "Data", slug: "data" },
-	{ label: "Voice", slug: "voice" },
-	{ label: "Multimodal", slug: "multimodal" },
-	{ label: "Fine-Tuning", slug: "fine-tuning" },
-	{ label: "Other", slug: "other" },
+	...CATALOG_CATEGORIES.map(({ name, slug }) => ({ label: name, slug })),
 ];
 
 export type SelectedItem =

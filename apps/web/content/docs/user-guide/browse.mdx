@@ -56,30 +56,38 @@ Previews use either an allowlisted live demo rendered by Update Night or an HTTP
 
 Entries are tagged with one or more categories. Current category list:
 
-| Category | Description |
-|----------|-------------|
-| `agent-framework` | Libraries for building autonomous AI agents |
-| `typescript` | TypeScript-first tooling |
-| `python` | Python-first tooling |
-| `llm` | Large language model APIs, wrappers, and inference |
-| `embedding` | Text embedding models and APIs |
-| `vector-db` | Vector databases and ANN search engines |
-| `rag` | Retrieval-augmented generation pipelines |
-| `mcp-server` | Tools categorized as MCP server implementations |
-| `cli` | Command-line interfaces and terminal tools |
-| `sdk` | Software development kits |
-| `ui` | UI components and chat interfaces for AI apps |
-| `testing` | Testing frameworks and evaluation tools for AI |
-| `observability` | Logging, tracing, and monitoring for AI systems |
-| `deployment` | Serving, hosting, and deployment infrastructure |
-| `fine-tuning` | Fine-tuning pipelines and platforms |
-| `data` | Data pipelines, labeling, and dataset management |
-| `multimodal` | Tools for vision, audio, and multi-modal models |
-| `voice` | Voice synthesis, recognition, and conversational AI |
-| `code-gen` | Code generation and AI-assisted programming tools |
-| `search` | Search APIs, semantic search engines, and retrieval |
+| Category | Slug | Description |
+|----------|------|-------------|
+| LLMs and Models | `llms-and-models` | Language models, model providers and tools that run models |
+| AI Agents | `ai-agents` | Agents, agent frameworks and what agents run on |
+| Coding Assistants | `coding-assistants` | AI that writes or reviews code |
+| Agent Skills | `agent-skills` | Skills and plugins for AI agents |
+| MCP | `mcp` | Model Context Protocol servers and tools |
+| RAG and Search | `rag-and-search` | Search, embeddings, vector search and document reading |
+| Machine Learning | `machine-learning` | Training, evaluation and other machine learning work |
+| Developer Tools | `developer-tools` | Command line tools, SDKs, editors, testing and languages |
+| UI Components | `ui-components` | Component libraries and design systems |
+| Design | `design` | Design, type and animation |
+| Frontend | `frontend` | Web frameworks and browser code |
+| Backend | `backend` | APIs, runtimes, sign-in and storage |
+| Databases | `databases` | Databases and what works on them |
+| DevOps and Cloud | `devops-and-cloud` | Hosting, deployment, monitoring and logs |
+| Security | `security` | Security, privacy and compliance |
+| Data and Analytics | `data-and-analytics` | Data work, statistics and finance data |
+| Mobile | `mobile` | Tools for making phone apps |
+| Mobile Apps | `mobile-apps` | Products with an app for your phone |
+| Desktop and OS | `desktop-and-os` | Desktop apps and tools for macOS, Windows and Linux |
+| Game Dev | `game-dev` | Game engines, games and simulation |
+| Audio and Voice | `audio-and-voice` | Speech, voice and music |
+| Image and Video | `image-and-video` | Making and editing pictures and videos |
+| Productivity | `productivity` | Notes, projects, documents and teamwork |
+| Automation | `automation` | Workflows, browser automation and bots |
+| Hardware and IoT | `hardware-and-iot` | Devices, robots and embedded systems |
+| AR and VR | `ar-and-vr` | Augmented and virtual reality |
+| Web3 | `web3` | Blockchain and crypto |
+| Learning | `learning` | Courses, guides and tutorials |
 
-An entry can belong to multiple categories. For example, a TypeScript agent framework would be tagged with both `typescript` and `agent-framework`.
+An entry has up to three categories. For example, an agent framework for the command line can be in both AI Agents and Developer Tools.
 
 ## Entry detail pages
 
@@ -114,7 +122,7 @@ Use `list_by_category` to browse programmatically:
 
 ```
 Tool: list_by_category
-Params: { "kind": "tool", "category": "agent-framework", "limit": 12 }
+Params: { "kind": "tool", "category": "ai-agents", "limit": 12 }
 ```
 
 Results are sorted by publish date (newest first). The default limit is 12; maximum is not enforced by the client but the server applies a cap.

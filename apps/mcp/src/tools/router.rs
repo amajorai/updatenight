@@ -11,8 +11,8 @@ use rmcp::{
 
 use super::responses::{paginated_news_response, search_ui_response};
 use super::validation::{
-    bounded_days, bounded_limit, bounded_offset, is_entry_reference, is_safe_handle, is_safe_slug,
-    is_search_text,
+    bounded_days, bounded_limit, bounded_offset, is_category, is_entry_reference, is_safe_handle,
+    is_safe_slug, is_search_text,
 };
 use super::{
     GetEntryFilesParams, GetEntryParams, ListByCategoryParams, ListNewsParams, SearchParams,
@@ -37,7 +37,7 @@ impl UpdateNightMcp {
         if params
             .category
             .as_deref()
-            .is_some_and(|value| !CATEGORIES.contains(&value))
+            .is_some_and(|value| !is_category(value))
         {
             return "Error: invalid catalog category".to_string();
         }
@@ -118,9 +118,7 @@ impl UpdateNightMcp {
         &self,
         Parameters(params): Parameters<ListByCategoryParams>,
     ) -> String {
-        if !ENTRY_KINDS.contains(&params.kind.as_str())
-            || !CATEGORIES.contains(&params.category.as_str())
-        {
+        if !ENTRY_KINDS.contains(&params.kind.as_str()) || !is_category(&params.category) {
             return "Error: invalid catalog kind or category".to_string();
         }
         let query = [

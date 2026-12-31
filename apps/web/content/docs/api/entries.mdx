@@ -23,7 +23,7 @@ Returns a paginated list of catalog entries. Supports text search and filtering.
 | `kind` | string | — | Filter by `tool`, `skill`, `mcp`, `component-library`, or `component` |
 | `componentLibrarySlug` | string | — | Only the components of this library slug. `library` is a short form |
 | `includeComponents` | string | `false` | `true` keeps single components in a list without `kind` |
-| `category` | string | — | Category slug, or several separated by commas (e.g. `agent-framework,vector-db`) |
+| `category` | string | — | Category slug, or several separated by commas (e.g. `ai-agents,databases`) |
 | `tags` | string | — | Tag, or several separated by commas |
 | `slugs` | string | — | Only the entries with these slugs, separated by commas |
 | `pricing` | string | — | Filter by pricing type: `free`, `freemium`, `paid`, `open-source`, `unknown` |
@@ -65,8 +65,8 @@ Only published entries are returned. A value outside these limits gets HTTP `400
     # Search for agent frameworks
     curl "https://api.updatenight.com/api/entries?q=agent+framework&kind=tool"
 
-    # Browse MCP servers in the data category
-    curl "https://api.updatenight.com/api/entries?kind=mcp&category=data"
+    # Browse MCP servers for search
+    curl "https://api.updatenight.com/api/entries?kind=mcp&category=rag-and-search"
 
     # Free tools, page 2
     curl "https://api.updatenight.com/api/entries?pricing=free&page=2&limit=10"
@@ -116,7 +116,7 @@ Returns full details for a single catalog entry.
 | Parameter | Description |
 |-----------|-------------|
 | `kind` | Entry type: `tool`, `skill`, `mcp`, or `component-library` |
-| `slug` | URL-safe identifier (e.g. `langgraph`, `browserbase-mcp`) |
+| `slug` | URL-safe identifier (e.g. `langgraph`, `playwright-mcp`) |
 
 ### Response
 
@@ -128,7 +128,7 @@ Returns the full entry object (see schema below).
   <Tab value="curl">
     ```bash
     curl "https://api.updatenight.com/api/entries/tool/langgraph"
-    curl "https://api.updatenight.com/api/entries/mcp/browserbase-mcp"
+    curl "https://api.updatenight.com/api/entries/mcp/playwright-mcp"
     ```
   </Tab>
   <Tab value="JavaScript">
@@ -196,7 +196,7 @@ For example, `GET /api/entries/component/shadcn-ui/button` returns the individua
 
 - **`kind`** — `tool`, `skill`, `mcp`, `component-library` (gallery parent), or `component` (one component page)
 - **`componentPreview`** — an allowlisted local demo or an HTTPS image/video URL; remote executable code is not accepted
-- **`categories`** — Slugs of the categories, see [Category Slugs](#category-slugs)
+- **`categories`** — Names of the categories, such as `Developer Tools`, see [Category Slugs](#category-slugs)
 - **`pricing`** — Billing model at the time of cataloging
 - **`installSnippet`** — Shell command or config snippet for installing/adding the entry, when available
 
@@ -204,28 +204,38 @@ For example, `GET /api/entries/component/shadcn-ui/button` returns the individua
 
 ## Category Slugs
 
-| Slug | Description |
-|------|-------------|
-| `agent-framework` | Multi-agent orchestration and agent loop frameworks |
-| `typescript` | Tools for TypeScript projects |
-| `python` | Tools for Python projects |
-| `llm` | Language model providers and APIs |
-| `embedding` | Embedding models and tools |
-| `vector-db` | Vector databases and embedding stores |
-| `rag` | Retrieval-augmented generation toolkits |
-| `mcp-server` | Model Context Protocol servers |
-| `cli` | Command line tools |
-| `sdk` | Client libraries and SDKs |
-| `ui` | User interface tools and components |
-| `testing` | Testing tools |
-| `observability` | Tracing, monitoring, and eval for AI systems |
-| `deployment` | Model serving and inference infrastructure |
-| `fine-tuning` | Model training and fine-tuning |
-| `data` | Data ingestion, storage, and ETL for AI |
-| `multimodal` | Image, video, and other multimodal tools |
-| `voice` | Speech and voice tools |
-| `code-gen` | AI-powered code generation tools |
-| `search` | Search tools and APIs |
+| Slug | Name in `categories` | Description |
+|------|----------------------|-------------|
+| `llms-and-models` | LLMs and Models | Language models, model providers and tools that run models |
+| `ai-agents` | AI Agents | Agents, agent frameworks and what agents run on |
+| `coding-assistants` | Coding Assistants | AI that writes or reviews code |
+| `agent-skills` | Agent Skills | Skills and plugins for AI agents |
+| `mcp` | MCP | Model Context Protocol servers and tools |
+| `rag-and-search` | RAG and Search | Search, embeddings, vector search and document reading |
+| `machine-learning` | Machine Learning | Training, evaluation and other machine learning work |
+| `developer-tools` | Developer Tools | Command line tools, SDKs, editors, testing and languages |
+| `ui-components` | UI Components | Component libraries and design systems |
+| `design` | Design | Design, type and animation |
+| `frontend` | Frontend | Web frameworks and browser code |
+| `backend` | Backend | APIs, runtimes, sign-in and storage |
+| `databases` | Databases | Databases and what works on them |
+| `devops-and-cloud` | DevOps and Cloud | Hosting, deployment, monitoring and logs |
+| `security` | Security | Security, privacy and compliance |
+| `data-and-analytics` | Data and Analytics | Data work, statistics and finance data |
+| `mobile` | Mobile | Tools for making phone apps |
+| `mobile-apps` | Mobile Apps | Products with an app for your phone |
+| `desktop-and-os` | Desktop and OS | Desktop apps and tools for macOS, Windows and Linux |
+| `game-dev` | Game Dev | Game engines, games and simulation |
+| `audio-and-voice` | Audio and Voice | Speech, voice and music |
+| `image-and-video` | Image and Video | Making and editing pictures and videos |
+| `productivity` | Productivity | Notes, projects, documents and teamwork |
+| `automation` | Automation | Workflows, browser automation and bots |
+| `hardware-and-iot` | Hardware and IoT | Devices, robots and embedded systems |
+| `ar-and-vr` | AR and VR | Augmented and virtual reality |
+| `web3` | Web3 | Blockchain and crypto |
+| `learning` | Learning | Courses, guides and tutorials |
+
+The `category` filter takes the slug or the name. The slugs of the first version of the API, such as `cli` or `vector-db`, still work and find the category that holds these entries today.
 
 ---
 

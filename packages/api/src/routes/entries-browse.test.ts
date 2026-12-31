@@ -81,7 +81,10 @@ describe("published catalog browsing", () => {
 		expect(listFilter).toEqual({
 			status: "published",
 			kind: "component",
-			categories: { $in: ["components", "design"] },
+			// By the name entries store, and by the text as it was asked.
+			categories: {
+				$in: ["UI Components", "components", "Design", "design"],
+			},
 			componentLibrarySlug: "shadcn-ui",
 			pricing: "free",
 			$text: { $search: "button" },

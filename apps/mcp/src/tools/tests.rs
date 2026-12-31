@@ -235,9 +235,9 @@ async fn advertised_tools_call_the_public_api_and_preserve_failure_contracts() {
         call_tool(client.peer(), "list_categories", json!({})).await,
     ))
     .expect("category tool returns a JSON list");
-    assert!(categories.contains(&"agent-framework".to_string()));
-    assert!(categories.contains(&"llm".to_string()));
-    assert!(categories.contains(&"search".to_string()));
+    assert!(categories.contains(&"ai-agents".to_string()));
+    assert!(categories.contains(&"developer-tools".to_string()));
+    assert!(!categories.contains(&"agent-framework".to_string()));
 
     let news = json_content(
         call_tool(

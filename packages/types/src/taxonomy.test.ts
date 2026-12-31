@@ -46,6 +46,14 @@ describe("taxonomy", () => {
 		expect(normalizeCategory("mobile development")).toBe("Mobile");
 	});
 
+	test("the category slugs of the first API still have a category", () => {
+		const old =
+			"agent-framework typescript python llm embedding vector-db rag mcp-server cli sdk ui testing observability deployment fine-tuning data multimodal voice code-gen search";
+		for (const slug of old.split(" ")) {
+			expect(normalizeCategory(slug), slug).not.toBeNull();
+		}
+	});
+
 	test("returns null for values with no deterministic match", () => {
 		expect(normalizeCategory("Novelty")).toBeNull();
 		expect(normalizeCategory("")).toBeNull();

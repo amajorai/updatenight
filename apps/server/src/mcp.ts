@@ -1,12 +1,16 @@
 import { existsSync, readFileSync } from "node:fs";
 import { createMcpHonoApp } from "@modelcontextprotocol/hono";
 import { createMcpHandler, McpServer } from "@modelcontextprotocol/server";
-import { CATEGORIES } from "@updatenight/config";
 import { CATALOG_ENTRY_KINDS } from "@updatenight/types/entry";
+import {
+	CATALOG_CATEGORIES,
+	normalizeCategory,
+} from "@updatenight/types/taxonomy";
 import type { Context } from "hono";
 import { z } from "zod/v4";
 
 const API_PAGE_SIZE = 200;
+const CATEGORY_SLUGS = CATALOG_CATEGORIES.map(({ slug }) => slug);
 const DEFAULT_LIMIT = 24;
 const DEFAULT_NEWS_DAYS = 7;
 const MAX_OFFSET = 100_000;
@@ -281,7 +285,15 @@ export function createMcpApplication({
 				inputSchema: z.object({
 					q: z.string().max(500).optional(),
 					kind: z.enum(CATALOG_ENTRY_KINDS).optional(),
-					category: z.enum(CATEGORIES).optional(),
+					// The API reads the slug, the name and the older words for it.
+					category: z
+						.string()
+						.max(100)
+						.refine((value) => normalizeCategory(value) !== null, {
+							error: "Unknown category. list_categories names them all.",
+						})
+						.describe(`One of: ${CATEGORY_SLUGS.join(", ")}`)
+						.optional(),
 					pricing: z.enum(PRICING_TIERS).optional(),
 					componentLibrarySlug: z
 						.string()
@@ -376,7 +388,7 @@ export function createMcpApplication({
 				annotations: READ_ONLY_TOOL_ANNOTATIONS,
 				inputSchema: z.object({}),
 			},
-			async () => jsonResult({ categories: CATEGORIES })
+			async () => jsonResult({ categories: CATEGORY_SLUGS })
 		);
 
 		server.registerTool(

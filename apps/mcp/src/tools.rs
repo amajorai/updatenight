@@ -13,7 +13,39 @@ const USAGE_RANKS: &[&str] = &["tokens", "spend"];
 const USAGE_PERIODS: &[&str] = &["day", "week", "all"];
 const CATEGORY_LIST_MAX: u32 = 100;
 const ENTRY_KINDS: &[&str] = &["tool", "skill", "mcp", "component-library", "component"];
+/// The slugs of CATALOG_CATEGORIES in packages/types/src/taxonomy.ts.
 const CATEGORIES: &[&str] = &[
+    "llms-and-models",
+    "ai-agents",
+    "coding-assistants",
+    "agent-skills",
+    "mcp",
+    "rag-and-search",
+    "machine-learning",
+    "developer-tools",
+    "ui-components",
+    "design",
+    "frontend",
+    "backend",
+    "databases",
+    "devops-and-cloud",
+    "security",
+    "data-and-analytics",
+    "mobile",
+    "mobile-apps",
+    "desktop-and-os",
+    "game-dev",
+    "audio-and-voice",
+    "image-and-video",
+    "productivity",
+    "automation",
+    "hardware-and-iot",
+    "ar-and-vr",
+    "web3",
+    "learning",
+];
+/// The slugs this server took before. The API still finds their category.
+const OLD_CATEGORIES: &[&str] = &[
     "agent-framework",
     "typescript",
     "python",

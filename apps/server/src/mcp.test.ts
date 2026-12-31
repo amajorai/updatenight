@@ -1,4 +1,5 @@
 import { describe, expect, it } from "bun:test";
+import { CATALOG_CATEGORIES } from "@updatenight/types/taxonomy";
 import {
 	createMcpApplication,
 	findSearchUiFile,
@@ -337,7 +338,7 @@ describe("hosted MCP HTTP contract", () => {
 			integrationPlan: "Install dependencies first.",
 		});
 		expect(categories).toMatchObject({
-			categories: expect.arrayContaining(["agent-framework"]),
+			categories: CATALOG_CATEGORIES.map(({ slug }) => slug),
 		});
 		expect(news).toMatchObject({
 			items: [{ title: "Second" }, { title: "Third" }],

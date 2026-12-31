@@ -1,4 +1,4 @@
-use super::ENTRY_KINDS;
+use super::{CATEGORIES, ENTRY_KINDS, OLD_CATEGORIES};
 
 const SEARCH_TEXT_MAX: usize = 500;
 
@@ -16,6 +16,12 @@ pub(super) fn bounded_days(value: Option<u32>) -> String {
 
 pub(super) fn is_entry_reference(kind: &str, slug: &str) -> bool {
     ENTRY_KINDS.contains(&kind) && is_safe_slug(slug)
+}
+
+/// A category by its slug, its name ("Developer Tools") or its old slug.
+pub(super) fn is_category(value: &str) -> bool {
+    let slug = value.trim().to_lowercase().replace(' ', "-");
+    CATEGORIES.contains(&slug.as_str()) || OLD_CATEGORIES.contains(&slug.as_str())
 }
 
 /// The search text the API takes: 1 to 500 characters, counted as UTF-16 units

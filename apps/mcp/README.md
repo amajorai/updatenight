@@ -64,7 +64,7 @@ Download the latest release again, or pull and rebuild from source.
 
 **get_entry** — fetch a single catalog entry by kind and slug. Returns full details including description, pricing, install snippet, and homepage URL.
 
-**list_by_category** — list entries by kind and category slug (e.g. `agent-framework`, `llm`, `rag`, `vector-db`). Returns entries sorted by publish date.
+**list_by_category** — list entries by kind and category slug (e.g. `ai-agents`, `llms-and-models`, `rag-and-search`, `databases`). Returns entries sorted by publish date.
 
 **list_news** — fetch recent news items from the Update Night news timeline. Accepts a `days` parameter (default 7). Returns titles, summaries, sources, and timestamps.
 

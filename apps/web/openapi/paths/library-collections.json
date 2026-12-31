@@ -37,7 +37,7 @@
                     "tagline": "A useful tool",
                     "description": "Example Tool builds agents with tool calling.",
                     "homepageUrl": "https://example.com",
-                    "categories": ["agent-framework"],
+                    "categories": ["AI Agents"],
                     "tags": ["typescript"],
                     "pricing": "free",
                     "status": "published",

@@ -1,7 +1,7 @@
 import { describe, expect, test } from "bun:test";
 import { readFileSync } from "node:fs";
 import { join } from "node:path";
-import { CATEGORIES } from "@updatenight/config";
+import { CATALOG_CATEGORIES } from "@updatenight/types/taxonomy";
 import { updatenightPublicApi } from "./openapi-document";
 
 // The hand-written API pages beside the reference. A reader copies the paths
@@ -10,7 +10,7 @@ import { updatenightPublicApi } from "./openapi-document";
 const API_CALL = /\b(GET|POST|PUT|PATCH|DELETE) (\/api\/[^\s`"?]*)/g;
 const API_PATH = /\/api\//;
 const PATH_PARAM = /\{[^}]+\}/g;
-const CATEGORY_ROW = /^\| `([a-z-]+)` \|/gm;
+const CATEGORY_ROW = /^\| `([a-z0-9-]+)` \|/gm;
 
 function apiPage(name: string): string {
 	return readFileSync(
@@ -52,7 +52,9 @@ describe("the hand-written API pages", () => {
 	test("entries lists the categories an entry can have", () => {
 		const section = apiPage("entries").split("## Category Slugs")[1] ?? "";
 		const slugs = [...section.matchAll(CATEGORY_ROW)].map(([, slug]) => slug);
-		expect(slugs.sort()).toEqual([...CATEGORIES].sort());
+		expect(slugs.sort()).toEqual(
+			CATALOG_CATEGORIES.map(({ slug }) => slug).sort()
+		);
 	});
 
 	test("news shows the field names of a story", () => {

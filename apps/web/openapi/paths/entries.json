@@ -32,12 +32,12 @@
           "name": "category",
           "in": "query",
           "required": false,
-          "description": "Category slug, or several separated by commas.",
+          "description": "Category slug or name, or several separated by commas.",
           "schema": {
             "type": "string",
             "maxLength": 500
           },
-          "example": "vector-db"
+          "example": "ai-agents"
         },
         {
           "name": "componentLibrarySlug",
@@ -207,7 +207,7 @@
                     "tagline": "A useful tool",
                     "description": "Example Tool builds agents with tool calling.",
                     "homepageUrl": "https://example.com",
-                    "categories": ["agent-framework"],
+                    "categories": ["AI Agents"],
                     "tags": ["typescript"],
                     "pricing": "free",
                     "status": "published",
@@ -276,7 +276,7 @@
                 "tagline": "A useful tool",
                 "description": "Example Tool builds agents with tool calling.",
                 "homepageUrl": "https://example.com",
-                "categories": ["agent-framework"],
+                "categories": ["AI Agents"],
                 "tags": ["typescript"],
                 "pricing": "free",
                 "status": "published",

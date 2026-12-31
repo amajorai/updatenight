@@ -114,31 +114,6 @@ export const EMBEDDING = {
 	ivfflatLists: 100,
 } as const;
 
-export const CATEGORIES = [
-	"agent-framework",
-	"typescript",
-	"python",
-	"llm",
-	"embedding",
-	"vector-db",
-	"rag",
-	"mcp-server",
-	"cli",
-	"sdk",
-	"ui",
-	"testing",
-	"observability",
-	"deployment",
-	"fine-tuning",
-	"data",
-	"multimodal",
-	"voice",
-	"code-gen",
-	"search",
-] as const;
-
-export type Category = (typeof CATEGORIES)[number];
-
 export const FLAGS = {
 	enableR2: false,
 	enableDiscordBot: false,

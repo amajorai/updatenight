@@ -1,4 +1,4 @@
-use super::validation::is_entry_reference;
+use super::validation::{is_category, is_entry_reference};
 use super::*;
 
 fn server(base: &str) -> UpdateNightMcp {
@@ -31,6 +31,16 @@ fn entry_requests_cannot_escape_the_entry_route() {
         assert!(!is_entry_reference("tool", slug));
     }
     assert!(!is_entry_reference("../admin", "ordinary"));
+}
+
+#[test]
+fn a_category_goes_by_slug_name_or_old_slug() {
+    for category in ["developer-tools", "Developer Tools", "MCP", "cli"] {
+        assert!(is_category(category));
+    }
+    for category in ["", "novelty", "developer-tools,security"] {
+        assert!(!is_category(category));
+    }
 }
 
 #[test]

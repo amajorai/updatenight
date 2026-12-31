@@ -203,7 +203,7 @@
         "items": {
           "type": "string"
         },
-        "description": "Category slugs, for example `agent-framework` or `vector-db`."
+        "description": "Category names, for example `AI Agents` or `Developer Tools`."
       },
       "tags": {
         "type": "array",
