@@ -4,6 +4,7 @@ import {
 	expectAllPass,
 	expectLimitAnswer,
 	expectRaceHeldToLimit,
+	holdClock,
 	sendInTurn,
 } from "../../test-fixtures/rate-limits.ts";
 import { NEWS_EXCLUDED_FIELDS } from "../lib/news-list.ts";
@@ -22,6 +23,8 @@ import {
 	searchFrom,
 	stubs,
 } from "./news.fixtures.ts";
+
+holdClock();
 
 beforeEach(resetNewsFixtures);
 

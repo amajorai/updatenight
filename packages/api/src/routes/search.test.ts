@@ -6,6 +6,7 @@ import {
 	expectAllPass,
 	expectLimitAnswer,
 	expectRaceHeldToLimit,
+	holdClock,
 	type LimitBody,
 } from "../../test-fixtures/rate-limits.ts";
 import {
@@ -30,6 +31,8 @@ import {
 
 /** The typed name, in any case, and nothing around it. */
 const APACHE_KAFKA = /^apache KAFKA$/i;
+
+holdClock();
 
 beforeEach(resetSearchFixtures);
 afterEach(restoreSearchFixtures);

@@ -1,4 +1,4 @@
-import { expect } from "bun:test";
+import { afterEach, beforeEach, expect, setSystemTime } from "bun:test";
 
 // The checks the limited routes share: how a test fills a limit, races it and
 // reads the 429 answer of the search limits.
@@ -9,6 +9,18 @@ export interface LimitBody {
 	error: string;
 	reason: string;
 	retryAfterSeconds: number;
+}
+
+// Holds the clock still during each test of the file. The limits count per
+// minute of the clock, so a test that ran across the turn of a minute started
+// with an empty count halfway and saw no 429.
+export function holdClock() {
+	beforeEach(() => {
+		setSystemTime(new Date());
+	});
+	afterEach(() => {
+		setSystemTime();
+	});
 }
 
 // Sends `times` requests one after the other and returns their statuses.

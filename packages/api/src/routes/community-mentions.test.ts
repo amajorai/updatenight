@@ -6,6 +6,7 @@ import { fakeBudgetDatabase } from "../../test-fixtures/public-write-budgets.ts"
 import {
 	expectAllPass,
 	expectLimitAnswer,
+	holdClock,
 } from "../../test-fixtures/rate-limits.ts";
 import { appWithViewer } from "../../test-fixtures/test-app.ts";
 import type { AppEnv } from "../types.ts";
@@ -75,6 +76,8 @@ function follow(followerId: string, targetId: string, day: number) {
 		targetKind: "person",
 	});
 }
+
+holdClock();
 
 beforeEach(() => {
 	for (const model of [profiles, follows, users]) {

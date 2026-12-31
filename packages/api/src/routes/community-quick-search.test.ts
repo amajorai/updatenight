@@ -8,6 +8,7 @@ import { fakeBudgetDatabase } from "../../test-fixtures/public-write-budgets.ts"
 import {
 	expectAllPass,
 	expectLimitAnswer,
+	holdClock,
 } from "../../test-fixtures/rate-limits.ts";
 import { appWithViewer } from "../../test-fixtures/test-app.ts";
 import type { AppEnv } from "../types.ts";
@@ -219,6 +220,8 @@ function seed() {
 		}
 	);
 }
+
+holdClock();
 
 beforeEach(() => {
 	for (const model of [posts, profiles, entries, reports]) {
