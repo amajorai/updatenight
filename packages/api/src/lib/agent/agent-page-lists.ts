@@ -1,13 +1,12 @@
 import { CATALOG_ENTRY_KINDS, type CatalogEntryKind } from "@updatenight/types";
 import { LISTED } from "../../routes/community-visibility.ts";
 import { THREAD_STARTS } from "../community-threads.ts";
-import { componentMixPipeline } from "../component-mix.ts";
 import { connectedDb } from "../connected-db.ts";
 import {
 	buildEntryListFilter,
 	buildEntryListPage,
-	entryListSort,
 } from "../entry-list-query.ts";
+import { readEntryList } from "../entry-list-read.ts";
 import { originFilter } from "../item-origin.ts";
 import { notReported, reportedPostIds } from "../reported-posts.ts";
 import type { PageTarget } from "./agent-page-path.ts";
@@ -33,6 +32,8 @@ import {
 const DIRECTORY_PAGE = 48;
 const NEWS_PAGE = 53;
 
+type ListedRow = PageRow & { _id: unknown };
+
 const catalogKind = (kind: string | undefined): CatalogEntryKind | undefined =>
 	CATALOG_ENTRY_KINDS.find((known) => known === kind);
 
@@ -45,19 +46,19 @@ export async function directoryContent(
 		limit: DIRECTORY_PAGE,
 		page: target.page,
 	});
-	const rows = (await Entry.find(
-		buildEntryListFilter({
+	const rows = await readEntryList<ListedRow>(Entry, {
+		fields: LIST_FIELDS,
+		filter: buildEntryListFilter({
 			category: target.category,
 			hideComponents: true,
 			kind,
 			q: target.query,
 		}),
-		LIST_FIELDS
-	)
-		.sort(entryListSort(target.sort, kind, { q: target.query }))
-		.skip(skip)
-		.limit(LIST_ITEMS)
-		.lean()) as PageRow[];
+		kind,
+		page: { limit: LIST_ITEMS, skip },
+		q: target.query,
+		sort: target.sort,
+	});
 	return {
 		filters: {
 			category: target.category ?? null,
@@ -77,31 +78,15 @@ export async function componentsContent(
 	const { Entry } = await connectedDb();
 	const kind = "component";
 	const { page, query, sort } = target;
-	const filter = buildEntryListFilter({ kind, q: query });
 	const { skip } = buildEntryListPage({ limit: DIRECTORY_PAGE, page });
-	let rows: PageRow[] = [];
-	if (sort === "mix") {
-		const order = (await Entry.aggregate(
-			componentMixPipeline(filter, { limit: LIST_ITEMS, skip })
-		)) as { _id: unknown }[];
-		const found = (await Entry.find(
-			{ _id: { $in: order.map((row) => row._id) } },
-			LIST_FIELDS
-		).lean()) as PageRow[];
-		const byId = new Map(found.map((row) => [String(row._id), row]));
-		for (const { _id } of order) {
-			const row = byId.get(String(_id));
-			if (row) {
-				rows.push(row);
-			}
-		}
-	} else {
-		rows = (await Entry.find(filter, LIST_FIELDS)
-			.sort(entryListSort(sort, kind, { q: query }))
-			.skip(skip)
-			.limit(LIST_ITEMS)
-			.lean()) as PageRow[];
-	}
+	const rows = await readEntryList<ListedRow>(Entry, {
+		fields: LIST_FIELDS,
+		filter: buildEntryListFilter({ kind, q: query }),
+		kind,
+		page: { limit: LIST_ITEMS, skip },
+		q: query,
+		sort,
+	});
 	return {
 		filters: { kind, page, query: query ?? null, sort },
 		items: rows.map(listItem),

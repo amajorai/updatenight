@@ -105,11 +105,17 @@ describe("keyword search without an embedding provider", () => {
 			limit: 7,
 		});
 
-		expect(findCalls).toHaveLength(1);
-		expect(findCalls[0]?.filter).toEqual({
+		// One lookup by score, one for the entry with exactly this name.
+		expect(findCalls).toHaveLength(2);
+		const byScore = {
 			$text: { $search: "pixel art" },
 			kind: "skill",
 			status: "published",
+		};
+		expect(findCalls[0]?.filter).toEqual(byScore);
+		expect(findCalls[1]?.filter).toEqual({
+			...byScore,
+			name: expect.any(RegExp),
 		});
 		expect(findCalls[0]?.sort).toEqual({
 			score: { $meta: "textScore" },
@@ -125,7 +131,7 @@ describe("keyword search without an embedding provider", () => {
 		await visitorSearch("203.0.113.7", "pixel");
 		await accountSearch({ q: "pixel", kind: "tool" });
 
-		expect(findCalls).toHaveLength(4);
+		expect(findCalls).toHaveLength(6);
 		for (const call of findCalls) {
 			expect(call.filter.status).toBe("published");
 		}
@@ -172,12 +178,12 @@ describe("keyword search without an embedding provider", () => {
 		});
 		const data = (await response.json()) as SearchAnswer;
 
-		expect(findCalls).toHaveLength(2);
-		expect(findCalls[1]?.filter).toEqual({
+		expect(findCalls).toHaveLength(3);
+		expect(findCalls[2]?.filter).toEqual({
 			name: { $regex: "^Pix\\.\\*\\(", $options: "i" },
 			status: "published",
 		});
-		expect(findCalls[1]?.limit).toBe(5);
+		expect(findCalls[2]?.limit).toBe(5);
 		expect(data.mode).toBe("keyword");
 		expect(data.items).toHaveLength(1);
 		expect(data.items[0]?.score).toBe(0);
@@ -223,7 +229,7 @@ describe("keyword search without an embedding provider", () => {
 		expect(findCalls[0]?.filter.$text).toEqual({
 			$search: "a1".repeat(100),
 		});
-		expect(findCalls[1]?.filter.name).toEqual({
+		expect(findCalls[2]?.filter.name).toEqual({
 			$regex: `^${"a1".repeat(100)}`,
 			$options: "i",
 		});

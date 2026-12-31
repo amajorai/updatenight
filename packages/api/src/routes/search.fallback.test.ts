@@ -107,7 +107,7 @@ describe("keyword fallback when the semantic call fails", () => {
 		);
 		await visitorSearch("203.0.113.7", "pixel", { kind: "tool" });
 
-		expect(findCalls).toHaveLength(1);
+		expect(findCalls).toHaveLength(2);
 		expect(findCalls[0]?.filter).toEqual({
 			$text: { $search: "pixel" },
 			kind: "tool",

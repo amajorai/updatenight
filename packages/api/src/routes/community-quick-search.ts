@@ -3,6 +3,7 @@ import type { QuickSearchResult } from "@updatenight/types";
 import { Hono } from "hono";
 import { z } from "zod";
 import { connectedDb } from "../lib/connected-db.ts";
+import { searchEntriesByKeyword } from "../lib/entry-keyword-search.ts";
 import {
 	escapeRegex,
 	KEYWORD_QUERY_MAX_LENGTH,
@@ -161,27 +162,13 @@ async function quickPeople(q: string) {
 // An entry without a page is left out, so a few more are read than shown.
 async function quickProjects(q: string) {
 	const { Entry } = await connectedDb();
-	const base = { status: "published" };
-	const limit = QUICK_SEARCH_LIMIT * 2;
-	const { items } = await runKeywordSearch<QuickProjectRow>(
+	const items = await searchEntriesByKeyword<QuickProjectRow>(
+		Entry,
 		q,
 		{
-			byText: (textSearch) =>
-				Entry.find(
-					{ ...base, $text: { $search: textSearch } },
-					{ ...QUICK_PROJECT_FIELDS, score: TEXT_SCORE }
-				)
-					.sort({ score: TEXT_SCORE, _id: 1 })
-					.limit(limit)
-					.lean<QuickProjectRow[]>(),
-			byPrefix: (prefixPattern) =>
-				Entry.find(
-					{ ...base, name: { $regex: prefixPattern, $options: "i" } },
-					QUICK_PROJECT_FIELDS
-				)
-					.sort({ name: 1, _id: 1 })
-					.limit(limit)
-					.lean<QuickProjectRow[]>(),
+			fields: QUICK_PROJECT_FIELDS,
+			filter: { status: "published" },
+			limit: QUICK_SEARCH_LIMIT * 2,
 		},
 		(error) =>
 			logSearchFailure("quick search text match of projects failed", error, q)

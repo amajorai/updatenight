@@ -7,11 +7,10 @@ import { z } from "zod";
 import { connectedDb } from "../lib/connected-db.ts";
 import { withEntryBrands } from "../lib/entry-brands.ts";
 import {
-	planKeywordSearch,
-	runKeywordSearch,
-	sameText,
-	TEXT_SCORE,
-} from "../lib/keyword-search.ts";
+	entriesNamed,
+	searchEntriesByKeyword,
+} from "../lib/entry-keyword-search.ts";
+import { planKeywordSearch } from "../lib/keyword-search.ts";
 import {
 	admitAnonymousSearch,
 	admitKeywordSearch,
@@ -181,11 +180,10 @@ async function publishedEntries(
 }
 
 /**
- * The published entries whose name is the query, in any case. The index may
- * not know them yet. The text index finds the candidates; a failure only
- * leaves these entries out.
+ * The published entries with the searched name, which the index may not know
+ * yet. A failure only leaves them out.
  */
-async function entriesNamed(
+async function publishedNamed(
 	Entry: EntryModel,
 	body: SearchBody
 ): Promise<EntryRow[]> {
@@ -194,17 +192,11 @@ async function entriesNamed(
 		return [];
 	}
 	try {
-		return (await Entry.find(
-			{
-				...publishedFilter(body),
-				$text: { $search: plan.textSearch },
-				name: sameText(plan.query),
-			},
-			LIST_FIELDS
-		)
-			.sort({ _id: 1 })
-			.limit(body.limit)
-			.lean()) as EntryRow[];
+		return await entriesNamed<EntryRow>(Entry, plan, {
+			fields: LIST_FIELDS,
+			filter: publishedFilter(body),
+			limit: body.limit,
+		});
 	} catch (error) {
 		logSearchFailure("name lookup failed, left out", error, body.q);
 		return [];
@@ -278,7 +270,7 @@ async function semanticAnswer(
 
 	const [firstFound, named] = await Promise.all([
 		load(results),
-		entriesNamed(Entry, body),
+		publishedNamed(Entry, body),
 	]);
 	let found = firstFound;
 	if (
@@ -313,27 +305,10 @@ async function keywordAnswer(
 	body: SearchBody
 ): Promise<Response> {
 	const { Entry } = await connectedDb();
-	const base = publishedFilter(body);
-	const { items } = await runKeywordSearch<EntryRow>(
+	const items = await searchEntriesByKeyword<EntryRow>(
+		Entry,
 		body.q,
-		{
-			byText: async (textSearch) =>
-				(await Entry.find(
-					{ ...base, $text: { $search: textSearch } },
-					{ ...LIST_FIELDS, score: TEXT_SCORE }
-				)
-					.sort({ score: TEXT_SCORE, _id: 1 })
-					.limit(body.limit)
-					.lean()) as EntryRow[],
-			byPrefix: async (prefixPattern) =>
-				(await Entry.find(
-					{ ...base, name: { $regex: prefixPattern, $options: "i" } },
-					LIST_FIELDS
-				)
-					.sort({ name: 1, _id: 1 })
-					.limit(body.limit)
-					.lean()) as EntryRow[],
-		},
+		{ fields: LIST_FIELDS, filter: publishedFilter(body), limit: body.limit },
 		(error) =>
 			logSearchFailure(
 				"text index lookup failed, answered by name",

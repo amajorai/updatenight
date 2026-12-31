@@ -22,11 +22,7 @@ test("a search opens with its best match, and keeps an order that is asked for",
 	expect(defaultEntryListSort(" claude code ")).toBe("best");
 	expect(defaultEntryListSort("  ")).toBe("newest");
 	expect(defaultEntryListSort(undefined)).toBe("newest");
-	expect(entryListSort("best", "tool", { q: "claude code" })).toEqual({
-		score: { $meta: "textScore" },
-		_id: 1,
-	});
-	// Without a search there is no score to sort by.
+	// Without a search nothing can match best.
 	expect(entryListSort("best", "tool")).toEqual({ publishedAt: -1 });
 	expect(entryListSort("best", "tool", { q: " " })).toEqual({
 		publishedAt: -1,

@@ -4,7 +4,6 @@ import { CATALOG_ENTRY_KINDS } from "@updatenight/types/entry";
 import { Hono } from "hono";
 import { z } from "zod";
 import { withComponentLibraries } from "../lib/component-libraries.ts";
-import { componentMixPipeline } from "../lib/component-mix.ts";
 import {
 	ENTRY_BRAND_FIELDS,
 	type EntryBrandRow,
@@ -19,10 +18,8 @@ import {
 	ENTRY_DETAIL_EXCLUDED_FIELDS,
 	ENTRY_LIST_FIELDS,
 	ENTRY_LIST_SORTS,
-	type EntryListOrder,
-	type EntryListPage,
-	entryListSort,
 } from "../lib/entry-list-query.ts";
+import { readEntryList } from "../lib/entry-list-read.ts";
 import { ITEM_ORIGINS, withOrigin } from "../lib/item-origin.ts";
 import { keptEntryOf } from "../lib/kept-entry.ts";
 import { withComponentCounts, withLibraryStats } from "../lib/library-stats.ts";
@@ -78,43 +75,6 @@ async function categorySponsors(
 		sponsored: true,
 		sponsorLabel: SPONSORED_LABEL,
 	}));
-}
-
-// One page of single components in the mixed order (see componentMixPipeline):
-// the order comes from an aggregation over ids, the rows from one find.
-async function mixedComponentPage(
-	filter: Record<string, unknown>,
-	page: EntryListPage,
-	fields: "list" | "full"
-): Promise<ListedEntry[]> {
-	const { Entry } = await import("@updatenight/db");
-	const order = (await Entry.aggregate(
-		componentMixPipeline(filter, page)
-	)) as Array<{ _id: unknown }>;
-	if (order.length === 0) {
-		return [];
-	}
-	const rows = (await Entry.find({ _id: { $in: order.map((row) => row._id) } })
-		.select(LISTED_FIELDS[fields])
-		.lean()) as ListedEntry[];
-	const byId = new Map(rows.map((row) => [String(row._id), row]));
-	return order.flatMap((row) => byId.get(String(row._id)) ?? []);
-}
-
-// One page of the list in a database order (see entryListSort).
-async function sortedPage(
-	filter: Record<string, unknown>,
-	page: EntryListPage,
-	fields: "list" | "full",
-	order: EntryListOrder
-): Promise<ListedEntry[]> {
-	const { Entry } = await import("@updatenight/db");
-	return (await Entry.find(filter)
-		.sort(order)
-		.skip(page.skip)
-		.limit(page.limit)
-		.select(LISTED_FIELDS[fields])
-		.lean()) as ListedEntry[];
 }
 
 const ENTRY_SLUG = /^[a-z0-9][a-z0-9._-]*$/i;
@@ -189,15 +149,16 @@ entries.get(
 		}
 		const page = buildEntryListPage(params);
 		const sort = params.sort ?? defaultEntryListSort(params.q);
-		const mixed = sort === "mix" && kind === "component";
-		const order = entryListSort(sort === "mix" ? "newest" : sort, kind, {
-			componentLibrarySlug: librarySlug,
-			q: params.q,
-		});
 		const [items, total, sponsored] = await Promise.all([
-			mixed
-				? mixedComponentPage(filter, page, params.fields)
-				: sortedPage(filter, page, params.fields, order),
+			readEntryList<ListedEntry>(Entry, {
+				componentLibrarySlug: librarySlug,
+				fields: LISTED_FIELDS[params.fields],
+				filter,
+				kind,
+				page,
+				q: params.q,
+				sort,
+			}),
 			params.withTotal === "true" ? Entry.countDocuments(filter) : undefined,
 			// A list of named entries has no room for a paid one.
 			categorySponsors(kind, page.skip === 0 && params.slugs === undefined),

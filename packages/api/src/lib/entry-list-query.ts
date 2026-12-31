@@ -3,7 +3,6 @@ import type { ItemOrigin } from "@updatenight/types/origin";
 import { canonicalTag } from "@updatenight/types/tags";
 import { normalizeCategory } from "@updatenight/types/taxonomy";
 import { originFilter } from "./item-origin.ts";
-import { TEXT_SCORE } from "./keyword-search.ts";
 import { pageSkip } from "./paged-find.ts";
 
 export interface EntryListFilters {
@@ -162,7 +161,7 @@ export function defaultEntryListSort(q: string | undefined): EntryListSort {
 	return q?.trim() ? "best" : "newest";
 }
 
-export type EntryListOrder = Record<string, 1 | -1 | typeof TEXT_SCORE>;
+export type EntryListOrder = Record<string, 1 | -1>;
 
 /**
  * The database order of a list. "updated" reads what each kind keeps: a
@@ -172,11 +171,12 @@ export type EntryListOrder = Record<string, 1 | -1 | typeof TEXT_SCORE>;
  * The id settles ties, so pages never overlap; the entry indexes end the same
  * way, so a list without a search does not sort in memory.
  *
- * "best" needs a search: any other list answers it newest first. The newest
- * list has no id at its end, because its indexes have none and already give
- * equal dates one fixed order. A search and the components of one library are
- * sorted in memory in any case, and there every component of one sync has the
- * same date, so those two do end with the id.
+ * "best" is the order of a search (see bestMatchPipeline): any other list
+ * answers it newest first. The newest list has no id at its end, because its
+ * indexes have none and already give equal dates one fixed order. A search and
+ * the components of one library are sorted in memory in any case, and there
+ * every component of one sync has the same date, so those two do end with the
+ * id.
  */
 export function entryListSort(
 	sort: EntryListSort,
@@ -184,9 +184,6 @@ export function entryListSort(
 	list: Pick<EntryListFilters, "componentLibrarySlug" | "q"> = {}
 ): EntryListOrder {
 	const searched = Boolean(list.q?.trim());
-	if (sort === "best" && searched) {
-		return { score: TEXT_SCORE, _id: 1 };
-	}
 	if (sort === "updated") {
 		return kind === "component"
 			? { componentChangedAt: -1, publishedAt: -1, _id: 1 }

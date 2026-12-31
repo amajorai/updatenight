@@ -4,6 +4,7 @@ import {
 	ENTRY_DETAIL_EXCLUDED_FIELDS,
 	entryListSort,
 } from "../lib/entry-list-query.ts";
+import { bestMatchPipeline } from "../lib/entry-list-read.ts";
 
 let listItems: Record<string, unknown>[] = [];
 let detailEntry: Record<string, unknown> | null = null;
@@ -24,6 +25,10 @@ const findEntries = mock((filter: Record<string, unknown>) => {
 		sponsorFilter = filter;
 		return fakeQuery(() => sponsorItems, sponsorLog);
 	}
+	if ("_id" in filter) {
+		// The rows of a page whose order came from an aggregation.
+		return fakeQuery(() => listItems.toReversed());
+	}
 	listFilter = filter;
 	return fakeQuery(() => listItems, listLog);
 });
@@ -33,7 +38,14 @@ const countEntries = mock((filter: Record<string, unknown>) => {
 });
 const findOneEntry = mock(() => fakeQuery(() => detailEntry, detailLog));
 const findBrandById = mock(() => fakeQuery(() => detailBrand, brandLog));
-const aggregateEntries = mock(() => componentCounts);
+// A page of a search is ordered by an aggregation that answers ids; the other
+// aggregation counts the components of the libraries.
+const aggregateEntries = mock(
+	(pipeline: Record<string, unknown>[]): Record<string, unknown>[] =>
+		pipeline.some((stage) => "$skip" in stage)
+			? listItems.map(({ _id }) => ({ _id }))
+			: componentCounts
+);
 
 mock.module("@updatenight/db", () => ({
 	Brand: { findById: findBrandById },
@@ -91,9 +103,10 @@ describe("published catalog browsing", () => {
 			tags: { $in: ["forms", "inputs"] },
 		});
 		// A search that names no order opens with its best match.
-		expect(listLog.sort).toEqual({ score: { $meta: "textScore" }, _id: 1 });
-		expect(listLog.skip).toBe(20);
-		expect(listLog.limit).toBe(10);
+		expect(aggregateEntries).toHaveBeenCalledTimes(1);
+		expect(aggregateEntries.mock.calls[0]?.[0]).toEqual(
+			bestMatchPipeline(listFilter ?? {}, "button", { limit: 10, skip: 20 })
+		);
 		expect(await response.json()).toMatchObject({
 			items: listItems,
 			total: 21,

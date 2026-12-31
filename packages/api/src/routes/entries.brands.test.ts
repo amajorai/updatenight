@@ -40,7 +40,12 @@ const findBrandById = mock((id: unknown) =>
 mock.module("@updatenight/db", () => ({
 	Brand: { find: findBrands, findById: findBrandById },
 	Entry: {
-		aggregate: mock(() => libraryStats),
+		// The order of a search page as ids, or the counts of the libraries.
+		aggregate: mock((pipeline: Row[]) =>
+			pipeline.some((stage) => "$skip" in stage)
+				? listItems.map(({ _id }) => ({ _id }))
+				: libraryStats
+		),
 		countDocuments: mock(() => 4),
 		find: findEntries,
 		findOne: mock(() => fakeQuery(() => detailEntry, {})),

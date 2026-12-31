@@ -2,7 +2,7 @@ import { CATALOG_ENTRY_KINDS, type CatalogEntryKind } from "@updatenight/types";
 import { entryPagePath } from "@updatenight/types/entry-path";
 import { z } from "zod";
 import { connectedDb } from "../connected-db.ts";
-import { runKeywordSearch, TEXT_SCORE } from "../keyword-search.ts";
+import { searchEntriesByKeyword } from "../entry-keyword-search.ts";
 
 /**
  * The read tools of the agent. They run without asking: one searches the
@@ -43,6 +43,7 @@ export const findSavedToolsInput = z.strictObject({
 });
 
 interface EntryRow {
+	_id?: unknown;
 	componentLibrarySlug?: string;
 	componentSlug?: string;
 	kind?: string;
@@ -69,7 +70,7 @@ function catalogItem(entry: EntryRow): CatalogItem {
 }
 
 const ENTRY_FIELDS = {
-	_id: 0,
+	_id: 1,
 	componentLibrarySlug: 1,
 	componentSlug: 1,
 	kind: 1,
@@ -88,23 +89,10 @@ export async function searchCatalog(input: {
 	if (input.kind) {
 		base.kind = input.kind;
 	}
-	const { items } = await runKeywordSearch<EntryRow>(input.query, {
-		byText: async (textSearch) =>
-			(await Entry.find(
-				{ ...base, $text: { $search: textSearch } },
-				{ ...ENTRY_FIELDS, score: TEXT_SCORE }
-			)
-				.sort({ score: TEXT_SCORE, _id: 1 })
-				.limit(CATALOG_RESULTS)
-				.lean()) as EntryRow[],
-		byPrefix: async (prefixPattern) =>
-			(await Entry.find(
-				{ ...base, name: { $regex: prefixPattern, $options: "i" } },
-				ENTRY_FIELDS
-			)
-				.sort({ name: 1, _id: 1 })
-				.limit(CATALOG_RESULTS)
-				.lean()) as EntryRow[],
+	const items = await searchEntriesByKeyword<EntryRow>(Entry, input.query, {
+		fields: ENTRY_FIELDS,
+		filter: base,
+		limit: CATALOG_RESULTS,
 	});
 	return items.map(catalogItem);
 }
