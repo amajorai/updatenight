@@ -6,9 +6,11 @@ import type {
 } from "@updatenight/db";
 import { AUTO_CHECK_REPORTER } from "@updatenight/db/report-kinds";
 import { readableVersions } from "../post-history/post-history.ts";
+import { atVersion } from "../post-history/post-revisions.ts";
 import { hidePost } from "../post-visibility.ts";
 import { articlePart, type CheckedText } from "./ask.ts";
-import type { PostCheckStore } from "./job.ts";
+import { type PostCheckStore, textHash } from "./job.ts";
+import { wordsChangedAt } from "./words-changed.ts";
 
 /** Most posts read in one run, the newest changes first. */
 const READ_LIMIT = 500;
@@ -21,7 +23,7 @@ interface ReadText {
 }
 type ReadPost = Pick<
 	CommunityPostRecord,
-	"_id" | "article" | "edit" | "updatedAt"
+	"_id" | "article" | "createdAt" | "edit"
 > &
 	ReadText;
 
@@ -63,6 +65,30 @@ async function articleParts(ids: string[]): Promise<Map<string, string>> {
 	);
 }
 
+/**
+ * Hides the post while it still says all that the model read: its text, its
+ * tags, the descriptions of its photos and its article.
+ */
+async function hideAsRead({ id, ...read }: CheckedText & { id: string }) {
+	const { CommunityPost } = await import("@updatenight/db");
+	const post = await CommunityPost.findById(id)
+		.select("article attachments body edit tags")
+		.lean<ReadPost | null>();
+	if (!post) {
+		return false;
+	}
+	const article = post.article ? (await articleParts([id])).get(id) : undefined;
+	const earlier = read.earlier;
+	if (textHash({ ...textOf(post), article, earlier }) !== textHash(read)) {
+		return false;
+	}
+	return await hidePost(id, {
+		...atVersion(post),
+		body: post.body,
+		deletedAt: null,
+	});
+}
+
 /** The check's records, posts and reports in the database. */
 export const postCheckStore: PostCheckStore = {
 	async recentPosts(since) {
@@ -76,7 +102,7 @@ export const postCheckStore: PostCheckStore = {
 		})
 			.sort({ updatedAt: -1 })
 			.limit(READ_LIMIT)
-			.select("article attachments body edit tags updatedAt")
+			.select("article attachments body createdAt edit tags")
 			.lean<ReadPost[]>();
 		// The body of an article's post has its title and first words only.
 		const [articles, earlier] = await Promise.all([
@@ -90,7 +116,7 @@ export const postCheckStore: PostCheckStore = {
 			return {
 				...textOf(post),
 				article: articles.get(id),
-				changedAt: post.updatedAt,
+				changedAt: wordsChangedAt(post),
 				earlier: earlier.get(id) ?? [],
 				id,
 			};
@@ -138,13 +164,7 @@ export const postCheckStore: PostCheckStore = {
 			},
 			{ upsert: true }
 		);
-		const same =
-			!post.article ||
-			(await articleParts([post.id])).get(post.id) === post.article;
-		if (
-			same &&
-			(await hidePost(post.id, { body: post.body, deletedAt: null }))
-		) {
+		if (await hideAsRead(post)) {
 			return true;
 		}
 		await Report.updateOne(target, {

@@ -56,6 +56,16 @@ describe("the posts the check reads", () => {
 		]);
 	});
 
+	it("wait since their words changed, not since the last like", async () => {
+		const createdAt = new Date(Date.now() - 3_600_000);
+		const id = store.addPost({ createdAt, updatedAt: new Date() });
+		const waitsSince = async () =>
+			(await postCheckStore.recentPosts(new Date(0)))[0]?.changedAt;
+		expect(await waitsSince()).toEqual(createdAt);
+		await change(id, "Second words");
+		expect(Number(await waitsSince())).toBeGreaterThan(createdAt.getTime());
+	});
+
 	it("leave out what only moderators can read", async () => {
 		const id = store.addPost({ updatedAt: new Date() });
 		await change(id, "Second words");

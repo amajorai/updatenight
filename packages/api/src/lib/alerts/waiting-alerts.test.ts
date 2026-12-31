@@ -98,6 +98,15 @@ describe("the alerts about a new post", () => {
 		expect(sent).toEqual([]);
 	});
 
+	it("never go out for a post whose author went private, but do for a reply", async () => {
+		find(POST_ID).ownerPublic = false;
+		find(REPLY_ID).ownerPublic = false;
+		checked(POST_ID, "ok");
+		checked(REPLY_ID, "ok");
+		expect(await sendWaitingAlerts(NOW, true)).toBe(1);
+		expect(sent).toMatchObject([{ kind: "reply", postId: REPLY_ID }]);
+	});
+
 	it("go out after five minutes when the check never answers", async () => {
 		find(POST_ID).alertsWaitSince = ago(LONGEST_WAIT_MS);
 		find(REPLY_ID).alertsWaitSince = ago(LONGEST_WAIT_MS - 1);

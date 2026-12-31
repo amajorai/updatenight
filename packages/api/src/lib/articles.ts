@@ -289,6 +289,41 @@ async function storeText(userId: string, articleId: string, markdown: string) {
 	);
 }
 
+/**
+ * Writes the changes to the card and the text of an article that is out.
+ * Answers why not when it was deleted or hidden meanwhile, else null.
+ */
+async function writeChanges(
+	userId: string,
+	articleId: string,
+	input: ArticleInput
+): Promise<"hidden" | "not_found" | null> {
+	const { Article, CommunityPost } = await import("@updatenight/db");
+	const card = cardOf(input);
+	const own = { _id: articleId, authorId: userId };
+	// The card first: when the text fails, trying again still finds a
+	// difference and writes both.
+	const { matchedCount } = await CommunityPost.updateOne(
+		{ ...own, deletedAt: null, status: "published" },
+		{
+			$set: {
+				article: { ...card, editedAt: new Date() },
+				body: postBody(card.title, card.excerpt),
+			},
+		}
+	);
+	if (matchedCount > 0) {
+		await storeText(userId, articleId, input.markdown);
+	}
+	const post = await ownArticlePost(userId, articleId);
+	if (!post || post.deletedAt) {
+		// A deleted article leaves no text behind.
+		await Article.deleteOne(own);
+		return "not_found";
+	}
+	return matchedCount > 0 ? null : "hidden";
+}
+
 /** Changes an article that is out, and marks it as edited. */
 async function updatePublished(
 	userId: string,
@@ -303,7 +338,7 @@ async function updatePublished(
 	if (post.status !== "published") {
 		return { outcome: "hidden" };
 	}
-	const { Article, CommunityPost } = await import("@updatenight/db");
+	const { Article } = await import("@updatenight/db");
 	const text = await Article.findOne({
 		_id: articleId,
 		authorId: userId,
@@ -316,19 +351,10 @@ async function updatePublished(
 		if (await overWriteBudget("draft", userId)) {
 			throw new PostWriteError("too_many_writes", "Too many requests");
 		}
-		const card = cardOf(input);
-		// The card first: when the text fails, trying again still finds a
-		// difference and writes both.
-		await CommunityPost.updateOne(
-			{ _id: articleId, authorId: userId, deletedAt: null },
-			{
-				$set: {
-					article: { ...card, editedAt: new Date() },
-					body: postBody(card.title, card.excerpt),
-				},
-			}
-		);
-		await storeText(userId, articleId, input.markdown);
+		const refused = await writeChanges(userId, articleId, input);
+		if (refused) {
+			return { outcome: refused };
+		}
 	}
 	await deleteArticleDraft(userId, articleId);
 	return { id: articleId, outcome: same ? "unchanged" : "updated" };

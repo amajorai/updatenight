@@ -18,6 +18,14 @@ import { notReported, reportedPostIds } from "./reported-posts.ts";
 /** Posts whose content anyone may read in a thread. */
 export const OPEN_POST = { status: "published" } as const;
 
+/**
+ * Leaves out the mark of a deleted post under which no reply shows, such as
+ * one whose only replies are hidden. It comes back with them.
+ */
+export const NO_EMPTY_MARKS = {
+	$or: [{ deletedAt: null }, { replyCount: { $gt: 0 } }],
+};
+
 /** How deep a group of answers is followed under its reply. */
 export const MAX_GROUP_DEPTH = 30;
 /** The most answers read for one request, across all its groups. */

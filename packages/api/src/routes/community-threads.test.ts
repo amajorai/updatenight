@@ -18,6 +18,7 @@ const { posts } = store;
 mock.module("@updatenight/db", () => store.database);
 
 const { community } = await import("./community.ts");
+const { hidePost, showPost } = await import("../lib/post-visibility.ts");
 
 type Viewer = AppEnv["Variables"]["user"];
 const session = { viewer: null as Viewer };
@@ -449,5 +450,31 @@ describe("deleting a post", () => {
 		await send("DELETE", `/posts/${reply}`);
 		expect(stored(root)).toBeUndefined();
 		expect((await send("GET", `/posts/${root}`)).status).toBe(404);
+	});
+
+	it("shows a deleted mark only while a reply under it shows, and clears it", async () => {
+		const root = await post({ body: "Root" });
+		const mark = await post({ body: "Oops", replyToId: root });
+		session.viewer = BEN;
+		const reply = await post({ body: "Answer", replyToId: mark });
+		session.viewer = ADA;
+		await send("DELETE", `/posts/${mark}`);
+		const seen = async () => {
+			const { replies } = (await send("GET", `/posts/${root}`)).body;
+			const page = await send("GET", `/posts/${mark}`);
+			return [replies.total, replies.items.length, page.status];
+		};
+		expect(await seen()).toEqual([1, 1, 200]);
+		await hidePost(reply);
+		expect(await seen()).toEqual([0, 0, 404]);
+		await showPost(reply);
+		expect(await seen()).toEqual([1, 1, 200]);
+
+		// The author deletes the reply while it is hidden: nothing is left.
+		await hidePost(reply);
+		session.viewer = BEN;
+		await send("DELETE", `/posts/${reply}`);
+		expect(posts.rows.map((row) => row._id)).toEqual([root]);
+		expect(stored(root)?.replyCount).toBe(0);
 	});
 });

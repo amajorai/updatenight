@@ -261,6 +261,17 @@ describe("POST /reports", () => {
 		expect(reports[0]?.note).toBeUndefined();
 	});
 
+	it("opens a report again that an admin closed", async () => {
+		const again = { reason: "spam", targetId: POST_ID, targetType: "post" };
+		await report(again);
+		const closed = { resolvedAt: new Date(), resolvedBy: "admin" };
+		Object.assign(reports[0] ?? {}, closed, { status: "dismissed" });
+		expect((await report(again)).status).toBe(200);
+		expect(reports).toHaveLength(1);
+		expect(reports[0]?.status).toBe("open");
+		expect(Object.keys(reports[0] ?? {})).not.toContain("resolvedAt");
+	});
+
 	it("answers 404 for a post that does not exist", async () => {
 		const response = await report({
 			targetType: "post",

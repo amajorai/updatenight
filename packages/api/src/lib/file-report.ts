@@ -39,7 +39,7 @@ export async function overReportLimit(reporterId: string): Promise<boolean> {
 }
 
 // The update of one person's report of one target: a repeat replaces the
-// reason and the note and leaves the review status alone.
+// reason and the note, and opens a report again that an admin closed.
 function reportUpdate(input: ReportToFile) {
 	const note = input.note ? input.note : undefined;
 	const postId =
@@ -47,12 +47,12 @@ function reportUpdate(input: ReportToFile) {
 	return {
 		$set: {
 			reason: input.reason,
+			status: "open",
 			...(postId ? { postId } : {}),
 			...(note ? { note } : {}),
 			...(input.message ? { message: input.message } : {}),
 		},
-		...(note ? {} : { $unset: { note: "" } }),
-		$setOnInsert: { status: "open" },
+		$unset: { resolvedAt: "", resolvedBy: "", ...(note ? {} : { note: "" }) },
 	};
 }
 

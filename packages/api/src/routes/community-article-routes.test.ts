@@ -317,6 +317,19 @@ describe("changing an article that is out", () => {
 		expect((await read(FIRST)).status).toBe(404);
 	});
 
+	it("is refused when a moderator hides it at the same moment", async () => {
+		await publish(FIRST);
+		const write = posts.updateOne;
+		posts.updateOne = (...change) => {
+			posts.updateOne = write;
+			Object.assign(posts.rows[0] ?? {}, { status: "hidden" });
+			return write(...change);
+		};
+		const late = { ...TEXT, markdown: "Something else" };
+		expect((await publish(FIRST, late)).status).toBe(403);
+		expect(articles.rows[0]?.markdown).toBe(TEXT.markdown);
+	});
+
 	it("is hidden with the profile of its writer", async () => {
 		await publish(FIRST);
 		Object.assign(posts.rows[0] ?? {}, { ownerPublic: false });
@@ -419,6 +432,34 @@ describe("deleting an article", () => {
 		expect(drafts.rows).toEqual([]);
 		expect(articles.rows.map((row) => row._id)).toEqual([SECOND]);
 		expect((await read(SECOND)).status).toBe(200);
+	});
+
+	it("leaves no text when changes are published at the same moment", async () => {
+		const changes = { ...TEXT, title: "Changed" };
+		const write = posts.updateOne;
+		for (const deletedFirst of [true, false]) {
+			await publish(FIRST);
+			posts.updateOne = async (...change) => {
+				posts.updateOne = write;
+				const early = deletedFirst ? null : await write(...change);
+				await send("DELETE", `/posts/${FIRST}`);
+				return early ?? (await write(...change));
+			};
+			expect((await publish(FIRST, changes)).status).toBe(404);
+			expect(articles.rows).toEqual([]);
+		}
+
+		// The changes land after the delete took the text, before the post.
+		await publish(FIRST);
+		const remove = articles.deleteOne;
+		articles.deleteOne = async (filter) => {
+			articles.deleteOne = remove;
+			const removed = await remove(filter);
+			expect((await publish(FIRST, changes)).status).toBe(200);
+			return removed;
+		};
+		await send("DELETE", `/posts/${FIRST}`);
+		expect([...articles.rows, ...posts.rows]).toEqual([]);
 	});
 
 	it("keeps the replies under a mark without the article", async () => {

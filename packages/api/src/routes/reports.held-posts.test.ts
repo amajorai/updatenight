@@ -185,6 +185,19 @@ describe("a post held by the automatic check", () => {
 		expect(reports[0]?.status).toBe("dismissed");
 	});
 
+	it("is left alone when a tag or a photo's description changed", async () => {
+		for (const change of [
+			{ tags: ["launch"] },
+			{ attachments: [{ alt: "A desk" }] },
+		]) {
+			Object.assign(reply() as Doc, { attachments: [], tags: [] }, change);
+			expect(await holdReply()).toBe(false);
+			expect(reply()?.status).toBe("published");
+		}
+		Object.assign(reply() as Doc, { attachments: [], tags: [] });
+		expect(await holdReply()).toBe(true);
+	});
+
 	it("does not come back when only a member reported a hidden post", async () => {
 		(reply() as Doc).status = "hidden";
 		reports.push({

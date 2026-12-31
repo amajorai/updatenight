@@ -1,4 +1,5 @@
 import type { CommunityPostRecord } from "@updatenight/db";
+import { isPrivateTo } from "../community-reply-groups.ts";
 import { connectedDb } from "../connected-db.ts";
 import { postCheckConfig } from "../post-check/config.ts";
 import { plainPostText } from "../social-links/text.ts";
@@ -31,6 +32,7 @@ type WaitingPost = Pick<
 	| "authorName"
 	| "body"
 	| "deletedAt"
+	| "ownerPublic"
 	| "replyToId"
 	| "status"
 	| "type"
@@ -82,7 +84,7 @@ async function readByTheCheck(postIds: string[]): Promise<Set<string>> {
 
 /**
  * Sends the alerts that waited long enough and drops those of a post that is
- * held or deleted. Each post is taken with one atomic update that also reads
+ * held or deleted, or whose author went private meanwhile. Each post is taken with one atomic update that also reads
  * whether it still shows, so two servers never send an alert twice. Answers
  * how many posts it alerted about.
  */
@@ -115,7 +117,12 @@ export async function sendWaitingAlerts(
 			{ $unset: { alertsWaitSince: 1 } },
 			{ timestamps: false }
 		).lean<WaitingPost | null>();
-		if (!post || post.status !== "published" || post.deletedAt) {
+		if (
+			!post ||
+			post.status !== "published" ||
+			post.deletedAt ||
+			isPrivateTo(post)
+		) {
 			continue;
 		}
 		alertAboutPost(

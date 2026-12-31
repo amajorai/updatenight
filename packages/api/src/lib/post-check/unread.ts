@@ -1,6 +1,7 @@
 import type { CommunityPostRecord, PostCheckRecord } from "@updatenight/db";
 import { hidePost } from "../post-visibility.ts";
 import { LONG_WAIT_MS, MAX_TRIES } from "./job.ts";
+import { wordsChangedAt } from "./words-changed.ts";
 
 /** The posts that are up although the check could not read them, for admins. */
 
@@ -28,7 +29,7 @@ type ShownPost = Pick<
 	| "authorName"
 	| "body"
 	| "createdAt"
-	| "updatedAt"
+	| "edit"
 >;
 
 export async function unreadPosts(now = new Date()): Promise<UnreadPost[]> {
@@ -49,7 +50,7 @@ export async function unreadPosts(now = new Date()): Promise<UnreadPost[]> {
 		status: "published",
 	})
 		.sort({ createdAt: -1 })
-		.select("article authorHandle authorName body createdAt updatedAt")
+		.select("article authorHandle authorName body createdAt edit")
 		.lean<ShownPost[]>();
 	const longAgo = now.getTime() - LONG_WAIT_MS;
 	return posts
@@ -57,7 +58,9 @@ export async function unreadPosts(now = new Date()): Promise<UnreadPost[]> {
 			gaveUp: (tries.get(post._id.toString()) ?? 0) >= MAX_TRIES,
 			post,
 		}))
-		.filter(({ gaveUp, post }) => gaveUp || post.updatedAt.getTime() < longAgo)
+		.filter(
+			({ gaveUp, post }) => gaveUp || wordsChangedAt(post).getTime() < longAgo
+		)
 		.map(({ gaveUp, post }) => ({
 			article: Boolean(post.article),
 			authorHandle: post.authorHandle,

@@ -354,10 +354,7 @@ export async function replaceOwnPostContent(
 	return result.state === "saved";
 }
 
-type ThreadLinks = Pick<
-	CommunityPostRecord,
-	"_id" | "deletedAt" | "replyToId" | "status"
->;
+type ThreadLinks = Pick<CommunityPostRecord, "_id" | "deletedAt" | "replyToId">;
 
 /** True while the post is there and its author has not deleted it. */
 async function isOpenPost(postId: string): Promise<boolean> {
@@ -374,7 +371,7 @@ async function removeEmptyMarks(postId: string | null | undefined) {
 	let nextId = postId ?? null;
 	while (nextId && isObjectId(nextId)) {
 		const parent = await CommunityPost.findById(nextId)
-			.select("_id deletedAt replyToId status")
+			.select("_id deletedAt replyToId")
 			.lean<ThreadLinks | null>();
 		if (!parent?.deletedAt) {
 			return;
@@ -383,7 +380,7 @@ async function removeEmptyMarks(postId: string | null | undefined) {
 			return;
 		}
 		await CommunityPost.deleteOne({ _id: nextId });
-		nextId = parent.status === "published" ? (parent.replyToId ?? null) : null;
+		nextId = parent.replyToId ?? null;
 	}
 }
 
@@ -434,8 +431,11 @@ async function markDeleted(userId: string, postId: string) {
 				$unset: { article: 1, attachments: 1, postKey: 1, projectId: 1 },
 			}
 		)
-			.select("_id replyToId status")
-			.lean<Pick<ThreadLinks, "_id" | "replyToId" | "status"> | null>();
+			.select("_id article replyToId status")
+			.lean<Pick<
+				CommunityPostRecord,
+				"_id" | "article" | "replyToId" | "status"
+			> | null>();
 		if (post) {
 			return post;
 		}
@@ -464,15 +464,16 @@ export async function deleteOwnPost(
 	}
 	// A hidden reply was already taken off its parent's count. The counts go
 	// first: the posts above stay while this row hangs from them.
-	const counted = post.status === "published";
-	if (counted) {
+	if (post.status === "published") {
 		await countUpTheThread(post.replyToId, -1);
 	}
 	if (!(await CommunityPost.exists({ replyToId: postId }))) {
 		await CommunityPost.deleteOne({ _id: postId });
 	}
-	if (counted) {
-		await removeEmptyMarks(post.replyToId);
+	await removeEmptyMarks(post.replyToId);
+	if (post.article) {
+		// Changes published at this moment may have stored the text again.
+		await deleteArticleText(userId, postId);
 	}
 	return true;
 }

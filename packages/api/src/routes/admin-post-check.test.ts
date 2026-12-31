@@ -108,7 +108,8 @@ describe("the posts that could not be read", () => {
 		expect(await unread()).toMatchObject([
 			{ article: true, body: "A title", gaveUp: true, id: ARTICLE_ID },
 		]);
-		post(POST_ID).updatedAt = new Date(Date.now() - 2 * HOUR_MS);
+		// Liked just now, which sets only `updatedAt`.
+		post(POST_ID).createdAt = new Date(Date.now() - 2 * HOUR_MS);
 		const waiting = (await unread()).find(({ id }) => id === POST_ID);
 		expect(waiting?.gaveUp).toBe(false);
 	});

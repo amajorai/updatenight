@@ -9,6 +9,7 @@ import {
 import {
 	directReplies,
 	groupsOf,
+	NO_EMPTY_MARKS,
 	OPEN_POST,
 	type StoredPost,
 } from "./community-reply-groups.ts";
@@ -131,7 +132,7 @@ export async function threadItemOf(
 /**
  * One page of the direct replies matching `filter`, Top (most liked) or
  * newest first, each with the first answers of its group. A deleted reply
- * stays in its place while it has answers.
+ * stays in its place while an answer under it shows.
  */
 export async function repliesPage(
 	filter: Record<string, unknown>,
@@ -143,7 +144,12 @@ export async function repliesPage(
 	const sort = query.sort ?? "top";
 	// A reply the viewer reported does not come back to them.
 	const hiddenIds = await reportedPostIds(viewerId);
-	const where = { ...filter, ...OPEN_POST, ...notReported(hiddenIds) };
+	const where = {
+		...filter,
+		...OPEN_POST,
+		...NO_EMPTY_MARKS,
+		...notReported(hiddenIds),
+	};
 	const [replies, total] = await Promise.all([
 		directReplies(where, query, sort),
 		CommunityPost.countDocuments(where),
@@ -239,7 +245,7 @@ export interface PostThread {
 /**
  * The page of one post: the chain above it, the post and one page of its
  * direct replies. Null when the post is missing, hidden or not the viewer's
- * to see, or was deleted with no reply left under it. The author of a post
+ * to see, or was deleted and no reply under it shows. The author of a post
  * that waits for review gets it, marked as held.
  */
 export async function loadPostThread(
@@ -261,11 +267,8 @@ export async function loadPostThread(
 	if (!post) {
 		return null;
 	}
-	if (post.deletedAt && (post.replyCount ?? 0) === 0) {
-		const answered = await CommunityPost.exists({ replyToId: postId });
-		if (!answered) {
-			return null;
-		}
+	if (post.deletedAt && (post.replyCount ?? 0) <= 0) {
+		return null;
 	}
 	const [ancestors, item, replies] = await Promise.all([
 		ancestorsOf(post, viewerId),
