@@ -8,6 +8,9 @@ import { type RefObject, useEffect } from "react";
  */
 const HOLD_MS = 600;
 
+/** How long to wait for a menu that a busy computer is still moving by then. */
+const LOOK_AGAIN_MS = 150;
+
 /** Less than this is rounding: some browsers scroll by whole pixels. */
 const MIN_DRIFT = 0.5;
 
@@ -16,6 +19,11 @@ const TAKE_OVER = ["wheel", "touchmove", "pointerdown", "keydown"] as const;
 
 /** Boxes that do not scroll along with the text around them. */
 const OUT_OF_FLOW = new Set(["absolute", "fixed", "sticky"]);
+
+interface Held {
+	anchor: Element;
+	place: number;
+}
 
 type StyleOf = (
 	element: Element
@@ -62,9 +70,15 @@ export function readingPoint(
  * still seen to jump on the first opening (#235). So this measures: where
  * the text was before the menu moved, and after every layout until it is
  * done. Where the browser did it already there is nothing left to move.
+ *
+ * Closing holds what opening held. Pictures get smaller with the column, so
+ * the text under them moves while the menu is open; another thing held on the
+ * way back would leave the page a little further down than it was.
  */
 function holdBeside(rail: HTMLElement, area: HTMLElement, column: Element) {
-	let held: { anchor: Element; place: number } | null = null;
+	let held: Held | null = null;
+	let last: Held | null = null;
+	let moving = false;
 	let timer: number | undefined;
 
 	const placeOf = (anchor: Element) =>
@@ -87,8 +101,23 @@ function holdBeside(rail: HTMLElement, area: HTMLElement, column: Element) {
 	};
 	const finish = () => {
 		correct();
+		// The menu can start late. Letting go before it stands still would let
+		// the page jump, so it has to stand still at two looks after another.
+		const before = moving;
+		moving = rail.getAnimations().length > 0;
+		if (moving || before) {
+			timer = window.setTimeout(finish, LOOK_AGAIN_MS);
+			return;
+		}
+		last = held;
 		release();
 	};
+	/** What the last move held, while it is still where that move left it. */
+	const sameAsLast = () =>
+		last?.anchor.isConnected &&
+		Math.abs(placeOf(last.anchor) - last.place) <= MIN_DRIFT
+			? last
+			: null;
 	// Every caller runs before the menu's first moved frame. A hold that still
 	// runs keeps the place it has.
 	const hold = () => {
@@ -96,15 +125,19 @@ function holdBeside(rail: HTMLElement, area: HTMLElement, column: Element) {
 			if (area.scrollTop <= 0) {
 				return;
 			}
-			const view = area.getBoundingClientRect();
-			const anchor = readingPoint(column, view.top, view.bottom);
-			if (!anchor) {
-				return;
+			held = sameAsLast();
+			if (!held) {
+				const view = area.getBoundingClientRect();
+				const anchor = readingPoint(column, view.top, view.bottom);
+				if (!anchor) {
+					return;
+				}
+				held = { anchor, place: placeOf(anchor) };
 			}
-			held = { anchor, place: placeOf(anchor) };
 			observer.observe(column);
 		}
 		window.clearTimeout(timer);
+		moving = false;
 		timer = window.setTimeout(finish, HOLD_MS);
 	};
 	// Focus that goes into the page scrolls to where it lands.

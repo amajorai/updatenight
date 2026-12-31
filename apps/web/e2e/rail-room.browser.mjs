@@ -207,6 +207,86 @@ describe("the page gives way to the open left menu", () => {
 		assert.ok(reflowed.length > 0, "the posts above never got taller");
 	});
 
+	// On a busy computer the menu starts to move late, and still moves when it
+	// would have been done.
+	it("the feed keeps its place when the menu is slow", {
+		timeout: 120_000,
+	}, async () => {
+		seedFeed();
+		const page = await openHome({ viewport: { width: 1024, height: 900 } });
+		await page.addStyleTag({
+			content: `main, main * { overflow-anchor: none !important; }
+				.rail-room, .rail-balance { transition-delay: 700ms !important; }`,
+		});
+		await page.mouse.move(512, 450);
+		await page.evaluate(readFrom, 8);
+		await page.waitForTimeout(2 * SETTLE_MS);
+		const place = await page.evaluate(readingPlace);
+		const scrolled = () =>
+			page.evaluate(() => document.querySelector("main").scrollTop);
+		const start = await scrolled();
+		for (const [step, x] of [
+			["open", 40],
+			["closed", 512],
+		]) {
+			await page.mouse.move(x, 450);
+			await page.waitForTimeout(700 + 2 * SETTLE_MS);
+			const moved = (await page.evaluate(readingPlace)) - place;
+			assert.ok(Math.abs(moved) <= 2, `${step}: the post moved ${moved}px`);
+			if (step === "open") {
+				assert.notEqual(await scrolled(), start, "nothing had to move");
+			}
+		}
+		await page.context().close();
+	});
+
+	// The news page: pictures get smaller with the column, so the text under
+	// them moves while the menu is open. It has to come back when it closes.
+	it("a page with pictures is back where it was when the menu closes", {
+		timeout: 120_000,
+	}, async () => {
+		seedFeed();
+		for (const anchoring of [true, false]) {
+			for (const width of [1024, 1200]) {
+				const where = `${width}px, anchoring ${anchoring}`;
+				const page = await openHome({ viewport: { width, height: 900 } });
+				if (!anchoring) {
+					await page.addStyleTag({
+						content: "main, main * { overflow-anchor: none !important; }",
+					});
+				}
+				await page.evaluate(() => {
+					for (const post of document.querySelectorAll("main article")) {
+						const picture = document.createElement("div");
+						picture.style.cssText = "aspect-ratio: 16 / 9; width: 100%";
+						post.before(picture);
+					}
+				});
+				await page.mouse.move(width / 2, 450);
+				await page.evaluate(readFrom, 8);
+				// Only the last bit of the picture above the post still shows, so it
+				// is out of view once the menu made it smaller.
+				await page.evaluate(() => {
+					document.querySelector("main").scrollTop -= 12;
+				});
+				await page.waitForTimeout(SETTLE_MS);
+				const place = await page.evaluate(readingPlace);
+				for (const round of ["first", "second"]) {
+					await page.mouse.move(40, 450);
+					await page.waitForTimeout(SETTLE_MS);
+					await page.mouse.move(width / 2, 450);
+					await page.waitForTimeout(SETTLE_MS);
+					const moved = (await page.evaluate(readingPlace)) - place;
+					assert.ok(
+						Math.abs(moved) <= 2,
+						`${where}, ${round} time: the page came back ${moved}px off`
+					);
+				}
+				await page.context().close();
+			}
+		}
+	});
+
 	it("with the keyboard in it, and a long name ends in the menu", {
 		timeout: 120_000,
 	}, async () => {
