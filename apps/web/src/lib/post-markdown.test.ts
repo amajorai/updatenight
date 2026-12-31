@@ -182,6 +182,17 @@ describe("hashtagsOf", () => {
 	test("ignores a hash inside a word or an address", () => {
 		expect(hashtagsOf("a#b https://a.dev/#top")).toEqual([]);
 	});
+
+	test("makes no tag of one that is too long, and never cuts it", () => {
+		const longest = "a".repeat(32);
+		expect(hashtagsOf(`#${longest} #${longest}b #launch`)).toEqual([
+			longest,
+			"launch",
+		]);
+		// The API counts each of these bold letters as two.
+		expect(hashtagsOf(`#${"𝗮".repeat(16)}`)).toHaveLength(1);
+		expect(hashtagsOf(`#${"𝗮".repeat(17)} #launch`)).toEqual(["launch"]);
+	});
 });
 
 describe("toPlainText", () => {

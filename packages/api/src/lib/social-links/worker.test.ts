@@ -9,10 +9,12 @@ import {
 } from "../../../test-fixtures/social-links-setup.ts";
 import { queueCrossPosts } from "./queue.ts";
 import {
+	CHECK_WAIT_MS,
 	LEASE_MS,
 	RETRY_WAITS_MS,
 	runCrossPosts,
 	UNKNOWN_REASON,
+	WAITING_REASON,
 } from "./worker.ts";
 
 const noKick = () => undefined;
@@ -215,6 +217,53 @@ describe("a clear failure", () => {
 		await runCrossPosts(deps);
 		expect((await job(setup)).status).toBe("queued");
 		expect(setup.networks.calls).toHaveLength(0);
+	});
+});
+
+describe("a post that the automatic check has not read", () => {
+	const WAIT_MS = 5 * 60 * 1000;
+
+	async function waiting() {
+		const setup = await queued("mastodon");
+		setup.state.waitsUntil = new Date(setup.deps.now().getTime() + WAIT_MS);
+		await runCrossPosts(setup.deps);
+		return setup;
+	}
+
+	it("is copied once the check has read it", async () => {
+		const setup = await waiting();
+		expect(setup.networks.calls).toHaveLength(0);
+		expect(await job(setup)).toMatchObject({
+			reason: WAITING_REASON,
+			status: "queued",
+		});
+		setup.state.waitsUntil = null;
+		setup.later(CHECK_WAIT_MS);
+		await runCrossPosts(setup.deps);
+		expect(await job(setup)).toMatchObject({ reason: null, status: "sent" });
+		expect(setup.networks.callsTo(POST_PATHS.mastodon)).toHaveLength(1);
+	});
+
+	it("is never copied when the check holds it", async () => {
+		const setup = await waiting();
+		setup.state.posts.clear();
+		setup.later(WAIT_MS);
+		await runCrossPosts(setup.deps);
+		expect(setup.networks.calls).toHaveLength(0);
+		expect((await job(setup)).status).toBe("failed");
+	});
+
+	it("waits no longer than its limit, and uses up no try", async () => {
+		const setup = await waiting();
+		for (let ms = CHECK_WAIT_MS; ms < WAIT_MS; ms += CHECK_WAIT_MS) {
+			setup.later(CHECK_WAIT_MS);
+			expect(await runCrossPosts(setup.deps)).toBe(1);
+		}
+		expect(setup.networks.calls).toHaveLength(0);
+		expect((await job(setup)).attempts).toBe(0);
+		setup.later(CHECK_WAIT_MS);
+		await runCrossPosts(setup.deps);
+		expect(await job(setup)).toMatchObject({ attempts: 1, status: "sent" });
 	});
 });
 

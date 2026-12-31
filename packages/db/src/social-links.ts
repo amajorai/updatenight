@@ -90,7 +90,13 @@ export type CrossPostResult =
 	| { status: "sent"; url: string | null }
 	| { reason: string; status: "failed" }
 	| { reason: string; status: "unknown" }
-	| { nextAttemptAt: Date; reason: string; status: "queued" };
+	| {
+			nextAttemptAt: Date;
+			reason: string;
+			status: "queued";
+			/** Nothing was tried yet, so this does not count as an attempt. */
+			untried?: true;
+	  };
 
 export interface SocialLinksStore {
 	/** Saves a job; false when the post has one for this account already. */
@@ -285,7 +291,11 @@ export function socialLinksStoreOf(rows: LinkCollections): SocialLinksStore {
 			// A slow attempt that was given up as unknown still knows better.
 			const matched = await jobs.update(
 				{ _id: id, leaseToken, status: { $in: ["sending", "unknown"] } },
-				{ $set: resultFields(result) }
+				{
+					$set: resultFields(result),
+					...(result.status === "queued" &&
+						result.untried && { $inc: { attempts: -1 } }),
+				}
 			);
 			return matched > 0;
 		},

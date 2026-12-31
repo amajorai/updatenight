@@ -1,3 +1,4 @@
+import type { CommunityPostRecord } from "@updatenight/db";
 import {
 	type SocialLinksStore,
 	socialLinksStore,
@@ -5,6 +6,14 @@ import {
 import { LISTED } from "../../routes/community-visibility.ts";
 import { type SocialLinksConfig, socialLinksConfig } from "./config.ts";
 import { type SocialFetch, socialFetch } from "./http.ts";
+
+/** A post while it is public here. */
+export interface PostToCopy {
+	/** Its Markdown. */
+	body: string;
+	/** Until when at most its copies wait for the automatic check. */
+	waitsUntil: Date | null;
+}
 
 /** What linked accounts need from outside; tests pass their own. */
 export interface SocialLinksDeps {
@@ -15,16 +24,17 @@ export interface SocialLinksDeps {
 	/** Whether the member's account is still there. */
 	memberExists: (userId: string) => Promise<boolean>;
 	now: () => Date;
-	/** A post's Markdown while it is public, and only for its author. */
-	readPost: (postId: string, userId: string) => Promise<string | null>;
+	/** The post while it is public, and only for its author. */
+	readPost: (postId: string, userId: string) => Promise<PostToCopy | null>;
 	store: () => Promise<SocialLinksStore>;
 }
 
 async function readPost(
 	postId: string,
 	userId: string
-): Promise<string | null> {
+): Promise<PostToCopy | null> {
 	const { CommunityPost, connectMongo } = await import("@updatenight/db");
+	const { LONGEST_WAIT_MS } = await import("../alerts/waiting-alerts.ts");
 	await connectMongo();
 	const post = await CommunityPost.findOne({
 		_id: postId,
@@ -32,9 +42,17 @@ async function readPost(
 		deletedAt: null,
 		...LISTED,
 	})
-		.select("body")
-		.lean<{ body?: string } | null>();
-	return post?.body ?? null;
+		.select("alertsWaitSince body")
+		.lean<Pick<CommunityPostRecord, "alertsWaitSince" | "body"> | null>();
+	if (!post) {
+		return null;
+	}
+	// The mark goes once the check has read the post, or took too long.
+	const since = post.alertsWaitSince;
+	return {
+		body: post.body,
+		waitsUntil: since ? new Date(since.getTime() + LONGEST_WAIT_MS) : null,
+	};
 }
 
 async function memberExists(userId: string): Promise<boolean> {

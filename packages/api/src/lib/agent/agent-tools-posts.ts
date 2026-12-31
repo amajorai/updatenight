@@ -299,14 +299,14 @@ export const deletePostTool = writeTool({
 	name: "deletePost",
 	kind: "delete",
 	description:
-		"Delete one of the signed-in member's own community posts, with its likes and replies. This cannot be undone, and the member always approves it first.",
+		"Delete one of the signed-in member's own community posts, with its photos and likes. Replies stay, under a mark that the post was deleted. This cannot be undone, and the member always approves it first.",
 	inputSchema: z.strictObject(postTarget),
 	argsSchema: z.strictObject({
 		postId: objectIdSchema,
 		body: z.string().max(2000),
 	}),
-	// A deleted post takes its likes and replies with it, so there is
-	// nothing to restore it from and no undo payload is ever stored.
+	// A deleted post loses its words, photos and likes, so there is nothing
+	// to restore it from and no undo payload is ever stored.
 	undoSchema: z.never(),
 	async prepare(userId, input) {
 		const post = await targetPost(userId, input);

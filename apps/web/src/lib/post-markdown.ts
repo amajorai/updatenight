@@ -9,7 +9,10 @@
  * post-mention.
  */
 
-import { COMMUNITY_MAX_TAGS } from "@updatenight/types/community-limits";
+import {
+	COMMUNITY_MAX_TAGS,
+	COMMUNITY_TAG_LENGTH,
+} from "@updatenight/types/community-limits";
 import { isWordChar, PUNCTUATION_RE } from "./post-escape";
 import {
 	mentionMarkdown,
@@ -64,14 +67,21 @@ const QUOTE_LINE_RE = /^\s*> ?/;
 const BULLET_LINE_RE = /^\s*[-*] +/;
 const NUMBER_LINE_RE = /^\s*(\d{1,9})[.)] +/;
 const LINK_RE = /^\[([^\]\n]*)\]\((https?:\/\/[^\s)]+)\)/;
-const HASHTAG_RE = /(?:^|[\s(])#([\p{L}\p{N}][\p{L}\p{N}_-]{0,31})/gu;
+const HASHTAG_RE = /(?:^|[\s(])#([\p{L}\p{N}][\p{L}\p{N}_-]*)/gu;
 const LINE_BREAK_RE = /\r?\n/;
 
-/** The hashtags typed in a post, lower case, each once, in order. */
+/**
+ * The hashtags typed in a post, lower case, each once, in order. One that is
+ * too long for a tag gives none: a cut one is a word nobody wrote.
+ */
 export function hashtagsOf(text: string): string[] {
 	const tags = new Set<string>();
 	for (const match of text.matchAll(HASHTAG_RE)) {
-		tags.add((match[1] as string).toLowerCase());
+		const tag = (match[1] as string).toLowerCase();
+		// Counted as the API counts it, in which some letters take two places.
+		if (tag.length <= COMMUNITY_TAG_LENGTH) {
+			tags.add(tag);
+		}
 	}
 	return [...tags].slice(0, MAX_POST_TAGS);
 }

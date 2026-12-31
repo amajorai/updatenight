@@ -15,6 +15,7 @@ import { useId, useState } from "react";
 import { toast } from "sonner";
 import { apiPost } from "@/src/lib/api";
 import { ApiError } from "@/src/lib/api-error";
+import { reportFailure } from "./report-failure";
 
 /** What can be reported, as the API takes it. */
 export interface ReportTarget {
@@ -81,7 +82,6 @@ export type ReportReason = (typeof REPORT_REASONS)[number]["value"];
 const NOTE_MAX = 500;
 
 const HTTP_UNAUTHORIZED = 401;
-const HTTP_TOO_MANY = 429;
 
 /**
  * Asks why a post (or a story, a tool, a reply) is reported, then sends it
@@ -134,11 +134,7 @@ export function ReportDialog({
 				router.push(`/login?redirect=${encodeURIComponent(pathname || "/")}`);
 				return;
 			}
-			toast.error(
-				error instanceof ApiError && error.status === HTTP_TOO_MANY
-					? "You've sent a lot of reports. Try again in a while."
-					: "Couldn't send the report. Try again."
-			);
+			toast.error(reportFailure(error, target.noun));
 		} finally {
 			setSending(false);
 		}

@@ -14,6 +14,7 @@ import {
 const POST_ID = "66db00000000000000000001";
 const OTHER_POST_ID = "66db00000000000000000002";
 const REPLY_ID = "66db00000000000000000003";
+const STORY_ID = "66db00000000000000000004";
 
 type Doc = Record<string, unknown>;
 
@@ -99,7 +100,7 @@ mock.module("@updatenight/db", () => ({
 	AuditLog,
 	CommunityPost,
 	Entry: { find: () => fakeQuery([]) },
-	News: { find: () => fakeQuery([]) },
+	News: { exists: async () => true, find: () => fakeQuery([]) },
 	Report,
 }));
 
@@ -323,7 +324,7 @@ describe("POST /reports", () => {
 
 	it("lists the posts a person reported for the feeds", async () => {
 		await report({ targetType: "post", targetId: POST_ID, reason: "spam" });
-		await report({ targetType: "news", targetId: "story-1", reason: "spam" });
+		await report({ targetType: "news", targetId: STORY_ID, reason: "spam" });
 		await report({ targetType: "reply", targetId: REPLY_ID, reason: "spam" });
 		expect(await reportedPostIds("user-1")).toEqual([POST_ID, REPLY_ID]);
 		expect(await reportedPostIds(null)).toEqual([]);

@@ -27,6 +27,8 @@ export function socialLinksSetup() {
 		memberExists: true,
 		posts: new Map([[POST_ID, "**Hello** from the test"]]),
 		pro: true,
+		/** Until when the post waits for the automatic check. */
+		waitsUntil: null as Date | null,
 	};
 	const memory = socialLinksMemory(now);
 	const networks = fakeNetworks();
@@ -36,7 +38,11 @@ export function socialLinksSetup() {
 		isPro: async () => state.pro,
 		memberExists: async () => state.memberExists,
 		now,
-		readPost: async (postId) => state.posts.get(postId) ?? null,
+		readPost: (postId) => {
+			const body = state.posts.get(postId);
+			const { waitsUntil } = state;
+			return Promise.resolve(body === undefined ? null : { body, waitsUntil });
+		},
 		store: async () => memory.store,
 	};
 	return {

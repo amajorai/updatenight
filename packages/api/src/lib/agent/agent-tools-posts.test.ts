@@ -24,7 +24,7 @@ mock.module("@updatenight/db", () => ({
 	View: budgets.View,
 }));
 
-const { editPostTool } = await import("./agent-tools-posts.ts");
+const { deletePostTool, editPostTool } = await import("./agent-tools-posts.ts");
 
 const ADA = "user-ada";
 const POST_ID = "0000000000000000000000aa";
@@ -106,5 +106,28 @@ describe("editing a post from the chat", () => {
 			"I can only change your own posts"
 		);
 		expect(stored()?.body).toBe("Other words");
+	});
+});
+
+describe("deleting a post from the chat", () => {
+	it("says that the replies stay, and leaves them", async () => {
+		expect(deletePostTool.description).toContain("Replies stay");
+		expect(deletePostTool.description).not.toContain("likes and replies");
+
+		setStored({ likedBy: ["user-grace"], replyCount: 1 });
+		posts.rows.push({
+			_id: "0000000000000000000000bb",
+			authorId: "user-grace",
+			body: "Nice",
+			deletedAt: null,
+			replyToId: POST_ID,
+			status: "published",
+			type: "reply",
+		});
+		const { args } = await deletePostTool.prepare(ADA, { postId: POST_ID });
+		await deletePostTool.apply(ADA, args);
+		expect(posts.rows).toHaveLength(2);
+		expect(stored()).toMatchObject({ body: "", likedBy: [] });
+		expect(posts.rows[1]).toMatchObject({ body: "Nice", deletedAt: null });
 	});
 });

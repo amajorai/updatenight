@@ -26,10 +26,13 @@ export const LEASE_MS = 5 * MINUTE_MS;
 export const RETRY_WAITS_MS = [1, 5, 30, 120, 720].map(
 	(minutes) => minutes * MINUTE_MS
 );
+/** How soon a copy that waits for the automatic check is looked at again. */
+export const CHECK_WAIT_MS = 10 * 1000;
 const LANES = 4;
 
 export const UNKNOWN_REASON =
 	"No answer came back, so it may be there already. Check before you send it again.";
+export const WAITING_REASON = "Goes out once the post has been checked.";
 const OUR_PROBLEM = "Something went wrong on our side.";
 
 function send(
@@ -65,6 +68,11 @@ const stop = (reason: string, relink = false): SendResult => ({
 	retry: false,
 });
 
+/** The automatic check has not read the post yet, so nothing was sent. */
+interface Waiting {
+	kind: "waiting";
+}
+
 interface Attempt {
 	config: SocialLinksConfig;
 	deps: SocialLinksDeps;
@@ -74,11 +82,15 @@ interface Attempt {
 }
 
 /** Checks again what may have changed since the post, then sends it. */
-async function attempt(input: Attempt): Promise<SendResult> {
+async function attempt(input: Attempt): Promise<SendResult | Waiting> {
 	const { config, deps, job, leaseToken, store } = input;
-	const body = await deps.readPost(job.postId, job.userId);
-	if (body === null) {
+	const post = await deps.readPost(job.postId, job.userId);
+	if (!post) {
 		return stop("The post is no longer public here.");
+	}
+	// Like the alerts: a copy cannot be taken back when the post is held.
+	if (post.waitsUntil && post.waitsUntil > deps.now()) {
+		return { kind: "waiting" };
 	}
 	if (!(await deps.isPro(job.userId))) {
 		return stop("Linked accounts come with Pro.");
@@ -103,7 +115,7 @@ async function attempt(input: Attempt): Promise<SendResult> {
 					posting = await store.startPosting(job.id, leaseToken);
 					return posting;
 				},
-				text: plainPostText(body),
+				text: plainPostText(post.body),
 			},
 			config,
 			deps
@@ -131,12 +143,20 @@ function logProblem(error: unknown): void {
 }
 
 function resultOf(
-	sent: Exclude<SendResult, { kind: "dropped" }>,
+	sent: Exclude<SendResult, { kind: "dropped" }> | Waiting,
 	job: CrossPostJobRecord,
 	now: Date
 ): CrossPostResult {
 	if (sent.kind === "sent") {
 		return { status: "sent", url: sent.url };
+	}
+	if (sent.kind === "waiting") {
+		return {
+			nextAttemptAt: new Date(now.getTime() + CHECK_WAIT_MS),
+			reason: WAITING_REASON,
+			status: "queued",
+			untried: true,
+		};
 	}
 	if (sent.kind === "unknown") {
 		return { reason: UNKNOWN_REASON, status: "unknown" };
@@ -153,7 +173,7 @@ function resultOf(
 }
 
 async function run(input: Attempt): Promise<void> {
-	let result: SendResult;
+	let result: SendResult | Waiting;
 	try {
 		result = await attempt(input);
 	} catch (error) {
