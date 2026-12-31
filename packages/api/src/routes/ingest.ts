@@ -1,12 +1,10 @@
 import { zValidator } from "@hono/zod-validator";
 import { Hono } from "hono";
 import { z } from "zod";
+import { linksInText } from "../lib/links-in-text.ts";
 import { requireRoleMiddleware } from "../middleware/guards.ts";
 
 const ingest = new Hono();
-
-const URL_IN_TEXT = /https?:\/\/[^\s<>"{}|\\^`[\]]+/g;
-const TRAILING_PUNCTUATION = /[.,;:!?]+$/;
 
 ingest.use("*", requireRoleMiddleware("admin"));
 
@@ -24,15 +22,7 @@ ingest.post(
 		const { RawSource, ScrapeJob } = await import("@updatenight/db");
 		const body = c.req.valid("json");
 
-		// A link at the end of a sentence or in a list carries the punctuation
-		// after it, which is not part of the address.
-		const urls = [
-			...new Set(
-				(body.text.match(URL_IN_TEXT) ?? []).map((url) =>
-					url.replace(TRAILING_PUNCTUATION, "")
-				)
-			),
-		];
+		const urls = linksInText(body.text);
 
 		const job = await ScrapeJob.create({
 			status: "queued",

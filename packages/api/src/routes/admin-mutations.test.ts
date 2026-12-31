@@ -25,6 +25,6 @@ describe("admin API mutation workflows", () => {
 			["test", ...fixturePaths],
 			{ encoding: "utf8" }
 		);
-		expect(`${String(stdout)}${String(stderr)}`).toContain("49 pass");
+		expect(`${String(stdout)}${String(stderr)}`).toContain("50 pass");
 	}, 15_000);
 });

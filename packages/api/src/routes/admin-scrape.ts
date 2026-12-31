@@ -4,6 +4,7 @@
 import { zValidator } from "@hono/zod-validator";
 import { Hono } from "hono";
 import { z } from "zod";
+import { linksInText } from "../lib/links-in-text.ts";
 import { queuePastedLinks } from "../lib/pasted-links.ts";
 import type { AppEnv } from "../types.ts";
 
@@ -341,8 +342,7 @@ admin.post(
 		const { runJob } = await import("@updatenight/scraper");
 		await connectMongo();
 
-		const URL_RE = /https?:\/\/[^\s<>"{}|\\^`[\]]+/g;
-		const urls = Array.from(new Set(text.match(URL_RE) ?? []));
+		const urls = linksInText(text);
 
 		const job = await ScrapeJob.create({
 			status: "queued",

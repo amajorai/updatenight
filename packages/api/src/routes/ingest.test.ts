@@ -100,7 +100,7 @@ describe("bulk paste", () => {
 		knownUrls.add("https://known.example/tool");
 		const text = [
 			"Try https://a.example/x and http://b.example/y.",
-			"Again https://a.example/x, also https://known.example/tool",
+			"Again (https://a.example/x), also https://known.example/tool",
 			'<a href="https://c.example/z">c</a> ftp://skip.example mailto:x@y.z',
 		].join("\n");
 		const response = await post("/bulk", { text });

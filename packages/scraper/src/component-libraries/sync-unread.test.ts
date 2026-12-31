@@ -34,28 +34,21 @@ const hero: EnrichedComponent = {
 	slug: "hero-one",
 };
 
-async function syncTwice(
-	first: Partial<SyncInput>,
-	second: Partial<SyncInput>
-) {
+async function syncDays(...days: Partial<SyncInput>[]) {
 	const Entry = new FakeEntryModel([{ ...library, kind: "component-library" }]);
 	const base: SyncInput = {
 		components: [button, hero],
 		notes: [],
 		source: "registry",
 	};
-	await syncLibraryComponents(
-		Entry,
-		library,
-		{ ...base, ...first },
-		{ now: NOW }
-	);
-	await syncLibraryComponents(
-		Entry,
-		library,
-		{ ...base, ...second },
-		{ now: LATER }
-	);
+	for (const [index, day] of days.entries()) {
+		await syncLibraryComponents(
+			Entry,
+			library,
+			{ ...base, ...day },
+			{ now: index === 0 ? NOW : LATER }
+		);
+	}
 	return (slug: string) => Entry.docs.find((doc) => doc.componentSlug === slug);
 }
 
@@ -69,7 +62,7 @@ describe("a component page that did not answer", () => {
 	};
 
 	it("keeps the name, the texts and the published state", async () => {
-		const row = await syncTwice(
+		const row = await syncDays(
 			{ source: "sitemap" },
 			{ components: [unread, hero], source: "sitemap" }
 		);
@@ -83,7 +76,7 @@ describe("a component page that did not answer", () => {
 	});
 
 	it("keeps the link and the preview of a registry component", async () => {
-		const row = await syncTwice(
+		const row = await syncDays(
 			{ components: [{ ...hero, docsUrl: `${DOCS}/hero-one` }] },
 			{ components: [{ ...hero, preview: undefined }] }
 		);
@@ -95,7 +88,7 @@ describe("a component page that did not answer", () => {
 	});
 
 	it("does not hold up a page that is gone", async () => {
-		const row = await syncTwice(
+		const row = await syncDays(
 			{ source: "sitemap" },
 			{ components: [{ ...unread, pageUnread: false }], source: "sitemap" }
 		);
@@ -105,7 +98,7 @@ describe("a component page that did not answer", () => {
 
 describe("a source that did not answer", () => {
 	it("takes none of its components offline", async () => {
-		const row = await syncTwice(
+		const row = await syncDays(
 			{},
 			{ components: [button], source: "sitemap", unread: ["registry"] }
 		);
@@ -113,8 +106,28 @@ describe("a source that did not answer", () => {
 		expect(row("hero-one")?.componentSyncNote).toBeUndefined();
 	});
 
+	it("keeps the block tag, also on the second day without the registry", async () => {
+		const guess = { ...hero, block: false };
+		const fallback: Partial<SyncInput> = {
+			components: [guess, { ...guess, slug: "hero-two" }],
+			source: "sitemap",
+			unread: ["registry"],
+		};
+		const row = await syncDays({}, fallback, fallback);
+		expect(row("hero-one")?.tags).toContain("block");
+		expect(row("hero-one")?.tags).not.toContain("components");
+		// One that is new has nothing stored to keep.
+		expect(row("hero-two")?.tags).toContain("components");
+	});
+
+	it("takes the tag from the sources that were read", async () => {
+		const row = await syncDays({}, { components: [{ ...hero, block: false }] });
+		expect(row("hero-one")?.tags).toContain("components");
+		expect(row("hero-one")?.tags).not.toContain("block");
+	});
+
 	it("drafts nothing when the source used was read in part", async () => {
-		const row = await syncTwice(
+		const row = await syncDays(
 			{},
 			{ components: [button], source: "sitemap", unread: ["sitemap"] }
 		);
@@ -122,7 +135,7 @@ describe("a source that did not answer", () => {
 	});
 
 	it("still drafts what a source that was read no longer has", async () => {
-		const row = await syncTwice(
+		const row = await syncDays(
 			{},
 			{ components: [button], source: "sitemap", unread: [] }
 		);

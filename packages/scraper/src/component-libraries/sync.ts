@@ -253,6 +253,8 @@ function ownedPatch(
 }
 
 interface UpsertContext {
+	/** The registry, the only source that knows a block, did not answer. */
+	kindUnread: boolean;
 	libraryPublished: boolean;
 	now: Date;
 	ref?: string;
@@ -265,9 +267,12 @@ interface UpsertContext {
 function currentValues(
 	library: LibraryRow,
 	component: EnrichedComponent,
-	{ now, row, source }: UpsertContext
+	{ kindUnread, now, row, source }: UpsertContext
 ) {
 	const scraped = scrapedValues(library, component, source, now);
+	if (kindUnread && row && isSyncOwned(row) && row.tags?.length > 0) {
+		scraped.tags = row.tags;
+	}
 	const unread = component.pageUnread ?? !component.docsUrl;
 	return row && isSyncOwned(row) && unread
 		? {
@@ -393,6 +398,8 @@ export async function syncLibraryComponents(
 	const { now } = options;
 	const stats = emptySyncStats();
 	const libraryPublished = library.status === "published";
+	const kindUnread =
+		input.source !== "registry" && Boolean(input.unread?.includes("registry"));
 	const existing: Row[] = await Entry.find({
 		kind: "component",
 		parentLibraryId: library._id,
@@ -404,6 +411,7 @@ export async function syncLibraryComponents(
 	for (const component of input.components) {
 		try {
 			await upsertComponent(Entry, library, component, {
+				kindUnread,
 				libraryPublished,
 				now,
 				ref: options.ref,

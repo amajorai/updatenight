@@ -118,6 +118,21 @@ describe("admin import jobs", () => {
 		expect(rowOf("both")?.ref).toBe(winner?.jobId);
 	});
 
+	it("queues a pasted link without the signs of its sentence", async () => {
+		const pasted = await callAdmin("admin", "/scrape/text-paste", "POST", {
+			text: `Look at ${link("list")}, ${link("list")} and (${link("end")}).`,
+		});
+
+		expect(await responseDocument(pasted)).toMatchObject({
+			urlCount: 2,
+			newCount: 2,
+		});
+		expect(state.rawSources.map((row) => row.url)).toEqual([
+			link("list"),
+			link("end"),
+		]);
+	});
+
 	it("answers a second start with the running import and starts nothing", async () => {
 		const both = await Promise.all([
 			startImport("github"),
