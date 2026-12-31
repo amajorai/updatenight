@@ -25,18 +25,29 @@ import { NetworkLayout } from "@/src/components/network-layout";
 import { PageHeader } from "@/src/components/page-header";
 import { sectionRobots } from "@/src/lib/community-sections-data";
 import { listHref, pageOf, pagesOf } from "@/src/lib/list-pages";
+import { communityListMetadata } from "@/src/lib/seo/community-metadata";
+import type { ListMetadataInput, SearchParams } from "@/src/lib/seo/metadata";
 import { serverFetch } from "@/src/lib/server-api";
 
-const PAGE_METADATA: Metadata = {
+const LIST = {
+	path: "/projects",
 	title: "Projects",
 	description:
 		"Discover apps, developer tools, websites, and open-source work made by builders.",
-};
+} satisfies ListMetadataInput;
 
 // Indexed and listed in the sitemap once the section has 3 or more real
 // entries (src/lib/community-sections.ts).
-export async function generateMetadata(): Promise<Metadata> {
-	return { ...PAGE_METADATA, robots: await sectionRobots("projects") };
+export async function generateMetadata({
+	searchParams,
+}: {
+	searchParams: Promise<SearchParams>;
+}): Promise<Metadata> {
+	return communityListMetadata(
+		LIST,
+		await searchParams,
+		await sectionRobots("projects")
+	);
 }
 
 const categories = [

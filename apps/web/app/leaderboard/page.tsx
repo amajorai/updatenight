@@ -14,6 +14,7 @@ import { NetworkLayout } from "@/src/components/network-layout";
 import { PageHeader } from "@/src/components/page-header";
 import { isNotFoundError } from "@/src/lib/api-error";
 import { placeName } from "@/src/lib/names";
+import { buildMetadata } from "@/src/lib/seo/metadata";
 import { serverFetch } from "@/src/lib/server-api";
 import { NO_INDEX } from "@/src/lib/site";
 import {
@@ -30,10 +31,13 @@ import {
 import { isUsageSyncOn } from "@/src/lib/usage-server";
 
 export const metadata: Metadata = {
+	...buildMetadata({
+		title: placeName("/leaderboard"),
+		description:
+			"Builders ranked by the tokens and money they spend with Claude Code, Codex and Gemini CLI.",
+		path: "/leaderboard",
+	}),
 	robots: NO_INDEX,
-	title: placeName("/leaderboard"),
-	description:
-		"Builders ranked by the tokens and money they spend with Claude Code, Codex and Gemini CLI.",
 };
 
 const BOARD_SIZE = 100;

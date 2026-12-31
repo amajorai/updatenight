@@ -10,6 +10,7 @@ import {
 	newsListMetadata,
 	pricingMetadata,
 	publisherMetadata,
+	publishersListMetadata,
 	toolsListMetadata,
 	utilityPageMetadata,
 } from "./pages";
@@ -19,6 +20,24 @@ describe("page metadata", () => {
 		const data = await homeMetadata({ searchParams: Promise.resolve({}) });
 		expect(data.alternates?.canonical).toBe("/");
 		expect(data.robots).toEqual({ index: true, follow: true });
+	});
+
+	test("a page number makes no copy of a page that has no pages", async () => {
+		for (const [metadata, path] of [
+			[homeMetadata, "/"],
+			[publishersListMetadata, "/publishers"],
+		] as const) {
+			const plain = await metadata({ searchParams: Promise.resolve({}) });
+			const numbered = await metadata({
+				searchParams: Promise.resolve({ page: "9999" }),
+			});
+			expect(numbered).toEqual(plain);
+			expect(numbered.alternates?.canonical).toBe(path);
+		}
+		const outlets = await publishersListMetadata({
+			searchParams: Promise.resolve({ kind: "outlets", page: "2" }),
+		});
+		expect(outlets.robots).toEqual(NOINDEX_FOLLOW);
 	});
 
 	test("a filtered tools list is noindex and canonical to /tools", async () => {

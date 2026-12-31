@@ -114,14 +114,37 @@ export const INK = {
 	paperInk: oklch(0.2, 0.03, 275),
 } as const;
 
+/** The font of Chinese, Japanese and Korean letters (./og-cjk.ts). */
+export const CJK_FAMILY = "Noto Sans CJK";
+
+/** A Chinese, Japanese or Korean letter, about as wide as two Latin ones. */
+export const CJK_LETTER =
+	/[\u3000-\u318f\u31f0-\u31ff\u3400-\u9fff\uac00-\ud7a3\uff00-\uffef]/;
+
+/** The length of a text in Latin letters, for the room it takes on a card. */
+function widthOf(text: string): number {
+	let width = 0;
+	for (const letter of text) {
+		width += CJK_LETTER.test(letter) ? 2 : letter.length;
+	}
+	return width;
+}
+
+/** The first letter of a name for its tile, an emoji as a whole. */
+export function monogram(name: string): string {
+	const [first] = new Intl.Segmenter("en").segment(name.trim());
+	return (first?.segment ?? "U").toUpperCase();
+}
+
 /** Font size that keeps a title inside its box: shorter titles go bigger. */
 export function fitTitle(
 	text: string,
 	steps: [number, number][],
 	fallback: number
 ) {
+	const width = widthOf(text);
 	for (const [maxChars, size] of steps) {
-		if (text.length <= maxChars) {
+		if (width <= maxChars) {
 			return size;
 		}
 	}

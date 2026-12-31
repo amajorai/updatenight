@@ -107,7 +107,11 @@ const nextConfig: NextConfig = {
 	// The Markdown of an API reference page is made from its .mdx file, read from
 	// disk while the site runs (src/docs/lib/source.ts), so the files go along (#463).
 	outputFileTracingIncludes: {
-		"/og/**": ["../../node_modules/.bun/@takumi-rs+core*/**"],
+		"/og/**": [
+			"../../node_modules/.bun/@takumi-rs+core*/**",
+			// Chinese, Japanese and Korean letters (app/og/og-cjk.ts).
+			"../../packages/carousel/assets/noto-sans-cjk-subset.woff2",
+		],
 		"/api/docs/mcp": ["./content/docs/api/reference/**/*.mdx"],
 		"/docs/llms-full.txt": ["./content/docs/api/reference/**/*.mdx"],
 		"/llms.mdx/docs/**": ["./content/docs/api/reference/**/*.mdx"],

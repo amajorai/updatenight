@@ -7,8 +7,9 @@ import { OgEntry } from "../../og-templates";
 
 // Native takumi core can only run on the Node.js runtime.
 export const runtime = "nodejs";
-// A project can be edited or taken down, so its card is rebuilt every hour.
-export const revalidate = 3600;
+// A project can be edited at any time, so its card is always drawn from
+// what the API says now, never from a kept answer.
+export const revalidate = 0;
 
 const PROJECT_ID = /^[\w-]{1,64}$/;
 

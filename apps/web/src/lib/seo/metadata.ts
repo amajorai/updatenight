@@ -82,6 +82,8 @@ const PAGE_QUERY = /\?page=\d+$/;
 /** Query keys other sites and mailers add to a link; the page ignores them. */
 const TRACKING_KEY =
 	/^(?:utm_[a-z_]+|ref|fbclid|gclid|msclkid|mc_cid|mc_eid)$/i;
+/** What is left at the end when a cut falls inside an emoji. */
+const HALF_EMOJI = /\u200d?[\ud800-\udbff]?$/;
 const TRAILING_PUNCTUATION = /[\s,.;:]+$/;
 
 /** Collapse whitespace and cut at a word boundary near DESCRIPTION_MAX. */
@@ -97,7 +99,7 @@ export function clampDescription(
 		return clean;
 	}
 	// Room for the three dots, so the result is never longer than max.
-	const cut = clean.slice(0, max - 3);
+	const cut = clean.slice(0, max - 3).replace(HALF_EMOJI, "");
 	const lastSpace = cut.lastIndexOf(" ");
 	const head = lastSpace > max / 2 ? cut.slice(0, lastSpace) : cut;
 	return `${head.replace(TRAILING_PUNCTUATION, "")}...`;

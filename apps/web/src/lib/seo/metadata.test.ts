@@ -43,6 +43,16 @@ describe("clampDescription", () => {
 		expect(out.length).toBeLessThanOrEqual(DESCRIPTION_MAX);
 		expect(out.endsWith("word...")).toBe(true);
 	});
+
+	test("never cuts an emoji in half", () => {
+		for (let before = 150; before <= 160; before++) {
+			const out =
+				clampDescription(`${"a".repeat(before)}\u{1f680}${"b".repeat(40)}`) ??
+				"";
+			expect(out.isWellFormed()).toBe(true);
+			expect(out.length).toBeLessThanOrEqual(DESCRIPTION_MAX);
+		}
+	});
 });
 
 describe("buildMetadata", () => {

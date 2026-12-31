@@ -30,6 +30,21 @@ export function listPageMetadata(input: ListMetadataInput) {
 	};
 }
 
+/**
+ * Metadata of a page that shows everything at once. It ignores a page number
+ * in its address, so `?page=9` is no copy with a canonical of its own.
+ */
+export function singlePageMetadata(input: ListMetadataInput) {
+	return async function generateSinglePageMetadata({
+		searchParams,
+	}: ListPageProps): Promise<Metadata> {
+		return buildListMetadata(input, {
+			...(await searchParams),
+			page: undefined,
+		});
+	};
+}
+
 /** How many items one page of a list shows. */
 type ItemsOnPage = (page: number) => Promise<number>;
 
@@ -109,7 +124,7 @@ export const LIST_PAGES = {
 	},
 } satisfies Record<string, ListMetadataInput>;
 
-export const homeMetadata = listPageMetadata(HOME_PAGE);
+export const homeMetadata = singlePageMetadata(HOME_PAGE);
 export const toolsListMetadata = listPageMetadata(LIST_PAGES.tools);
 export const skillsListMetadata = listPageMetadata(LIST_PAGES.skills);
 export const mcpListMetadata = listPageMetadata(LIST_PAGES.mcp);
@@ -127,7 +142,7 @@ export async function newsListMetadata(
 	return buildListMetadata({ ...LIST_PAGES.news, empty }, params);
 }
 
-export const publishersListMetadata = listPageMetadata({
+export const publishersListMetadata = singlePageMetadata({
 	title: "Publishers",
 	description:
 		"Companies and organizations behind the AI tools, agent skills and MCP servers in the Update Night catalog.",

@@ -2,7 +2,14 @@ import type { CSSProperties, ReactNode } from "react";
 import { SITE_HOST } from "@/src/lib/site";
 import { LOGO_DATA_URI } from "./logo";
 import { citySvg, starsSvg, svgUri } from "./og-art";
-import { accentWindow, INK, OG_SIZE, oklch } from "./og-theme";
+import {
+	accentWindow,
+	CJK_FAMILY,
+	INK,
+	monogram,
+	OG_SIZE,
+	oklch,
+} from "./og-theme";
 
 // The shared pieces of every share image. takumi needs an explicit display
 // on each box and reads inline styles only.
@@ -11,7 +18,7 @@ export const SITE_NAME = "Update Night";
 
 /** Bricolage Grotesque, condensed and heavy: names, numerals and prices. */
 export const DISPLAY: CSSProperties = {
-	fontFamily: "Bricolage Grotesque",
+	fontFamily: `"Bricolage Grotesque", "${CJK_FAMILY}"`,
 	fontWeight: 750,
 	fontStretch: "78%",
 	letterSpacing: "-0.012em",
@@ -62,7 +69,9 @@ export function Sky({
 				display: "flex",
 				background: INK.skyTop,
 				color: "#fff",
-				fontFamily: "Geist",
+				fontFamily: `Geist, "${CJK_FAMILY}"`,
+				// One weight is in the CJK font; a made-up bold of it runs together.
+				fontSynthesis: "none",
 			}}
 		>
 			<div
@@ -306,7 +315,7 @@ export function Tile({
 						color: light ? oklch(0.46, 0.15, hue) : oklch(0.94, 0.09, hue),
 					}}
 				>
-					{(name.trim()[0] ?? "U").toUpperCase()}
+					{monogram(name)}
 				</span>
 			)}
 		</div>

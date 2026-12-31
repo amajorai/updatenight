@@ -9,8 +9,9 @@ import { OgNews } from "../../og-templates";
 
 // Native takumi core can only run on the Node.js runtime.
 export const runtime = "nodejs";
-// A story's title and picture can be corrected, so its card is rebuilt every hour.
-export const revalidate = 3600;
+// A story's title and picture can be corrected, so its card is always drawn
+// from what the API says now, never from a kept answer.
+export const revalidate = 0;
 
 const STORY_ID = /^[a-f\d]{24}$/i;
 

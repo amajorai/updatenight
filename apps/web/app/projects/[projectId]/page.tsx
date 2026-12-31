@@ -29,6 +29,7 @@ import { PageShare } from "@/src/components/share/page-share";
 import { isNotFoundError } from "@/src/lib/api-error";
 import { projectHasContent } from "@/src/lib/community-sections";
 import { isCommunitySectionOpen } from "@/src/lib/community-sections-data";
+import { projectMetadata } from "@/src/lib/seo/community-metadata";
 import { serverFetch } from "@/src/lib/server-api";
 import { projectShareSubject } from "@/src/lib/share/subjects";
 import { NO_INDEX } from "@/src/lib/site";
@@ -61,13 +62,12 @@ export async function generateMetadata({
 }): Promise<Metadata> {
 	const { projectId } = await params;
 	const found = await getProject(projectId);
+	if (!found) {
+		return { robots: NO_INDEX, title: "Project" };
+	}
 	const indexed =
-		found !== null &&
-		projectHasContent(found) &&
-		(await isCommunitySectionOpen("projects"));
-	return indexed
-		? { title: found.title }
-		: { robots: NO_INDEX, title: found?.title ?? "Project" };
+		projectHasContent(found) && (await isCommunitySectionOpen("projects"));
+	return projectMetadata(found, indexed);
 }
 
 export default async function ProjectPage({

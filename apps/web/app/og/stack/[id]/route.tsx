@@ -13,8 +13,9 @@ import { OG_STACK_TILES, OgStack } from "../../og-templates-stack";
 
 // Native takumi core can only run on the Node.js runtime.
 export const runtime = "nodejs";
-// A stack's title and items can change, so its card is rebuilt every hour.
-export const revalidate = 3600;
+// A stack's title and items can change, so its card is always drawn from
+// what the API says now, never from a kept answer.
+export const revalidate = 0;
 
 /** What the card reads of an item's catalog entry: its maker's logo. */
 type OgStackData = SharedStack<{ brand?: { logo?: string } | null }>;

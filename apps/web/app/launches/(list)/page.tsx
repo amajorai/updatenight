@@ -23,6 +23,7 @@ import { NetworkLayout } from "@/src/components/network-layout";
 import { PageHeader } from "@/src/components/page-header";
 import { COMMUNITY_MIN_ENTRIES } from "@/src/lib/community-sections";
 import { placeName } from "@/src/lib/names";
+import { communityListMetadata } from "@/src/lib/seo/community-metadata";
 import { serverFetch } from "@/src/lib/server-api";
 import { getSessionIfKnown } from "@/src/lib/session-if-known";
 import { NO_INDEX } from "@/src/lib/site";
@@ -60,12 +61,16 @@ export async function generateMetadata({
 	const count = before
 		? 0
 		: await getLaunches(undefined).then(countLaunches, () => 0);
-	return {
-		title: placeName("/launches"),
-		description:
-			"New projects launch here every day. See what is out today, vote for it, and pick a day for your own.",
-		...(count >= COMMUNITY_MIN_ENTRIES ? {} : { robots: NO_INDEX }),
-	};
+	return communityListMetadata(
+		{
+			title: placeName("/launches"),
+			description:
+				"New projects launch here every day. See what is out today, vote for it, and pick a day for your own.",
+			path: "/launches",
+		},
+		await searchParams,
+		count >= COMMUNITY_MIN_ENTRIES ? undefined : NO_INDEX
+	);
 }
 
 function LaunchesRail() {

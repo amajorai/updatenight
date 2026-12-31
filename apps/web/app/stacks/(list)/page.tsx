@@ -13,19 +13,30 @@ import { StackCard } from "@/src/components/stacks/stack-card";
 import { StacksHeader } from "@/src/components/stacks/stacks-header";
 import { StacksRail } from "@/src/components/stacks/stacks-rail";
 import { sectionRobots } from "@/src/lib/community-sections-data";
+import { communityListMetadata } from "@/src/lib/seo/community-metadata";
+import type { ListMetadataInput, SearchParams } from "@/src/lib/seo/metadata";
 import { serverFetch } from "@/src/lib/server-api";
 import { YOUR_STACK_PATH } from "@/src/lib/stack-redirects";
 
-const PAGE_METADATA: Metadata = {
+const LIST = {
+	path: "/stacks",
 	title: "Stacks",
 	description:
 		"The tools well-known builders use, and the stacks Update Night members share.",
-};
+} satisfies ListMetadataInput;
 
 // Indexed and listed in the sitemap once the section has 3 or more real
 // entries (src/lib/community-sections.ts).
-export async function generateMetadata(): Promise<Metadata> {
-	return { ...PAGE_METADATA, robots: await sectionRobots("stacks") };
+export async function generateMetadata({
+	searchParams,
+}: {
+	searchParams: Promise<SearchParams>;
+}): Promise<Metadata> {
+	return communityListMetadata(
+		LIST,
+		await searchParams,
+		await sectionRobots("stacks")
+	);
 }
 
 // One column on phones that never grows past the screen, two from 640px.

@@ -342,13 +342,23 @@ export function OgNews({
 			</div>
 			<div style={{ display: "flex", alignItems: "center", gap: 16 }}>
 				<Tile hue={hueFor(source)} name={source} radius={12} size={46} />
-				<span style={{ display: "flex", fontSize: 25, fontWeight: 600 }}>
+				<span
+					style={{
+						...CLAMP,
+						display: "flex",
+						maxWidth: 540,
+						fontSize: 25,
+						fontWeight: 600,
+						lineClamp: 1,
+					}}
+				>
 					{source}
 				</span>
 				{date ? (
 					<span
 						style={{
 							display: "flex",
+							flexShrink: 0,
 							fontSize: 23,
 							fontWeight: 500,
 							color: "rgba(255,255,255,0.55)",
@@ -360,6 +370,7 @@ export function OgNews({
 				<span
 					style={{
 						display: "flex",
+						flexShrink: 0,
 						marginLeft: 8,
 						fontSize: 22,
 						fontWeight: 500,

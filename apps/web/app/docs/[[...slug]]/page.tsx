@@ -18,6 +18,7 @@ import { withAppPaths } from "@/src/docs/components/mdx/app-link";
 import { githubSourceUrl } from "@/src/docs/lib/github";
 import { getGithubRepo } from "@/src/docs/lib/github-stars";
 import { docsPageJsonLd } from "@/src/docs/lib/json-ld";
+import { docsPageTitle } from "@/src/docs/lib/page-title";
 import { appName } from "@/src/docs/lib/shared";
 import {
 	getPageImage,
@@ -100,7 +101,7 @@ export async function generateMetadata(
 	const modifiedTime = page.data.lastModified?.toISOString();
 
 	return {
-		title: page.data.title,
+		title: docsPageTitle(page.data.title),
 		description: page.data.description,
 		openGraph: {
 			title: page.data.title,

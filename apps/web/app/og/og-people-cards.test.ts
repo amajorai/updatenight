@@ -71,6 +71,17 @@ describe("GET /og/person/[handle]", () => {
 		]);
 	});
 
+	test("both cards read the current data, not a kept answer", async () => {
+		answer(() => Response.json(person));
+		await get("mei");
+		expect(calls[0]?.init).toMatchObject({ next: { revalidate: 0 } });
+		answer(() => Response.json(project));
+		await projectCard(new Request("https://app.test/og/project/x"), {
+			params: Promise.resolve({ id: project.id }),
+		});
+		expect(calls[0]?.init).toMatchObject({ next: { revalidate: 0 } });
+	});
+
 	test("draws a builder with no headline and no projects", async () => {
 		answer(() =>
 			Response.json({

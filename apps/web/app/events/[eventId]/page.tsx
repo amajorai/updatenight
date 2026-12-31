@@ -23,6 +23,7 @@ import { NetworkLayout } from "@/src/components/network-layout";
 import { isNotFoundError } from "@/src/lib/api-error";
 import { eventHasContent } from "@/src/lib/community-sections";
 import { isCommunitySectionOpen } from "@/src/lib/community-sections-data";
+import { eventMetadata } from "@/src/lib/seo/community-metadata";
 import { serverFetch } from "@/src/lib/server-api";
 import { NO_INDEX } from "@/src/lib/site";
 
@@ -56,13 +57,12 @@ export async function generateMetadata({
 }): Promise<Metadata> {
 	const { eventId } = await params;
 	const found = await getEvent(eventId);
+	if (!found) {
+		return { robots: NO_INDEX, title: "Community event" };
+	}
 	const indexed =
-		found !== null &&
-		eventHasContent(found) &&
-		(await isCommunitySectionOpen("events"));
-	return indexed
-		? { title: found.title }
-		: { robots: NO_INDEX, title: found?.title ?? "Community event" };
+		eventHasContent(found) && (await isCommunitySectionOpen("events"));
+	return eventMetadata(found, indexed);
 }
 
 export default async function EventPage({

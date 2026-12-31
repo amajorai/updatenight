@@ -7,8 +7,9 @@ import { renderSiteImage } from "../../og-image";
 
 // Native takumi core can only run on the Node.js runtime.
 export const runtime = "nodejs";
-// A post can be edited away or deleted, so its card is rebuilt every hour.
-export const revalidate = 3600;
+// A post can be edited at any time, so its card is always drawn from what
+// the API says now, never from a kept answer.
+export const revalidate = 0;
 
 const OBJECT_ID = /^[a-f\d]{24}$/i;
 
