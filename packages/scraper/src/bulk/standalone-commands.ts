@@ -50,7 +50,7 @@ export function parseSweepArgs(
  * and for pictures `--external` and `--slug a,b`.
  */
 export function parseRepairArgs(
-	command: "pictures" | "requeue-no-name",
+	command: "pictures" | "repo-links" | "requeue-no-name",
 	argv: readonly string[]
 ): PicturesOptions {
 	const options: PicturesOptions = {};
@@ -174,6 +174,16 @@ export async function runStandaloneCommand(
 		await connectMongo();
 		await runRequeueNoName(RawSource, options, (line) => console.log(line));
 		return 0;
+	}
+	if (command === "repo-links") {
+		const options = parseRepairArgs(command, rest);
+		const { connectMongo, Entry } = await import("@updatenight/db");
+		const { runRepoLinks } = await import("./repo-links.ts");
+		await connectMongo();
+		const { errors } = await runRepoLinks(Entry, options, (line) =>
+			console.log(line)
+		);
+		return errors > 0 ? 1 : 0;
 	}
 	if (command === "pictures") {
 		const options = parseRepairArgs(command, rest);

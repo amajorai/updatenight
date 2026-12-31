@@ -1,7 +1,7 @@
 # Bulk repairs after a release
 
 Repairs of stored rows. All of them only report without `--write` and are safe
-to run again. The first two stop at `--limit` (50 when it is not given), and a
+to run again. The first three stop at `--limit` (50 when it is not given), and a
 repaired row is not found a second time. Run them after the release is live, from the root
 of a checkout of the released commit, on a machine with the server settings in
 `apps/server/.env`. They are not in the server container.
@@ -20,6 +20,17 @@ bun run bulk extract --kind trending
 
 Rows of another kind in the report need `extract` without `--kind`. Done when
 the first command reports 0 rows. `bun run bulk failures` shows new failures.
+
+## Repository links that an AI answer left broken (#684)
+
+A link with a note behind it, only an owner, or a page such as the releases.
+The link is repaired, or taken off when it names no repository. Read the report
+first. Star counts of repaired entries come with the next star jobs.
+
+```sh
+bun run bulk repo-links
+bun run bulk repo-links --write
+```
 
 ## Stored pictures that are no pictures (#259)
 
