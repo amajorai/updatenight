@@ -46,13 +46,19 @@ function renderResults({
 	if (blurred) {
 		return <UpgradeCard onUpgrade={onUpgrade} resetTime="00:00" />;
 	}
+	if (failed && limit) {
+		// No Retry here: it would only be refused again.
+		return (
+			<div role="alert">
+				<EmptyState description={limit} title="Too many searches" />
+			</div>
+		);
+	}
 	if (failed) {
 		return (
 			<ErrorState
-				description={
-					limit ?? "We could not search right now. Try again in a moment."
-				}
-				title={limit ? "Too many searches" : "The search did not work"}
+				description="We could not search right now. Try again in a moment."
+				title="The search did not work"
 			/>
 		);
 	}

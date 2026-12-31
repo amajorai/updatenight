@@ -41,9 +41,10 @@ export function mentionRank(
 	row: Pick<MentionRow, "displayName" | "handle">,
 	q: string
 ): number {
-	const query = q.toLowerCase();
+	const query = q.toLowerCase().normalize("NFC");
 	const handle = row.handle.toLowerCase();
-	const name = row.displayName.toLowerCase();
+	// Some keyboards write an accent as a mark of its own.
+	const name = row.displayName.toLowerCase().normalize("NFC");
 	if (!query || handle === query) {
 		return 0;
 	}

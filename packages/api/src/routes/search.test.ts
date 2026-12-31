@@ -385,7 +385,8 @@ describe("semantic search for accounts", () => {
 
 		expect(response.status).toBe(429);
 		expect(body).toEqual({
-			error: "Daily search limit of your plan reached.",
+			error:
+				"Daily search limit of your plan reached. You can search again within 24 hours.",
 			reason: "daily_limit",
 			retryAfterSeconds: 1234,
 		});

@@ -38,6 +38,17 @@ describe("the order of the @ list", () => {
 		]);
 	});
 
+	it("finds the start of a name however its accents are written", () => {
+		const apart = "José".normalize("NFD");
+		const rows = [row("a", "Maria"), row("longhandle", `${apart} Silva`)];
+
+		expect(handlesOf(rankMentions(rows, "José", NOBODY))[0]).toBe("longhandle");
+		const joined = [row("a", "Maria"), row("longhandle", "José Silva")];
+		expect(handlesOf(rankMentions(joined, apart, NOBODY))[0]).toBe(
+			"longhandle"
+		);
+	});
+
 	it("lifts people the viewer follows within the same fit only", () => {
 		const rows = [row("anna", "Anna"), row("annb", "B"), row("bo", "Ann Bo")];
 		const followed = new Set(["u-annb", "u-bo"]);

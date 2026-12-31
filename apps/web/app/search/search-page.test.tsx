@@ -41,6 +41,8 @@ describe("a search the API refused", () => {
 		);
 		expect(html).toContain(error);
 		expect(html).toContain("Too many searches");
+		// It would only be refused again.
+		expect(html).not.toContain("Retry");
 		expect(html).not.toContain(TRY_AGAIN);
 		expect(html).not.toContain("No results");
 	});
@@ -56,6 +58,7 @@ describe("a search the API refused", () => {
 			Response.json({ error: "mongo is down" }, { status: 500 })
 		);
 		expect(html).toContain(TRY_AGAIN);
+		expect(html).toContain("Retry");
 		expect(html).not.toContain("mongo is down");
 	});
 });

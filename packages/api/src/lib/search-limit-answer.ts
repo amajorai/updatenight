@@ -11,7 +11,8 @@ export type SearchLimitAnswerReason =
 export const SEARCH_LIMIT_MESSAGES: Record<SearchLimitAnswerReason, string> = {
 	anonymous_limit:
 		"Search limit for visitors reached. Sign in for a higher limit or try again later.",
-	daily_limit: "Daily search limit of your plan reached.",
+	daily_limit:
+		"Daily search limit of your plan reached. You can search again within 24 hours.",
 	global_budget:
 		"Search for visitors is busy right now. Sign in or try again later.",
 	rate_limit: "Too many searches in a short time. Try again in a minute.",

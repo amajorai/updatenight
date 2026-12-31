@@ -3,6 +3,9 @@ import { Pool } from "pg";
 
 let pool: Pool | null = null;
 
+/** Into how many lists the vector index sorts the entries. */
+const VECTOR_LISTS = 50;
+
 export function connectPg(): Pool {
 	if (!pool) {
 		pool = new Pool({ connectionString: env.POSTGRES_URL });
@@ -28,7 +31,7 @@ export async function bootstrapPg(): Promise<void> {
 		await client.query(`
       CREATE INDEX IF NOT EXISTS entry_chunks_vec_idx
         ON entry_chunks USING ivfflat (chunk_vec vector_cosine_ops)
-        WITH (lists = 50)
+        WITH (lists = ${VECTOR_LISTS})
     `);
 		await client.query(`
       CREATE TABLE IF NOT EXISTS query_embedding_cache (
@@ -163,6 +166,34 @@ export async function embeddedEntryIds(
 	return new Set(result.rows.map((row: { entry_id: string }) => row.entry_id));
 }
 
+/**
+ * Runs a search over all lists of the vector index. By default Postgres looks
+ * into one list only. The index is made on an empty table, so its lists say
+ * little about the entries in them, and most good matches would be missed.
+ */
+async function queryAllLists(
+	sql: string,
+	values: unknown[]
+): Promise<Record<string, unknown>[]> {
+	const client = await connectPg().connect();
+	let broken: Error | undefined;
+	try {
+		await client.query("BEGIN");
+		await client.query(`SET LOCAL ivfflat.probes = ${VECTOR_LISTS}`);
+		const result = await client.query(sql, values);
+		await client.query("COMMIT");
+		return result.rows;
+	} catch (error) {
+		await client.query("ROLLBACK").catch((failure: Error) => {
+			broken = failure;
+		});
+		throw error;
+	} finally {
+		// A connection that can not even roll back is not used again.
+		client.release(broken);
+	}
+}
+
 export async function searchByVector(params: {
 	vec: number[];
 	kind?: string;
@@ -171,7 +202,7 @@ export async function searchByVector(params: {
 	model?: string;
 }): Promise<Array<{ entryId: string; kind: string; score: number }>> {
 	const { vec, kind, limit = 24, model = env.EMBEDDING_MODEL } = params;
-	// Fetch top K chunks via the IVFFlat index, then aggregate best score per entry
+	// The nearest chunks first, then the best score of each entry.
 	const overFetch = limit * 5;
 	const sql = kind
 		? `WITH top_chunks AS (
@@ -201,10 +232,10 @@ export async function searchByVector(params: {
 	const queryParams = kind
 		? [JSON.stringify(vec), model, kind, overFetch, limit]
 		: [JSON.stringify(vec), model, overFetch, limit];
-	const result = await connectPg().query(sql, queryParams);
-	return result.rows.map((row) => ({
-		entryId: row.entry_id,
-		kind: row.kind,
+	const rows = await queryAllLists(sql, queryParams);
+	return rows.map((row) => ({
+		entryId: String(row.entry_id),
+		kind: String(row.kind),
 		score: Number(row.score),
 	}));
 }

@@ -100,7 +100,7 @@
                 "daily_limit": {
                   "summary": "Plan limit",
                   "value": {
-                    "error": "Daily search limit of your plan reached.",
+                    "error": "Daily search limit of your plan reached. You can search again within 24 hours.",
                     "reason": "daily_limit",
                     "retryAfterSeconds": 7200
                   }
