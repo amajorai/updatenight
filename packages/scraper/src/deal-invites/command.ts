@@ -203,7 +203,7 @@ export function formatRunResult(
 		lines.push(`deal-invites (send): delivered ${result.sent ?? 0}`);
 	}
 	lines.push(
-		`deal-invites (${mode}): eligible ${result.eligible}, planned ${result.planned} (optin ${result.plannedByRoute.optin}, cold ${result.plannedByRoute.cold}), capped ${result.capped}, withdrawn ${result.withdrawn}, failed ${result.failed}, daily cap ${result.dailyCap}, counted today ${result.sentToday}`
+		`deal-invites (${mode}): eligible ${result.eligible}, planned ${result.planned} (optin ${result.plannedByRoute.optin}, cold ${result.plannedByRoute.cold}), capped ${result.capped}, withdrawn ${result.withdrawn}, failed ${result.failed}, no answer ${result.unanswered}, daily cap ${result.dailyCap}, counted today ${result.sentToday}`
 	);
 	const skipped = Object.entries(result.skipped);
 	lines.push(

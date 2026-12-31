@@ -79,6 +79,7 @@ export {
 } from "./newsletter/provider.ts";
 export { providerEventOf } from "./newsletter/provider-event-body.ts";
 export { applyProviderEvent } from "./newsletter/provider-events.ts";
+export { accountIncludesDaily } from "./newsletter/reader-state.ts";
 export { removeReader } from "./newsletter/reader-writes.ts";
 export {
 	confirmReader,

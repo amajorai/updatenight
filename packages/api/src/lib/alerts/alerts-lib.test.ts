@@ -298,6 +298,18 @@ describe("buildAlert", () => {
 		});
 	});
 
+	it("keeps the alerts of two followers without a profile apart", () => {
+		const follow = (actorHandle: string | null) =>
+			buildAlert({
+				actorHandle,
+				actorName: "",
+				ownHandle: "bob",
+				type: "follow",
+			}).tag;
+		expect(follow(null)).not.toBe(follow(null));
+		expect(follow("ada")).toBe("follow-ada");
+	});
+
 	it("cuts long text and encodes path parts", () => {
 		expect(snippet("x".repeat(300))).toHaveLength(140);
 		expect(snippet("x".repeat(300)).endsWith("...")).toBe(true);

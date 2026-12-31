@@ -23,6 +23,7 @@ import {
 import { dailyCap, remainingToday, stopReason, utcDayStart } from "./limits.ts";
 import {
 	type EmailProviders,
+	NoAnswerError,
 	PROVIDER_ROUTES,
 	type ProviderRoute,
 } from "./provider.ts";
@@ -33,7 +34,11 @@ import {
 } from "./recipients.ts";
 import { routeFor, sendRouted } from "./route.ts";
 import { CLOSED_SEND_GATE, gateAllows, type SendGate } from "./send-gate.ts";
-import type { DealInviteStore, InviteContact } from "./store.ts";
+import type {
+	DealInviteStore,
+	InviteCampaign,
+	InviteContact,
+} from "./store.ts";
 import {
 	type InviteLinks,
 	renderDealEmail,
@@ -80,6 +85,11 @@ export interface DealInviteRunResult {
 	/** Set when the campaign is stopped (now or before); nothing was planned. */
 	stopped?: string;
 	/**
+	 * Emails the provider never answered for. Their rows stay "queued", so
+	 * nobody is mailed twice, and the run ends at the first one.
+	 */
+	unanswered: number;
+	/**
 	 * Contacts that opted out, bounced or complained (or were deleted)
 	 * between the selection and their email: no row, nothing sent.
 	 */
@@ -97,6 +107,7 @@ function emptyResult(): DealInviteRunResult {
 		sent: 0,
 		sentToday: 0,
 		skipped: {},
+		unanswered: 0,
 		withdrawn: 0,
 	};
 }
@@ -144,6 +155,40 @@ function assertProvidersAllowed(
 	}
 }
 
+/** Why this campaign may not send, or null. Stops it when it bounces much. */
+async function campaignStop(
+	store: DealInviteStore,
+	campaign: InviteCampaign,
+	config: DealInviteConfig,
+	now: Date
+): Promise<string | null> {
+	if (campaign.sendingStopAt) {
+		return campaign.sendingStopReason ?? "sending stopped";
+	}
+	const reason = stopReason(config, await store.sendStats(campaign._id));
+	if (reason) {
+		await store.stopCampaignSending(campaign._id, reason, now);
+	}
+	return reason;
+}
+
+/** Counts and stores why an email has no provider id. */
+async function recordFailure(
+	store: DealInviteStore,
+	result: DealInviteRunResult,
+	id: string,
+	error: unknown
+): Promise<void> {
+	if (error instanceof NoAnswerError) {
+		// The row stays "queued": the email may have gone out.
+		result.unanswered++;
+		await store.updateEmail(id, { error: errorText(error) });
+		return;
+	}
+	result.failed++;
+	await store.updateEmail(id, { status: "failed", error: errorText(error) });
+}
+
 export async function runDealInvites(
 	options: DealInviteRunOptions
 ): Promise<DealInviteRunResult> {
@@ -160,14 +205,9 @@ export async function runDealInvites(
 	}
 
 	const result = emptyResult();
-	if (campaign.sendingStopAt) {
-		result.stopped = campaign.sendingStopReason ?? "sending stopped";
-		return result;
-	}
-	const reason = stopReason(config, await store.sendStats(campaign._id));
-	if (reason) {
-		await store.stopCampaignSending(campaign._id, reason, now);
-		result.stopped = reason;
+	const stopped = await campaignStop(store, campaign, config, now);
+	if (stopped) {
+		result.stopped = stopped;
 		return result;
 	}
 
@@ -265,11 +305,10 @@ export async function runDealInvites(
 				await store.updateEmail(id, { providerId: sent.providerId });
 			}
 		} catch (error) {
-			result.failed++;
-			await store.updateEmail(id, {
-				status: "failed",
-				error: errorText(error),
-			});
+			await recordFailure(store, result, id, error);
+			if (error instanceof NoAnswerError) {
+				break;
+			}
 		}
 	}
 	return result;

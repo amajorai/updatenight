@@ -89,7 +89,16 @@ describe("unsubscribe", () => {
 		}
 	});
 
-	it("only unsubscribes the contact of the token", async () => {
+	it("unsubscribes every shop with the same address", async () => {
+		contactRow().email = "Deals@Acme.com";
+		contactRow(OTHER_CONTACT).email = "deals@acme.com";
+		await post("/deals/unsubscribe", { token: unsubscribeToken() });
+		expect(contactRow().optedOut).toBe(true);
+		expect(contactRow(OTHER_CONTACT).optedOut).toBe(true);
+		expect(contactRow(OTHER_CONTACT).optedOutAt).toBeInstanceOf(Date);
+	});
+
+	it("leaves a shop with another address subscribed", async () => {
 		await post("/deals/unsubscribe", { token: unsubscribeToken() });
 		expect(contactRow(OTHER_CONTACT).optedOut).toBe(false);
 	});

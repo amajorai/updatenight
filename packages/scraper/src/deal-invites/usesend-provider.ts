@@ -20,6 +20,7 @@ import {
 	type EmailProvider,
 	type EmailProviders,
 	type FileWriter,
+	NoAnswerError,
 	type OutboundMessage,
 } from "./provider.ts";
 import {
@@ -58,6 +59,10 @@ export function sendEmailsUrl(url?: string): string {
 }
 
 const SEND_TIMEOUT_MS = 15_000;
+/** How often one email is asked for, always with the same idempotency key. */
+const SEND_ATTEMPTS = 3;
+/** A proxy that lost the answer of useSend; the email may have gone. */
+const LOST_ANSWER_STATUSES = new Set([502, 504]);
 const MAX_PROVIDER_ID_LENGTH = 200;
 const ADDRESS_RE = /^[^\s@<>"',;]+@[a-z0-9-]+(?:\.[a-z0-9-]+)+$/i;
 
@@ -145,8 +150,29 @@ export class UseSendProvider implements EmailProvider {
 		}
 	}
 
+	/**
+	 * Sends the email and answers its id. Without an answer it asks again
+	 * with the same key, so useSend never makes a second email of it, and
+	 * throws NoAnswerError when no answer comes at all.
+	 */
 	async send(message: OutboundMessage): Promise<string> {
-		this.assertMaySend(message);
+		for (let attempt = 1; ; attempt += 1) {
+			this.assertMaySend(message);
+			try {
+				return await this.request(message);
+			} catch (error) {
+				if (!(error instanceof NoAnswerError)) {
+					// A refusal after a lost answer says nothing about the first try.
+					throw attempt === 1 ? error : new NoAnswerError(String(error));
+				}
+				if (attempt === SEND_ATTEMPTS) {
+					throw error;
+				}
+			}
+		}
+	}
+
+	private async request(message: OutboundMessage): Promise<string> {
 		let response: HttpPostResponse;
 		try {
 			response = await this.post(this.endpoint, {
@@ -170,7 +196,10 @@ export class UseSendProvider implements EmailProvider {
 			});
 		} catch {
 			// The cause may hold the request, and the request holds the key.
-			throw new Error("useSend could not be reached");
+			throw new NoAnswerError("useSend could not be reached");
+		}
+		if (LOST_ANSWER_STATUSES.has(response.status)) {
+			throw new NoAnswerError(`useSend answered ${response.status}`);
 		}
 		if (!response.ok) {
 			throw new Error(`useSend answered ${response.status}`);
@@ -181,7 +210,7 @@ export class UseSendProvider implements EmailProvider {
 		} | null;
 		const id = data?.emailId;
 		if (typeof id !== "string" || !id || id.length > MAX_PROVIDER_ID_LENGTH) {
-			throw new Error("useSend gave no message id");
+			throw new NoAnswerError("useSend gave no message id");
 		}
 		return id;
 	}

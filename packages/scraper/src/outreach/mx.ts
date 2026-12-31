@@ -75,12 +75,13 @@ export type MxResolver = (domain: string) => Promise<MxRecord[]>;
 
 export type MxResult = "error" | "no-mx" | "ok";
 
-const NO_DATA_CODES = new Set(["ENODATA", "ENOTFOUND", "ESERVFAIL"]);
+const NO_DATA_CODES = new Set(["ENODATA", "ENOTFOUND"]);
 
 /**
  * Whether the mail domain has a usable MX record. A null MX (RFC 7505,
  * exchange "" or ".") means it takes no mail. "error" is a lookup that
- * failed for another reason; the caller treats it as not passed.
+ * failed for another reason, such as a name server that is down; the caller
+ * treats it as not passed for now.
  */
 export async function checkMx(
 	domain: string,

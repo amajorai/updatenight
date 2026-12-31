@@ -1,6 +1,8 @@
+import type { ArchiveKind } from "@updatenight/types/newsletter";
 import { publicProfileOf } from "../../routes/community-visibility.ts";
 import { alertsOn, availableAlertTypes } from "./config.ts";
 import { deliverAlert } from "./deliver.ts";
+import { digestAudience, unalertedDigests } from "./digest-audience.ts";
 import { mailFollow, mailReply, mailsAlerts } from "./email.ts";
 import { type AlertMessage, buildAlert } from "./messages.ts";
 import { membersWithAlerts } from "./store.ts";
@@ -184,7 +186,6 @@ export function fireAlert(work: Promise<void>): void {
 	work.catch((error: unknown) => logFailure("alert", error));
 }
 
-const DIGEST_LOOKBACK_MS = 24 * 60 * 60 * 1000;
 /**
  * How long a server holds an issue without a new batch. Shorter than the
  * time between two looks, so the next look goes on after a stop.
@@ -197,6 +198,7 @@ interface DigestIssue {
 	_id: unknown;
 	alertsDoneUpTo?: string;
 	content?: { subject?: string };
+	kind: ArchiveKind;
 	slug: string;
 }
 
@@ -216,9 +218,10 @@ async function alertDigest(
 ): Promise<void> {
 	const { NewsletterIssue } = await import("@updatenight/db");
 	const doneUpTo = issue.alertsDoneUpTo ?? "";
-	const members = (await membersWithAlerts())
+	const waiting = (await membersWithAlerts())
 		.filter((userId) => userId > doneUpTo)
 		.sort();
+	const members = await digestAudience(issue.kind, waiting, clock());
 	const message = buildAlert({
 		slug: issue.slug,
 		subject: issue.content?.subject ?? "",
@@ -249,9 +252,10 @@ async function alertDigest(
 }
 
 /**
- * Alerts every member with a channel about issues sent in the last day that
- * not everybody was told about yet. Each issue is taken with one atomic
- * update, so two servers never alert it twice. Answers how many it took.
+ * Alerts the members with a channel about issues sent in the last day that
+ * not everybody was told about yet, each issue to the members who can open it
+ * (digest-audience.ts). Each issue is taken with one atomic update, so two
+ * servers never alert it twice. Answers how many it took.
  */
 export async function alertNewDigests(
 	clock: Clock = () => new Date()
@@ -266,18 +270,16 @@ export async function alertNewDigests(
 		const lock = digestLock(clock);
 		const issue = (await NewsletterIssue.findOneAndUpdate(
 			{
+				...unalertedDigests(now),
 				$or: [
 					{ alertsLockUntil: { $exists: false } },
 					{ alertsLockUntil: { $lte: now } },
 				],
-				alertsSentAt: { $exists: false },
-				sentAt: { $gte: new Date(now.getTime() - DIGEST_LOOKBACK_MS) },
-				status: "sent",
 			},
 			{ $set: { alertsLockUntil: lock } },
 			{ sort: { sentAt: 1 } }
 		)
-			.select("alertsDoneUpTo slug content.subject")
+			.select("alertsDoneUpTo kind slug content.subject")
 			.lean()) as DigestIssue | null;
 		if (!issue) {
 			return taken;

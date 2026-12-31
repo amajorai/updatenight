@@ -52,6 +52,17 @@ export interface OutboundMessage {
 	to: string;
 }
 
+/**
+ * The provider may have taken the email, but its answer never came. The email
+ * must count as sent: mailing the contact again could be a second copy.
+ */
+export class NoAnswerError extends Error {
+	constructor(message: string) {
+		super(message);
+		this.name = "NoAnswerError";
+	}
+}
+
 export interface EmailProvider {
 	/** True for a provider that never delivers anything. */
 	readonly dryRun: boolean;

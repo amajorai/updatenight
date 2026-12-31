@@ -268,4 +268,36 @@ describe("selectRecipients", () => {
 		expect(selection.eligible.map((c) => c._id)).toEqual([a._id]);
 		expect(selection.skipped).toEqual({ "duplicate address": 1 });
 	});
+
+	it("skips an address that another shop unsubscribed, bounced or reported", () => {
+		for (const [history, reason] of [
+			[{ optedOut: true }, "opted out"],
+			[{ bounced: true }, "bounced"],
+			[{ complained: true }, "complained"],
+		] as const) {
+			const a = contact("a.io", { email: "deals@shared.io", ...history });
+			const b = contact("b.io", { email: " Deals@Shared.io " });
+			const selection = selectRecipients(input([b, a]));
+			expect(selection.eligible).toEqual([]);
+			expect(selection.skipped).toEqual({ [reason]: 2 });
+		}
+	});
+
+	it("mails an address once per campaign, whichever shop it was for", () => {
+		const a = contact("a.io", { email: "deals@shared.io" });
+		const b = contact("b.io", { email: "deals@shared.io" });
+		const both = new Set([a._id, b._id]);
+		expect(
+			selectRecipients(input([a, b], { invitedIds: new Set([a._id]) })).skipped
+		).toEqual({ "already invited": 2 });
+		const reminder = { invitedIds: both, kind: "reminder" } as const;
+		expect(
+			selectRecipients(input([a, b], reminder)).eligible.map((c) => c._id)
+		).toEqual([a._id]);
+		expect(
+			selectRecipients(
+				input([a, b], { ...reminder, remindedIds: new Set([a._id]) })
+			).skipped
+		).toEqual({ "already reminded": 2 });
+	});
 });

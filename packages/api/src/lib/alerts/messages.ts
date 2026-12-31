@@ -1,3 +1,4 @@
+import { randomUUID } from "node:crypto";
 import type { AlertType } from "@updatenight/types/alerts";
 
 /**
@@ -88,7 +89,9 @@ export function buildAlert(event: AlertEvent): AlertMessage {
 			return {
 				body: "See who follows you on Update Night.",
 				path,
-				tag: `follow-${event.actorHandle ?? "member"}`,
+				// Without a public profile the tag must not name the follower, and
+				// two such followers must not replace each other.
+				tag: `follow-${event.actorHandle ?? randomUUID()}`,
 				title: `${nameOf(event.actorName)} followed you`,
 				type: "follow",
 			};

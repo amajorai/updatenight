@@ -7,7 +7,9 @@
 import { emailDomain } from "./address.ts";
 import {
 	exclusionReason,
+	MX_FAILED_REASON,
 	mailDomainRejection,
+	pageIsGone,
 	recheckSource,
 	sourceIsStale,
 } from "./checks.ts";
@@ -19,7 +21,13 @@ import type { OutreachState, OutreachTarget } from "./types.ts";
 const FOLLOW_UP_BATCH = 25;
 const QUEUE_BATCH = 50;
 /** Reasons a queued target waits rather than being rejected. */
-const WAIT_REASONS = new Set(["domain contacted in the last 30 days"]);
+const WAIT_REASONS = new Set([
+	"domain contacted in the last 30 days",
+	MX_FAILED_REASON,
+]);
+
+/** Our own site does not answer: no candidate can be checked right now. */
+class SiteAwayError extends Error {}
 
 export interface Candidate {
 	kind: "first" | "followup";
@@ -63,7 +71,10 @@ async function factsReason(
 	if (page && (target.segment === "P1" || target.segment === "P2")) {
 		try {
 			await deps.pages.read(page);
-		} catch {
+		} catch (error) {
+			if (!pageIsGone(error)) {
+				throw new SiteAwayError();
+			}
 			return "linked Update Night page does not answer 200";
 		}
 	}
@@ -145,13 +156,13 @@ async function firstCandidate(
 		firstEmail: true,
 		now: options.now,
 	});
-	if (excluded && WAIT_REASONS.has(excluded)) {
-		return null;
-	}
 	const reason =
 		excluded ??
 		(await mailDomainRejection(target.email, deps.mx)) ??
 		(await factsReason(deps, target));
+	if (reason && WAIT_REASONS.has(reason)) {
+		return null;
+	}
 	if (reason) {
 		await rejectFirst(deps, target, reason);
 		return null;
@@ -162,6 +173,9 @@ async function firstCandidate(
 			sourceText: target.emailSourceText,
 			sourceUrl: target.emailSourceUrl,
 		});
+		if (!source.ok && source.later) {
+			return null;
+		}
 		if (!source.ok) {
 			await rejectFirst(deps, target, source.reason);
 			return null;
@@ -176,8 +190,25 @@ async function firstCandidate(
 	return { kind: "first", rendered, target };
 }
 
-/** The next email that may go now, or null. */
+/**
+ * The next email that may go now, or null. While our own site is away
+ * nothing goes, and no target is stopped or rejected for it.
+ */
 export async function pickCandidate(
+	deps: SendDeps,
+	options: PickOptions
+): Promise<Candidate | null> {
+	try {
+		return await nextCandidate(deps, options);
+	} catch (error) {
+		if (error instanceof SiteAwayError) {
+			return null;
+		}
+		throw error;
+	}
+}
+
+async function nextCandidate(
 	deps: SendDeps,
 	options: PickOptions
 ): Promise<Candidate | null> {

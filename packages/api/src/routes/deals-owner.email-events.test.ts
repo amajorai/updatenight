@@ -120,6 +120,15 @@ describe("email events webhook", () => {
 		expect(contactRow().optedOutAt).toBeInstanceOf(Date);
 	});
 
+	it("marks every shop with the same address", async () => {
+		contactRow(OTHER_CONTACT).email = contactRow().email;
+		await sendEvent(signedEvent(BOUNCE));
+		expect(contactRow(OTHER_CONTACT).bounced).toBe(true);
+		await sendEvent(signedEvent(COMPLAINT));
+		expect(contactRow(OTHER_CONTACT).complained).toBe(true);
+		expect(contactRow(OTHER_CONTACT).optedOut).toBe(true);
+	});
+
 	it("keeps a complaint when a bounce of the same email follows", async () => {
 		await sendEvent(signedEvent(COMPLAINT));
 		await sendEvent(signedEvent(BOUNCE));

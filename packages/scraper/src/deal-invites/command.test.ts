@@ -125,10 +125,11 @@ describe("dry-run command output", () => {
 				failed: 0,
 				dailyCap: 50,
 				sentToday: 44,
+				unanswered: 0,
 				skipped: { "opted out": 3, "no consent, cold path off": 1 },
 			})
 		).toEqual([
-			"deal-invites (dry run): eligible 7, planned 5 (optin 5, cold 0), capped 1, withdrawn 1, failed 0, daily cap 50, counted today 44",
+			"deal-invites (dry run): eligible 7, planned 5 (optin 5, cold 0), capped 1, withdrawn 1, failed 0, no answer 0, daily cap 50, counted today 44",
 			"deal-invites: skipped opted out 3, no consent, cold path off 1",
 		]);
 	});
@@ -143,6 +144,7 @@ describe("dry-run command output", () => {
 			failed: 0,
 			dailyCap: 0,
 			sentToday: 0,
+			unanswered: 0,
 			skipped: {},
 			stopped: "bounce rate 10% (2 of 20) passed 5%",
 		});

@@ -3,6 +3,7 @@
  * Mounted by deals-owner.ts.
  */
 import { Hono } from "hono";
+import { markDealAddress } from "../lib/deal-contact-marks.ts";
 import {
 	deliveryOf,
 	EMAIL_WEBHOOK_SECRET_ENV,
@@ -35,7 +36,7 @@ dealsEmailEvents.post("/email-events", async (c) => {
 	if (!event) {
 		return c.json({ ok: true, applied: false });
 	}
-	const { MerchantContact, OutboundEmail } = await import("@updatenight/db");
+	const { OutboundEmail } = await import("@updatenight/db");
 	// Only an email this site handed to the provider: a dry-run or failed
 	// row never becomes a bounce.
 	const email = (await OutboundEmail.findOne({
@@ -53,25 +54,20 @@ dealsEmailEvents.post("/email-events", async (c) => {
 			{ _id: email._id, status: { $ne: "complained" } },
 			{ $set: { status: "bounced" } }
 		);
-		await MerchantContact.updateOne(
-			{ _id: email.merchantContactId, bounced: { $ne: true } },
-			{ $set: { bounced: true, bouncedAt: now } }
-		);
+		await markDealAddress(email.merchantContactId, "bounced", {
+			bouncedAt: now,
+		});
 		return c.json({ ok: true, applied: true });
 	}
 	await OutboundEmail.updateOne(
 		{ _id: email._id },
 		{ $set: { status: "complained" } }
 	);
-	await MerchantContact.updateOne(
-		{ _id: email.merchantContactId },
-		{ $set: { complained: true } }
-	);
+	await markDealAddress(email.merchantContactId, "complained");
 	// A complaint is the strongest unsubscribe there is.
-	await MerchantContact.updateOne(
-		{ _id: email.merchantContactId, optedOut: { $ne: true } },
-		{ $set: { optedOut: true, optedOutAt: now } }
-	);
+	await markDealAddress(email.merchantContactId, "optedOut", {
+		optedOutAt: now,
+	});
 	return c.json({ ok: true, applied: true });
 });
 

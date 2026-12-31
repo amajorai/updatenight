@@ -171,6 +171,60 @@ describe("sendTelegramMessage", () => {
 	});
 });
 
+describe("sendTelegramMessage when Telegram gets too many", () => {
+	const input = { chatId: "42", html: "Hi", token: "T0KEN" };
+	const tooMany = (seconds?: number) =>
+		answer(
+			429,
+			seconds === undefined ? {} : { parameters: { retry_after: seconds } }
+		);
+
+	/** Sends against these answers in turn; the last one repeats. */
+	async function sendAgainst(answers: (() => Response)[]) {
+		const waits: number[] = [];
+		let calls = 0;
+		const result = await sendTelegramMessage(
+			input,
+			() => {
+				const next = answers[Math.min(calls, answers.length - 1)];
+				calls += 1;
+				return next
+					? Promise.resolve(next())
+					: Promise.reject(new Error("no answer"));
+			},
+			(ms) => {
+				waits.push(ms);
+				return Promise.resolve();
+			}
+		);
+		return { calls, result, waits };
+	}
+
+	it("waits as long as asked and sends again", async () => {
+		expect(
+			await sendAgainst([() => tooMany(3), () => tooMany(1), () => answer(200)])
+		).toEqual({ calls: 3, result: "ok", waits: [3000, 1000] });
+	});
+
+	it("gives up after a few tries", async () => {
+		expect(await sendAgainst([() => tooMany(1)])).toEqual({
+			calls: 4,
+			result: "failed",
+			waits: [1000, 1000, 1000],
+		});
+	});
+
+	it("does not wait for minutes, or when no time is given", async () => {
+		for (const seconds of [61, undefined]) {
+			expect(await sendAgainst([() => tooMany(seconds)])).toEqual({
+				calls: 1,
+				result: "failed",
+				waits: [],
+			});
+		}
+	});
+});
+
 describe("setTelegramWebhook", () => {
 	it("asks for messages only, with the secret", async () => {
 		const fetcher = mock(async (_url: string, _init: RequestInit) =>

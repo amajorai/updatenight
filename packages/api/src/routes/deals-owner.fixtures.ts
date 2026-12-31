@@ -99,6 +99,17 @@ function model(name: string, rows: () => Row[]) {
 				modifiedCount: row ? 1 : 0,
 			});
 		},
+		updateMany: (filter: Row, update: Row) => {
+			writes.push({ model: name, filter, update });
+			const found = rows().filter((item) => matches(item, filter));
+			for (const row of found) {
+				applyUpdate(row, update);
+			}
+			return Promise.resolve({
+				matchedCount: found.length,
+				modifiedCount: found.length,
+			});
+		},
 		findOneAndUpdate: (filter: Row, update: Row) => {
 			writes.push({ model: name, filter, update });
 			return Promise.resolve(null);

@@ -188,6 +188,33 @@ describe("runDealInvites with the send path", () => {
 		expect(stored?.invitedCampaignIds).toEqual([]);
 	});
 
+	it("never mails a contact again when useSend took the email and did not answer", async () => {
+		const store = storeWith(consentedContact("a.io"), consentedContact("b.io"));
+		const lost: EmailProviders = {
+			optin: new UseSendProvider({
+				apiKey: API_KEY,
+				gate: () => OPEN_GATE,
+				post: () => Promise.reject(new Error("timeout")),
+			}),
+			cold: new ColdProvider("/out", new MemoryFiles()),
+		};
+		const first = await run(store, lost);
+		// The run ends there: the second contact is left for the next one.
+		expect(first).toMatchObject({ failed: 0, sent: 0, unanswered: 1 });
+		expect(store.emails).toHaveLength(1);
+		expect(store.emails[0]).toMatchObject({
+			error: "useSend could not be reached",
+			status: "queued",
+		});
+
+		const { requests, providers } = liveProviders();
+		const second = await run(store, providers);
+		expect(second.skipped["already invited"]).toBe(1);
+		expect(requests.map((request) => request.body.to)).toEqual([
+			["hello@b.io"],
+		]);
+	});
+
 	it("keeps the daily cap and the bounce stop on the send path", async () => {
 		const many = Array.from({ length: 60 }, (_, i) =>
 			consentedContact(`cap${String(i).padStart(2, "0")}.io`)

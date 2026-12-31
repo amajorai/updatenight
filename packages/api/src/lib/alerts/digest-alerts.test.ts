@@ -57,6 +57,7 @@ beforeEach(() => {
 	issues.splice(0, issues.length, {
 		_id: "issue-1",
 		content: { subject: "This week" },
+		kind: "weekly",
 		sentAt: SENT_AT,
 		slug: "weekly-2026-05-30",
 		status: "sent",

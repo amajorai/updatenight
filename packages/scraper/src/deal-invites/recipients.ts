@@ -187,6 +187,47 @@ function ruleReason(
 	return invited ? null : "not invited yet";
 }
 
+function addressOf(contact: InviteContact): string {
+	return contact.email.trim().toLowerCase();
+}
+
+/** What a contact's own history says about its address, or null. */
+function historyReason(
+	contact: InviteContact,
+	input: SelectionInput
+): SkipReason | null {
+	if (contact.optedOut) {
+		return "opted out";
+	}
+	if (contact.complained) {
+		return "complained";
+	}
+	if (contact.bounced) {
+		return "bounced";
+	}
+	if (input.kind === "invite") {
+		return wasInvited(contact, input) ? "already invited" : null;
+	}
+	return input.remindedIds.has(contact._id) ? "already reminded" : null;
+}
+
+/**
+ * Addresses that get no email because of any contact that has them. A person
+ * unsubscribes an address, not one of the shops behind it, and gets one
+ * invite and one reminder of a campaign however many shops share it.
+ */
+function heldAddresses(input: SelectionInput): Map<string, SkipReason> {
+	const held = new Map<string, SkipReason>();
+	for (const contact of input.contacts) {
+		const address = addressOf(contact);
+		const reason = historyReason(contact, input);
+		if (reason && !held.has(address)) {
+			held.set(address, reason);
+		}
+	}
+	return held;
+}
+
 function lastInvitedTime(contact: InviteContact): number {
 	return contact.lastInvitedAt ? contact.lastInvitedAt.getTime() : 0;
 }
@@ -194,7 +235,8 @@ function lastInvitedTime(contact: InviteContact): number {
 /**
  * Applies every rule. Send order: never invited first, then longest since
  * the last invite, then by merchant URL so a run is repeatable. When two
- * contacts share an address only the first one is kept.
+ * contacts share an address only the first one is kept, and none when the
+ * address itself may not be mailed (heldAddresses).
  */
 export function selectRecipients(input: SelectionInput): Selection {
 	const ordered = [...input.contacts].sort(
@@ -205,10 +247,11 @@ export function selectRecipients(input: SelectionInput): Selection {
 	);
 	const eligible: InviteContact[] = [];
 	const skipped: Partial<Record<SkipReason, number>> = {};
+	const held = heldAddresses(input);
 	const seen = new Set<string>();
 	for (const contact of ordered) {
-		let reason = skipReason(contact, input);
-		const address = contact.email.trim().toLowerCase();
+		const address = addressOf(contact);
+		let reason = skipReason(contact, input) ?? held.get(address) ?? null;
 		if (!reason && seen.has(address)) {
 			reason = "duplicate address";
 		}

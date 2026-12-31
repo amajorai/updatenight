@@ -8,6 +8,7 @@ import { DEFAULT_DEAL_INVITE_CONFIG } from "./config.ts";
 import {
 	DryRunProvider,
 	type EmailProviders,
+	NoAnswerError,
 	type OutboundMessage,
 } from "./provider.ts";
 import { sendRouted } from "./route.ts";
@@ -185,6 +186,44 @@ describe("UseSendProvider", () => {
 			.catch((caught: unknown) => caught as Error);
 		expect((unreachable as Error).message).toBe("useSend could not be reached");
 		expect((unreachable as Error).message).not.toContain(API_KEY);
+	});
+
+	it("asks again with the same key when the answer is lost", async () => {
+		const keys: (string | undefined)[] = [];
+		const provider = (statuses: number[]) =>
+			new UseSendProvider({
+				apiKey: API_KEY,
+				gate: () => OPEN_GATE,
+				post: (_url, init) => {
+					keys.push(init.headers["Idempotency-Key"]);
+					const status = statuses.shift() ?? 0;
+					return status === 0
+						? Promise.reject(new Error("timeout"))
+						: Promise.resolve({
+								ok: status === 200,
+								status,
+								json: () => Promise.resolve({ emailId: "us_msg_1" }),
+							});
+				},
+			});
+		expect(await provider([0, 504, 200]).send(optInOutbound())).toBe(
+			"us_msg_1"
+		);
+		expect(keys).toEqual(new Array(3).fill("deal-invite-row1"));
+
+		keys.length = 0;
+		await expect(provider([]).send(optInOutbound())).rejects.toBeInstanceOf(
+			NoAnswerError
+		);
+		expect(keys).toHaveLength(3);
+
+		// useSend still works on the first request: the email may go out.
+		await expect(
+			provider([0, 409]).send(optInOutbound())
+		).rejects.toBeInstanceOf(NoAnswerError);
+		await expect(
+			provider([409]).send(optInOutbound())
+		).rejects.not.toBeInstanceOf(NoAnswerError);
 	});
 
 	it("is not built without a key, and sendProviders not while the gate is closed", () => {

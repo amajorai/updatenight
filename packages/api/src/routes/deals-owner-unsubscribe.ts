@@ -7,6 +7,7 @@ import {
 	verifyDealToken,
 } from "@updatenight/db/deal-tokens";
 import { Hono } from "hono";
+import { markDealAddress } from "../lib/deal-contact-marks.ts";
 import { maskEmail, siteHost } from "../lib/deal-form.ts";
 import type { AppEnv } from "../types.ts";
 import {
@@ -96,18 +97,16 @@ dealsUnsubscribe.get("/unsubscribe", async (c) => {
 // Unsubscribes at once and for good. Takes the one-click POST of mail
 // programs (List-Unsubscribe-Post, token in the address) and the button of
 // the confirm page (token in the body). No rate limit: an unsubscribe must
-// never be turned away, and each one is a single small write.
+// never be turned away, and each one is a few small writes.
 dealsUnsubscribe.post("/unsubscribe", async (c) => {
 	const claims = unsubscribeClaims(c, await unsubscribeToken(c));
 	if (claims instanceof Response) {
 		return claims;
 	}
-	const { MerchantContact } = await import("@updatenight/db");
-	// Only ever sets the flag; the time is that of the first unsubscribe.
-	await MerchantContact.updateOne(
-		{ _id: claims.contactId, optedOut: { $ne: true } },
-		{ $set: { optedOut: true, optedOutAt: new Date() } }
-	);
+	// Only ever sets the flag, for every shop with this address.
+	await markDealAddress(claims.contactId, "optedOut", {
+		optedOutAt: new Date(),
+	});
 	return c.json({ ok: true, optedOut: true });
 });
 

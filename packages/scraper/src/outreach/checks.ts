@@ -25,6 +25,34 @@ export interface PageReader {
 	read(url: string): Promise<string>;
 }
 
+const GONE_STATUSES = new Set([404, 410]);
+/** Client errors that say "later", not "no". */
+const LATER_STATUSES = new Set([408, 425, 429]);
+
+function statusOf(error: unknown): number | null {
+	const status = (error as { status?: unknown } | null)?.status;
+	return typeof status === "number" ? status : null;
+}
+
+/** True when the site answered that the page does not exist. */
+export function pageIsGone(error: unknown): boolean {
+	return GONE_STATUSES.has(statusOf(error) ?? 0);
+}
+
+/**
+ * True when a page could not be read for a reason that can pass: the server
+ * failed or was busy, its name did not resolve, or the connection broke
+ * (a system error, whose code starts with "E").
+ */
+function mayPass(error: unknown): boolean {
+	const status = statusOf(error);
+	if (status !== null) {
+		return status >= 500 || LATER_STATUSES.has(status);
+	}
+	const code = (error as { code?: unknown } | null)?.code;
+	return typeof code === "string" && (code === "dns" || code.startsWith("E"));
+}
+
 /** Hosts an address may never come from (TARGETING section 2). */
 const FORBIDDEN_SOURCE_HOST_RE =
 	/(?:^|\.)(?:github\.com|github\.io|githubusercontent\.com|gitlab\.com|bitbucket\.org|npmjs\.com|pypi\.org|linkedin\.com|crates\.io)$/i;
@@ -69,8 +97,11 @@ export async function mailDomainRejection(
 	if (mx === "no-mx") {
 		return "domain has no MX record";
 	}
-	return mx === "error" ? "MX lookup failed" : null;
+	return mx === "error" ? MX_FAILED_REASON : null;
 }
+
+/** The mail domain could not be looked up; the next try may work. */
+export const MX_FAILED_REASON = "MX lookup failed";
 
 /** Why this address may not get mail now, or null when it may. */
 export async function exclusionReason(
@@ -111,7 +142,8 @@ export function sourceIsStale(readAt: Date, now: Date): boolean {
 }
 
 export type SourceCheck =
-	| { ok: false; reason: string }
+	/** `later`: the page could not be read now, which says nothing about it. */
+	| { later: boolean; ok: false; reason: string }
 	| { found: FoundAddress; html: string; ok: true };
 
 /**
@@ -128,22 +160,32 @@ export async function recheckSource(
 	} catch (error) {
 		const detail = error instanceof Error ? error.message : "read failed";
 		return {
+			later: mayPass(error),
 			ok: false,
 			reason: `source page unreadable (${detail.slice(0, 120)})`,
 		};
 	}
 	if (pageForbidsOutreach(pageText(html))) {
 		return {
+			later: false,
 			ok: false,
 			reason: "source page says no sales, marketing or unsolicited mail",
 		};
 	}
 	const found = findAddresses(html).find((item) => item.email === input.email);
 	if (!found) {
-		return { ok: false, reason: "address no longer on the source page" };
+		return {
+			later: false,
+			ok: false,
+			reason: "address no longer on the source page",
+		};
 	}
 	if (!pageStillHas(html, input.sourceText)) {
-		return { ok: false, reason: "source text no longer on the page" };
+		return {
+			later: false,
+			ok: false,
+			reason: "source text no longer on the page",
+		};
 	}
 	return { ok: true, found, html };
 }

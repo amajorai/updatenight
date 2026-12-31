@@ -13,6 +13,10 @@ export const LINK_CODE_TTL_MS = 15 * 60 * 1000;
 
 const TELEGRAM_API = "https://api.telegram.org";
 const SEND_TIMEOUT_MS = 10_000;
+/** How often one message is sent again after "too many requests". */
+const FLOOD_RETRIES = 3;
+/** The longest wait Telegram may ask for before the message is given up. */
+const FLOOD_WAIT_MAX_S = 60;
 // Telegram start parameters: up to 64 of A-Z, a-z, 0-9, _ and -.
 const START_CODE = /^[A-Za-z0-9_-]{16,64}$/;
 const START_COMMAND = /^\/start(?:@\w+)?(?:\s+(\S+))?\s*$/;
@@ -159,6 +163,43 @@ async function callTelegram(
 	});
 }
 
+const pause = (ms: number) =>
+	new Promise<void>((resolve) => {
+		setTimeout(resolve, ms);
+	});
+
+/** The seconds a 429 answer asks to wait, or null when it does not say. */
+async function floodWait(response: Response): Promise<number | null> {
+	const answer = (await response.json().catch(() => null)) as {
+		parameters?: { retry_after?: unknown };
+	} | null;
+	const seconds = answer?.parameters?.retry_after;
+	return typeof seconds === "number" && seconds >= 0 ? seconds : null;
+}
+
+/**
+ * Calls sendMessage, and again after the wait Telegram asks for: it takes
+ * about 30 messages a second, and one post or digest can alert many chats.
+ */
+async function sendWithWaits(
+	token: string,
+	body: Record<string, unknown>,
+	fetcher: Fetch,
+	wait: (ms: number) => Promise<void>
+): Promise<Response> {
+	for (let retry = 0; ; retry += 1) {
+		const response = await callTelegram(token, "sendMessage", body, fetcher);
+		if (response.status !== 429 || retry === FLOOD_RETRIES) {
+			return response;
+		}
+		const seconds = await floodWait(response);
+		if (seconds === null || seconds > FLOOD_WAIT_MAX_S) {
+			return response;
+		}
+		await wait(seconds * 1000);
+	}
+}
+
 /**
  * Sends one message. "blocked" means the member blocked the bot or the chat
  * is gone (Telegram answers 403 or 400 "chat not found"), so the link should
@@ -166,19 +207,20 @@ async function callTelegram(
  */
 export async function sendTelegramMessage(
 	input: { chatId: string; html: string; token: string },
-	fetcher: Fetch = fetch
+	fetcher: Fetch = fetch,
+	wait: (ms: number) => Promise<void> = pause
 ): Promise<TelegramSendResult> {
 	try {
-		const response = await callTelegram(
+		const response = await sendWithWaits(
 			input.token,
-			"sendMessage",
 			{
 				chat_id: input.chatId,
 				link_preview_options: { is_disabled: true },
 				parse_mode: "HTML",
 				text: input.html,
 			},
-			fetcher
+			fetcher,
+			wait
 		);
 		if (response.ok) {
 			return "ok";
