@@ -32,6 +32,8 @@ export interface ReplyInput {
 const QUOTE_HEADER_RE =
 	/^(?:On .+wrote:|-{2,} ?Original Message ?-{2,}|From: .+)$/im;
 const QUOTED_LINE_RE = /^>.*$/gm;
+// Phones, Macs and Word type the curly apostrophe by default.
+const CURLY_APOSTROPHE_RE = /’/g;
 
 const BOUNCE_LOCALS = new Set(["mailer-daemon", "postmaster"]);
 const BOUNCE_SUBJECT_RE =
@@ -43,7 +45,7 @@ const LEGAL_RE =
 const ANGRY_RE =
 	/\b(?:spam(?:mer|ming)?|scam|how dare|harass\w*|fuck\w*|shit\w*|stop spamming|reported (?:you|this)|blacklist(?:ed)?|piss\w*)\b/i;
 const OPT_OUT_RE =
-	/\b(?:no,? thanks?|no thank you|unsubscribe|remove me|take me off|stop (?:emailing|sending|contacting)|^stop\b|do ?n[o']t (?:email|contact|write)|not interested|opt(?:[- ])?out)\b/im;
+	/\b(?:no,? thanks?|no thank you|unsubscribe|remove me|take me off|stop (?:emailing|sending|contacting)|^stop\b|do(?: ?not|n't) (?:email|contact|write)|not interested|opt(?:[- ])?out)\b/im;
 // The mailto address in List-Unsubscribe opens a mail with only this subject.
 const OPT_OUT_SUBJECT_RE =
 	/^\s*(?:no,? thanks?|unsubscribe|remove me|stop|opt[- ]?out)[.!]?\s*$/i;
@@ -80,11 +82,15 @@ export function classifyReply(input: ReplyInput): ReplyCategory {
 		return "opt-out";
 	}
 	const auto = input.autoSubmitted?.trim().toLowerCase();
-	const text = stripQuoted(input.text);
+	const text = stripQuoted(input.text).replace(CURLY_APOSTROPHE_RE, "'");
+	if (auto && auto !== "no") {
+		return "out-of-office";
+	}
+	// A person may say no and mention their leave in the same mail.
 	if (
-		(auto && auto !== "no") ||
-		OUT_OF_OFFICE_RE.test(input.subject) ||
-		OUT_OF_OFFICE_RE.test(text.slice(0, 400))
+		!OPT_OUT_RE.test(text) &&
+		(OUT_OF_OFFICE_RE.test(input.subject) ||
+			OUT_OF_OFFICE_RE.test(text.slice(0, 400)))
 	) {
 		return "out-of-office";
 	}

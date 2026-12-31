@@ -9,8 +9,11 @@ import { DEFAULT_FROM } from "./theme.ts";
  *
  * useSend allows 2 requests a second for the whole team, shared by every
  * project, so a 429 is expected under load: it is retried after Retry-After
- * (capped) or the backoff. A 4xx other than 429 is never retried; a 403 means
- * the From address is outside the domain the key is scoped to.
+ * (capped) or the backoff. A 409 that says the first request with the key is
+ * still in progress is asked again too: that is the mail of a try that took
+ * longer than its deadline, and the key keeps it to one mail. No other 4xx is
+ * retried; a 403 means the From address is outside the domain the key is
+ * scoped to.
  *
  * Nothing secret is ever logged: no API key, no full address (only its
  * domain), no token, code or link. Log lines name the template.
@@ -29,6 +32,12 @@ const BASE_BACKOFF_MS = 400;
 
 /** The longest Retry-After this process waits inline. */
 const MAX_RETRY_AFTER_MS = 5000;
+
+/** The wait before asking again about a mail useSend is still working on. */
+const IN_PROGRESS_WAIT_MS = 3000;
+
+/** useSend tells this 409 from a key of another mail by its message only. */
+const IN_PROGRESS_RE = /in progress/i;
 
 const TRAILING_SLASH = /\/+$/;
 
@@ -104,8 +113,24 @@ export function stableKey(prefix: string, ...parts: string[]): string {
 const defaultSleep = (ms: number) =>
 	new Promise<void>((resolve) => setTimeout(resolve, ms));
 
-function isRetryableStatus(status: number): boolean {
-	return status === 429 || status >= 500;
+/** Whether useSend is still working on an earlier try of the same mail. */
+async function isInProgress(response: Response): Promise<boolean> {
+	if (response.status !== 409) {
+		return false;
+	}
+	try {
+		return IN_PROGRESS_RE.test(await response.text());
+	} catch {
+		return false;
+	}
+}
+
+async function mayTryAgain(response: Response): Promise<boolean> {
+	return (
+		response.status === 429 ||
+		response.status >= 500 ||
+		(await isInProgress(response))
+	);
 }
 
 /** Retry-After in milliseconds (seconds or an HTTP date), capped, or null. */
@@ -127,6 +152,18 @@ function retryAfterMs(response: Response): number | null {
 function backoffMs(attempt: number, random: () => number): number {
 	const base = BASE_BACKOFF_MS * 2 ** (attempt - 1);
 	return Math.round(base + random() * base);
+}
+
+/** How long to wait after a try that may be made again. */
+function waitMs(
+	response: Response | undefined,
+	attempt: number,
+	random: () => number
+): number {
+	if (response?.status === 409) {
+		return IN_PROGRESS_WAIT_MS;
+	}
+	return (response && retryAfterMs(response)) ?? backoffMs(attempt, random);
 }
 
 function errorKind(error: unknown): string {
@@ -235,7 +272,7 @@ export async function sendWithUseSend(
 		if (response?.ok) {
 			return { id: await readMessageId(response), status: "sent" };
 		}
-		if (response && !isRetryableStatus(response.status)) {
+		if (response && !(await mayTryAgain(response))) {
 			log(`[email] useSend refused ${where} (${response.status})`);
 			throw new EmailDeliveryError(
 				`useSend refused the ${email.template} email (${response.status})`,
@@ -250,9 +287,7 @@ export async function sendWithUseSend(
 			break;
 		}
 		log(`[email] ${where} try ${attempt} failed (${reason}); retrying`);
-		await sleep(
-			(response && retryAfterMs(response)) ?? backoffMs(attempt, random)
-		);
+		await sleep(waitMs(response, attempt, random));
 	}
 	throw new EmailDeliveryError(
 		`The ${email.template} email could not be sent after ${MAX_ATTEMPTS} tries`,

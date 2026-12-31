@@ -185,6 +185,37 @@ describe("sendWithUseSend", () => {
 		expect(calls).toHaveLength(1);
 	});
 
+	it("asks again about a mail that useSend is still working on", async () => {
+		const conflict = (message: string) => () =>
+			Promise.resolve(
+				Response.json(
+					{ error: { code: "NOT_UNIQUE", message } },
+					{ status: 409 }
+				)
+			);
+		const slow = harness([
+			() => Promise.reject(new DOMException("too slow", "TimeoutError")),
+			conflict("Request with same Idempotency-Key is in progress"),
+			ok,
+		]);
+		expect(await sendWithUseSend(EMAIL, CONFIG, slow.deps)).toEqual({
+			id: "em_1",
+			status: "sent",
+		});
+		expect(slow.waits).toEqual([600, 3000]);
+		const keys = slow.calls.map((call) => headerOf(call, "Idempotency-Key"));
+		expect(new Set(keys).size).toBe(1);
+
+		const other = harness([
+			conflict("Idempotency-Key was used with another body"),
+			ok,
+		]);
+		await expect(
+			sendWithUseSend(EMAIL, CONFIG, other.deps)
+		).rejects.toMatchObject({ status: 409 });
+		expect(other.calls).toHaveLength(1);
+	});
+
 	it("gives up after three tries of 5xx", async () => {
 		const { calls, deps } = harness([status(502)]);
 		await expect(sendWithUseSend(EMAIL, CONFIG, deps)).rejects.toBeInstanceOf(

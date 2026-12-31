@@ -6,6 +6,7 @@ import {
 	listCustomers,
 	NOW,
 	type Row,
+	request,
 	sendAccountVerification,
 	sendMagicLink,
 	sendWelcome,
@@ -206,7 +207,7 @@ describe("the email verification mail", () => {
 		const { auth } = configure();
 
 		await auth.emailVerification.sendVerificationEmail({
-			user: { email: "ada@example.com" },
+			user: { email: "ada@example.com", id: "user-1" },
 			url: "https://api.updatenight.test/api/auth/verify-email?token=t",
 		});
 
@@ -215,6 +216,26 @@ describe("the email verification mail", () => {
 			"https://api.updatenight.test/api/auth/verify-email?token=t"
 		);
 		expect(sendMagicLink).not.toHaveBeenCalled();
+	});
+
+	it("tells only the signed-in owner of the account that it failed", async () => {
+		const { auth } = configure();
+		const send = () => {
+			sendAccountVerification.mockResolvedValueOnce({ status: "failed" });
+			return auth.emailVerification.sendVerificationEmail(
+				{
+					user: { email: "ada@example.com", id: "user-1" },
+					url: "https://api.updatenight.test/api/auth/verify-email?token=t",
+				},
+				request()
+			);
+		};
+
+		await send();
+		stubs.currentSession = { user: { id: "user-2" } };
+		await send();
+		stubs.currentSession = { user: { id: "user-1" } };
+		await expect(send()).rejects.toThrow("could not be sent");
 	});
 
 	it("signs in whoever proves the address, so that one session is left", () => {

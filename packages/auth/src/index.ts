@@ -21,6 +21,7 @@ import {
 	accountLinkingOptions,
 	validateSocialUserInfo,
 } from "./account-linking";
+import { invitationMail, verificationMail } from "./account-mail";
 import { removeAccountData } from "./account-removal";
 import { captchaPlugins } from "./captcha";
 import { sessionCookieDomain } from "./cookie-domain";
@@ -66,6 +67,38 @@ export function createAuth() {
 	const twoStepStore = mongoTwoStepStore(
 		async () => (await contextOfServer()).adapter
 	);
+
+	// Who is signed in, for the callbacks in the options of the server below.
+	let signedInUserId: (headers: Headers) => Promise<string | undefined> = () =>
+		Promise.resolve(undefined);
+
+	// A mail that fails takes the invitation back and tells the inviter
+	// (account-mail.ts).
+	const invitations = invitationMail({
+		cancel: async (id) => {
+			const { adapter } = await contextOfServer();
+			await adapter.update({
+				model: "invitation",
+				where: [{ field: "id", value: id }],
+				update: { status: "canceled" },
+			});
+		},
+		// biome-ignore lint/suspicious/noExplicitAny: better-auth org plugin callback type mismatch
+		send: async (params: any) => {
+			const { email, id, inviter, organization: org, role } = params;
+			// The names are only ever text in the mail: the template escapes
+			// them and puts none of them into a link.
+			const { sendOrganizationInvitation } = await import("@updatenight/email");
+			return await sendOrganizationInvitation({
+				email,
+				inviterName: String(inviter.user.name),
+				organizationName: String(org.name),
+				role: String(role),
+				// better-auth hands over the id only; the page is the web app's.
+				url: `${env.CORS_ORIGIN}/accept-invitation/${encodeURIComponent(String(id))}`,
+			});
+		},
+	});
 
 	const instance = betterAuth({
 		database: mongodbAdapter(client.db()),
@@ -237,11 +270,17 @@ export function createAuth() {
 		emailVerification: {
 			// POST /send-verification-email mails any unverified account
 			// without a session, so the mail says that an account was made
-			// and asks the reader to click only if it was them.
-			sendVerificationEmail: async ({ user, url }) => {
-				const { sendAccountVerification } = await import("@updatenight/email");
-				await sendAccountVerification({ email: user.email }, url);
-			},
+			// and asks the reader to click only if it was them. A mail that
+			// fails is told to the signed-in owner only (account-mail.ts).
+			sendVerificationEmail: verificationMail({
+				send: async (email, url) => {
+					const { sendAccountVerification } = await import(
+						"@updatenight/email"
+					);
+					return await sendAccountVerification({ email }, url);
+				},
+				signedInUserId: (headers) => signedInUserId(headers),
+			}),
 			// Verifying removes the password set before and revokes the
 			// sessions (verified-address.ts). Signing in whoever
 			// clicked the link gives that person the one session that is
@@ -352,7 +391,10 @@ export function createAuth() {
 				// can say the limit in plain words.
 				allowUserToCreateOrganization: async (user) =>
 					mayCreatePublisher(user as PublisherOwner),
-				organizationHooks: publisherHooks,
+				organizationHooks: {
+					...publisherHooks,
+					afterCreateInvitation: invitations.afterCreateInvitation,
+				},
 				// Up to 20 members per org on the team plan
 				membershipLimit: 20,
 				// 7-day invitation expiry
@@ -361,23 +403,7 @@ export function createAuth() {
 				// account with an invited address. Only a verified address may
 				// see, accept or reject an invitation sent to it.
 				requireEmailVerificationOnInvitation: true,
-				// biome-ignore lint/suspicious/noExplicitAny: better-auth org plugin callback type mismatch
-				sendInvitationEmail: async (params: any) => {
-					const { email, id, inviter, organization: org, role } = params;
-					// The names are only ever text in the mail: the template escapes
-					// them and puts none of them into a link.
-					const { sendOrganizationInvitation } = await import(
-						"@updatenight/email"
-					);
-					await sendOrganizationInvitation({
-						email,
-						inviterName: String(inviter.user.name),
-						organizationName: String(org.name),
-						role: String(role),
-						// better-auth hands over the id only; the page is the web app's.
-						url: `${env.CORS_ORIGIN}/accept-invitation/${encodeURIComponent(String(id))}`,
-					});
-				},
+				sendInvitationEmail: invitations.sendInvitationEmail,
 			}),
 			polar({
 				client: polarClient,
@@ -414,6 +440,8 @@ export function createAuth() {
 		],
 	});
 	serverContext = () => instance.$context;
+	signedInUserId = async (headers) =>
+		(await instance.api.getSession({ headers }))?.user.id;
 	return instance;
 }
 

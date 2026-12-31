@@ -102,10 +102,10 @@ export interface AuthOptions {
 	};
 	emailVerification: {
 		autoSignInAfterVerification?: boolean;
-		sendVerificationEmail: (input: {
-			url: string;
-			user: { email: string };
-		}) => Promise<void>;
+		sendVerificationEmail: (
+			input: { url: string; user: { email: string; id: string } },
+			request?: Request
+		) => Promise<void>;
 	};
 	trustedOrigins: (request?: Request) => string[];
 	user: { validateUserInfo: unknown };
@@ -115,6 +115,9 @@ let authOptions: AuthOptions | undefined;
 export interface OrganizationOptions {
 	allowUserToCreateOrganization: (user: Row) => Promise<boolean>;
 	organizationHooks: {
+		afterCreateInvitation: (input: {
+			invitation: { id: string };
+		}) => Promise<void>;
 		afterDeleteOrganization: (input: {
 			organization: Row & { id: string };
 			user: Row;
@@ -168,17 +171,23 @@ export class TestPolar {
 // The client the checkout route of the plugin was given.
 export let checkoutClient: TestPolar | undefined;
 
+// What the mail package answers for a mail: it never throws for a failed one.
+interface MailAnswer {
+	status: "failed" | "sent";
+}
+const SENT: MailAnswer = { status: "sent" };
 export const sendWelcome = mock(async (_to: Row) => undefined);
 export const sendMagicLink = mock(async (_to: Row, _url: string) => undefined);
 export const sendAccountVerification = mock(
-	async (_to: Row, _url: string) => undefined
+	async (_to: Row, _url: string) => SENT
 );
 export const sendPasswordLink = mock(
 	async (_to: Row, _url: string) => undefined
 );
-export const sendOrganizationInvitation = mock(
-	async (_invite: Row) => undefined
-);
+export const sendOrganizationInvitation = mock(async (_invite: Row) => SENT);
+
+// Every write through the adapter of the server.
+export const adapterUpdate = mock(async (_write: Row) => null);
 
 mock.module("@updatenight/db", () => ({
 	client: { db: () => database },
@@ -225,7 +234,7 @@ const authAdapter = {
 			...(updated[model] ?? []),
 			{ filter: where[0] ?? {}, update },
 		];
-		return Promise.resolve(null);
+		return adapterUpdate({ model, update, where });
 	},
 };
 mock.module("@polar-sh/sdk", () => ({ Polar: TestPolar }));
@@ -376,6 +385,7 @@ beforeEach(() => {
 	sendAccountVerification.mockClear();
 	sendPasswordLink.mockClear();
 	sendOrganizationInvitation.mockClear();
+	adapterUpdate.mockClear();
 });
 
 afterEach(() => {

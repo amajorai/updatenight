@@ -125,3 +125,37 @@ describe("the mail that the mailto address opens", () => {
 		expect(sorted("Re: One stop shop", "Sounds good.")).toBe("other");
 	});
 });
+
+describe("a no in the words of a person", () => {
+	const sorted = (text: string, autoSubmitted: string | null = null) =>
+		classifyReply({
+			autoSubmitted,
+			fromLocal: "founder",
+			subject: "Re: Example on Update Night",
+			text,
+		});
+
+	it("is an opt-out with either apostrophe", () => {
+		for (const text of [
+			"Please don't contact me again.",
+			"Please don’t contact me again.",
+			"Do not email us.",
+		]) {
+			expect(sorted(text)).toBe("opt-out");
+		}
+	});
+
+	it("is an opt-out when it also mentions a leave or a vacation", () => {
+		expect(
+			sorted("Not interested, please remove me. I am on parental leave.")
+		).toBe("opt-out");
+		expect(sorted("No thanks, enjoy your vacation.")).toBe("opt-out");
+	});
+
+	it("leaves an automatic answer out of office", () => {
+		expect(sorted("I am on annual leave until Monday.")).toBe("out-of-office");
+		expect(sorted("I am away. Please do not email me.", "auto-replied")).toBe(
+			"out-of-office"
+		);
+	});
+});

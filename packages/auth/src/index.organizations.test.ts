@@ -1,5 +1,6 @@
 import { describe, expect, it, spyOn } from "bun:test";
 import {
+	adapterUpdate,
 	configure,
 	deleted,
 	findSubscription,
@@ -276,6 +277,36 @@ describe("organization invitation email", () => {
 			organizationName: "<script>attack</script>",
 			role: "owner & editor",
 			url: "https://app.updatenight.test/accept-invitation/invite-123",
+		});
+	});
+
+	// account-mail.better-auth.test.ts shows the same in the real library.
+	it("takes the invitation back when its email did not go out", async () => {
+		const { organization } = configure();
+		const invitation = { id: "invite-123" };
+		const params = {
+			email: "member@example.com",
+			id: invitation.id,
+			invitation,
+			inviter: { user: { name: "Ada" } },
+			organization: { name: "A Major" },
+			role: "member",
+		};
+		const { afterCreateInvitation } = organization.organizationHooks;
+
+		await organization.sendInvitationEmail(params);
+		await afterCreateInvitation({ invitation });
+		expect(adapterUpdate).not.toHaveBeenCalled();
+
+		sendOrganizationInvitation.mockResolvedValueOnce({ status: "failed" });
+		await organization.sendInvitationEmail(params);
+		await expect(afterCreateInvitation({ invitation })).rejects.toThrow(
+			"could not be sent"
+		);
+		expect(adapterUpdate).toHaveBeenCalledWith({
+			model: "invitation",
+			update: { status: "canceled" },
+			where: [{ field: "id", value: "invite-123" }],
 		});
 	});
 });
