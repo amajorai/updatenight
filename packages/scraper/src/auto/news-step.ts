@@ -12,13 +12,14 @@ import {
 	dropRepeats,
 	type FeedStory,
 	freshItems,
+	type KnownStory,
 	type NewsFeed,
 	storyToSource,
 } from "./feeds.ts";
 import type { FetchText } from "./http.ts";
 
-/** Days of stored news whose titles count as already told. */
-const KNOWN_TITLE_DAYS = 7;
+/** Days of stored news that count as already told. */
+const KNOWN_STORY_DAYS = 7;
 const FEED_CONCURRENCY = 4;
 const FEED_MAX_BYTES = 3 * 1024 * 1024;
 const DAY_MS = 24 * 60 * 60 * 1000;
@@ -36,8 +37,8 @@ export interface NewsStepStats {
 
 export interface NewsStepDeps {
 	fetchText: FetchText;
-	/** Titles of news stored since `since`, and of feed rows still waiting. */
-	knownTitles: (since: Date) => Promise<string[]>;
+	/** The news since `since`, and the feed rows stored since then. */
+	knownStories: (since: Date) => Promise<KnownStory[]>;
 	now: Date;
 }
 
@@ -84,10 +85,10 @@ export async function collectNewsStories(
 		},
 		() => false
 	);
-	const since = new Date(deps.now.getTime() - KNOWN_TITLE_DAYS * DAY_MS);
+	const since = new Date(deps.now.getTime() - KNOWN_STORY_DAYS * DAY_MS);
 	const { dropped, kept, repeats } = dropRepeats(
 		stories,
-		await deps.knownTitles(since)
+		await deps.knownStories(since)
 	);
 	return {
 		messages: kept.map((story) => storyToSource(story, deps.now)),

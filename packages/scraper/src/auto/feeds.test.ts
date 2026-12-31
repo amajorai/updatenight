@@ -114,22 +114,35 @@ describe("feeds", () => {
 
 	test("the same story from two outlets is kept once, first outlet wins", () => {
 		const feed = DEFAULT_NEWS_FEEDS[0] as (typeof DEFAULT_NEWS_FEEDS)[number];
-		const story = (title: string, hour: number): FeedStory => ({
+		const story = (
+			title: string,
+			hour: number,
+			host = "example.com"
+		): FeedStory => ({
 			feed,
 			item: {
 				title,
-				url: `https://example.com/${hour}`,
+				url: `https://${host}/${hour}`,
 				publishedAt: new Date(`2026-12-02T0${hour}:00:00Z`),
 			},
 		});
 		const { dropped, kept, repeats } = dropRepeats(
 			[
-				story("Anthropic launches Claude agent marketplace for developers", 5),
+				story(
+					"Anthropic launches Claude agent marketplace for developers",
+					5,
+					"other.example"
+				),
 				story("Anthropic launches Claude agent marketplace", 3),
 				story("Google ships Gemini update", 4),
 				story("Vercel raises funding round", 6),
 			],
-			["Vercel raises new funding round"]
+			[
+				{
+					title: "Vercel raises new funding round",
+					url: "https://third.example/a",
+				},
+			]
 		);
 		expect(kept.map((item) => item.item.url)).toEqual([
 			"https://example.com/3",
@@ -137,9 +150,32 @@ describe("feeds", () => {
 		]);
 		expect(repeats).toBe(2);
 		expect(dropped.map((item) => item.item.url)).toEqual([
-			"https://example.com/5",
+			"https://other.example/5",
 			"https://example.com/6",
 		]);
+	});
+
+	test("one outlet's similar titles are two announcements", () => {
+		const feed = DEFAULT_NEWS_FEEDS[0] as (typeof DEFAULT_NEWS_FEEDS)[number];
+		const story = (title: string, url: string): FeedStory => ({
+			feed,
+			item: { title, url, publishedAt: new Date("2026-12-02T05:00:00Z") },
+		});
+		const page = "https://vercel.com/changelog/kimi-k3-2-flash";
+		const onGateway = "Kimi K3.2 Flash now available on AI Gateway";
+		const onZdr = "Kimi K3.2 Flash now available on Audited ZDR in AI Gateway";
+		const { dropped, kept } = dropRepeats(
+			[
+				story(onZdr, `${page}-on-audited-zdr`),
+				// The page of an earlier run is still a repeat.
+				story(onGateway, `${page}-on-ai-gateway`),
+				// Another outlet on the same story too.
+				story(onGateway, "https://other.example/kimi"),
+			],
+			[{ title: onGateway, url: `${page}-on-ai-gateway` }]
+		);
+		expect(kept.map((item) => item.item.title)).toEqual([onZdr]);
+		expect(dropped).toHaveLength(2);
 	});
 
 	test("short titles with few shared words are different stories", () => {

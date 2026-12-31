@@ -36,6 +36,7 @@ import {
 } from "./channels-step.ts";
 import { type CompileStepResult, compileStep } from "./compile-step.ts";
 import { type AutoSettings, loadAutoSettings } from "./config.ts";
+import type { KnownStory } from "./feeds.ts";
 import { createFetchText, type FetchText } from "./http.ts";
 import { linkMakersStep } from "./makers-step.ts";
 import { collectNewsStories, type NewsStepStats } from "./news-step.ts";
@@ -112,24 +113,35 @@ export async function loadAutoRunDeps(): Promise<AutoRunDeps> {
 	};
 }
 
-/** Titles of news stored since `since`, and of feed rows still waiting. */
-async function knownTitles(deps: PipelineDeps, since: Date): Promise<string[]> {
+/** The news since `since`, and the feed rows stored since then. */
+async function knownStories(
+	deps: PipelineDeps,
+	since: Date
+): Promise<KnownStory[]> {
 	const { News, RawSource } = deps.models;
 	const [news, rows] = await Promise.all([
 		News.find({ postedAt: { $gte: since } })
-			.select({ title: 1 })
+			.select({ sourceUrl: 1, title: 1 })
 			.lean(),
 		RawSource.find({ kind: "feed", createdAt: { $gte: since } })
-			.select({ "rawPayload.embeds": 1 })
+			.select({ "rawPayload.embeds": 1, url: 1 })
 			.lean(),
 	]);
 	return [
-		...news.map((item: { title?: string }) => item.title ?? ""),
+		...news.map((item: { sourceUrl?: string; title?: string }) => ({
+			title: item.title ?? "",
+			url: item.sourceUrl ?? "",
+		})),
 		...rows.map(
-			(row: { rawPayload?: { embeds?: Array<{ title?: string }> } }) =>
-				row.rawPayload?.embeds?.[0]?.title ?? ""
+			(row: {
+				rawPayload?: { embeds?: Array<{ title?: string }> };
+				url?: string;
+			}) => ({
+				title: row.rawPayload?.embeds?.[0]?.title ?? "",
+				url: row.url ?? "",
+			})
 		),
-	].filter(Boolean);
+	].filter((story) => story.title);
 }
 
 async function trendingStep(
@@ -253,7 +265,7 @@ async function runSteps(
 	const news = await collectNewsStories(
 		{
 			fetchText: deps.fetchText,
-			knownTitles: (since) => knownTitles(pipeline, since),
+			knownStories: (since) => knownStories(pipeline, since),
 			now,
 		},
 		deps.settings.feeds

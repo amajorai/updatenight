@@ -2,6 +2,8 @@
  * The news feeds the automatic scrape reads, and how their items become
  * source messages of kind "feed". Pure: the fetching is in news-step.ts.
  */
+import { storyOutlet } from "@updatenight/types/story-match";
+import { canonicalizeUrl } from "../bulk/canonical-url.ts";
 import type { SourceMessage } from "../bulk/shares.ts";
 import type { FeedItem } from "./feed-parse.ts";
 
@@ -242,16 +244,49 @@ export interface FeedStory {
 	item: FeedItem;
 }
 
+/** A story stored on an earlier run. */
+export interface KnownStory {
+	title: string;
+	url: string;
+}
+
+interface SeenStory {
+	outlet: string;
+	url: string;
+	words: Set<string>;
+}
+
+function toSeen({ title, url }: KnownStory): SeenStory {
+	const address = canonicalizeUrl(url) ?? url;
+	return {
+		outlet: storyOutlet(address),
+		url: address,
+		words: titleWords(title),
+	};
+}
+
 /**
- * Drops a story when an earlier one in the list, or one of `knownTitles`
- * (stories stored on earlier runs), tells the same thing. The list is read
- * oldest first, so the first outlet to report keeps the story.
+ * Whether a story was already told. One outlet does not tell a story twice
+ * in a few days, so two of its pages with similar titles ("X now available
+ * on Y", then "X now available on Z in Y") are two announcements.
+ */
+function isRepeat(own: SeenStory, other: SeenStory): boolean {
+	if (own.url === other.url) {
+		return true;
+	}
+	return own.outlet !== other.outlet && sameStory(own.words, other.words);
+}
+
+/**
+ * Drops a story when an earlier one in the list, or one of `known` (stored
+ * on earlier runs), tells the same thing. The list is read oldest first, so
+ * the first outlet to report keeps the story.
  */
 export function dropRepeats(
 	stories: readonly FeedStory[],
-	knownTitles: readonly string[] = []
+	known: readonly KnownStory[] = []
 ): { dropped: FeedStory[]; kept: FeedStory[]; repeats: number } {
-	const seen = knownTitles.map(titleWords);
+	const seen = known.map(toSeen);
 	const kept: FeedStory[] = [];
 	const dropped: FeedStory[] = [];
 	const oldestFirst = [...stories].sort(
@@ -260,8 +295,8 @@ export function dropRepeats(
 			(b.item.publishedAt?.getTime() ?? 0)
 	);
 	for (const story of oldestFirst) {
-		const own = titleWords(story.item.title);
-		if (seen.some((other) => sameStory(own, other))) {
+		const own = toSeen(story.item);
+		if (seen.some((other) => isRepeat(own, other))) {
 			dropped.push(story);
 			continue;
 		}
