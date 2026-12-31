@@ -86,7 +86,8 @@ describe("published catalog browsing", () => {
 			$text: { $search: "button" },
 			tags: { $in: ["forms", "inputs"] },
 		});
-		expect(listLog.sort).toEqual({ publishedAt: -1 });
+		// A search that names no order opens with its best match.
+		expect(listLog.sort).toEqual({ score: { $meta: "textScore" }, _id: 1 });
 		expect(listLog.skip).toBe(20);
 		expect(listLog.limit).toBe(10);
 		expect(await response.json()).toMatchObject({
@@ -107,6 +108,8 @@ describe("published catalog browsing", () => {
 		// The mix is for single components only: any other list is newest first.
 		await entries.request("/?kind=tool&sort=mix");
 		expect(listLog.sort).toEqual({ publishedAt: -1 });
+		await entries.request("/?kind=tool&q=claude+code&sort=newest");
+		expect(listLog.sort).toEqual({ publishedAt: -1, _id: 1 });
 		expect((await entries.request("/?sort=random")).status).toBe(400);
 	});
 

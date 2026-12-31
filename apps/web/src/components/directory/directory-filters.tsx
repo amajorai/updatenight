@@ -44,7 +44,7 @@ export function DirectoryFilters({
 	const everyComponent = type.id === "components" && view === "all";
 	// The order the view opens in needs no field in the search form.
 	const chosenSort =
-		sort && sort !== directorySorts(type.id, view)[0] ? sort : undefined;
+		sort && sort !== directorySorts(type.id, view, q)[0] ? sort : undefined;
 	return (
 		<div className="mb-8 space-y-4">
 			<div className="flex flex-col gap-3 lg:flex-row lg:items-center lg:justify-between">

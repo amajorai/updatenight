@@ -4,6 +4,7 @@ import {
 	DIRECTORY_TYPES,
 	directoryHref,
 	directorySorts,
+	emptyDirectoryTitle,
 	parseComponentsView,
 	parseDirectorySort,
 	parseDirectoryType,
@@ -60,6 +61,67 @@ describe("the order of a directory list", () => {
 		expect(parseDirectorySort("components", "libraries", "mix")).toBe("newest");
 		expect(parseDirectorySort("tools", "libraries", "random")).toBe("newest");
 		expect(directorySorts("components", "all")).not.toContain("stars");
+	});
+});
+
+describe("the order of a search", () => {
+	it("opens with the best match, in every view", () => {
+		for (const [type, view] of [
+			["all", "libraries"],
+			["tools", "libraries"],
+			["components", "all"],
+		] as const) {
+			expect(parseDirectorySort(type, view, undefined, "claude code")).toBe(
+				"best"
+			);
+			expect(directorySorts(type, view)).not.toContain("best");
+		}
+		expect(parseDirectorySort("tools", "libraries", "newest", "claude")).toBe(
+			"newest"
+		);
+	});
+
+	it("has no best match without a search", () => {
+		expect(parseDirectorySort("tools", "libraries", "best")).toBe("newest");
+		expect(parseDirectorySort("components", "all", "best", " ")).toBe("mix");
+	});
+
+	it("names newest first in a link, and leaves the best match out", () => {
+		expect(directoryHref({ q: "claude", sort: "best" })).toBe(
+			"/directory?q=claude"
+		);
+		expect(directoryHref({ q: "claude", sort: "newest" })).toBe(
+			"/directory?q=claude&sort=newest"
+		);
+		// The link that clears the search.
+		expect(directoryHref({ type: "tools", sort: "best" })).toBe(
+			"/directory?type=tools"
+		);
+	});
+});
+
+describe("the words of an empty list", () => {
+	const list = { noun: "tools", page: 1, total: 0 };
+
+	it("names a category only when one is chosen", () => {
+		expect(emptyDirectoryTitle(list)).toBe("No tools here yet.");
+		expect(emptyDirectoryTitle({ ...list, category: "Design" })).toBe(
+			"No tools in this category yet."
+		);
+		expect(emptyDirectoryTitle({ ...list, q: "zzz" })).toBe(
+			'Nothing matches "zzz" here yet.'
+		);
+	});
+
+	it("does not call a page past the last one an empty list", () => {
+		const past = "This list ends before page 900.";
+		expect(emptyDirectoryTitle({ ...list, page: 900, total: 70 })).toBe(past);
+		expect(
+			emptyDirectoryTitle({ ...list, page: 900, q: "agent", total: 70 })
+		).toBe(past);
+		expect(emptyDirectoryTitle({ ...list, page: 900 })).toBe(
+			"No tools here yet."
+		);
 	});
 });
 

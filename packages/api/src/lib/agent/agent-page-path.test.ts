@@ -91,6 +91,16 @@ describe("what an address shows", () => {
 			page: 1,
 			sort: "mix",
 		});
+		// A search opens with its best match, as the page itself does.
+		for (const [path, sort] of [
+			["/directory?q=claude+code", "best"],
+			["/directory?q=claude+code&sort=newest", "newest"],
+			["/directory?q=claude+code&sort=mix", "best"],
+			["/directory?type=components&view=all&q=button", "best"],
+			["/directory?type=components&view=all&q=button&sort=mix", "mix"],
+		] as const) {
+			expect(pageTarget(path)).toMatchObject({ sort });
+		}
 		expect(pageTarget("/directory?type=mcp&view=all").kind).toBe("directory");
 		expect(pageTarget("/news?origin=curated&page=2")).toEqual({
 			kind: "newsList",

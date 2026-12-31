@@ -2,6 +2,7 @@ import { expect, test } from "bun:test";
 import {
 	buildEntryListFilter,
 	buildEntryListPage,
+	defaultEntryListSort,
 	ENTRY_LIST_FIELDS,
 	entryListSort,
 	GITHUB_PREVIEW_IMAGE,
@@ -14,6 +15,35 @@ test("a list item carries the entry's own logo for its card", () => {
 test("a list is newest first unless another order is asked for", () => {
 	expect(entryListSort("newest")).toEqual({ publishedAt: -1 });
 	expect(entryListSort("newest", "component")).toEqual({ publishedAt: -1 });
+});
+
+test("a search opens with its best match, and keeps an order that is asked for", () => {
+	expect(defaultEntryListSort(" claude code ")).toBe("best");
+	expect(defaultEntryListSort("  ")).toBe("newest");
+	expect(defaultEntryListSort(undefined)).toBe("newest");
+	expect(entryListSort("best", "tool", { q: "claude code" })).toEqual({
+		score: { $meta: "textScore" },
+		_id: 1,
+	});
+	// Without a search there is no score to sort by.
+	expect(entryListSort("best", "tool")).toEqual({ publishedAt: -1 });
+	expect(entryListSort("best", "tool", { q: " " })).toEqual({
+		publishedAt: -1,
+	});
+	expect(entryListSort("stars", "tool", { q: "claude code" })).toEqual(
+		entryListSort("stars", "tool")
+	);
+});
+
+test("the id settles equal dates where the newest list is sorted in memory", () => {
+	const settled = { publishedAt: -1, _id: 1 };
+	// Every component of one library sync has the same date.
+	expect(
+		entryListSort("newest", "component", { componentLibrarySlug: "shadcn-ui" })
+	).toEqual(settled);
+	expect(entryListSort("newest", "component", { q: "button" })).toEqual(
+		settled
+	);
 });
 
 test("the last change of a single component is its own, of any other kind its repository's last push", () => {

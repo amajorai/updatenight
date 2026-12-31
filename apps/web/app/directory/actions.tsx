@@ -49,7 +49,8 @@ export async function loadDirectoryPage(
 	const sort = parseDirectorySort(
 		type.id,
 		componentsView,
-		filterValue(view?.sort)
+		filterValue(view?.sort),
+		q
 	);
 	const showChanged = sort === "updated";
 	if (componentsView === "all") {

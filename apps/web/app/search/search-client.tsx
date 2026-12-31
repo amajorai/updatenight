@@ -4,6 +4,7 @@ import { Button } from "@updatenight/ui/components/button";
 import { EmptyState } from "@updatenight/ui/components/empty";
 import { Input } from "@updatenight/ui/components/input";
 import { UpgradeCard } from "@updatenight/ui/components/upgrade-card";
+import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useEffect, useState } from "react";
 import { CatalogEntryCard } from "@/src/components/catalog-entry-card";
@@ -12,6 +13,7 @@ import { ListPlace } from "@/src/components/list-place";
 import { OfflineSearchResults } from "@/src/components/offline/offline-catalog";
 import { PAGE_FRAME, PAGE_TOP } from "@/src/components/page-shell";
 import { useOnline } from "@/src/lib/offline/use-online";
+import { moreResultsHref, searchCount } from "@/src/lib/search-count";
 import type { SearchEntry } from "./types";
 
 interface SearchClientProps {
@@ -19,6 +21,8 @@ interface SearchClientProps {
 	/** The search itself did not work. */
 	initialFailed?: boolean;
 	initialItems: SearchEntry[];
+	/** The one kind that was searched, when the address names one. */
+	initialKind?: string;
 	initialQuery: string;
 }
 
@@ -71,6 +75,7 @@ export function SearchClient({
 	initialItems,
 	initialBlurred,
 	initialFailed = false,
+	initialKind,
 	initialQuery,
 }: SearchClientProps) {
 	const router = useRouter();
@@ -78,6 +83,12 @@ export function SearchClient({
 	const [input, setInput] = useState(initialQuery);
 	/** What the copy on this device is searched for while there is no connection. */
 	const [offlineQuery, setOfflineQuery] = useState(initialQuery);
+
+	const moreHref = moreResultsHref(
+		initialItems.length,
+		initialQuery,
+		initialKind
+	);
 
 	useEffect(() => {
 		setInput(initialQuery);
@@ -118,8 +129,19 @@ export function SearchClient({
 			</form>
 			{online && initialQuery && !(initialBlurred || initialFailed) && (
 				<p className="mb-8 text-muted-foreground text-xs">
-					{initialItems.length} result{initialItems.length === 1 ? "" : "s"} for{" "}
+					{searchCount(initialItems.length)} for{" "}
 					<span className="text-foreground">&quot;{initialQuery}&quot;</span>
+					{moreHref && (
+						<>
+							{". "}
+							<Link
+								className="text-foreground underline underline-offset-2"
+								href={moreHref}
+							>
+								Search the whole directory
+							</Link>
+						</>
+					)}
 				</p>
 			)}
 

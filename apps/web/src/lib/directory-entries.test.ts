@@ -72,6 +72,18 @@ describe("the list of every component", () => {
 		).toBe("/api/entries?kind=component-library&sort=stars&limit=48");
 	});
 
+	it("names every order of a search but the best match, which opens it", () => {
+		const search = { kind: "tool", limit: 48, q: "claude code" } as const;
+		const plain = "/api/entries?kind=tool&q=claude+code";
+		expect(entriesQuery({ ...search, sort: "best" })).toBe(`${plain}&limit=48`);
+		expect(entriesQuery({ ...search, sort: "newest" })).toBe(
+			`${plain}&sort=newest&limit=48`
+		);
+		expect(componentsQuery({ page: 1, q: "card", sort: "best" })).toBe(
+			"/api/entries?kind=component&q=card&limit=48"
+		);
+	});
+
 	it("knows when a component and when a repository last changed", () => {
 		expect(
 			toEntry({ ...component, componentChangedAt: "2026-12-02T01:00:00.000Z" })

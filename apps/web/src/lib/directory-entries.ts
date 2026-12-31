@@ -134,8 +134,10 @@ export function entriesQuery(input: {
 	if (input.picture) {
 		params.set("picture", input.picture);
 	}
-	// Newest first is the order of the list API when none is named.
-	if (input.sort && input.sort !== "newest") {
+	// The order of the list API when none is named: the best match of a
+	// search, else newest first. "best" itself is never sent.
+	const unnamed = input.q ? "best" : "newest";
+	if (input.sort && input.sort !== "best" && input.sort !== unnamed) {
 		params.set("sort", input.sort);
 	}
 	params.set("limit", String(input.limit));

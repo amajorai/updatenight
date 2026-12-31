@@ -96,12 +96,14 @@ export function parseComponentsView(
 }
 
 /**
- * The orders of a directory list, each with the name its menu shows. "mix"
+ * The orders of a directory list, each with the name its menu shows. "best"
+ * is the order of a search, which only a list with a search has. "mix"
  * is the list of every component taking turns between its libraries; the
  * rest are orders of the list API: newest in the catalog, last changed
  * (a repository's last push, a component's last change), most GitHub stars.
  */
 export const DIRECTORY_SORT_LABELS = {
+	best: "Best match",
 	mix: "Mixed",
 	newest: "Newest",
 	updated: "Recently updated",
@@ -118,23 +120,30 @@ const EVERY_COMPONENT_SORTS: readonly DirectorySort[] = [
 	"newest",
 ];
 
-/** The orders a view offers. The first is the one it opens in. */
+/**
+ * The orders a view offers. The first is the one it opens in: with a search
+ * (`q`) that is the best match.
+ */
 export function directorySorts(
 	type: DirectoryTypeId,
-	view: ComponentsView = "libraries"
+	view: ComponentsView = "libraries",
+	q?: string
 ): readonly DirectorySort[] {
-	return type === "components" && view === "all"
-		? EVERY_COMPONENT_SORTS
-		: LIST_SORTS;
+	const sorts =
+		type === "components" && view === "all"
+			? EVERY_COMPONENT_SORTS
+			: LIST_SORTS;
+	return q?.trim() ? ["best", ...sorts] : sorts;
 }
 
 /** The order a ?sort= value names in a view, or the one the view opens in. */
 export function parseDirectorySort(
 	type: DirectoryTypeId,
 	view: ComponentsView,
-	value: string | undefined
+	value: string | undefined,
+	q?: string
 ): DirectorySort {
-	const sorts = directorySorts(type, view);
+	const sorts = directorySorts(type, view, q);
 	return sorts.find((sort) => sort === value) ?? sorts[0];
 }
 
@@ -170,7 +179,8 @@ export function directoryHref(query: DirectoryQuery = {}): string {
 	// a link from the libraries by stars to every component opens mixed.
 	const sorts = directorySorts(
 		query.type ?? "all",
-		everyComponent ? "all" : "libraries"
+		everyComponent ? "all" : "libraries",
+		q
 	);
 	if (query.sort && query.sort !== sorts[0] && sorts.includes(query.sort)) {
 		params.set("sort", query.sort);
@@ -180,4 +190,26 @@ export function directoryHref(query: DirectoryQuery = {}): string {
 	}
 	const search = params.toString();
 	return search ? `${DIRECTORY_PATH}?${search}` : DIRECTORY_PATH;
+}
+
+/**
+ * What an empty list says. A page past the last one is not an empty list, and
+ * only a chosen category is named.
+ */
+export function emptyDirectoryTitle(list: {
+	category?: string;
+	noun: string;
+	page: number;
+	q?: string;
+	total: number;
+}): string {
+	if (list.page > 1 && list.total > 0) {
+		return `This list ends before page ${list.page.toLocaleString("en-US")}.`;
+	}
+	if (list.q) {
+		return `Nothing matches "${list.q}" here yet.`;
+	}
+	return list.category
+		? `No ${list.noun} in this category yet.`
+		: `No ${list.noun} here yet.`;
 }

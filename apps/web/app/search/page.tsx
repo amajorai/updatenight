@@ -7,6 +7,7 @@ import {
 	entryMaker,
 	entryOwnLogo,
 } from "@/src/lib/catalog-entry";
+import { SEARCH_LIMIT } from "@/src/lib/search-count";
 import { NO_INDEX } from "@/src/lib/site";
 import { searchRequestHeaders } from "./request-headers";
 import { SearchClient } from "./search-client";
@@ -73,7 +74,7 @@ async function doSearch(
 		return { items: [], blurred: false, query: "" };
 	}
 	try {
-		const body: Record<string, unknown> = { q };
+		const body: Record<string, unknown> = { limit: SEARCH_LIMIT, q };
 		if (kind) {
 			body.kind = kind;
 		}
@@ -158,6 +159,7 @@ export default async function SearchPage({
 			initialBlurred={blurred}
 			initialFailed={failed}
 			initialItems={items}
+			initialKind={kind}
 			initialQuery={query}
 		/>
 	);

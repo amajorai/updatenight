@@ -15,9 +15,11 @@ import {
 import {
 	buildEntryListFilter,
 	buildEntryListPage,
+	defaultEntryListSort,
 	ENTRY_DETAIL_EXCLUDED_FIELDS,
 	ENTRY_LIST_FIELDS,
 	ENTRY_LIST_SORTS,
+	type EntryListOrder,
 	type EntryListPage,
 	entryListSort,
 } from "../lib/entry-list-query.ts";
@@ -102,7 +104,7 @@ async function sortedPage(
 	filter: Record<string, unknown>,
 	page: EntryListPage,
 	fields: "list" | "full",
-	order: Record<string, 1 | -1>
+	order: EntryListOrder
 ): Promise<ListedEntry[]> {
 	const { Entry } = await import("@updatenight/db");
 	return (await Entry.find(filter)
@@ -151,12 +153,13 @@ entries.get(
 			limit: z.coerce.number().int().min(1).max(200).default(24),
 			offset: z.coerce.number().int().min(0).max(1_000_000).optional(),
 			fields: z.enum(["list", "full"]).default("list"),
+			// "best" match of `q` first, the order of a search that names none;
 			// "newest" in the catalog first, "updated" last changed first,
 			// "stars" most GitHub stars first. "mix" takes turns between
 			// libraries, pictured components first; only a list of single
 			// components (kind=component) has it, every other list answers it
 			// newest first.
-			sort: z.enum([...ENTRY_LIST_SORTS, "mix"]).default("newest"),
+			sort: z.enum([...ENTRY_LIST_SORTS, "mix"]).optional(),
 			withTotal: z.enum(["true", "false"]).default("true"),
 		})
 	),
@@ -180,11 +183,12 @@ entries.get(
 			filter.slug = { $in: slugList(params.slugs) };
 		}
 		const page = buildEntryListPage(params);
-		const mixed = params.sort === "mix" && kind === "component";
-		const order = entryListSort(
-			params.sort === "mix" ? "newest" : params.sort,
-			kind
-		);
+		const sort = params.sort ?? defaultEntryListSort(params.q);
+		const mixed = sort === "mix" && kind === "component";
+		const order = entryListSort(sort === "mix" ? "newest" : sort, kind, {
+			componentLibrarySlug: librarySlug,
+			q: params.q,
+		});
 		const [items, total, sponsored] = await Promise.all([
 			mixed
 				? mixedComponentPage(filter, page, params.fields)

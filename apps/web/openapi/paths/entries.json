@@ -171,11 +171,10 @@
           "name": "sort",
           "in": "query",
           "required": false,
-          "description": "`newest` in the catalog first, `updated` last changed first, `stars` most GitHub stars first. `mix` takes turns between libraries and only applies with `kind=component`; other lists answer it newest first.",
+          "description": "`best` puts the best match of `q` first and is the order of a list with `q` that names none; without `q` it is the same as `newest`. `newest` in the catalog first, the order of a list without `q`. `updated` last changed first, `stars` most GitHub stars first. `mix` takes turns between libraries and only applies with `kind=component`; other lists answer it newest first.",
           "schema": {
             "type": "string",
-            "enum": ["newest", "updated", "stars", "mix"],
-            "default": "newest"
+            "enum": ["best", "newest", "updated", "stars", "mix"]
           }
         },
         {

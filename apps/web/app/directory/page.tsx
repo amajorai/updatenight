@@ -1,4 +1,5 @@
 import { EmptyState } from "@updatenight/ui/components/empty";
+import Link from "next/link";
 import { cache } from "react";
 import { directoryCard } from "@/src/components/agents/agent-list-card";
 import { CatalogEntryCard } from "@/src/components/catalog-entry-card";
@@ -7,6 +8,7 @@ import { ComponentsViewSwitch } from "@/src/components/directory/components-view
 import { DirectoryFilters } from "@/src/components/directory/directory-filters";
 import { LANDING_SUBTITLE } from "@/src/components/directory/directory-intro";
 import { DirectorySortMenu } from "@/src/components/directory/directory-sort-menu";
+import { pillClass } from "@/src/components/gallery/gallery-classes";
 import { HomeSpotlight } from "@/src/components/home/home-spotlight";
 import { InfiniteList } from "@/src/components/infinite-list";
 import { JsonLd } from "@/src/components/json-ld";
@@ -24,6 +26,7 @@ import {
 	type DirectoryTypeId,
 	directoryHref,
 	directorySorts,
+	emptyDirectoryTitle,
 	parseComponentsView,
 	parseDirectorySort,
 	parseDirectoryType,
@@ -257,19 +260,21 @@ export default async function DirectoryPage({
 		10_000
 	);
 	const view = parseComponentsView(type.id, first(params.view));
-	const sorts = directorySorts(type.id, view);
-	const sort = parseDirectorySort(type.id, view, first(params.sort));
+	const sorts = directorySorts(type.id, view, q);
+	const sort = parseDirectorySort(type.id, view, first(params.sort), q);
 	// The first page of a type, no filters, the usual order.
 	const plain = !(category || q) && page === 1 && sort === sorts[0];
 	// The landing view: the same of everything.
 	const landing = type.id === "all" && plain;
 	const title = type.id === "all" ? "Directory" : type.label;
 	const everyComponent = view === "all";
+	// The list of every component has no categories.
+	const listCategory = everyComponent ? undefined : category;
 	// In the order of the last change, each card says when that was.
 	const showChanged = sort === "updated";
 
 	const data = await fetchDirectory({
-		category: everyComponent ? undefined : category,
+		category: listCategory,
 		landing,
 		page,
 		q,
@@ -303,7 +308,7 @@ export default async function DirectoryPage({
 
 			<DirectoryFilters
 				categories={data.categories}
-				category={everyComponent ? undefined : category}
+				category={listCategory}
 				counts={data.counts}
 				q={q}
 				sort={sort}
@@ -367,11 +372,23 @@ export default async function DirectoryPage({
 
 			{shown === 0 ? (
 				<EmptyState
-					title={
-						q
-							? `Nothing matches "${q}" here yet.`
-							: `No ${noun} in this category yet.`
+					action={
+						page > 1 && (
+							<Link
+								className={pillClass(false)}
+								href={directoryHref({ type: type.id, view, category, q, sort })}
+							>
+								Go to the first page
+							</Link>
+						)
 					}
+					title={emptyDirectoryTitle({
+						category: listCategory,
+						noun,
+						page,
+						q,
+						total: data.total,
+					})}
 				/>
 			) : (
 				<InfiniteList

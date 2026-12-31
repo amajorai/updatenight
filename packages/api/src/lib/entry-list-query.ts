@@ -2,6 +2,7 @@ import type { CatalogEntryKind } from "@updatenight/types/entry";
 import type { ItemOrigin } from "@updatenight/types/origin";
 import { canonicalTag } from "@updatenight/types/tags";
 import { originFilter } from "./item-origin.ts";
+import { TEXT_SCORE } from "./keyword-search.ts";
 import { pageSkip } from "./paged-find.ts";
 
 export interface EntryListFilters {
@@ -133,23 +134,42 @@ export const buildEntryListFilter = (
 
 /**
  * The orders a list can be asked for, besides the mix of single components:
- * newest in the catalog first, last changed first, or most GitHub stars first.
+ * the best match of a search first, newest in the catalog first, last changed
+ * first, or most GitHub stars first.
  */
-export const ENTRY_LIST_SORTS = ["newest", "updated", "stars"] as const;
+export const ENTRY_LIST_SORTS = ["best", "newest", "updated", "stars"] as const;
 export type EntryListSort = (typeof ENTRY_LIST_SORTS)[number];
+
+/** The order of a list that names none: a search opens with its best match. */
+export function defaultEntryListSort(q: string | undefined): EntryListSort {
+	return q?.trim() ? "best" : "newest";
+}
+
+export type EntryListOrder = Record<string, 1 | -1 | typeof TEXT_SCORE>;
 
 /**
  * The database order of a list. "updated" reads what each kind keeps: a
  * single component the day the sync last saw it appear or change, every
  * other kind the last push to its GitHub repository. Entries without the
  * date or without stars come after the ones that have it, newest first.
- * The id settles ties, oldest first as in the newest list, so pages never
- * overlap; the entry indexes end the same way, so no order sorts in memory.
+ * The id settles ties, so pages never overlap; the entry indexes end the same
+ * way, so a list without a search does not sort in memory.
+ *
+ * "best" needs a search: any other list answers it newest first. The newest
+ * list has no id at its end, because its indexes have none and already give
+ * equal dates one fixed order. A search and the components of one library are
+ * sorted in memory in any case, and there every component of one sync has the
+ * same date, so those two do end with the id.
  */
 export function entryListSort(
 	sort: EntryListSort,
-	kind?: CatalogEntryKind
-): Record<string, 1 | -1> {
+	kind?: CatalogEntryKind,
+	list: Pick<EntryListFilters, "componentLibrarySlug" | "q"> = {}
+): EntryListOrder {
+	const searched = Boolean(list.q?.trim());
+	if (sort === "best" && searched) {
+		return { score: TEXT_SCORE, _id: 1 };
+	}
 	if (sort === "updated") {
 		return kind === "component"
 			? { componentChangedAt: -1, publishedAt: -1, _id: 1 }
@@ -158,7 +178,9 @@ export function entryListSort(
 	if (sort === "stars") {
 		return { "github.stars": -1, publishedAt: -1, _id: 1 };
 	}
-	return { publishedAt: -1 };
+	return searched || list.componentLibrarySlug
+		? { publishedAt: -1, _id: 1 }
+		: { publishedAt: -1 };
 }
 
 export const buildEntryListPage = ({

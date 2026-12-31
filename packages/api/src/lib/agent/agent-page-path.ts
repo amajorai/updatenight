@@ -63,14 +63,14 @@ export type PageTarget =
 			kind: "directory";
 			page: number;
 			query?: string;
-			sort: "newest" | "stars" | "updated";
+			sort: "best" | "newest" | "stars" | "updated";
 	  }
 	| {
 			/** Every single component of every library in one list. */
 			kind: "components";
 			page: number;
 			query?: string;
-			sort: "mix" | "newest" | "updated";
+			sort: "best" | "mix" | "newest" | "updated";
 	  }
 	| { category?: string; kind: "newsList"; origin?: "curated"; page: number }
 	| { kind: "feed" }
@@ -135,12 +135,24 @@ function searchKind(value: string | null): PageEntryKind | undefined {
 	return Object.values(DIRECTORY_KINDS).find((kind) => kind === value);
 }
 
+/** The order a list page shows: the one named, or the one it opens in. */
+function pageSort<T extends string>(
+	query: URLSearchParams,
+	offered: readonly T[],
+	opensIn: T
+): T | "best" {
+	const named = query.get("sort");
+	return (
+		offered.find((sort) => sort === named) ??
+		(words(query.get("q")) ? "best" : opensIn)
+	);
+}
+
 function listTarget(section: string, query: URLSearchParams): PageTarget {
 	switch (section) {
 		case "":
 			return { kind: "feed" };
 		case "directory": {
-			const sort = query.get("sort");
 			// Which tools are agents is a list of the web app, not in the catalog.
 			if (query.get("type") === "agents") {
 				return { kind: "other" };
@@ -150,7 +162,7 @@ function listTarget(section: string, query: URLSearchParams): PageTarget {
 					kind: "components",
 					page: pageNumber(query.get("page")),
 					query: words(query.get("q")),
-					sort: sort === "newest" || sort === "updated" ? sort : "mix",
+					sort: pageSort(query, ["mix", "newest", "updated"], "mix"),
 				};
 			}
 			return {
@@ -159,7 +171,7 @@ function listTarget(section: string, query: URLSearchParams): PageTarget {
 				kind: "directory",
 				page: pageNumber(query.get("page")),
 				query: words(query.get("q")),
-				sort: sort === "stars" || sort === "updated" ? sort : "newest",
+				sort: pageSort(query, ["newest", "stars", "updated"], "newest"),
 			};
 		}
 		case "news":

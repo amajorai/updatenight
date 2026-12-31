@@ -54,7 +54,7 @@ export async function directoryContent(
 		}),
 		LIST_FIELDS
 	)
-		.sort(entryListSort(target.sort, kind))
+		.sort(entryListSort(target.sort, kind, { q: target.query }))
 		.skip(skip)
 		.limit(LIST_ITEMS)
 		.lean()) as PageRow[];
@@ -97,7 +97,7 @@ export async function componentsContent(
 		}
 	} else {
 		rows = (await Entry.find(filter, LIST_FIELDS)
-			.sort(entryListSort(sort, kind))
+			.sort(entryListSort(sort, kind, { q: query }))
 			.skip(skip)
 			.limit(LIST_ITEMS)
 			.lean()) as PageRow[];
