@@ -9,6 +9,7 @@ import {
 } from "@/src/lib/catalog-entry";
 import { SEARCH_LIMIT } from "@/src/lib/search-count";
 import { NO_INDEX } from "@/src/lib/site";
+import { type SearchParams, searchFromAddress } from "./address";
 import { searchRequestHeaders } from "./request-headers";
 import { SearchClient } from "./search-client";
 import type { SearchEntry } from "./types";
@@ -56,9 +57,9 @@ interface SearchResult {
 export async function generateMetadata({
 	searchParams,
 }: {
-	searchParams: Promise<{ q?: string; kind?: string }>;
+	searchParams: Promise<SearchParams>;
 }): Promise<Metadata> {
-	const { q } = await searchParams;
+	const { q } = searchFromAddress(await searchParams);
 	return {
 		title: q ? `Search: ${q}` : "Search",
 		robots: NO_INDEX,
@@ -67,7 +68,7 @@ export async function generateMetadata({
 
 async function doSearch(
 	q: string,
-	kind: string | undefined,
+	kind: CatalogEntryKind | undefined,
 	visitor: Headers
 ): Promise<SearchResult> {
 	if (!q.trim()) {
@@ -144,9 +145,9 @@ async function doSearch(
 export default async function SearchPage({
 	searchParams,
 }: {
-	searchParams: Promise<{ q?: string; kind?: string }>;
+	searchParams: Promise<SearchParams>;
 }) {
-	const { q = "", kind } = await searchParams;
+	const { q, kind } = searchFromAddress(await searchParams);
 
 	const { items, blurred, failed, query } = await doSearch(
 		q,

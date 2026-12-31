@@ -90,6 +90,8 @@ export function SearchDialog({
 					className="w-full border-0 bg-background shadow-none focus-visible:border-transparent focus-visible:ring-0"
 					enterKeyHint="search"
 					inputSize="xl"
+					// The API refuses a longer text.
+					maxLength={500}
 					name="q"
 					onChange={(e) => setValue(e.target.value)}
 					onKeyDown={handleKeyDown}
