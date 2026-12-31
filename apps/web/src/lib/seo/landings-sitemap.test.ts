@@ -49,6 +49,14 @@ describe("landing pages in the sitemap", () => {
 		expect(await loadSitemapExtra()).toEqual([]);
 	});
 
+	test("an API that is down is an error, not a list without pages", async () => {
+		answer(() => new Response("down", { status: 503 }));
+		await expect(fetchLandingSitemap()).rejects.toThrow();
+		await expect(loadSitemapExtra()).rejects.toThrow();
+		// The index still lists the file.
+		expect(await loadSitemapIds()).toContain("extra-0");
+	});
+
 	test("the first extra file is always listed, more files as pages grow", async () => {
 		stubApi({ "/api/sitemap.json?part=index": { counts: { tools: 1 } } });
 		expect(await loadSitemapIds()).toEqual(["static", "tools-0", "extra-0"]);

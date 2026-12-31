@@ -2,9 +2,28 @@ import { describe, expect, test } from "bun:test";
 import { SITE_URL } from "@/src/lib/site";
 import { fakeFetch } from "@/src/testing/fake-fetch";
 import { assertWellFormedXml } from "@/src/testing/well-formed-xml";
-import { GET as feedAlias } from "../feed.xml/route";
-import { GET as newsFeed } from "../news/feed.xml/route";
-import { GET as siteFeed } from "./route";
+import { dynamic as aliasDynamic, GET as feedAlias } from "../feed.xml/route";
+import {
+	dynamic as llmsDynamic,
+	GET as llmsFull,
+} from "../llms-full.txt/route";
+import {
+	dynamic as atomDynamic,
+	GET as atomFeed,
+} from "../news/atom.xml/route";
+import {
+	dynamic as jsonDynamic,
+	GET as jsonFeed,
+} from "../news/feed.json/route";
+import {
+	dynamic as newsDynamic,
+	GET as newsFeed,
+} from "../news/feed.xml/route";
+import {
+	dynamic as toolsDynamic,
+	GET as toolsFeed,
+} from "../tools/feed.xml/route";
+import { dynamic as siteDynamic, GET as siteFeed } from "./route";
 
 const { answer, calls } = fakeFetch({ serverUrl: "http://api.test" });
 
@@ -61,12 +80,42 @@ describe("the site RSS feed", () => {
 		expect(itemsOf(news)).toBe(itemsOf(site));
 	});
 
-	test("an API that is down gives an empty but valid feed", async () => {
-		answer(() => new Response("down", { status: 503 }));
+	test("no news at all is a valid feed without items", async () => {
+		answer(() => Response.json({ items: [] }));
 		const response = await siteFeed();
 		expect(response.status).toBe(200);
 		const xml = await response.text();
 		assertWellFormedXml(xml);
 		expect(xml).not.toContain("<item>");
+	});
+});
+
+describe.each([
+	["/rss.xml", siteFeed, siteDynamic],
+	["/feed.xml", feedAlias, aliasDynamic],
+	["/news/feed.xml", newsFeed, newsDynamic],
+	["/news/atom.xml", atomFeed, atomDynamic],
+	["/news/feed.json", jsonFeed, jsonDynamic],
+	["/tools/feed.xml", toolsFeed, toolsDynamic],
+	["/llms-full.txt", llmsFull, llmsDynamic],
+])("%s", (_path, feed, dynamic) => {
+	test("answers 503 that nobody caches when the API fails", async () => {
+		for (const failed of [
+			() => new Response("down", { status: 503 }),
+			() => Response.json({ error: "no list" }),
+		]) {
+			answer(failed);
+			const response = await feed();
+			expect(response.status).toBe(503);
+			expect(response.headers.get("Cache-Control")).toBe("no-store");
+			expect(response.headers.get("Retry-After")).toBe("300");
+		}
+	});
+
+	test("asks the API every time and is never baked in at build time", async () => {
+		answer(() => Response.json({ items: [] }));
+		expect((await feed()).status).toBe(200);
+		expect(calls[0]?.init).toMatchObject({ next: { revalidate: 0 } });
+		expect(dynamic).toBe("force-dynamic");
 	});
 });

@@ -42,8 +42,20 @@ export function feedHeaders(contentType: string): Record<string, string> {
 	};
 }
 
-/** Seconds a crawler should wait before asking for a failed sitemap again. */
+/** Seconds a crawler or a feed reader should wait after a failed answer. */
 export const SITEMAP_RETRY_AFTER = 300;
+
+/** A 503 that nobody caches, so whoever asked keeps what it has and retries. */
+function unavailable(text: string): Response {
+	return new Response(text, {
+		status: 503,
+		headers: {
+			"Content-Type": "text/plain; charset=utf-8",
+			"Cache-Control": "no-store",
+			"Retry-After": String(SITEMAP_RETRY_AFTER),
+		},
+	});
+}
 
 /**
  * The answer of a sitemap whose data could not be read: 503 that nobody
@@ -52,12 +64,21 @@ export const SITEMAP_RETRY_AFTER = 300;
  */
 export function sitemapUnavailable(name: string, error: unknown): Response {
 	console.error(`[sitemap] ${name}: data unavailable`, error);
-	return new Response("Sitemap data is unavailable. Try again later.\n", {
-		status: 503,
-		headers: {
-			"Content-Type": "text/plain; charset=utf-8",
-			"Cache-Control": "no-store",
-			"Retry-After": String(SITEMAP_RETRY_AFTER),
-		},
-	});
+	return unavailable("Sitemap data is unavailable. Try again later.\n");
+}
+
+/**
+ * The answer of `build`, or a 503 when it throws because its data could not
+ * be read. An empty feed would tell every reader that all items are gone.
+ */
+export async function feedOrUnavailable(
+	name: string,
+	build: () => Promise<Response>
+): Promise<Response> {
+	try {
+		return await build();
+	} catch (error) {
+		console.error(`[feed] ${name}: data unavailable`, error);
+		return unavailable("The feed is unavailable. Try again later.\n");
+	}
 }

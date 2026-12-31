@@ -159,7 +159,13 @@ describe("public SEO feeds", () => {
 			"summary",
 			"title",
 		]);
-		expect(await response.text()).toContain("<title>Title</title>");
+		const xml = await response.text();
+		expect(xml).toContain("<title>Title</title>");
+		// The feed is as old as its newest story, not as the request.
+		expect(xml.match(/<updated>[^<]*/g)).toEqual([
+			"<updated>2026-01-01T00:00:00.000Z",
+			"<updated>2026-01-01T00:00:00.000Z",
+		]);
 	});
 
 	it("keeps the query of a story link and leaves out control characters", async () => {

@@ -10,8 +10,16 @@ import {
 } from "./sitemap";
 import { SITEMAP_EXTRA, type SitemapExtraEntry } from "./sitemap-extra";
 
-/** Sitemaps and feeds are rebuilt at most once an hour. */
+/** The big sitemap files read the API at most once an hour. */
 export const SEO_REVALIDATE = 3600;
+
+/**
+ * Feeds and the news sitemap read the API for every answer. With a kept
+ * answer, Next.js gives the first reader after the hour the old one and
+ * renews it behind that: on a path with a few readers a day, everybody gets
+ * the list of the reader before them.
+ */
+export const FEED_REVALIDATE = 0;
 
 /** URL counts of each part, or null when the API cannot answer. */
 export async function fetchSitemapCounts(): Promise<SitemapCounts | null> {
@@ -29,10 +37,20 @@ export async function fetchSitemapCounts(): Promise<SitemapCounts | null> {
 
 /**
  * SITEMAP_EXTRA plus the index-worthy landing pages (category landings and
- * alternatives pages of feat/seo-pages) the API lists.
+ * alternatives pages of feat/seo-pages) the API lists. Throws when the API
+ * cannot answer, so the file is an error and not an empty list.
  */
 export async function loadSitemapExtra(): Promise<SitemapExtraEntry[]> {
 	return [...SITEMAP_EXTRA, ...(await fetchLandingSitemap())];
+}
+
+/** How many extra pages there are; 1 when the API cannot answer. */
+async function countSitemapExtra(): Promise<number> {
+	try {
+		return Math.max(1, (await loadSitemapExtra()).length);
+	} catch {
+		return 1;
+	}
 }
 
 /**
@@ -42,11 +60,11 @@ export async function loadSitemapExtra(): Promise<SitemapExtraEntry[]> {
  * revalidation fills it.
  */
 export async function loadSitemapIds(): Promise<string[]> {
-	const [counts, extra] = await Promise.all([
+	const [counts, extraCount] = await Promise.all([
 		fetchSitemapCounts(),
-		loadSitemapExtra(),
+		countSitemapExtra(),
 	]);
-	return sitemapIds(counts, { extraCount: Math.max(1, extra.length) });
+	return sitemapIds(counts, { extraCount });
 }
 
 /**
@@ -83,7 +101,7 @@ export async function fetchSitemapPart(
 export async function fetchRecentNews(): Promise<unknown[]> {
 	const path = "/api/sitemap.json?part=news";
 	const data = await publicFetch<unknown>(path, {
-		revalidate: SEO_REVALIDATE,
+		revalidate: FEED_REVALIDATE,
 	});
 	return sitemapItemsOf<unknown>(data, path);
 }

@@ -402,7 +402,8 @@ seo.get("/news.xml", async (c) => {
 		.lean();
 
 	const base = serverSiteUrl();
-	const now = new Date().toISOString();
+	// The date of the newest story: a reader takes a new date as a change.
+	const updated = (items[0]?.postedAt ?? new Date()).toISOString();
 	const feedEntries = items
 		.map(
 			(n) => `  <entry>
@@ -422,7 +423,7 @@ seo.get("/news.xml", async (c) => {
   <link href="${base}/news"/>
   <link rel="self" href="${base}/api/news.xml"/>
   <id>${base}/news</id>
-  <updated>${now}</updated>
+  <updated>${updated}</updated>
 ${feedEntries}
 </feed>`;
 

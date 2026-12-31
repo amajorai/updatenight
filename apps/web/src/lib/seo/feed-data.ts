@@ -1,6 +1,5 @@
 import { publicFetch } from "@/src/lib/public-api";
 import { SITE_URL } from "@/src/lib/site";
-import { itemsOf } from "./api-shape";
 import {
 	type ApiFeedEntry,
 	type ApiFeedNews,
@@ -12,20 +11,15 @@ import {
 } from "./feeds";
 import { type SITE_FEED, SITE_NAME } from "./metadata";
 import { LIST_PAGES, type NEWS_FEEDS, TOOLS_FEED } from "./pages";
-import { SEO_REVALIDATE } from "./sitemap-data";
-import { feedHeaders } from "./xml";
+import { FEED_REVALIDATE, sitemapItemsOf } from "./sitemap-data";
+import { feedHeaders, feedOrUnavailable } from "./xml";
 
+/** The items of a list. Throws when the API cannot answer. */
 async function fetchItems<T>(path: string): Promise<T[]> {
-	try {
-		const data = await publicFetch<unknown>(path, {
-			revalidate: SEO_REVALIDATE,
-		});
-		return itemsOf<T>(data);
-	} catch {
-		// API down (also during a build without the API): an empty feed now,
-		// the next revalidation fills it.
-		return [];
-	}
+	const data = await publicFetch<unknown>(path, {
+		revalidate: FEED_REVALIDATE,
+	});
+	return sitemapItemsOf<T>(data, path);
 }
 
 /** A path that serves the news feed: /news/* or the site feed paths. */
@@ -54,12 +48,12 @@ export async function newsChannel(
  * The RSS answer of the news feed at `feedPath`, which is also its self link.
  * /news/feed.xml, /rss.xml and /feed.xml all serve it.
  */
-export async function newsRssResponse(
-	feedPath: NewsFeedPath
-): Promise<Response> {
-	const channel = await newsChannel(feedPath);
-	return new Response(buildRss(channel, new Date()), {
-		headers: feedHeaders("application/rss+xml"),
+export function newsRssResponse(feedPath: NewsFeedPath): Promise<Response> {
+	return feedOrUnavailable(feedPath, async () => {
+		const channel = await newsChannel(feedPath);
+		return new Response(buildRss(channel, new Date()), {
+			headers: feedHeaders("application/rss+xml"),
+		});
 	});
 }
 

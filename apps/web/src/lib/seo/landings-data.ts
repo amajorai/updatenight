@@ -152,30 +152,34 @@ export async function fetchPublisherEntries(
 }
 
 /**
- * The index-worthy landing pages for the sitemap; empty when the API cannot
- * answer or is older than the landing route.
+ * The index-worthy landing pages for the sitemap; empty when the API is older
+ * than the landing route. Throws when the API cannot answer.
  */
 export async function fetchLandingSitemap(): Promise<SitemapExtraEntry[]> {
+	let data: unknown;
 	try {
-		const data = await publicFetch<unknown>("/api/landings/sitemap", {
+		data = await publicFetch<unknown>("/api/landings/sitemap", {
 			revalidate: 3600,
 		});
-		return itemsOf<Record<string, unknown>>(data).flatMap((item) => {
-			const path = item?.path;
-			const lastmod = item?.lastmod;
-			if (typeof path !== "string" || !path.startsWith("/")) {
-				return [];
-			}
-			const priority = Number(item.priority);
-			return [
-				{
-					path,
-					...(typeof lastmod === "string" ? { lastModified: lastmod } : {}),
-					...(Number.isFinite(priority) ? { priority } : {}),
-				},
-			];
-		});
-	} catch {
-		return [];
+	} catch (error) {
+		if (isNotFoundError(error)) {
+			return [];
+		}
+		throw error;
 	}
+	return itemsOf<Record<string, unknown>>(data).flatMap((item) => {
+		const path = item?.path;
+		const lastmod = item?.lastmod;
+		if (typeof path !== "string" || !path.startsWith("/")) {
+			return [];
+		}
+		const priority = Number(item.priority);
+		return [
+			{
+				path,
+				...(typeof lastmod === "string" ? { lastModified: lastmod } : {}),
+				...(Number.isFinite(priority) ? { priority } : {}),
+			},
+		];
+	});
 }

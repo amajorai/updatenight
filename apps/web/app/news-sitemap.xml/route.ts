@@ -8,7 +8,7 @@ import { feedHeaders, sitemapUnavailable } from "@/src/lib/seo/xml";
 import { SITE_URL } from "@/src/lib/site";
 
 // Built per request, never at build time: a build without the API must not
-// bake in an empty file. The API answer itself is cached for an hour.
+// bake in an empty file.
 export const dynamic = "force-dynamic";
 
 /**

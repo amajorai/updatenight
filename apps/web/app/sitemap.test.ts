@@ -107,6 +107,7 @@ describe("sitemap files", () => {
 		answer(() => new Response("down", { status: 502 }));
 		await expect(sitemap({ id: Promise.resolve("news-0") })).rejects.toThrow();
 		await expect(sitemap({ id: Promise.resolve("tools-0") })).rejects.toThrow();
+		await expect(sitemap({ id: Promise.resolve("extra-0") })).rejects.toThrow();
 
 		stubApi({ "/api/sitemap.json?part=news&page=0": { error: "old API" } });
 		await expect(sitemap({ id: Promise.resolve("news-0") })).rejects.toThrow(
