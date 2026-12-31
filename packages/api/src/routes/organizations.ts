@@ -5,6 +5,7 @@ import {
 } from "@aws-sdk/client-s3";
 import { zValidator } from "@hono/zod-validator";
 import { fetchPreview, previewMetadata } from "@updatenight/api/preview";
+import { isObjectId } from "@updatenight/db/object-id";
 import { Hono } from "hono";
 import { z } from "zod";
 import { assertOrgMember } from "../lib/org-member.ts";
@@ -53,7 +54,7 @@ organizations.post(
 	zValidator(
 		"json",
 		z.object({
-			entryId: z.string().min(1),
+			entryId: z.string().refine(isObjectId, "This is not an entry."),
 			tags: z.array(z.string()).default([]),
 			note: z.string().max(4096).optional(),
 		})
@@ -105,6 +106,9 @@ organizations.patch(
 		if (!member) {
 			return c.json({ error: "Forbidden" }, 403);
 		}
+		if (!isObjectId(saveId)) {
+			return c.json({ error: "Not found" }, 404);
+		}
 
 		const { Save } = await import("@updatenight/db");
 
@@ -133,6 +137,9 @@ organizations.delete("/:orgId/library/:saveId", async (c) => {
 	if (!member) {
 		return c.json({ error: "Forbidden" }, 403);
 	}
+	if (!isObjectId(saveId)) {
+		return c.json({ error: "Not found" }, 404);
+	}
 
 	const { Save } = await import("@updatenight/db");
 
@@ -158,6 +165,9 @@ organizations.get("/:orgId/library/check", async (c) => {
 	const member = await assertOrgMember(user.id, orgId);
 	if (!member) {
 		return c.json({ error: "Forbidden" }, 403);
+	}
+	if (!(entryId && isObjectId(entryId))) {
+		return c.json({ error: "entryId must be the id of an entry." }, 400);
 	}
 
 	const { Save } = await import("@updatenight/db");
@@ -415,6 +425,9 @@ organizations.delete("/:orgId/tools/:toolId", async (c) => {
 	if (!member) {
 		return c.json({ error: "Forbidden" }, 403);
 	}
+	if (!isObjectId(toolId)) {
+		return c.json({ error: "Not found" }, 404);
+	}
 	const { OrgTool } = await import("@updatenight/db");
 	const deleted = await OrgTool.findOneAndDelete({ _id: toolId, orgId });
 	if (!deleted) {
@@ -430,6 +443,9 @@ organizations.post("/:orgId/tools/:toolId/submit", async (c) => {
 	const member = await assertOrgMember(user.id, orgId);
 	if (!member) {
 		return c.json({ error: "Forbidden" }, 403);
+	}
+	if (!isObjectId(toolId)) {
+		return c.json({ error: "Not found" }, 404);
 	}
 	const { OrgTool } = await import("@updatenight/db");
 	// biome-ignore lint/suspicious/noExplicitAny: mongoose lean type

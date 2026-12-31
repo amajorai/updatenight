@@ -13,6 +13,9 @@ import type { AppEnv } from "../types.ts";
 // Storage, the database, the auth API and the public write budget are
 // stubbed, so nothing leaves the process.
 const ORG = "org-1";
+const ENTRY = "64b7f0c2a1b2c3d4e5f60711";
+const SAVE = "64b7f0c2a1b2c3d4e5f60712";
+const TOOL = "64b7f0c2a1b2c3d4e5f60713";
 const NEW_LOGO_KEY = /^org-logos\/org-1\/[0-9a-f-]{36}\.png$/;
 
 let currentUser: AppEnv["Variables"]["user"] = null;
@@ -115,11 +118,11 @@ beforeEach(() => {
 	storage.reset();
 	saves = [];
 	savesQuery = {};
-	deletedSave = { _id: "save-1" };
+	deletedSave = { _id: SAVE };
 	tools = [];
 	storedTool = null;
-	claimedTool = { _id: "tool-1" };
-	deletedTool = { _id: "tool-1" };
+	claimedTool = { _id: TOOL };
+	deletedTool = { _id: TOOL };
 	submitFailure = null;
 	for (const fn of [
 		updateOrganization,
@@ -147,13 +150,13 @@ describe("organization membership", () => {
 		membership = null;
 		for (const [method, path] of [
 			["GET", "/library"],
-			["DELETE", "/library/save-1"],
+			["DELETE", `/library/${SAVE}`],
 			["GET", "/library/check?entryId=e"],
 			["POST", "/logo"],
 			["DELETE", "/logo"],
 			["GET", "/tools"],
-			["DELETE", "/tools/tool-1"],
-			["POST", "/tools/tool-1/submit"],
+			["DELETE", `/tools/${TOOL}`],
+			["POST", `/tools/${TOOL}/submit`],
 		] as const) {
 			expect((await request(method, path)).status).toBe(403);
 		}
@@ -165,6 +168,26 @@ describe("organization membership", () => {
 		expect(storage.calls).toEqual([]);
 	});
 
+	it("answers a member's wrong id without asking the database", async () => {
+		for (const [method, path, status] of [
+			["DELETE", "/library/save-1", 404],
+			["GET", "/library/check?entryId=entry-1", 400],
+			["GET", "/library/check", 400],
+			["DELETE", "/tools/tool-1", 404],
+			["POST", "/tools/tool-1/submit", 404],
+		] as const) {
+			expect((await request(method, path)).status).toBe(status);
+		}
+		for (const read of [
+			Save.find,
+			Save.findOneAndDelete,
+			OrgTool.findOne,
+			OrgTool.findOneAndDelete,
+		]) {
+			expect(read).not.toHaveBeenCalled();
+		}
+	});
+
 	it("requires a signed-in user", async () => {
 		currentUser = null;
 		expect((await request("GET", "/library")).status).toBe(401);
@@ -174,7 +197,7 @@ describe("organization membership", () => {
 
 describe("team library", () => {
 	it("lists the saves of this organization only", async () => {
-		saves = [{ _id: "save-1" }];
+		saves = [{ _id: SAVE }];
 		const response = await request("GET", "/library");
 
 		expect(await response.json()).toEqual(saves);
@@ -183,7 +206,7 @@ describe("team library", () => {
 
 	it("fills in published entries only and keeps the save of any other", async () => {
 		saves = [
-			{ _id: "save-1", entryId: { _id: "entry-1", name: "Live tool" } },
+			{ _id: SAVE, entryId: { _id: "entry-1", name: "Live tool" } },
 			{ _id: "save-2", entryId: null },
 		];
 		const response = await request("GET", "/library");
@@ -197,37 +220,37 @@ describe("team library", () => {
 	});
 
 	it("lets a member delete only saves they added, and an admin any save", async () => {
-		await request("DELETE", "/library/save-1");
+		await request("DELETE", `/library/${SAVE}`);
 		expect(Save.findOneAndDelete.mock.calls[0]?.[0]).toEqual({
-			_id: "save-1",
+			_id: SAVE,
 			organizationId: ORG,
 			userId: "user-1",
 		});
 
 		membership = { role: "admin" };
-		await request("DELETE", "/library/save-1");
+		await request("DELETE", `/library/${SAVE}`);
 		expect(Save.findOneAndDelete.mock.calls[1]?.[0]).toEqual({
-			_id: "save-1",
+			_id: SAVE,
 			organizationId: ORG,
 		});
 	});
 
 	it("answers 404 when there is no such save to delete", async () => {
 		deletedSave = null;
-		expect((await request("DELETE", "/library/save-1")).status).toBe(404);
+		expect((await request("DELETE", `/library/${SAVE}`)).status).toBe(404);
 	});
 
 	it("reports whether an entry is in the team library", async () => {
 		saves = [{ _id: "save-9" }];
-		const saved = await request("GET", "/library/check?entryId=entry-1");
+		const saved = await request("GET", `/library/check?entryId=${ENTRY}`);
 		expect(await saved.json()).toEqual({ saved: true, saveId: "save-9" });
 		expect(Save.find.mock.calls[0]?.[0]).toEqual({
 			organizationId: ORG,
-			entryId: "entry-1",
+			entryId: ENTRY,
 		});
 
 		saves = [];
-		const missing = await request("GET", "/library/check?entryId=entry-2");
+		const missing = await request("GET", `/library/check?entryId=${ENTRY}`);
 		expect(await missing.json()).toEqual({ saved: false });
 	});
 });
@@ -366,7 +389,7 @@ describe("organization logo", () => {
 
 describe("private tools", () => {
 	it("lists the tools of this organization", async () => {
-		tools = [{ _id: "tool-1" }];
+		tools = [{ _id: TOOL }];
 		const response = await request("GET", "/tools");
 
 		expect(await response.json()).toEqual(tools);
@@ -374,20 +397,20 @@ describe("private tools", () => {
 	});
 
 	it("deletes a tool of this organization only", async () => {
-		expect((await request("DELETE", "/tools/tool-1")).status).toBe(200);
+		expect((await request("DELETE", `/tools/${TOOL}`)).status).toBe(200);
 		expect(OrgTool.findOneAndDelete.mock.calls[0]?.[0]).toEqual({
-			_id: "tool-1",
+			_id: TOOL,
 			orgId: ORG,
 		});
 
 		deletedTool = null;
-		expect((await request("DELETE", "/tools/tool-2")).status).toBe(404);
+		expect((await request("DELETE", `/tools/${TOOL}`)).status).toBe(404);
 	});
 });
 
 describe("public submission of a private tool", () => {
 	const tool = {
-		_id: "tool-1",
+		_id: TOOL,
 		name: "Org Tool",
 		ogImage: "https://cdn.example.test/tool.png",
 		orgId: ORG,
@@ -397,11 +420,11 @@ describe("public submission of a private tool", () => {
 	};
 
 	it("answers 404 for a tool of another organization", async () => {
-		const response = await request("POST", "/tools/tool-1/submit");
+		const response = await request("POST", `/tools/${TOOL}/submit`);
 
 		expect(response.status).toBe(404);
 		expect(OrgTool.findOne.mock.calls[0]?.[0]).toEqual({
-			_id: "tool-1",
+			_id: TOOL,
 			orgId: ORG,
 		});
 		expect(submitPublicTool).not.toHaveBeenCalled();
@@ -409,21 +432,21 @@ describe("public submission of a private tool", () => {
 
 	it("submits once: an earlier or a racing submission answers 409", async () => {
 		storedTool = { ...tool, submittedPublicly: true };
-		expect((await request("POST", "/tools/tool-1/submit")).status).toBe(409);
+		expect((await request("POST", `/tools/${TOOL}/submit`)).status).toBe(409);
 
 		storedTool = tool;
 		claimedTool = null;
-		expect((await request("POST", "/tools/tool-1/submit")).status).toBe(409);
+		expect((await request("POST", `/tools/${TOOL}/submit`)).status).toBe(409);
 		expect(submitPublicTool).not.toHaveBeenCalled();
 	});
 
 	it("claims the tool, then submits its URL and metadata for the member", async () => {
 		storedTool = tool;
-		const response = await request("POST", "/tools/tool-1/submit");
+		const response = await request("POST", `/tools/${TOOL}/submit`);
 
 		expect(await response.json()).toEqual({ ok: true });
 		expect(OrgTool.findOneAndUpdate.mock.calls[0]).toEqual([
-			{ _id: "tool-1", orgId: ORG, submittedPublicly: { $ne: true } },
+			{ _id: TOOL, orgId: ORG, submittedPublicly: { $ne: true } },
 			{ $set: { submittedPublicly: true } },
 		]);
 		const [submitted, userId, orgId] = submitPublicTool.mock.calls[0] ?? [];
@@ -435,11 +458,11 @@ describe("public submission of a private tool", () => {
 	it("releases the claim and answers 429 when the public budget is spent", async () => {
 		storedTool = tool;
 		submitFailure = new PublicWriteLimitError("Too many submissions");
-		const response = await request("POST", "/tools/tool-1/submit");
+		const response = await request("POST", `/tools/${TOOL}/submit`);
 
 		expect(response.status).toBe(429);
 		expect(OrgTool.updateOne.mock.calls[0]).toEqual([
-			{ _id: "tool-1", orgId: ORG },
+			{ _id: TOOL, orgId: ORG },
 			{ $set: { submittedPublicly: false } },
 		]);
 	});
@@ -447,7 +470,7 @@ describe("public submission of a private tool", () => {
 	it("releases the claim on any other failure too", async () => {
 		storedTool = tool;
 		submitFailure = new Error("database down");
-		const response = await request("POST", "/tools/tool-1/submit");
+		const response = await request("POST", `/tools/${TOOL}/submit`);
 
 		expect(response.status).toBe(500);
 		expect(OrgTool.updateOne).toHaveBeenCalledTimes(1);

@@ -21,6 +21,8 @@ import { assertOrgMember } from "./organizations.ts";
 /** Domains one team may hold at once. */
 export const MAX_DOMAINS_PER_ORG = 10;
 
+const TOO_MANY_DOMAINS = `A team can hold ${MAX_DOMAINS_PER_ORG} domains.`;
+
 const orgDomains = new Hono<AppEnv>();
 
 orgDomains.use("/:orgId/domains", requireUserMiddleware());
@@ -67,10 +69,7 @@ orgDomains.post(
 		const { DomainVerification } = await connectedDb();
 		const count = await DomainVerification.countDocuments({ orgId });
 		if (count >= MAX_DOMAINS_PER_ORG) {
-			return c.json(
-				{ error: `A team can hold ${MAX_DOMAINS_PER_ORG} domains.` },
-				409
-			);
+			return c.json({ error: TOO_MANY_DOMAINS }, 409);
 		}
 		const existing = await DomainVerification.findOne({ orgId, domain }).lean();
 		if (existing) {
@@ -83,6 +82,14 @@ orgDomains.post(
 				token: newDomainToken(),
 				createdBy: user.id,
 			});
+			// Requests at the same moment can all find room, so count again.
+			if (
+				(await DomainVerification.countDocuments({ orgId })) >
+				MAX_DOMAINS_PER_ORG
+			) {
+				await DomainVerification.deleteOne({ _id: created._id, orgId });
+				return c.json({ error: TOO_MANY_DOMAINS }, 409);
+			}
 			return c.json(domainShape(created.toObject() as DomainDoc), 201);
 		} catch (error) {
 			if ((error as { code?: number }).code === 11_000) {

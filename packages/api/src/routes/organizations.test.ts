@@ -8,6 +8,8 @@ const previewHtml = `
 	<meta property="og:description" content="A useful team tool">
 	<meta property="og:image" content="https://cdn.example.test/org-tool.png">
 `;
+const ENTRY = "64b7f0c2a1b2c3d4e5f60711";
+const SAVE = "64b7f0c2a1b2c3d4e5f60712";
 let currentUser: AppEnv["Variables"]["user"] = {
 	id: "member-user",
 	email: "member@example.test",
@@ -61,7 +63,7 @@ beforeEach(() => {
 	currentUser = { id: "member-user", email: "member@example.test" };
 	membership = { role: "member" };
 	duplicateSave = null;
-	updatedSave = { _id: "save-1", note: "Updated" };
+	updatedSave = { _id: SAVE, note: "Updated" };
 	findMembership.mockClear();
 	findSaveByEntry.mockClear();
 	createSave.mockClear();
@@ -82,7 +84,7 @@ describe("organization library access", () => {
 		const response = await organizations.request("/org-1/library", {
 			method: "POST",
 			headers: { "Content-Type": "application/json" },
-			body: JSON.stringify({ entryId: "entry-1", tags: ["agents"] }),
+			body: JSON.stringify({ entryId: ENTRY, tags: ["agents"] }),
 		});
 
 		expect(response.status).toBe(201);
@@ -92,10 +94,10 @@ describe("organization library access", () => {
 		});
 		expect(findSaveByEntry).toHaveBeenCalledWith({
 			organizationId: "org-1",
-			entryId: "entry-1",
+			entryId: ENTRY,
 		});
 		expect(createSave).toHaveBeenCalledWith({
-			entryId: "entry-1",
+			entryId: ENTRY,
 			organizationId: "org-1",
 			tags: ["agents"],
 			userId: "member-user",
@@ -107,7 +109,7 @@ describe("organization library access", () => {
 		const response = await organizations.request("/org-1/library", {
 			method: "POST",
 			headers: { "Content-Type": "application/json" },
-			body: JSON.stringify({ entryId: "entry-1" }),
+			body: JSON.stringify({ entryId: ENTRY }),
 		});
 
 		expect(response.status).toBe(409);
@@ -120,7 +122,7 @@ describe("organization library access", () => {
 		const response = await organizations.request("/org-1/library", {
 			method: "POST",
 			headers: { "Content-Type": "application/json" },
-			body: JSON.stringify({ entryId: "entry-1" }),
+			body: JSON.stringify({ entryId: ENTRY }),
 		});
 
 		expect(response.status).toBe(403);
@@ -130,19 +132,16 @@ describe("organization library access", () => {
 
 	it("limits member edits to saves they added", async () => {
 		updatedSave = null;
-		const response = await organizations.request(
-			"/org-1/library/save-from-another-member",
-			{
-				method: "PATCH",
-				headers: { "Content-Type": "application/json" },
-				body: JSON.stringify({ note: "Change" }),
-			}
-		);
+		const response = await organizations.request(`/org-1/library/${SAVE}`, {
+			method: "PATCH",
+			headers: { "Content-Type": "application/json" },
+			body: JSON.stringify({ note: "Change" }),
+		});
 
 		expect(response.status).toBe(404);
 		expect(findSaveAndUpdate).toHaveBeenCalledWith(
 			{
-				_id: "save-from-another-member",
+				_id: SAVE,
 				organizationId: "org-1",
 				userId: "member-user",
 			},
@@ -153,7 +152,7 @@ describe("organization library access", () => {
 
 	it("lets organization admins edit any save in their organization", async () => {
 		membership = { role: "admin" };
-		const response = await organizations.request("/org-1/library/save-1", {
+		const response = await organizations.request(`/org-1/library/${SAVE}`, {
 			method: "PATCH",
 			headers: { "Content-Type": "application/json" },
 			body: JSON.stringify({ note: "Reviewed" }),
@@ -161,10 +160,25 @@ describe("organization library access", () => {
 
 		expect(response.status).toBe(200);
 		expect(findSaveAndUpdate).toHaveBeenCalledWith(
-			{ _id: "save-1", organizationId: "org-1" },
+			{ _id: SAVE, organizationId: "org-1" },
 			{ note: "Reviewed" },
 			{ new: true }
 		);
+	});
+
+	it("answers a wrong id without asking the database", async () => {
+		const send = (method: string, path: string, body: object) =>
+			organizations.request(`/org-1/library${path}`, {
+				method,
+				headers: { "Content-Type": "application/json" },
+				body: JSON.stringify(body),
+			});
+
+		expect((await send("POST", "", { entryId: "entry-1" })).status).toBe(400);
+		expect((await send("PATCH", "/save-1", { note: "Hi" })).status).toBe(404);
+		expect(findSaveByEntry).not.toHaveBeenCalled();
+		expect(createSave).not.toHaveBeenCalled();
+		expect(findSaveAndUpdate).not.toHaveBeenCalled();
 	});
 
 	it("creates organization tools using safe public metadata previews", async () => {

@@ -29,7 +29,7 @@ import { polarClient, withAccountMetadata } from "./lib/payments";
 import { passwordResetOptions } from "./password-reset";
 import { planCheckoutProducts } from "./plan-products";
 import { syncPolarCustomer } from "./polar-customer";
-import { publisherHooks } from "./publisher-hooks";
+import { publisherHooks, takeBackInvitationsOf } from "./publisher-hooks";
 import { mayCreatePublisher, type PublisherOwner } from "./publisher-limit";
 import { clientIpOptions, rateLimitOptions } from "./rate-limit";
 import { recordSignupReferral, requestHeadersOf } from "./referral-signup";
@@ -37,6 +37,7 @@ import {
 	getConfiguredSocialProviders,
 	socialProviderEnvironment,
 } from "./social-providers";
+import { teamLeave } from "./team-leave";
 import { createTrustedOrigins } from "./trusted-origins";
 import {
 	markDeviceSession,
@@ -405,6 +406,8 @@ export function createAuth() {
 				requireEmailVerificationOnInvitation: true,
 				sendInvitationEmail: invitations.sendInvitationEmail,
 			}),
+			// The open invitations of an admin who leaves go with them.
+			teamLeave(takeBackInvitationsOf),
 			polar({
 				client: polarClient,
 				enableCustomerPortal: true,

@@ -59,6 +59,7 @@ const BrandClaim = {
 		record(claimCalls, "create", args);
 		return Promise.resolve(args[0]);
 	},
+	find: () => fakeQuery([]),
 	findOne: (...args: unknown[]) => {
 		record(claimCalls, "findOne", args);
 		return Promise.resolve(pendingClaim);

@@ -74,8 +74,9 @@ export interface PublicJob {
 	location: string;
 	open: boolean;
 	/**
-	 * Whoever posted it has a confirmed email address on a domain the team
-	 * has verified. The address itself never leaves the API.
+	 * Whoever posted it is still in the team and has a confirmed email address
+	 * on a domain the team has verified. The address itself never leaves the
+	 * API.
 	 */
 	posterVerified: boolean;
 	remote: JobRemote;

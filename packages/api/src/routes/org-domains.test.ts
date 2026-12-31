@@ -34,6 +34,8 @@ interface Row {
 	token: string;
 }
 let rows: Row[] = [];
+// Domains that another request adds while this one is being stored.
+let meanwhile: Row[] = [];
 const checks: string[] = [];
 const synced: string[] = [];
 
@@ -59,8 +61,14 @@ const DomainVerification = {
 	}),
 	create: (doc: Omit<Row, "_id" | "status">) => {
 		const row = { ...doc, _id: ID, status: "pending" };
-		rows.push(row);
-		return Promise.resolve({ toObject: () => row });
+		rows.push(row, ...meanwhile);
+		return Promise.resolve({ _id: ID, toObject: () => row });
+	},
+	deleteOne: (filter: { _id: string; orgId: string }) => {
+		rows = rows.filter(
+			(r) => !(r._id === filter._id && r.orgId === filter.orgId)
+		);
+		return Promise.resolve({ deletedCount: 1 });
 	},
 	findOneAndDelete: (filter: { _id: string; orgId: string }) => {
 		const row = rows.find(
@@ -100,6 +108,7 @@ const add = (domain: string) =>
 beforeEach(() => {
 	role = "owner";
 	rows = [];
+	meanwhile = [];
 	checks.length = 0;
 	synced.length = 0;
 });
@@ -140,6 +149,26 @@ test("adding normalizes the domain, hands back what to publish, and refuses repe
 	);
 	expect((await add("acme.com")).status).toBe(409);
 	expect((await add("localhost")).status).toBe(400);
+});
+
+test("a team keeps to 10 domains, also when two are added at the same moment", async () => {
+	const other = (i: number): Row => ({
+		_id: `other-${i}`,
+		domain: `d${i}.com`,
+		orgId: "org-1",
+		status: "pending",
+		token: "t",
+	});
+	rows = Array.from({ length: 9 }, (_, i) => other(i));
+	meanwhile = [other(9)];
+	expect((await add("acme.com")).status).toBe(409);
+	expect(rows).toHaveLength(10);
+	expect(rows.some((row) => row.domain === "acme.com")).toBe(false);
+	// Full before the request.
+	expect((await add("acme.com")).status).toBe(409);
+	rows = rows.slice(1);
+	meanwhile = [];
+	expect((await add("acme.com")).status).toBe(201);
 });
 
 test("check now runs the check once, then asks to wait", async () => {

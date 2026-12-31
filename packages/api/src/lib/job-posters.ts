@@ -2,12 +2,13 @@ import { isObjectId } from "@updatenight/db/object-id";
 import { connectedDb } from "./connected-db.ts";
 import type { JobRow } from "./jobs.ts";
 import { domainCovers, isFreeMail } from "./shared-hosts.ts";
+import { storedIds } from "./stored-ids.ts";
 
 /**
  * Whether the person who posted a job really works there, as far as an email
- * address can tell: their account's address is confirmed and is on a domain
- * the team has verified. Only the yes or no leaves this file, never the
- * address or who the poster is.
+ * address can tell: they are still in the team, and their account's address
+ * is confirmed and is on a domain the team has verified. Only the yes or no
+ * leaves this file, never the address or who the poster is.
  */
 
 type PostedJob = Pick<JobRow, "_id" | "createdBy" | "orgId">;
@@ -31,17 +32,26 @@ async function readPosters(jobs: readonly PostedJob[]): Promise<Set<string>> {
 	if (posterIds.length === 0) {
 		return new Set();
 	}
-	const { DomainVerification, User } = await connectedDb();
-	const [users, domains] = await Promise.all([
+	const orgIds = [...new Set(jobs.map((job) => job.orgId))];
+	const { client, DomainVerification, User } = await connectedDb();
+	const [users, domains, members] = await Promise.all([
 		User.find({ _id: { $in: posterIds } })
 			.select("email emailVerified")
 			.lean<{ _id: unknown; email?: string; emailVerified?: boolean }[]>(),
 		DomainVerification.find({
-			orgId: { $in: [...new Set(jobs.map((job) => job.orgId))] },
+			orgId: { $in: orgIds },
 			status: "verified",
 		})
 			.select("orgId domain")
 			.lean<{ domain: string; orgId: string }[]>(),
+		client
+			.db()
+			.collection("member")
+			.find({
+				organizationId: { $in: storedIds(orgIds) },
+				userId: { $in: storedIds(posterIds) },
+			})
+			.toArray(),
 	]);
 	const mailOf = new Map(
 		users.map((user) => [String(user._id), workMailDomain(user)])
@@ -50,6 +60,11 @@ async function readPosters(jobs: readonly PostedJob[]): Promise<Set<string>> {
 		const mail = mailOf.get(job.createdBy ?? "");
 		return (
 			mail &&
+			members.some(
+				(row) =>
+					String(row.organizationId) === job.orgId &&
+					String(row.userId) === job.createdBy
+			) &&
 			domains.some(
 				(row) => row.orgId === job.orgId && domainCovers(row.domain, mail)
 			)

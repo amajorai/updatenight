@@ -1,16 +1,25 @@
 import { beforeEach, expect, mock, test } from "bun:test";
 import { fakeQuery } from "@updatenight/db/testing/fake-query";
+import mongoose from "mongoose";
 
 const ADA = "64b7f0c2a1b2c3d4e5f60701";
 const BOB = "64b7f0c2a1b2c3d4e5f60702";
 
 let users: Record<string, unknown>[] | Error = [];
 let domains: Record<string, unknown>[] = [];
+let members: { organizationId: unknown; userId: unknown }[] = [];
 let reads = 0;
 
 mock.module("./connected-db.ts", () => ({
 	connectedDb: () =>
 		Promise.resolve({
+			client: {
+				db: () => ({
+					collection: () => ({
+						find: () => ({ toArray: () => Promise.resolve(members) }),
+					}),
+				}),
+			},
 			User: {
 				find: () => {
 					reads += 1;
@@ -37,6 +46,10 @@ beforeEach(() => {
 	reads = 0;
 	users = [{ _id: ADA, email: "Ada@Acme.com", emailVerified: true }];
 	domains = [{ orgId: "org-1", domain: "acme.com" }];
+	members = [
+		{ organizationId: "org-1", userId: ADA },
+		{ organizationId: "org-1", userId: BOB },
+	];
 });
 
 test("a confirmed address on the team's domain verifies the poster", async () => {
@@ -53,6 +66,28 @@ test("an unconfirmed address, another domain or another team's domain does not",
 	users = [{ _id: ADA, email: "ada@acme.com", emailVerified: true }];
 	domains = [{ orgId: "org-2", domain: "acme.com" }];
 	expect(await verified(job)).toEqual([]);
+});
+
+test("somebody who left the team is not verified, wherever else they are", async () => {
+	members = [];
+	expect(await verified(job)).toEqual([]);
+	members = [
+		{ organizationId: "org-1", userId: BOB },
+		{ organizationId: "org-2", userId: ADA },
+	];
+	expect(await verified(job)).toEqual([]);
+});
+
+test("a team and a member as better-auth stores them count", async () => {
+	const team = "64b7f0c2a1b2c3d4e5f60718";
+	domains = [{ orgId: team, domain: "acme.com" }];
+	members = [
+		{
+			organizationId: new mongoose.Types.ObjectId(team),
+			userId: new mongoose.Types.ObjectId(ADA),
+		},
+	];
+	expect(await verified({ ...job, orgId: team })).toEqual(["j1"]);
 });
 
 test("free mail never counts, even on a team that verified it", async () => {

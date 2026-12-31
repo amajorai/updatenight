@@ -42,11 +42,32 @@ const canManage = (role: string | null) => role === "owner" || role === "admin";
 
 const TOO_MANY_OPEN = `A team can have ${MAX_OPEN_JOBS} open jobs. Close one first.`;
 
-/** Whether the team already has as many open jobs as it may. */
-async function atOpenLimit(orgId: string): Promise<boolean> {
+async function countOpenJobs(orgId: string): Promise<number> {
 	const { Job } = await connectedDb();
-	const open = await Job.countDocuments({ orgId, status: "open" });
-	return open >= MAX_OPEN_JOBS;
+	return await Job.countDocuments({ orgId, status: "open" });
+}
+
+/**
+ * Opens a closed job and answers whether there was room. Requests at the
+ * same moment can all find room, so this counts again afterwards and closes
+ * the job when the team is over the limit.
+ */
+async function reopenJob(row: JobRow): Promise<boolean> {
+	if ((await countOpenJobs(row.orgId)) >= MAX_OPEN_JOBS) {
+		return false;
+	}
+	const { Job } = await connectedDb();
+	const own = { _id: row._id, orgId: row.orgId };
+	await Job.updateOne(own, {
+		$set: { expiresAt: listedUntil(new Date()), status: "open" },
+	});
+	if ((await countOpenJobs(row.orgId)) <= MAX_OPEN_JOBS) {
+		return true;
+	}
+	await Job.updateOne(own, {
+		$set: { expiresAt: row.expiresAt, status: row.status },
+	});
+	return false;
 }
 
 /** Jobs as their team's settings show them. */
@@ -90,7 +111,7 @@ orgJobs.post(
 			return c.json({ error: VERIFY_FIRST, code: "verify_domain" }, 403);
 		}
 		const { Job } = await connectedDb();
-		if (await atOpenLimit(orgId)) {
+		if ((await countOpenJobs(orgId)) >= MAX_OPEN_JOBS) {
 			return c.json({ error: TOO_MANY_OPEN }, 409);
 		}
 		const input = c.req.valid("json");
@@ -107,6 +128,11 @@ orgJobs.post(
 			expiresAt: listedUntil(now),
 			createdBy: user.id,
 		});
+		// Posts at the same moment can all find room, so count again.
+		if ((await countOpenJobs(orgId)) > MAX_OPEN_JOBS) {
+			await Job.deleteOne({ _id: created._id, orgId });
+			return c.json({ error: TOO_MANY_OPEN }, 409);
+		}
 		forgetJobCount();
 		alertNewJobs();
 		const [job] = await teamJobs([created.toObject() as JobRow]);
@@ -149,7 +175,7 @@ orgJobs.patch(
 		if (reopening && !identity) {
 			return c.json({ error: VERIFY_FIRST, code: "verify_domain" }, 403);
 		}
-		if (reopening && row.status !== "open" && (await atOpenLimit(orgId))) {
+		if (reopening && row.status !== "open" && !(await reopenJob(row))) {
 			return c.json({ error: TOO_MANY_OPEN }, 409);
 		}
 		const set: Record<string, unknown> = { ...patch, ...(identity ?? {}) };

@@ -29,6 +29,13 @@ type Row = Record<string, unknown> & { _id: string; orgId: string };
 let rows: Row[] = [];
 let identity: Record<string, string> | null = null;
 let forgotten = 0;
+// Runs once, after the next write: what another request did meanwhile.
+let meanwhile: () => void = () => undefined;
+const wrote = () => {
+	const step = meanwhile;
+	meanwhile = () => undefined;
+	step();
+};
 
 const Job = {
 	find: (filter: { orgId: string }) => ({
@@ -47,14 +54,34 @@ const Job = {
 	create: (doc: Record<string, unknown>) => {
 		const row = { ...doc, _id: ID } as Row;
 		rows.push(row);
-		return Promise.resolve({ toObject: () => row });
+		wrote();
+		return Promise.resolve({ _id: ID, toObject: () => row });
+	},
+	deleteOne: (filter: { _id: string; orgId: string }) => {
+		rows = rows.filter(
+			(r) => !(r._id === filter._id && r.orgId === filter.orgId)
+		);
+		return Promise.resolve({ deletedCount: 1 });
+	},
+	updateOne: (
+		filter: { _id: string; orgId: string },
+		update: { $set: Record<string, unknown> }
+	) => {
+		const row = rows.find(
+			(r) => r._id === filter._id && r.orgId === filter.orgId
+		);
+		Object.assign(row ?? {}, update.$set);
+		wrote();
+		return Promise.resolve({ matchedCount: row ? 1 : 0 });
 	},
 	findOne: (filter: { _id: string; orgId: string }) => ({
-		lean: () =>
-			Promise.resolve(
-				rows.find((r) => r._id === filter._id && r.orgId === filter.orgId) ??
-					null
-			),
+		// A copy, as the database gives: a later write does not change it.
+		lean: () => {
+			const row = rows.find(
+				(r) => r._id === filter._id && r.orgId === filter.orgId
+			);
+			return Promise.resolve(row ? { ...row } : null);
+		},
 	}),
 	findOneAndUpdate: (
 		filter: { _id: string; orgId: string },
@@ -133,6 +160,7 @@ beforeEach(() => {
 	};
 	forgotten = 0;
 	noticed = 0;
+	meanwhile = () => undefined;
 });
 
 test("posting needs an owner or admin of a team with a verified domain", async () => {
@@ -242,6 +270,36 @@ test("reopening a closed job keeps to the open job cap", async () => {
 	expect((await send("POST", "", POST)).status).toBe(409);
 	rows = rows.filter((r) => !String(r._id).startsWith("other-"));
 	expect((await send("PATCH", `/${ID}`, { status: "open" })).status).toBe(200);
+});
+
+test("a job that another request left no room for is not opened", async () => {
+	const other = (i: number) => ({
+		_id: `other-${i}`,
+		orgId: "org-1",
+		status: "open",
+	});
+	const nearlyFull = Array.from({ length: 49 }, (_, i) => other(i));
+	const takeLastPlace = () => {
+		rows.push(other(49));
+	};
+	rows = [...nearlyFull];
+	meanwhile = takeLastPlace;
+	expect((await send("POST", "", POST)).status).toBe(409);
+	expect(rows.some((r) => r._id === ID)).toBe(false);
+	expect(rows).toHaveLength(50);
+	expect([forgotten, noticed]).toEqual([0, 0]);
+
+	const expiresAt = new Date(0);
+	const closed = { _id: ID, expiresAt, orgId: "org-1", status: "closed" };
+	const stored = { ...closed, applyEmail: "jobs@acme.com", title: "Old" };
+	rows = [...nearlyFull, stored];
+	meanwhile = takeLastPlace;
+	const refused = await send("PATCH", `/${ID}`, {
+		status: "open",
+		title: "New title",
+	});
+	expect(refused.status).toBe(409);
+	expect(stored).toMatchObject({ ...closed, title: "Old" });
 });
 
 test("a team sees whether the poster of each job is verified", async () => {

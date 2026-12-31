@@ -79,7 +79,7 @@ interface MemberRow {
 }
 
 /** The open invitations of somebody who may no longer send any go too. */
-const takeBackInvitationsOf = (member: MemberRow) =>
+export const takeBackInvitationsOf = (member: MemberRow) =>
 	afterwards("invitations of a former admin not taken back", () =>
 		takeBackInvitations(
 			client.db(),
@@ -121,7 +121,7 @@ export const publisherHooks = {
 		};
 		user: PublisherOwner;
 	}) => {
-		// Leaving a team runs no hook, so the sender is checked here as well.
+		// Taking invitations back can fail, so the sender is checked here too.
 		await assertSenderMayInvite(client.db(), invitation);
 		if (isOwnerRole(invitation.role)) {
 			await assertPublisherLimit(user, limitDeps);

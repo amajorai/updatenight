@@ -175,6 +175,8 @@ brands.get(
 	}
 );
 
+const CLAIM_IS_PENDING = "A pending claim for this publisher already exists.";
+
 const managesTeam = (member: { role: string } | null) =>
 	member?.role === "owner" || member?.role === "admin";
 
@@ -230,17 +232,29 @@ brands.post("/:slug/claim", requireUserMiddleware(), async (c) => {
 		if (takenOver) {
 			return c.json({ ok: true }, 201);
 		}
-		return c.json(
-			{ error: "A pending claim for this publisher already exists." },
-			409
-		);
+		return c.json({ error: CLAIM_IS_PENDING }, 409);
 	}
-	await BrandClaim.create({
+	const created = await BrandClaim.create({
 		brandId: brand._id,
 		orgId: body.orgId,
 		userId: user.id,
 		note,
 	});
+	// Claims at the same moment can all find none, so look again: the first
+	// one stays.
+	const [first] = await BrandClaim.find({
+		brandId: brand._id,
+		orgId: body.orgId,
+		status: "pending",
+	})
+		.sort({ createdAt: 1, _id: 1 })
+		.limit(1)
+		.select("_id")
+		.lean();
+	if (first && String(first._id) !== String(created._id)) {
+		await BrandClaim.deleteOne({ _id: created._id });
+		return c.json({ error: CLAIM_IS_PENDING }, 409);
+	}
 	return c.json({ ok: true }, 201);
 });
 

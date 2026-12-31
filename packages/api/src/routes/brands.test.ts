@@ -1,4 +1,5 @@
 import { afterEach, beforeEach, describe, expect, it, mock } from "bun:test";
+import { fakeQuery, type QueryLog } from "@updatenight/db/testing/fake-query";
 import { roleGuards } from "../../test-fixtures/test-app.ts";
 import type { AppEnv } from "../types.ts";
 
@@ -45,7 +46,16 @@ const findBrandEntries = mock((filter: Record<string, unknown>) => {
 	};
 });
 const findPendingClaim = mock(async () => pendingClaim);
-const createClaim = mock(async (claim: Record<string, unknown>) => claim);
+const createClaim = mock(async (claim: Record<string, unknown>) => ({
+	...claim,
+	_id: "new-claim",
+}));
+// The open claims of the team as they are after the new one is stored.
+let openClaims: { _id: string }[] = [];
+let openClaimsQuery: QueryLog = {};
+const deleteClaim = mock(async (_filter: Record<string, unknown>) => ({
+	deletedCount: 1,
+}));
 let currentMembership: { role: string } | null = { role: "owner" };
 // The role of a colleague, null for one who left the team.
 let colleague: { role: string } | null = null;
@@ -68,6 +78,8 @@ mock.module("@updatenight/db", () => ({
 	Brand: { find: listBrands, findOne: findBrand },
 	BrandClaim: {
 		create: createClaim,
+		deleteOne: deleteClaim,
+		find: () => fakeQuery(() => openClaims, openClaimsQuery),
 		findOne: findPendingClaim,
 		findOneAndUpdate: updateClaim,
 	},
@@ -93,6 +105,8 @@ beforeEach(() => {
 	};
 	currentBrand = { _id: "brand-1", slug: "vector-atlas", name: "Vector Atlas" };
 	pendingClaim = null;
+	openClaims = [{ _id: "new-claim" }];
+	openClaimsQuery = {};
 	currentMembership = { role: "owner" };
 	teamExists = true;
 	findMember.mockClear();
@@ -101,6 +115,7 @@ beforeEach(() => {
 	countPublishedEntries.mockClear();
 	findPendingClaim.mockClear();
 	createClaim.mockClear();
+	deleteClaim.mockClear();
 	updateClaim.mockClear();
 	colleague = null;
 });
@@ -244,6 +259,23 @@ describe("publisher directory workflows", () => {
 			$unset: { note: 1 },
 		});
 		expect(createClaim).not.toHaveBeenCalled();
+	});
+
+	it("keeps the first of two claims made at the same moment", async () => {
+		const claim = () =>
+			brands.request("/vector-atlas/claim", {
+				method: "POST",
+				headers: { "Content-Type": "application/json" },
+				body: JSON.stringify({ orgId: "org-1" }),
+			});
+
+		expect((await claim()).status).toBe(201);
+		expect(deleteClaim).not.toHaveBeenCalled();
+		expect(openClaimsQuery.sort).toEqual({ createdAt: 1, _id: 1 });
+
+		openClaims = [{ _id: "earlier-claim" }];
+		expect((await claim()).status).toBe(409);
+		expect(deleteClaim).toHaveBeenCalledWith({ _id: "new-claim" });
 	});
 
 	it("takes a claim for a publisher whose team was deleted", async () => {
