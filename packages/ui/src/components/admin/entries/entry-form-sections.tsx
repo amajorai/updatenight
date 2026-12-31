@@ -77,7 +77,7 @@ export function EntryComponentFields({
 						className="font-normal text-foreground/60 text-xs"
 						htmlFor="f-parent-library"
 					>
-						Library folder <span className="text-red-400">*</span>
+						Library folder <span className="text-destructive">*</span>
 					</label>
 					<NativeSelect
 						className="w-full"
@@ -103,7 +103,7 @@ export function EntryComponentFields({
 						className="font-normal text-foreground/60 text-xs"
 						htmlFor="f-component-preview-type"
 					>
-						Preview type <span className="text-red-400">*</span>
+						Preview type <span className="text-destructive">*</span>
 					</label>
 					<NativeSelect
 						className="w-full"
@@ -130,7 +130,7 @@ export function EntryComponentFields({
 							className="font-normal text-foreground/60 text-xs"
 							htmlFor="f-component-demo"
 						>
-							Live demo <span className="text-red-400">*</span>
+							Live demo <span className="text-destructive">*</span>
 						</label>
 						<NativeSelect
 							className="w-full"
@@ -161,7 +161,7 @@ export function EntryComponentFields({
 							className="font-normal text-foreground/60 text-xs"
 							htmlFor="f-component-preview-url"
 						>
-							HTTPS preview URL <span className="text-red-400">*</span>
+							HTTPS preview URL <span className="text-destructive">*</span>
 						</label>
 						<Input
 							id="f-component-preview-url"

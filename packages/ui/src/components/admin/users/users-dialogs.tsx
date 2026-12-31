@@ -319,43 +319,58 @@ export function CreateUserDialog({
 					</CredenzaDescription>
 				</CredenzaHeader>
 				<div className="space-y-3">
-					<Input
-						onChange={(e) =>
-							setCreateForm((f) => ({ ...f, email: e.target.value }))
-						}
-						placeholder="Email"
-						type="email"
-						value={createForm.email}
-					/>
-					<Input
-						onChange={(e) =>
-							setCreateForm((f) => ({ ...f, name: e.target.value }))
-						}
-						placeholder="Full name"
-						value={createForm.name}
-					/>
-					<Input
-						onChange={(e) =>
-							setCreateForm((f) => ({ ...f, password: e.target.value }))
-						}
-						placeholder="Password"
-						type="password"
-						value={createForm.password}
-					/>
-					<NativeSelect
-						aria-label="Role"
-						className="w-full"
-						onChange={(e) =>
-							setCreateForm((f) => ({ ...f, role: e.target.value }))
-						}
-						value={createForm.role}
-					>
-						{USER_ROLES.map((role) => (
-							<NativeSelectOption key={role} value={role}>
-								{role}
-							</NativeSelectOption>
-						))}
-					</NativeSelect>
+					<div className="space-y-1.5">
+						<Label htmlFor="create-user-email">Email</Label>
+						<Input
+							autoComplete="off"
+							id="create-user-email"
+							onChange={(e) =>
+								setCreateForm((f) => ({ ...f, email: e.target.value }))
+							}
+							type="email"
+							value={createForm.email}
+						/>
+					</div>
+					<div className="space-y-1.5">
+						<Label htmlFor="create-user-name">Full name</Label>
+						<Input
+							autoComplete="off"
+							id="create-user-name"
+							onChange={(e) =>
+								setCreateForm((f) => ({ ...f, name: e.target.value }))
+							}
+							value={createForm.name}
+						/>
+					</div>
+					<div className="space-y-1.5">
+						<Label htmlFor="create-user-password">Password</Label>
+						<Input
+							autoComplete="new-password"
+							id="create-user-password"
+							onChange={(e) =>
+								setCreateForm((f) => ({ ...f, password: e.target.value }))
+							}
+							type="password"
+							value={createForm.password}
+						/>
+					</div>
+					<div className="space-y-1.5">
+						<Label htmlFor="create-user-role">Role</Label>
+						<NativeSelect
+							className="w-full"
+							id="create-user-role"
+							onChange={(e) =>
+								setCreateForm((f) => ({ ...f, role: e.target.value }))
+							}
+							value={createForm.role}
+						>
+							{USER_ROLES.map((role) => (
+								<NativeSelectOption key={role} value={role}>
+									{role}
+								</NativeSelectOption>
+							))}
+						</NativeSelect>
+					</div>
 				</div>
 				<CredenzaFooter>
 					<Button onClick={() => setCreateOpen(false)} variant="secondary">

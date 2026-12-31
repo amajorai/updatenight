@@ -146,7 +146,12 @@ export function SponsorshipsView({
 				selectedCount={selectedIds.length}
 				table={grid.table}
 			/>
-			<DataGrid {...grid} contextMenuExtraItems={contextMenuExtraItems} fill />
+			<DataGrid
+				{...grid}
+				contextMenuExtraItems={contextMenuExtraItems}
+				fill
+				label="Sponsorships"
+			/>
 		</AdminPage>
 	);
 }

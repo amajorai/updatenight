@@ -283,6 +283,8 @@ export function InvitationsTab({
 					<CardContent>
 						<form className="flex gap-2" onSubmit={handleInvite}>
 							<Input
+								aria-label="Email address"
+								autoComplete="off"
 								className="flex-1"
 								onChange={(e) => setEmail(e.target.value)}
 								placeholder="Email address"

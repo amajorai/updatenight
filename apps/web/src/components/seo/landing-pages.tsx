@@ -219,7 +219,7 @@ export function CategoryLandingView({ data }: { data: CategoryLandingData }) {
 					href={categoryLandingPath(data.kind, data.category.slug)}
 				>
 					{data.category.name}
-					<span className="text-background/55 tabular-nums">
+					<span className="text-background/60 tabular-nums">
 						{data.count.toLocaleString("en-US")}
 					</span>
 				</Link>

@@ -282,7 +282,7 @@ export function SocialPosts({ posts }: { posts: readonly SocialPost[] }) {
 									key={result.accountId}
 								>
 									{result.status === "sent" ? (
-										<Badge className="bg-emerald-500/15 text-emerald-700 dark:text-emerald-300">
+										<Badge className="bg-emerald-500/15 text-emerald-800 dark:text-emerald-300">
 											Sent
 										</Badge>
 									) : (

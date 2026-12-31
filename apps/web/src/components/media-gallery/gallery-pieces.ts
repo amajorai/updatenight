@@ -3,11 +3,12 @@
  * the component so they can be tested without a DOM.
  */
 
+import { ROOMY_DOTS_MAX } from "@updatenight/ui/lib/step-dots";
 import type { CSSProperties } from "react";
 import { embedOf, type StackMedia } from "@/src/lib/media";
 
 /** Up to this many pieces the gallery has a dot for each; past it, a count. */
-export const DOTS_MAX = 12;
+export const DOTS_MAX = ROOMY_DOTS_MAX;
 
 /** The tallest a slide gets, so a phone photo or a short fits the screen. */
 export const SLIDE_MAX_HEIGHT = "80svh";

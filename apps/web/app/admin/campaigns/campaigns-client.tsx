@@ -30,7 +30,6 @@ import {
 	type CampaignInput,
 	campaignToForm,
 	changedCampaignPatch,
-	DEAL_KIND_OPTIONS,
 	type DealStatusCounts,
 	dealFiltersToQuery,
 	defaultCampaignReminders,
@@ -47,7 +46,14 @@ import {
 	fetchAdminCampaignsAction,
 	updateCampaignAction,
 } from "./actions";
-import { CountryPicker, FieldError, KindPicker } from "./deal-pickers";
+import {
+	CountryPicker,
+	FieldError,
+	FormAlert,
+	focusFirstError,
+	KindPicker,
+	kindLabels,
+} from "./deal-pickers";
 
 // The API may ask for a second step before it does these.
 const guarded = guardActions({
@@ -58,17 +64,11 @@ const guarded = guardActions({
 
 const STATUS_CLASS: Record<CampaignStatus, string> = {
 	upcoming: "bg-foreground/5 text-foreground/60",
-	open: "bg-emerald-500/10 text-emerald-600",
+	open: "bg-emerald-500/10 text-emerald-800 dark:text-emerald-400",
 	closed: "bg-foreground/5 text-foreground/60",
 };
 
 const NO_COUNTS: DealStatusCounts = { draft: 0, expired: 0, published: 0 };
-
-function kindLabels(kinds: readonly string[]): string {
-	return DEAL_KIND_OPTIONS.filter((option) => kinds.includes(option.value))
-		.map((option) => option.label)
-		.join(", ");
-}
 
 interface CampaignEditorProps {
 	/** The campaign being edited, null for a new one. */
@@ -113,6 +113,7 @@ function CampaignEditor({
 		const result = validateCampaignForm(values, editing);
 		if (!result.ok) {
 			setErrors(result.errors);
+			focusFirstError(event.currentTarget);
 			return;
 		}
 		setErrors({});
@@ -439,6 +440,7 @@ export function AdminCampaignsClient({
 									</div>
 									<div className="flex shrink-0 items-center gap-2">
 										<Button
+											aria-label={`Edit ${campaign.name}`}
 											onClick={() => {
 												setError(null);
 												setEditing(campaign);
@@ -475,11 +477,7 @@ export function AdminCampaignsClient({
 							empty for 30 and 7 days before.
 						</CredenzaDescription>
 					</CredenzaHeader>
-					{error && (
-						<p className="rounded-md bg-destructive/10 px-3 py-2 text-destructive text-sm">
-							{error}
-						</p>
-					)}
+					<FormAlert message={error} />
 					{editorOpen && (
 						<CampaignEditor
 							editing={editing}

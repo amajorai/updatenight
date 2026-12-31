@@ -54,8 +54,8 @@ const TYPE_LABELS: Record<ReportTargetType, string> = {
 const TYPE_COLORS: Record<ReportTargetType, string> = {
 	post: "bg-sky-500/15 text-sky-700 dark:text-sky-400",
 	reply: "bg-violet-500/15 text-violet-700 dark:text-violet-400",
-	news: "bg-amber-500/15 text-amber-700 dark:text-amber-400",
-	entry: "bg-emerald-500/15 text-emerald-700 dark:text-emerald-400",
+	news: "bg-amber-500/15 text-amber-800 dark:text-amber-400",
+	entry: "bg-emerald-500/15 text-emerald-800 dark:text-emerald-400",
 	message: "bg-cyan-500/15 text-cyan-700 dark:text-cyan-400",
 	todo: "bg-rose-500/15 text-rose-700 dark:text-rose-400",
 };

@@ -277,7 +277,12 @@ export default async function ComponentPage({
 						)}
 				</section>
 
-				<aside className="flex flex-col gap-4 lg:pt-1">{panel}</aside>
+				<aside
+					aria-label="About this component"
+					className="flex flex-col gap-4 lg:pt-1"
+				>
+					{panel}
+				</aside>
 			</div>
 			<ItemReplies
 				className="mt-14"

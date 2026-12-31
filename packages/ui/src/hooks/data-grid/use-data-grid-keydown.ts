@@ -2,6 +2,10 @@ import {
 	applyNavigationKey,
 	clearSelectedCells,
 	deleteSelectedRows,
+	focusGridEdge,
+	isGridEntryKey,
+	isHeaderKey,
+	isRowEdge,
 } from "@updatenight/ui/hooks/data-grid/keyboard-actions";
 import type { UseDataGridCellEventsResult } from "@updatenight/ui/hooks/data-grid/use-data-grid-cell-events";
 import type { UseDataGridCopyResult } from "@updatenight/ui/hooks/data-grid/use-data-grid-copy";
@@ -12,6 +16,10 @@ import type { UseDataGridSearchResult } from "@updatenight/ui/hooks/data-grid/us
 import type { UseDataGridSelectionResult } from "@updatenight/ui/hooks/data-grid/use-data-grid-selection";
 import type { UseDataGridStateResult } from "@updatenight/ui/hooks/data-grid/use-data-grid-state";
 import { SEARCH_SHORTCUT_KEY } from "@updatenight/ui/lib/data-grid/constants";
+import {
+	getColumnIds,
+	getNavigableColumnIds,
+} from "@updatenight/ui/lib/data-grid/navigation";
 import type { NavigationDirection } from "@updatenight/ui/lib/data-grid/types";
 import { useCallback } from "react";
 
@@ -105,7 +113,6 @@ function useDataGridKeyDown<TData>({
 			if (
 				isCtrlPressed &&
 				(key === "Backspace" || key === "Delete") &&
-				!propsRef.current.readOnly &&
 				propsRef.current.onRowsDelete
 			) {
 				deleteSelectedRows<TData>({
@@ -118,6 +125,14 @@ function useDataGridKeyDown<TData>({
 			}
 
 			if (!currentState.focusedCell) {
+				if (isGridEntryKey(event) && propsRef.current.data.length > 0) {
+					event.preventDefault();
+					onScrollToRow({ rowIndex: 0 });
+				}
+				return;
+			}
+
+			if (isHeaderKey(event)) {
 				return;
 			}
 
@@ -283,11 +298,21 @@ function useDataGridKeyDown<TData>({
 					}
 					return;
 				case "Tab":
-					event.preventDefault();
-					if (dir === "rtl") {
-						direction = event.shiftKey ? "right" : "left";
-					} else {
-						direction = event.shiftKey ? "left" : "right";
+					// Forward is right, and left in RTL; Shift turns it around
+					direction = shiftKey === (dir === "rtl") ? "right" : "left";
+					if (
+						isRowEdge({
+							direction,
+							from: currentState.focusedCell,
+							isRtl: dir === "rtl",
+							navigableColumnIds: getNavigableColumnIds(
+								getColumnIds(propsRef.current.columns)
+							),
+						})
+					) {
+						blurCell();
+						focusGridEdge(event);
+						return;
 					}
 					break;
 				default:

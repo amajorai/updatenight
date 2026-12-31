@@ -61,6 +61,32 @@ describe("findNewsMedia", () => {
 		expect(uploads).toContain("news/n1-v1.png");
 	});
 
+	it("takes the size of a video from its file, before the page and the still", async () => {
+		const { deps } = source(
+			`<article>
+				<video src="https://acme.dev/tall.mp4" width="640" height="360" poster="https://acme.dev/still.png"></video>
+				<video src="https://acme.dev/silent.mp4" width="640" height="360"></video>
+			</article>`,
+			{ "https://acme.dev/still.png": [1280, 720] }
+		);
+		const asked: string[] = [];
+		const result = await findNewsMedia(STORY, {
+			...deps,
+			videoShape: (url) => {
+				asked.push(url);
+				return Promise.resolve(
+					url.endsWith("tall.mp4") ? { height: 1920, width: 1080 } : undefined
+				);
+			},
+		});
+		expect(asked).toEqual([
+			"https://acme.dev/tall.mp4",
+			"https://acme.dev/silent.mp4",
+		]);
+		expect(result.media?.[0]).toMatchObject({ height: 1920, width: 1080 });
+		expect(result.media?.[1]).toMatchObject({ height: 360, width: 640 });
+	});
+
 	it("gives a story with only a video that video's still as its picture", async () => {
 		const { deps } = source(
 			`<article><video src="https://acme.dev/demo.mp4" poster="https://acme.dev/still.png"></video></article>`,

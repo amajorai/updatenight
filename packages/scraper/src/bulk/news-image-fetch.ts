@@ -16,10 +16,13 @@ import {
 	PublicFetchError,
 	pinnedLookup,
 } from "../component-libraries.ts";
-import { readCapped } from "./read-capped.ts";
+import { readCapped, readPart } from "./read-capped.ts";
+import { readVideoShape } from "./video-shape.ts";
 
 const MAX_REDIRECTS = 4;
 const TIMEOUT_MS = 10_000;
+/** No new part of a video header is asked for after this. */
+const SHAPE_TIMEOUT_MS = 15_000;
 const BRACKETS_RE = /^\[|\]$/g;
 const USER_AGENT = "UpdateNightBot/1.0 (+https://app.updatenight.com)";
 
@@ -73,14 +76,14 @@ async function resolvePinned(
 function requestOnce(
 	url: URL,
 	address: LookupAddress,
-	accept: string
+	headers: Record<string, string>
 ): Promise<IncomingMessage> {
 	return new Promise((resolve, reject) => {
 		const hostname = url.hostname.replace(BRACKETS_RE, "");
 		const request = httpsRequest(
 			url,
 			{
-				headers: { Accept: accept, "User-Agent": USER_AGENT },
+				headers: { ...headers, "User-Agent": USER_AGENT },
 				lookup: pinnedLookup(address),
 				signal: AbortSignal.timeout(TIMEOUT_MS),
 				...(isIP(hostname) ? {} : { servername: hostname }),
@@ -97,18 +100,14 @@ function contentTypeOf(response: IncomingMessage): string {
 	return (Array.isArray(header) ? header[0] : header)?.trim() ?? "";
 }
 
-/** GET a public https URL and read at most `maxBytes` of its body. */
-export async function fetchPublicBytes(
+/** GET a public https URL, up to the answer that is not a redirect. */
+async function openPublic(
 	value: string,
-	options: PublicBytesOptions
-): Promise<PublicBytes> {
+	headers: Record<string, string>
+): Promise<{ response: IncomingMessage; url: URL }> {
 	let resolved = await resolvePinned(value);
 	for (let redirect = 0; redirect <= MAX_REDIRECTS; redirect++) {
-		const response = await requestOnce(
-			resolved.url,
-			resolved.address,
-			options.accept
-		);
+		const response = await requestOnce(resolved.url, resolved.address, headers);
 		const status = response.statusCode ?? 0;
 		if (status >= 300 && status < 400) {
 			const location = response.headers.location;
@@ -123,17 +122,41 @@ export async function fetchPublicBytes(
 			response.destroy();
 			throw new PublicFetchError(`HTTP ${status}`, "http", status);
 		}
-		const contentType = contentTypeOf(response);
-		if (!options.contentType.test(contentType)) {
-			response.destroy();
-			throw new PublicFetchError("Unexpected content type", "content-type");
-		}
-		const bytes = await readCapped(
-			response,
-			options.maxBytes,
-			() => new TooLargeError()
-		);
-		return { bytes, contentType, url: resolved.url.href };
+		return { response, url: resolved.url };
 	}
 	throw new Error("Too many redirects");
+}
+
+/** GET a public https URL and read at most `maxBytes` of its body. */
+export async function fetchPublicBytes(
+	value: string,
+	options: PublicBytesOptions
+): Promise<PublicBytes> {
+	const { response, url } = await openPublic(value, { Accept: options.accept });
+	const contentType = contentTypeOf(response);
+	if (!options.contentType.test(contentType)) {
+		response.destroy();
+		throw new PublicFetchError("Unexpected content type", "content-type");
+	}
+	const bytes = await readCapped(
+		response,
+		options.maxBytes,
+		() => new TooLargeError()
+	);
+	return { bytes, contentType, url: url.href };
+}
+
+/** The size of a public video file, from the first bytes of its header. */
+export function fetchVideoShape(value: string) {
+	const until = Date.now() + SHAPE_TIMEOUT_MS;
+	return readVideoShape(async (start, length) => {
+		if (Date.now() > until) {
+			return;
+		}
+		const { response } = await openPublic(value, {
+			Accept: "video/*, application/vnd.apple.mpegurl, */*;q=0.5",
+			Range: `bytes=${start}-${start + length - 1}`,
+		});
+		return await readPart(response, start, length);
+	});
 }

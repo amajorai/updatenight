@@ -98,20 +98,24 @@ function TregSummary({
 				</div>
 				{status.teams.length > 1 ? (
 					<div className="flex min-w-0 flex-col gap-2 sm:col-span-2">
-						<Label htmlFor="treg-team">Team</Label>
-						<NativeSelect
-							className="w-full sm:w-80"
-							disabled={busy}
-							id="treg-team"
-							onChange={(event) => chooseTeam(event.target.value)}
-							value={status.teamSlug ?? ""}
-						>
-							{status.teams.map((team) => (
-								<NativeSelectOption key={team.slug} value={team.slug}>
-									{team.name}
-								</NativeSelectOption>
-							))}
-						</NativeSelect>
+						<dt>
+							<Label htmlFor="treg-team">Team</Label>
+						</dt>
+						<dd>
+							<NativeSelect
+								className="w-full sm:w-80"
+								disabled={busy}
+								id="treg-team"
+								onChange={(event) => chooseTeam(event.target.value)}
+								value={status.teamSlug ?? ""}
+							>
+								{status.teams.map((team) => (
+									<NativeSelectOption key={team.slug} value={team.slug}>
+										{team.name}
+									</NativeSelectOption>
+								))}
+							</NativeSelect>
+						</dd>
 					</div>
 				) : (
 					<div className="min-w-0">

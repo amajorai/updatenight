@@ -49,8 +49,8 @@ const guarded = guardActions({ bulkDealStatusAction, fetchAdminDealsAction });
 type BulkAction = "publish" | DealRejectStatus;
 
 const STATUS_CLASS: Record<DealStatus, string> = {
-	draft: "bg-amber-500/10 text-amber-600",
-	published: "bg-emerald-500/10 text-emerald-600",
+	draft: "bg-amber-500/10 text-amber-800 dark:text-amber-400",
+	published: "bg-emerald-500/10 text-emerald-800 dark:text-emerald-400",
 	expired: "bg-foreground/5 text-foreground/60",
 };
 
@@ -483,6 +483,7 @@ export function AdminDealsClient({
 						{...grid}
 						contextMenuExtraItems={contextMenuExtraItems}
 						fill
+						label="Deals"
 					/>
 				</>
 			)}

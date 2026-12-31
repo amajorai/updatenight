@@ -123,7 +123,7 @@ function AccountRow({
 					</p>
 				</div>
 				{account.enabled ? (
-					<Badge className="bg-emerald-500/15 text-emerald-700 dark:text-emerald-300">
+					<Badge className="bg-emerald-500/15 text-emerald-800 dark:text-emerald-300">
 						On
 					</Badge>
 				) : (
@@ -136,13 +136,31 @@ function AccountRow({
 				</p>
 			)}
 			<div className="flex flex-wrap gap-2">
-				<Button disabled={busy} onClick={onEdit} size="sm" variant="secondary">
+				<Button
+					aria-label={`Change ${account.label}`}
+					disabled={busy}
+					onClick={onEdit}
+					size="sm"
+					variant="secondary"
+				>
 					Change
 				</Button>
-				<Button disabled={busy} onClick={onToggle} size="sm" variant="ghost">
+				<Button
+					aria-label={`${account.enabled ? "Pause" : "Turn on"} ${account.label}`}
+					disabled={busy}
+					onClick={onToggle}
+					size="sm"
+					variant="ghost"
+				>
 					{account.enabled ? "Pause" : "Turn on"}
 				</Button>
-				<Button disabled={busy} onClick={onRemove} size="sm" variant="ghost">
+				<Button
+					aria-label={`Remove ${account.label}`}
+					disabled={busy}
+					onClick={onRemove}
+					size="sm"
+					variant="ghost"
+				>
 					Remove
 				</Button>
 			</div>

@@ -27,6 +27,8 @@ interface DataGridProps<TData>
 	dir?: Direction;
 	fill?: boolean;
 	height?: number;
+	/** The name of the table for screen readers, such as "News". */
+	label?: string;
 	stretchColumns?: boolean;
 }
 
@@ -55,6 +57,7 @@ export function DataGrid<TData>({
 	onRowAdd: onRowAddProp,
 	height = 600,
 	fill = false,
+	label = "Data grid",
 	stretchColumns = false,
 	adjustLayout = false,
 	contextMenuExtraItems,
@@ -118,10 +121,10 @@ export function DataGrid<TData>({
 			{/* biome-ignore lint/a11y/useSemanticElements: virtualized data grid uses div with role="grid"; no native <table> supports CSS grid virtualization */}
 			<div
 				aria-colcount={columns.length}
-				aria-label="Data grid"
+				aria-label={label}
 				aria-rowcount={rows.length + (onRowAddProp ? 1 : 0)}
 				className={cn(
-					"relative grid select-none overflow-auto rounded-xl focus:outline-none [&_[data-slot=grid-cell]]:border-transparent [&_[data-slot=grid-header-cell]]:border-transparent",
+					"relative grid select-none overflow-auto rounded-xl focus-visible:outline-2 focus-visible:outline-ring [&_[data-slot=grid-cell]]:border-transparent [&_[data-slot=grid-header-cell]]:border-transparent",
 					fill && "min-h-0 flex-1 content-start"
 				)}
 				data-slot="grid"
@@ -303,6 +306,8 @@ export function DataGrid<TData>({
 					</div>
 				)}
 			</div>
+			{/* Where Tab goes on from when it leaves the last cell of a row. */}
+			<span className="outline-none" data-slot="grid-end" tabIndex={-1} />
 		</div>
 	);
 }

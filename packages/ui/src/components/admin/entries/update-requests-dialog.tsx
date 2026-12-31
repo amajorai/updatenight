@@ -33,10 +33,10 @@ export interface UpdateRequestsDialogProps {
 
 function getStatusClass(status: string): string {
 	if (status === "pending") {
-		return "bg-amber-500/15 text-amber-500";
+		return "bg-amber-500/15 text-amber-800 dark:text-amber-400";
 	}
 	if (status === "resolved") {
-		return "bg-emerald-500/15 text-emerald-500";
+		return "bg-emerald-500/15 text-emerald-800 dark:text-emerald-400";
 	}
 	return "bg-foreground/10 text-muted-foreground";
 }

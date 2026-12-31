@@ -37,7 +37,6 @@ import { useUserSessions } from "@updatenight/ui/hooks/admin/use-user-sessions";
 import {
 	type AdminActionResult,
 	countLabel,
-	settle,
 	settleAll,
 } from "@updatenight/ui/lib/admin/action-result";
 import { rowAt, selectedRowIds } from "@updatenight/ui/lib/admin/grid-rows";
@@ -140,26 +139,30 @@ export function UsersView({
 				users.invalidate();
 			}
 		},
-		onRowsDelete: async (rows) => {
-			const ids = rows.map((r) => r.id);
-			users.patch((prev) => prev.filter((r) => !ids.includes(r.id)));
-			const failure = "Failed to delete one or more users";
-			for (const row of rows) {
-				const result = await settle(() => api.remove(row.id), failure);
-				if (!result.ok) {
-					users.invalidate();
-					notify.error(result.error ?? failure);
-					return;
-				}
-			}
-			notify.success(`Deleted ${countLabel(rows.length, "user")}`);
-		},
+		onRowsDelete: (rows) => askToRemove(rows.map((r) => r.id)),
 	});
 	const bulk = useBulkRunner({
 		onError: users.invalidate,
 		onSettled: () => grid.table.resetRowSelection(),
 	});
 	const selectedIds = selectedRowIds(grid.table);
+	const askToRemove = (ids: string[]) =>
+		bulk.run(
+			() =>
+				users.write({
+					apply: (rows) => rows.filter((r) => !ids.includes(r.id)),
+					failure: "Delete failed",
+					request: () => api.bulkDelete(ids),
+					success: `Deleted ${countLabel(ids.length, "user")}`,
+				}),
+			{
+				title: `Delete ${countLabel(ids.length, "user")}?`,
+				description:
+					"The accounts and everything their members made are deleted for good. Plans that renew end at once. This cannot be undone.",
+				actionLabel: "Delete",
+				destructive: true,
+			}
+		);
 
 	async function handleBan() {
 		if (!banTarget) {
@@ -294,24 +297,7 @@ export function UsersView({
 					{
 						label: "Delete",
 						variant: "destructive",
-						onClick: () =>
-							bulk.run(
-								() =>
-									users.write({
-										apply: (rows) =>
-											rows.filter((r) => !selectedIds.includes(r.id)),
-										failure: "Delete failed",
-										request: () => api.bulkDelete(selectedIds),
-										success: `Deleted ${countLabel(selectedIds.length, "user")}`,
-									}),
-								{
-									title: `Delete ${countLabel(selectedIds.length, "user")}?`,
-									description:
-										"The accounts and everything their members made are deleted for good. Plans that renew end at once. This cannot be undone.",
-									actionLabel: "Delete",
-									destructive: true,
-								}
-							),
+						onClick: () => askToRemove(selectedIds),
 					},
 				]}
 				busy={bulk.busy}
@@ -322,7 +308,12 @@ export function UsersView({
 				total={users.rows.length}
 			/>
 
-			<DataGrid {...grid} contextMenuExtraItems={contextMenuExtraItems} fill />
+			<DataGrid
+				{...grid}
+				contextMenuExtraItems={contextMenuExtraItems}
+				fill
+				label="Users"
+			/>
 
 			<BanUserDialog
 				banDays={banDays}

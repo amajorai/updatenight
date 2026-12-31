@@ -123,6 +123,7 @@ function ImportForm({ onChanged }: { onChanged: () => Promise<void> }) {
 				type="file"
 			/>
 			<Textarea
+				aria-describedby={`${id}-hint${error ? ` ${id}-error` : ""}`}
 				aria-invalid={error ? true : undefined}
 				className="min-h-28 font-mono text-xs"
 				id={id}
@@ -130,14 +131,14 @@ function ImportForm({ onChanged }: { onChanged: () => Promise<void> }) {
 				onChange={(event) => setCsv(event.target.value)}
 				value={csv}
 			/>
-			<p className="text-foreground/60 text-xs">
+			<p className="text-foreground/60 text-xs" id={`${id}-hint`}>
 				Needs the columns segment, project, greeting, email, email_source_url,
 				email_source_text, contact_purpose and found_via, at most 100 rows. Each
 				row goes through every check before it is queued. Importing sends
 				nothing.
 			</p>
 			{error && (
-				<p className="text-destructive text-sm" role="alert">
+				<p className="text-destructive text-sm" id={`${id}-error`} role="alert">
 					{error}
 				</p>
 			)}

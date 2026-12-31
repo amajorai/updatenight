@@ -62,7 +62,7 @@ function Flags({ contact }: { contact: AdminMerchantContactRow }) {
 	}
 	if (contact.complained) {
 		flags.push({
-			cls: "bg-amber-500/10 text-amber-600",
+			cls: "bg-amber-500/10 text-amber-800 dark:text-amber-400",
 			label: "Complained",
 			title: "Marked a mail as spam",
 		});
@@ -229,6 +229,7 @@ export function MerchantContactsClient({
 			cell: ({ row }) =>
 				row.original.optedOut ? null : (
 					<Button
+						aria-label={`Opt out ${row.original.merchantName}`}
 						disabled={busyId === row.original._id}
 						onClick={() => optOut(row.original)}
 						size="sm"
@@ -307,7 +308,7 @@ export function MerchantContactsClient({
 					title="No contacts"
 				/>
 			) : (
-				<DataGrid {...grid} fill />
+				<DataGrid {...grid} fill label="Merchant contacts" />
 			)}
 		</div>
 	);

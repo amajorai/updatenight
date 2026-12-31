@@ -375,11 +375,9 @@ export function registerAdminOperationFlows() {
 
 		await page.getByRole("button", { name: "Create user" }).click();
 		const createDialog = page.getByRole("dialog", { name: "Create user" });
-		await createDialog
-			.getByPlaceholder("Email")
-			.fill("new-builder@example.test");
-		await createDialog.getByPlaceholder("Full name").fill("New Builder");
-		await createDialog.getByPlaceholder("Password").fill("test-password-123");
+		await createDialog.getByLabel("Email").fill("new-builder@example.test");
+		await createDialog.getByLabel("Full name").fill("New Builder");
+		await createDialog.getByLabel("Password").fill("test-password-123");
 		await createDialog.locator("select").selectOption("editor");
 		await createDialog
 			.getByRole("button", { name: "Create", exact: true })

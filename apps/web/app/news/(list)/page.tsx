@@ -44,6 +44,9 @@ export function generateMetadata(props: {
 	);
 }
 
+/** Cards in the first row of the widest grid. */
+const FIRST_ROW = 3;
+
 interface NewsPageData {
 	categories: NewsCategoryCount[];
 	stories: NewsStory[];
@@ -133,8 +136,13 @@ export default async function NewsPage({
 						page={page}
 						pages={Math.ceil(total / NEWS_PAGE_SIZE)}
 					>
-						{rest.map((story) => (
-							<NewsCard key={story._id} story={story} />
+						{/* Without a top story the first row is what the page opens with. */}
+						{rest.map((story, index) => (
+							<NewsCard
+								key={story._id}
+								priority={top.length === 0 && index < FIRST_ROW}
+								story={story}
+							/>
 						))}
 					</InfiniteList>
 				</>

@@ -9,6 +9,9 @@ export function getIsInPopover(element: unknown): boolean {
 		element.closest("[data-grid-action-bar]") !== null ||
 		element.closest("[data-slot='dropdown-menu-content']") !== null ||
 		element.closest("[data-slot='popover-content']") !== null ||
+		// A dialog keeps the focus and the selected rows it asks about.
+		element.closest("[data-slot='alert-dialog-content']") !== null ||
+		element.closest("[data-slot='dialog-content']") !== null ||
 		// On phones the grid's menus and popovers open as the bottom drawer.
 		element.closest("[data-slot='drawer-content']") !== null
 	);

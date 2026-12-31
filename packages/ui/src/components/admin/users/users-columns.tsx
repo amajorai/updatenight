@@ -30,7 +30,12 @@ export const USER_COLUMNS: ColumnDef<UserRow>[] = [
 		accessorKey: "name",
 		header: "Name",
 		size: 160,
-		meta: { cell: { variant: "short-text" } },
+		// Only the role can be changed in the grid.
+		cell: ({ getValue }) => (
+			<span className="block truncate px-2 text-sm">
+				{(getValue() as string) || "–"}
+			</span>
+		),
 	},
 	{
 		accessorKey: "username",
@@ -53,7 +58,7 @@ export const USER_COLUMNS: ColumnDef<UserRow>[] = [
 			const verified = getValue() as boolean | undefined;
 			return (
 				<span
-					className={`inline-flex px-2 text-xs ${verified ? "text-emerald-500" : "text-muted-foreground"}`}
+					className={`inline-flex px-2 text-xs ${verified ? "text-emerald-800 dark:text-emerald-400" : "text-muted-foreground"}`}
 				>
 					{verified ? <CheckIcon className="size-3.5" /> : "–"}
 				</span>

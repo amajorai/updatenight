@@ -95,7 +95,7 @@ function Stat({
 			className="group flex flex-col rounded-xl outline-none focus-visible:ring-2 focus-visible:ring-ring"
 			href={href}
 		>
-			<span className="font-medium text-[15px] text-foreground underline-offset-4 group-hover:underline">
+			<span className="py-0.5 font-medium text-[15px] text-foreground underline-offset-4 group-hover:underline">
 				{label}
 			</span>
 			<span className="mt-1 text-[15px] text-foreground/60">{detail}</span>
@@ -128,7 +128,7 @@ function StateBar({
 		<div className="flex flex-col gap-3">
 			<div className="flex items-baseline justify-between gap-4">
 				<Link
-					className="font-medium text-[15px] text-foreground underline-offset-4 outline-none hover:underline focus-visible:underline"
+					className="py-0.5 font-medium text-[15px] text-foreground underline-offset-4 outline-none hover:underline focus-visible:underline"
 					href={href}
 				>
 					{label}

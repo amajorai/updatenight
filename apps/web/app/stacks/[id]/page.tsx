@@ -270,7 +270,9 @@ export default async function SharedStackPage({
 function StackOwner({ owner }: { owner: Stack["owner"] }) {
 	const who = (
 		<>
-			<UserAvatar className="size-5" name={owner.name} />
+			<span aria-hidden="true" className="contents">
+				<UserAvatar className="size-5" name={owner.name} />
+			</span>
 			<span className="font-medium text-foreground">{owner.name}</span>
 		</>
 	);
@@ -300,7 +302,9 @@ function KnownPerson({
 				rel="noopener noreferrer"
 				target="_blank"
 			>
-				<UserAvatar className="size-5" name={person.name} />
+				<span aria-hidden="true" className="contents">
+					<UserAvatar className="size-5" name={person.name} />
+				</span>
 				<span className="font-medium text-foreground">{person.name}</span>
 				<ArrowUpRight
 					aria-hidden="true"

@@ -3,13 +3,8 @@
 import { cn } from "@updatenight/ui/lib/utils";
 import type { ChatStatus } from "ai";
 import { ArrowUp, Square } from "lucide-react";
-import {
-	type KeyboardEvent,
-	useContext,
-	useId,
-	useLayoutEffect,
-	useRef,
-} from "react";
+import { type KeyboardEvent, useContext, useId, useRef } from "react";
+import { useGrowingField } from "@/src/hooks/use-growing-field";
 import { requireConnection } from "@/src/lib/offline/use-online";
 import { ASK_MAX_LENGTH } from "./ask-event";
 import { AddPictureButton, PictureStrip } from "./chat-pictures";
@@ -49,15 +44,7 @@ export function Composer({
 	const uploading = pictures?.busy ?? false;
 	const empty = value.trim().length === 0 && !pictures?.ready;
 
-	// biome-ignore lint/correctness/useExhaustiveDependencies: the field grows with its text
-	useLayoutEffect(() => {
-		const node = field.current;
-		if (!node) {
-			return;
-		}
-		node.style.height = "auto";
-		node.style.height = `${Math.min(node.scrollHeight, MAX_FIELD_HEIGHT)}px`;
-	}, [value]);
+	useGrowingField(field, value, MAX_FIELD_HEIGHT);
 
 	const send = () => {
 		const content = value.trim();
@@ -101,7 +88,7 @@ export function Composer({
 				<textarea
 					// biome-ignore lint/a11y/noAutofocus: the popup opens to type in it
 					autoFocus={autoFocus}
-					className="min-h-9 flex-1 resize-none bg-transparent py-2 text-[14px] text-foreground leading-[1.4] outline-none placeholder:text-muted-foreground"
+					className="field-sizing-content min-h-9 min-w-0 flex-1 resize-none bg-transparent py-2 text-[14px] text-foreground leading-[1.4] outline-none placeholder:text-muted-foreground"
 					enterKeyHint="send"
 					id={id}
 					maxLength={ASK_MAX_LENGTH}

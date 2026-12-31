@@ -241,7 +241,7 @@ function useDataGridEffects<TData>({
 				const cellElement = cellMapRef.current.get(cellKey);
 
 				requestAnimationFrame(() => {
-					if (focusGuardRef.current) {
+					if (focusGuardRef.current || !store.getState().focusedCell) {
 						return;
 					}
 

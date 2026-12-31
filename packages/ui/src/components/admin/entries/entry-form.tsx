@@ -78,7 +78,10 @@ export function EntryForm({
 	return (
 		<form className="space-y-4" onSubmit={handleSubmit}>
 			{error && (
-				<div className="rounded bg-red-500/10 px-3 py-2 text-red-400 text-sm">
+				<div
+					className="rounded bg-destructive/10 px-3 py-2 text-destructive text-sm"
+					role="alert"
+				>
 					{error}
 				</div>
 			)}
@@ -117,7 +120,7 @@ export function EntryForm({
 						className="font-normal text-foreground/60 text-xs"
 						htmlFor="f-name"
 					>
-						Name <span className="text-red-400">*</span>
+						Name <span className="text-destructive">*</span>
 					</label>
 					<Input
 						id="f-name"
@@ -139,7 +142,7 @@ export function EntryForm({
 						htmlFor="f-slug"
 					>
 						{getEntrySlugLabel(form.kind)}{" "}
-						<span className="text-red-400">*</span>
+						<span className="text-destructive">*</span>
 					</label>
 					<Input
 						id="f-slug"
@@ -160,7 +163,7 @@ export function EntryForm({
 					className="font-normal text-foreground/60 text-xs"
 					htmlFor="f-tagline"
 				>
-					Tagline <span className="text-red-400">*</span>
+					Tagline <span className="text-destructive">*</span>
 				</label>
 				<Input
 					id="f-tagline"
@@ -192,7 +195,7 @@ export function EntryForm({
 						className="font-normal text-foreground/60 text-xs"
 						htmlFor="f-homepageUrl"
 					>
-						Homepage URL <span className="text-red-400">*</span>
+						Homepage URL <span className="text-destructive">*</span>
 					</label>
 					<Input
 						id="f-homepageUrl"

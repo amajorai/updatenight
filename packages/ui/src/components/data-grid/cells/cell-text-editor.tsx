@@ -7,12 +7,14 @@ import { cn } from "@updatenight/ui/lib/utils";
 export function CellTextEditor({
 	editor,
 	isEditing,
+	label,
 }: {
 	editor: TextCellEditor;
 	isEditing: boolean;
+	/** The name of the column. */
+	label: string;
 }) {
 	return (
-		// biome-ignore lint/a11y/useSemanticElements: contenteditable div requires role="textbox" for ARIA; <input> does not support rich text editing
 		<div
 			className={cn("size-full overflow-hidden outline-none", {
 				"whitespace-nowrap **:inline **:whitespace-nowrap [&_br]:hidden":
@@ -20,9 +22,9 @@ export function CellTextEditor({
 			})}
 			contentEditable={isEditing}
 			data-slot="grid-cell-content"
-			role="textbox"
 			suppressContentEditableWarning
 			tabIndex={-1}
+			{...(isEditing ? { "aria-label": label, role: "textbox" } : {})}
 			{...editor.editorProps}
 		>
 			{isEditing ? "" : editor.value}

@@ -69,6 +69,7 @@ export function SignUpFormView({
 					<AuthFormField
 						autoComplete="username"
 						field={field}
+						label="Username"
 						lowercase
 						placeholder="yourhandle"
 						prefix="@"

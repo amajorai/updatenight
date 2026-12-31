@@ -12,6 +12,12 @@ import {
 	WORLDWIDE_CODE,
 } from "@/src/lib/deals-admin";
 
+export function kindLabels(kinds: readonly string[]): string {
+	return DEAL_KIND_OPTIONS.filter((option) => kinds.includes(option.value))
+		.map((option) => option.label)
+		.join(", ");
+}
+
 /** A small inline error under a form field. */
 export function FieldError({ id, message }: { id: string; message?: string }) {
 	if (!message) {
@@ -21,6 +27,29 @@ export function FieldError({ id, message }: { id: string; message?: string }) {
 		<p className="text-destructive text-xs" id={id}>
 			{message}
 		</p>
+	);
+}
+
+/** What went wrong with the whole form, read out when it appears. */
+export function FormAlert({ message }: { message: string | null }) {
+	return message ? (
+		<p
+			className="rounded-md bg-destructive/10 px-3 py-2 text-destructive text-sm"
+			role="alert"
+		>
+			{message}
+		</p>
+	) : null;
+}
+
+/** Goes to the first field with an error, once the errors are on the page. */
+export function focusFirstError(form: HTMLFormElement) {
+	requestAnimationFrame(() =>
+		form
+			.querySelector<HTMLElement>(
+				'[aria-invalid="true"], fieldset[data-invalid] button'
+			)
+			?.focus()
 	);
 }
 
@@ -68,8 +97,9 @@ export function CountryPicker({
 
 	return (
 		<fieldset
-			aria-invalid={invalid || undefined}
+			aria-describedby={invalid ? `${id}-error` : undefined}
 			className="flex min-w-0 flex-col gap-2"
+			data-invalid={invalid || undefined}
 			id={id}
 		>
 			<legend className="mb-1 text-muted-foreground text-xs">{legend}</legend>
@@ -128,7 +158,12 @@ export function KindPicker({
 	value: DealKind[];
 }) {
 	return (
-		<fieldset aria-invalid={invalid || undefined} className="min-w-0" id={id}>
+		<fieldset
+			aria-describedby={invalid ? `${id}-error` : undefined}
+			className="min-w-0"
+			data-invalid={invalid || undefined}
+			id={id}
+		>
 			<legend className="mb-1 text-muted-foreground text-xs">{legend}</legend>
 			<div className="flex flex-wrap gap-1.5">
 				{DEAL_KIND_OPTIONS.map((option) => {

@@ -42,7 +42,10 @@ export function NewsForm({
 	return (
 		<form className="space-y-4" onSubmit={handleSubmit}>
 			{error && (
-				<div className="rounded bg-red-500/10 px-3 py-2 text-red-400 text-sm">
+				<div
+					className="rounded bg-destructive/10 px-3 py-2 text-destructive text-sm"
+					role="alert"
+				>
 					{error}
 				</div>
 			)}
@@ -51,7 +54,7 @@ export function NewsForm({
 					className="font-normal text-foreground/60 text-xs"
 					htmlFor="n-title"
 				>
-					Title <span className="text-red-400">*</span>
+					Title <span className="text-destructive">*</span>
 				</label>
 				<Input
 					id="n-title"
@@ -65,7 +68,7 @@ export function NewsForm({
 					className="font-normal text-foreground/60 text-xs"
 					htmlFor="n-summary"
 				>
-					Summary <span className="text-red-400">*</span>
+					Summary <span className="text-destructive">*</span>
 				</label>
 				<Textarea
 					id="n-summary"
@@ -81,7 +84,7 @@ export function NewsForm({
 						className="font-normal text-foreground/60 text-xs"
 						htmlFor="n-sourceUrl"
 					>
-						Source URL <span className="text-red-400">*</span>
+						Source URL <span className="text-destructive">*</span>
 					</label>
 					<Input
 						id="n-sourceUrl"
@@ -96,7 +99,7 @@ export function NewsForm({
 						className="font-normal text-foreground/60 text-xs"
 						htmlFor="n-sourceName"
 					>
-						Source name <span className="text-red-400">*</span>
+						Source name <span className="text-destructive">*</span>
 					</label>
 					<Input
 						id="n-sourceName"
@@ -112,7 +115,7 @@ export function NewsForm({
 						className="font-normal text-foreground/60 text-xs"
 						htmlFor="n-postedAt"
 					>
-						Posted at <span className="text-red-400">*</span>
+						Posted at <span className="text-destructive">*</span>
 					</label>
 					<Input
 						id="n-postedAt"

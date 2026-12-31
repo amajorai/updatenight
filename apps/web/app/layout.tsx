@@ -174,17 +174,23 @@ export default async function RootLayout({
 												leaderboardOpen={leaderboardOpen}
 												signedInHint={signedInHint}
 											/>
-											<div className="flex min-w-0 flex-1 flex-col group-data-[shell=site]/shell:mx-auto group-data-[shell=site]/shell:lg:max-w-(--page-max)">
+											{/* As wide as the rail while there is room for both. It stands
+											    on the right, but comes before the page in the HTML: the page
+											    arrives in parts, and a box after it would come last and push
+											    the page to the left. */}
+											<div
+												aria-hidden="true"
+												className="rail-balance order-last hidden group-data-[shell=site]/shell:lg:block"
+											/>
+											<div
+												className="flex min-w-0 flex-1 flex-col group-data-[shell=site]/shell:mx-auto group-data-[shell=site]/shell:lg:max-w-(--page-max)"
+												data-page-column=""
+											>
 												{children}
 												<FooterGate>
 													<Footer communityOpen={communityOpen} />
 												</FooterGate>
 											</div>
-											{/* As wide as the rail while there is room for both. */}
-											<div
-												aria-hidden="true"
-												className="rail-balance hidden group-data-[shell=site]/shell:lg:block"
-											/>
 										</div>
 									</main>
 								</div>

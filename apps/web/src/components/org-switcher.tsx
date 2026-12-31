@@ -97,7 +97,9 @@ export default function OrgSwitcher() {
 		<>
 			<DropDrawer>
 				<DropDrawerTrigger className="flex items-center gap-1.5 rounded-md px-2 py-1 font-medium text-sm outline-none transition-colors hover:bg-foreground/5 focus-visible:ring-2 focus-visible:ring-ring">
-					<OrgAvatar logo={currentLogo} name={currentName} />
+					<span aria-hidden="true" className="contents">
+						<OrgAvatar logo={currentLogo} name={currentName} />
+					</span>
 					<span className="max-w-[120px] truncate">{currentName}</span>
 					<ChevronDown className="h-3.5 w-3.5 shrink-0 text-muted-foreground" />
 				</DropDrawerTrigger>
@@ -110,11 +112,13 @@ export default function OrgSwitcher() {
 							className="cursor-pointer gap-2 rounded-lg"
 							onClick={() => handleSelect(null)}
 						>
-							<OrgAvatar
-								logo={session.user.image}
-								name={session.user.name ?? "Personal"}
-								size="xs"
-							/>
+							<span aria-hidden="true" className="contents">
+								<OrgAvatar
+									logo={session.user.image}
+									name={session.user.name ?? "Personal"}
+									size="xs"
+								/>
+							</span>
 							<span className="flex-1 truncate">
 								{session.user.name ?? "Personal"}
 							</span>
@@ -136,7 +140,9 @@ export default function OrgSwitcher() {
 										key={org.id}
 										onClick={() => handleSelect(org.id)}
 									>
-										<OrgAvatar logo={org.logo} name={org.name} size="xs" />
+										<span aria-hidden="true" className="contents">
+											<OrgAvatar logo={org.logo} name={org.name} size="xs" />
+										</span>
 										<span className="flex-1 truncate">{org.name}</span>
 										{activeOrg?.id === org.id && (
 											<Check className="h-3.5 w-3.5 shrink-0 text-muted-foreground" />

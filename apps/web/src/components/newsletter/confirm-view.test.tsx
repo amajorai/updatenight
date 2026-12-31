@@ -3,6 +3,7 @@ import { renderToStaticMarkup } from "react-dom/server";
 import { type ConfirmState, ConfirmView } from "./confirm-view";
 import { WAY_BACK_AFTER_NO } from "./leave-messages";
 
+const HEADING_RE = /<h1[\s>]/g;
 const QUOTE_RE = /"/g;
 const EVERY_STEP: readonly ConfirmState[] = [
 	{ step: "no-link" },
@@ -65,6 +66,12 @@ describe("the confirm page of a link that no longer works", () => {
 });
 
 describe("the other steps of the confirm page", () => {
+	test("every step has one page heading", () => {
+		for (const state of EVERY_STEP) {
+			expect(page(state).match(HEADING_RE)).toHaveLength(1);
+		}
+	});
+
 	test("a page without a link is not called broken", () => {
 		const markup = page({ step: "no-link" });
 		expect(markup).toContain("Open this page from your email");

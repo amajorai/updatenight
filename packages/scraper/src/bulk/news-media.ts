@@ -41,7 +41,7 @@ interface StoredVideo {
 	still?: Still;
 }
 
-type MediaDeps = Pick<NewsImageDeps, "fetchBytes" | "upload">;
+type MediaDeps = Pick<NewsImageDeps, "fetchBytes" | "upload" | "videoShape">;
 
 async function storeStill(
 	posters: string[],
@@ -80,7 +80,12 @@ export async function storeVideos(
 		const still = same
 			? known
 			: await storeStill(video.posters, `${name}-v${index + 1}`, deps);
-		const { height = still?.size.height, width = still?.size.width } = video;
+		// The file itself knows best: a page can draw a video in another shape,
+		// and a still can have a shape of its own.
+		const shape =
+			video.kind === "video" ? await deps.videoShape?.(video.url) : undefined;
+		const { height = still?.size.height, width = still?.size.width } =
+			shape ?? video;
 		stored.push({
 			piece: {
 				kind: video.kind,

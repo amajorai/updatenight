@@ -167,14 +167,14 @@ export function DealCard({
 						</span>
 					)}
 				</div>
-				<h3 className="line-clamp-2 font-semibold text-[16.5px] text-foreground leading-snug tracking-tight">
+				<h2 className="line-clamp-2 font-semibold text-[16.5px] text-foreground leading-snug tracking-tight">
 					<DealLink
 						className="outline-none after:absolute after:inset-0 after:rounded-2xl hover:underline focus-visible:after:ring-2 focus-visible:after:ring-ring"
 						deal={deal}
 					>
 						{deal.headline}
 					</DealLink>
-				</h3>
+				</h2>
 				<div className="mt-auto flex flex-wrap items-center gap-x-3 gap-y-1 text-[12.5px] text-foreground/60">
 					<Countries countries={deal.countries} />
 					<span aria-hidden="true" className="text-foreground/25">

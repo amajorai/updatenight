@@ -254,6 +254,9 @@ const DataGridColumnResizer = React.memo(
 	}
 ) as typeof DataGridColumnResizerImpl;
 
+/** How far an arrow key moves the edge of a column, in px. */
+const RESIZE_STEP = 16;
+
 interface DataGridColumnResizerProps<TData, TValue>
 	extends DataGridColumnHeaderProps<TData, TValue> {
 	label: string;
@@ -270,6 +273,25 @@ function DataGridColumnResizerImpl<TData, TValue>({
 		header.column.resetSize();
 	}, [header.column]);
 
+	const onKeyDown = (event: React.KeyboardEvent<HTMLDivElement>) => {
+		if (event.key !== "ArrowLeft" && event.key !== "ArrowRight") {
+			return;
+		}
+		event.preventDefault();
+		const { column } = header;
+		const { maxSize = Number.POSITIVE_INFINITY, minSize = 0 } = {
+			...defaultColumnDef,
+			...column.columnDef,
+		};
+		const rtl = getComputedStyle(event.currentTarget).direction === "rtl";
+		const wider = (event.key === "ArrowRight") !== rtl;
+		const size = column.getSize() + (wider ? RESIZE_STEP : -RESIZE_STEP);
+		table.setColumnSizing((sizes) => ({
+			...sizes,
+			[column.id]: Math.min(maxSize, Math.max(minSize, size)),
+		}));
+	};
+
 	return (
 		// biome-ignore lint/a11y/useSemanticElements: column resizer requires draggable div with mouse/touch handlers; <hr> does not support these events
 		<div
@@ -279,12 +301,13 @@ function DataGridColumnResizerImpl<TData, TValue>({
 			aria-valuemin={defaultColumnDef.minSize}
 			aria-valuenow={header.column.getSize()}
 			className={cn(
-				"absolute -end-px top-0 z-50 h-full w-0.5 cursor-ew-resize touch-none select-none bg-border transition-opacity after:absolute after:inset-y-0 after:start-1/2 after:h-full after:w-[18px] after:-translate-x-1/2 after:content-[''] hover:bg-primary focus:bg-primary focus:outline-none",
+				"absolute -end-px top-0 z-50 h-full w-0.5 cursor-ew-resize touch-none select-none bg-border transition-opacity after:absolute after:inset-y-0 after:start-1/2 after:h-full after:w-[18px] after:-translate-x-1/2 after:content-[''] hover:bg-primary focus:bg-primary focus:outline-none focus-visible:opacity-100",
 				header.column.getIsResizing()
 					? "bg-primary"
 					: "opacity-0 hover:opacity-100"
 			)}
 			onDoubleClick={onDoubleClick}
+			onKeyDown={onKeyDown}
 			onMouseDown={header.getResizeHandler()}
 			onTouchStart={header.getResizeHandler()}
 			role="separator"

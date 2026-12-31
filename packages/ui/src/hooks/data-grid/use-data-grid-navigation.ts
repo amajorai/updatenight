@@ -88,6 +88,12 @@ function useDataGridNavigation<TData>({
 			focusGuardRef.current = true;
 
 			requestAnimationFrame(() => {
+				// The focus left the grid in the meantime (a quick Tab): leave it there
+				if (!store.getState().focusedCell) {
+					releaseFocusGuard(true);
+					return;
+				}
+
 				const cellKey = getCellKey(rowIndex, columnId);
 				const cellWrapperElement = cellMapRef.current.get(cellKey);
 
@@ -104,7 +110,7 @@ function useDataGridNavigation<TData>({
 				releaseFocusGuard();
 			});
 		},
-		[releaseFocusGuard]
+		[store, releaseFocusGuard]
 	);
 
 	const focusCell = React.useCallback(
@@ -127,11 +133,7 @@ function useDataGridNavigation<TData>({
 
 	const onRowsDelete = React.useCallback(
 		async (rowIndices: number[]) => {
-			if (
-				propsRef.current.readOnly ||
-				!propsRef.current.onRowsDelete ||
-				rowIndices.length === 0
-			) {
+			if (!propsRef.current.onRowsDelete || rowIndices.length === 0) {
 				return;
 			}
 
@@ -156,13 +158,18 @@ function useDataGridNavigation<TData>({
 				}
 			}
 
-			await propsRef.current.onRowsDelete(rowsToDelete, rowIndices);
+			const deleted = await propsRef.current.onRowsDelete(
+				rowsToDelete,
+				rowIndices
+			);
 
-			store.batch(() => {
-				store.setState("selectionState", createEmptySelectionState());
-				store.setState("rowSelection", {});
-				store.setState("editingCell", null);
-			});
+			if (deleted) {
+				store.batch(() => {
+					store.setState("selectionState", createEmptySelectionState());
+					store.setState("rowSelection", {});
+					store.setState("editingCell", null);
+				});
+			}
 
 			requestAnimationFrame(() => {
 				const newRowCount = getRowCount();

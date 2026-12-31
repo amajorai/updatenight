@@ -72,7 +72,7 @@ export function entryColumns(
 				}
 				return (
 					<span
-						className={`inline-flex font-medium text-xs ${v ? "text-emerald-500" : "text-muted-foreground"}`}
+						className={`inline-flex font-medium text-xs ${v ? "text-emerald-800 dark:text-emerald-400" : "text-muted-foreground"}`}
 					>
 						{v ? <CheckIcon className="size-3.5" /> : "–"}
 					</span>
@@ -89,7 +89,7 @@ export function entryColumns(
 					return <span className="px-2 text-muted-foreground text-xs">–</span>;
 				}
 				return (
-					<span className="inline-flex items-center gap-1 rounded-full bg-amber-500/15 px-2 py-0.5 font-medium text-amber-500 text-xs">
+					<span className="inline-flex items-center gap-1 rounded-full bg-amber-500/15 px-2 py-0.5 font-medium text-amber-800 text-xs dark:text-amber-400">
 						<FlagIcon className="size-3" />
 						{count}
 					</span>
@@ -227,7 +227,7 @@ export function entryColumns(
 				const value = getValue() as boolean | undefined;
 				return (
 					<span
-						className={`inline-flex px-2 text-xs ${value ? "text-emerald-500" : "text-muted-foreground"}`}
+						className={`inline-flex px-2 text-xs ${value ? "text-emerald-800 dark:text-emerald-400" : "text-muted-foreground"}`}
 					>
 						{value ? <CheckIcon className="size-3.5" /> : "–"}
 					</span>

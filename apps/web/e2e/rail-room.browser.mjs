@@ -53,7 +53,7 @@ function measure() {
 	const rail = document.querySelector("[data-site-rail]");
 	const main = rail.closest("main");
 	const railBox = rail.getBoundingClientRect();
-	const column = rail.nextElementSibling;
+	const column = document.querySelector("[data-page-column]");
 	const covered = new Set();
 	for (const item of rail.querySelectorAll("a, button, img, svg, span")) {
 		const box = item.getBoundingClientRect();

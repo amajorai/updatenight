@@ -41,7 +41,11 @@ function Notice({
 		<PageShell className="max-w-lg" width="narrow">
 			<Card>
 				<CardHeader>
-					<CardTitle>{title}</CardTitle>
+					<CardTitle>
+						<h1 className="[font-family:inherit] [letter-spacing:inherit]">
+							{title}
+						</h1>
+					</CardTitle>
 					<CardDescription>{text}</CardDescription>
 				</CardHeader>
 				{children && <CardContent>{children}</CardContent>}

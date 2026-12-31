@@ -6,6 +6,7 @@ import {
 	useCellDraft,
 	useCellEditing,
 } from "@updatenight/ui/hooks/data-grid/use-cell-editing";
+import { getDataGridColumnLabel } from "@updatenight/ui/lib/data-grid/column-label";
 import type { DataGridCellProps } from "@updatenight/ui/lib/data-grid/types";
 // biome-ignore lint/performance/noNamespaceImport: React namespace used extensively for types
 import * as React from "react";
@@ -68,6 +69,7 @@ export function CheckboxCell<TData>(
 			onKeyDown={onWrapperKeyDown}
 		>
 			<Checkbox
+				aria-label={getDataGridColumnLabel(cell.column)}
 				checked={value}
 				disabled={readOnly}
 				onCheckedChange={onCheckedChange}

@@ -4,9 +4,16 @@ import Footer from "./footer";
 import { PRIMARY_ACTION } from "./gallery/gallery-classes";
 
 const REQUEST_BUTTON = /<button[^>]*>Request a tool<\/button>/;
+const LOGO = /<img[^>]*src="\/logo.svg"[^>]*>/;
 const LEGAL_NAV = /<nav aria-label="Legal"[^>]*>.*?<\/nav>/;
 
 describe("footer", () => {
+	test("the logo has its size in the page, so nothing moves when it loads", () => {
+		const logo = renderToStaticMarkup(<Footer />).match(LOGO)?.[0];
+		expect(logo).toContain('height="20"');
+		expect(logo).toContain('width="20"');
+	});
+
 	test("the request a tool button is the solid primary pill", () => {
 		const html = renderToStaticMarkup(<Footer />);
 		const button = html.match(REQUEST_BUTTON)?.[0];

@@ -7,6 +7,7 @@ import {
 	useCellEditing,
 	useEditingStart,
 } from "@updatenight/ui/hooks/data-grid/use-cell-editing";
+import { getDataGridColumnLabel } from "@updatenight/ui/lib/data-grid/column-label";
 import type { DataGridCellProps } from "@updatenight/ui/lib/data-grid/types";
 // biome-ignore lint/performance/noNamespaceImport: React namespace used extensively for types
 import * as React from "react";
@@ -52,6 +53,7 @@ export function NumberCell<TData>(props: DataGridCellProps<TData>) {
 		<DataGridCellWrapper<TData> {...props} onKeyDown={onWrapperKeyDown}>
 			{isEditing ? (
 				<Input
+					aria-label={getDataGridColumnLabel(props.cell.column)}
 					className="h-auto w-full rounded-none border-none bg-transparent p-0 outline-none [appearance:textfield] [&::-webkit-inner-spin-button]:appearance-none [&::-webkit-outer-spin-button]:appearance-none"
 					max={numberCellOpts?.max}
 					min={numberCellOpts?.min}

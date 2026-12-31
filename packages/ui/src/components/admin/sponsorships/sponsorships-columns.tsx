@@ -18,7 +18,11 @@ export interface SponsorshipRow {
 }
 
 export const SPONSORSHIP_SLOTS = [
-	{ value: "starter", label: "Starter", badge: "bg-blue-500/15 text-blue-400" },
+	{
+		value: "starter",
+		label: "Starter",
+		badge: "bg-blue-500/15 text-blue-700 dark:text-blue-400",
+	},
 	{
 		value: "newsletter",
 		label: "Newsletter",
@@ -32,7 +36,7 @@ export const SPONSORSHIP_SLOTS = [
 	{
 		value: "spotlight",
 		label: "Spotlight",
-		badge: "bg-emerald-500/15 text-emerald-400",
+		badge: "bg-emerald-500/15 text-emerald-800 dark:text-emerald-400",
 	},
 ] as const;
 

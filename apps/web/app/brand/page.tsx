@@ -79,6 +79,7 @@ export default function BrandKitPage() {
 				<Image
 					alt="The Update Night mark on a night and yellow gradient"
 					className="aspect-[4/3] h-auto w-full object-cover sm:aspect-[21/9]"
+					fetchPriority="high"
 					height={1080}
 					priority
 					src={fileUrl("banner/update-night-banner.jpg")}

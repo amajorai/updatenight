@@ -417,7 +417,10 @@ export function ToolRequestReviewDialog({
 					)}
 
 					{error && (
-						<p className="rounded-2xl bg-red-500/10 px-3 py-2 text-red-500 text-sm">
+						<p
+							className="rounded-2xl bg-destructive/10 px-3 py-2 text-destructive text-sm"
+							role="alert"
+						>
 							{error}
 							{duplicate && (
 								<>

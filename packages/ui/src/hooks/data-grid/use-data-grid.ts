@@ -49,8 +49,10 @@ interface UseDataGridProps<TData>
 	) => Partial<CellPosition> | Promise<Partial<CellPosition> | null> | null;
 	onRowHeightChange?: (rowHeight: RowHeightValue) => void;
 	onRowsAdd?: (count: number) => void | Promise<void>;
-	onRowsDelete?: (rows: TData[], rowIndices: number[]) => void | Promise<void>;
+	/** Asks first; false when cancelled, then the rows stay selected. */
+	onRowsDelete?: (rows: TData[], rowIndices: number[]) => Promise<boolean>;
 	overscan?: number;
+	/** On by itself when there is no `onDataChange`: an edit would be lost. */
 	readOnly?: boolean;
 	rowHeight?: RowHeightValue;
 }
@@ -62,8 +64,9 @@ function useDataGrid<TData>({
 	overscan = OVERSCAN,
 	dir: dirProp,
 	initialState,
-	...props
+	...rest
 }: UseDataGridProps<TData>) {
+	const props = { ...rest, readOnly: rest.readOnly ?? !rest.onDataChange };
 	const {
 		cellMapRef,
 		cellSelectionMap,

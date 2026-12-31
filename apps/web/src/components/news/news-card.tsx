@@ -139,12 +139,16 @@ function StoryMark({
 /**
  * A news story in the grid: the picture edge to edge, then the text. The
  * title is an h2 on the news page and an h3 under a section heading.
+ * `priority` is for a card in the first view of a page: its picture then
+ * loads at once.
  */
 export function NewsCard({
 	headingLevel: Heading = "h2",
+	priority,
 	story,
 }: {
 	headingLevel?: StoryHeading;
+	priority?: boolean;
 	story: NewsStory;
 }) {
 	const kind =
@@ -156,6 +160,7 @@ export function NewsCard({
 			<div className={CARD_PICTURE}>
 				<div className="size-full transition-transform duration-500 ease-out group-hover/news:scale-[1.03]">
 					<StoryPicture
+						priority={priority}
 						sizes="(min-width: 1024px) 30vw, (min-width: 640px) 45vw, 90vw"
 						story={story}
 					/>

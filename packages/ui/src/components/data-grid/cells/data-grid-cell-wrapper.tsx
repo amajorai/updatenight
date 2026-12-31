@@ -168,13 +168,13 @@ export function DataGridCellWrapper<TData>({
 	}, [tableMeta, isEditing]);
 
 	return (
-		// biome-ignore lint/a11y/useSemanticElements: virtualized grid cell needs div with role="button"; replacing with <button> breaks grid ARIA structure
+		// biome-ignore lint/a11y/noStaticElementInteractions: see the next line
+		// biome-ignore lint/a11y/noNoninteractiveElementInteractions: the role is on the gridcell around it; a role here would hide the links and checkboxes inside
 		<div
 			data-editing={isEditing ? "" : undefined}
 			data-focused={isFocused ? "" : undefined}
 			data-selected={isSelected ? "" : undefined}
 			data-slot="grid-cell-wrapper"
-			role="button"
 			tabIndex={isFocused && !isEditing ? 0 : -1}
 			{...props}
 			className={cn(

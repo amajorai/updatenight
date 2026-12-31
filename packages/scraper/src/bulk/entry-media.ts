@@ -51,7 +51,10 @@ export const ENTRY_MEDIA_FIELDS =
 	"kind homepageUrl repoUrl docsUrl media mediaCheckedAt";
 
 export interface EntryMediaDeps
-	extends Pick<NewsImageDeps, "fetchBytes" | "fetchHtml" | "upload"> {
+	extends Pick<
+		NewsImageDeps,
+		"fetchBytes" | "fetchHtml" | "upload" | "videoShape"
+	> {
 	/** The repository info and README of a GitHub address. */
 	fetchContent: (url: string) => Promise<SourceContent>;
 }
@@ -225,6 +228,7 @@ export async function attachEntryMedia(
 			fetchContent: deps.fetchContent,
 			fetchHtml: images.fetchHtml,
 			upload: images.upload,
+			videoShape: images.videoShape,
 		});
 		await saveEntryMedia(deps.models.Entry, entry, media, deps.now());
 	} catch (error) {

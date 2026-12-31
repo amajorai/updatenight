@@ -224,19 +224,15 @@ function ContextMenuImpl<TData>({
 			rowIndices.add(rowIndex);
 		}
 
-		const rowIndicesArray = Array.from(rowIndices).sort((a, b) => a - b);
-		const rowCount = rowIndicesArray.length;
-
-		await onRowsDelete?.(rowIndicesArray);
-
-		toast.success(`${rowCount} row${rowCount === 1 ? "" : "s"} deleted`);
+		// Whoever deletes them asks first, and says how it went.
+		await onRowsDelete?.(Array.from(rowIndices).sort((a, b) => a - b));
 	}, [propsRef]);
 
 	const focusedRowIndex = tableMeta?.focusedCell?.rowIndex ?? null;
 
 	return (
 		<DropDrawer onOpenChange={onContextMenuOpenChange} open={contextMenu.open}>
-			<DropDrawerTrigger style={triggerStyle} />
+			<DropDrawerTrigger aria-label="Row menu" style={triggerStyle} />
 			<DropDrawerContent align="start" className="w-48" data-grid-popover="">
 				{extraItems?.(focusedRowIndex)}
 				<DropDrawerItem onClick={onCopy}>

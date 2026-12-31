@@ -61,11 +61,12 @@ export default function Footer({
 							href={HOME_HREF}
 						>
 							{/* biome-ignore lint/performance/noImgElement: SVG logo, no Next/Image needed */}
-							{/* biome-ignore lint/correctness/useImageSize: SVG logo scales via CSS */}
 							<img
 								alt="Update Night"
 								className="h-5 w-auto invert dark:invert-0"
+								height={20}
 								src="/logo.svg"
+								width={20}
 							/>
 						</Link>
 						<p className="mt-6 max-w-md font-display text-[36px] text-foreground leading-none tracking-[-0.01em] sm:text-[48px]">

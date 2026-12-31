@@ -15,6 +15,7 @@ import {
 	useEditingStart,
 } from "@updatenight/ui/hooks/data-grid/use-cell-editing";
 import { useDebouncedCallback } from "@updatenight/ui/hooks/use-debounced-callback";
+import { getDataGridColumnLabel } from "@updatenight/ui/lib/data-grid/column-label";
 import type { DataGridCellProps } from "@updatenight/ui/lib/data-grid/types";
 // biome-ignore lint/performance/noNamespaceImport: React namespace used extensively for types
 import * as React from "react";
@@ -131,6 +132,7 @@ export function LongTextCell<TData>(props: DataGridCellProps<TData>) {
 				sideOffset={getCellEditorSideOffset(containerRef)}
 			>
 				<Textarea
+					aria-label={getDataGridColumnLabel(props.cell.column)}
 					className="max-h-[300px] min-h-[150px] resize-none overflow-y-auto rounded-none border-0 shadow-none focus-visible:ring-1 focus-visible:ring-ring"
 					onBlur={onBlur}
 					onChange={onChange}

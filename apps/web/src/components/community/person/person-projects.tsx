@@ -32,7 +32,7 @@ export function PersonProjects({
 			<div className="grid grid-cols-1 gap-x-5 gap-y-9 sm:grid-cols-2">
 				{own && <AddProjectTile />}
 				{rows.map((project) => (
-					<ProjectCard key={project.id} project={project} />
+					<ProjectCard headingLevel="h2" key={project.id} project={project} />
 				))}
 			</div>
 			<ShowMore {...end} />

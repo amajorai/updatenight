@@ -39,9 +39,9 @@ const guarded = guardActions({
 });
 
 const STATUS_COLORS: Record<ReferralStatus, string> = {
-	pending: "bg-yellow-500/15 text-yellow-600 dark:text-yellow-400",
-	qualified: "bg-indigo-500/15 text-indigo-600 dark:text-indigo-400",
-	rewarded: "bg-emerald-500/15 text-emerald-600 dark:text-emerald-400",
+	pending: "bg-yellow-500/15 text-yellow-800 dark:text-yellow-400",
+	qualified: "bg-indigo-500/15 text-indigo-700 dark:text-indigo-400",
+	rewarded: "bg-emerald-500/15 text-emerald-800 dark:text-emerald-400",
 	rejected: "bg-foreground/10 text-foreground/60",
 };
 
@@ -62,6 +62,11 @@ function dueNow(row: AdminReferralRow, now: number): boolean {
 		row.rewardDueAt !== undefined &&
 		new Date(row.rewardDueAt).getTime() <= now
 	);
+}
+
+/** Tells the buttons of the rows apart for a screen reader. */
+function referredName(row: AdminReferralRow): string {
+	return row.referred.email ?? "a deleted account";
 }
 
 function Party({ email, id }: { email: string | null; id: string }) {
@@ -279,7 +284,7 @@ export function AdminReferralsList({
 												</p>
 											)}
 											{row.sameAddress > 0 && (
-												<p className="text-amber-600 dark:text-amber-400">
+												<p className="text-amber-800 dark:text-amber-400">
 													{row.sameAddress} more from the same address
 												</p>
 											)}
@@ -295,6 +300,7 @@ export function AdminReferralsList({
 												{row.status === "qualified" && (
 													<>
 														<Button
+															aria-label={`Approve ${referredName(row)}`}
 															disabled={isBusy || !list.rewardsEnabled}
 															onClick={() => approve(row, false)}
 															size="xs"
@@ -302,6 +308,7 @@ export function AdminReferralsList({
 															Approve
 														</Button>
 														<Button
+															aria-label={`Granted by hand ${referredName(row)}`}
 															disabled={isBusy || !list.rewardsEnabled}
 															onClick={() => approve(row, true)}
 															size="xs"
@@ -313,6 +320,7 @@ export function AdminReferralsList({
 												)}
 												{canReject && (
 													<Button
+														aria-label={`Reject ${referredName(row)}`}
 														disabled={isBusy}
 														onClick={() => reject(row)}
 														size="xs"

@@ -66,6 +66,7 @@ function SuppressForm({ onChanged }: { onChanged: () => Promise<void> }) {
 				<div className="flex min-w-0 flex-col gap-2">
 					<Label htmlFor={`${id}-value`}>Address or domain</Label>
 					<Input
+						aria-describedby={error ? `${id}-error` : undefined}
 						aria-invalid={error ? true : undefined}
 						autoCapitalize="none"
 						autoComplete="off"
@@ -95,7 +96,7 @@ function SuppressForm({ onChanged }: { onChanged: () => Promise<void> }) {
 				</div>
 			</div>
 			{error && (
-				<p className="text-destructive text-sm" role="alert">
+				<p className="text-destructive text-sm" id={`${id}-error`} role="alert">
 					{error}
 				</p>
 			)}

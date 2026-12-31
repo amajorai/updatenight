@@ -174,7 +174,7 @@ export function AdminEventsClient({
 											{event.type}
 										</span>
 										<span
-											className={`rounded-full px-2 py-0.5 text-xs capitalize ${event.status === "published" ? "bg-emerald-500/10 text-emerald-600" : "bg-foreground/5 text-foreground/60"}`}
+											className={`rounded-full px-2 py-0.5 text-xs capitalize ${event.status === "published" ? "bg-emerald-500/10 text-emerald-800 dark:text-emerald-400" : "bg-foreground/5 text-foreground/60"}`}
 										>
 											{event.status}
 										</span>
@@ -194,6 +194,7 @@ export function AdminEventsClient({
 								</div>
 								<div className="flex shrink-0 items-center gap-2">
 									<Button
+										aria-label={`Edit ${event.title}`}
 										onClick={() => {
 											setError(null);
 											setEditingEvent(event);
@@ -205,6 +206,7 @@ export function AdminEventsClient({
 										Edit
 									</Button>
 									<Button
+										aria-label={`${event.status === "published" ? "Cancel" : "Restore"} ${event.title}`}
 										disabled={busyEventId === event.id}
 										onClick={() => toggleStatus(event)}
 										size="sm"
@@ -241,7 +243,10 @@ export function AdminEventsClient({
 						</CredenzaTitle>
 					</CredenzaHeader>
 					{error && (
-						<p className="rounded-md bg-destructive/10 px-3 py-2 text-destructive text-sm">
+						<p
+							className="rounded-md bg-destructive/10 px-3 py-2 text-destructive text-sm"
+							role="alert"
+						>
 							{error}
 						</p>
 					)}

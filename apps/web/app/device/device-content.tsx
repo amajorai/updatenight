@@ -69,6 +69,10 @@ export function DeviceContent() {
 				<form className="space-y-3" onSubmit={handleSubmit}>
 					<div className="space-y-1">
 						<Input
+							aria-describedby={error ? "device-code-error" : undefined}
+							aria-invalid={error ? true : undefined}
+							aria-label="Code from your terminal"
+							autoComplete="off"
 							className="text-center uppercase tabular-nums tracking-widest"
 							inputSize="xl"
 							maxLength={12}
@@ -78,7 +82,15 @@ export function DeviceContent() {
 							type="text"
 							value={code}
 						/>
-						{error && <p className="text-red-500 text-xs">{error}</p>}
+						{error && (
+							<p
+								className="text-destructive text-xs"
+								id="device-code-error"
+								role="alert"
+							>
+								{error}
+							</p>
+						)}
 					</div>
 					<Button
 						className="w-full"

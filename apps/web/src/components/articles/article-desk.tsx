@@ -25,9 +25,10 @@ import {
 import { ArticleEditor } from "./article-editor";
 import { savesDone } from "./use-article-draft";
 
+/** A screen tall, so the footer is never in view and then pushed down. */
 export function EditorSkeleton() {
 	return (
-		<div>
+		<div className="min-h-svh">
 			<span className="sr-only" role="status">
 				Loading
 			</span>

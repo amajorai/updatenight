@@ -171,15 +171,21 @@ export function EntriesView({
 				entries.invalidate();
 			}
 		},
-		onRowsDelete: async (rows) => {
-			await removeRows(rows.map((r) => r._id));
-		},
+		onRowsDelete: (rows) => askToRemove(rows.map((r) => r._id)),
 	});
 	const bulk = useBulkRunner({
 		onError: entries.invalidate,
 		onSettled: () => grid.table.resetRowSelection(),
 	});
 	const selectedIds = selectedRowIds(grid.table);
+	const askToRemove = (ids: string[]) =>
+		bulk.run(() => removeRows(ids), {
+			title: `Delete ${countLabel(ids.length, "entry", "entries")}?`,
+			description:
+				"The selected entries are deleted permanently. This cannot be undone.",
+			actionLabel: "Delete",
+			destructive: true,
+		});
 
 	const rowActions: EntryRowActions = {
 		edit: (row) => {
@@ -251,14 +257,7 @@ export function EntriesView({
 		{
 			label: "Delete",
 			variant: "destructive",
-			onClick: () =>
-				bulk.run(() => removeRows(selectedIds), {
-					title: `Delete ${countLabel(selectedIds.length, "entry", "entries")}?`,
-					description:
-						"The selected entries are deleted permanently. This cannot be undone.",
-					actionLabel: "Delete",
-					destructive: true,
-				}),
+			onClick: () => askToRemove(selectedIds),
 		},
 	];
 
@@ -312,7 +311,12 @@ export function EntriesView({
 				/>
 			</AdminGridToolbar>
 
-			<DataGrid {...grid} contextMenuExtraItems={contextMenuExtraItems} fill />
+			<DataGrid
+				{...grid}
+				contextMenuExtraItems={contextMenuExtraItems}
+				fill
+				label="Entries"
+			/>
 
 			<CreateEntryDialog
 				error={form.error}

@@ -239,7 +239,9 @@ export const ImageBackfillSection = memo(function ImageBackfillSection({
 			{result && (
 				<div className="mt-3 rounded-xl bg-foreground/[0.04] px-4 py-3 text-muted-foreground text-sm">
 					{result.processed} checked ·{" "}
-					<span className="text-emerald-400">{result.updated} updated</span>
+					<span className="text-emerald-800 dark:text-emerald-400">
+						{result.updated} updated
+					</span>
 					{result.errors > 0 && (
 						<span className="text-destructive"> · {result.errors} errors</span>
 					)}

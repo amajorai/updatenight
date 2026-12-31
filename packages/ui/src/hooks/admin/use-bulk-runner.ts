@@ -12,7 +12,8 @@ import { useCallback, useState } from "react";
  * Runs one action on the selected rows of an admin table: asks first when
  * `confirmOptions` is given, keeps `busy` while it runs, clears the selection
  * when it ends and toasts an unexpected error after `onError` (a refetch).
- * Render `confirmDialog` once in the view.
+ * `run` answers false when the question was cancelled. Render `confirmDialog`
+ * once in the view.
  */
 export function useBulkRunner({
 	onError,
@@ -28,7 +29,7 @@ export function useBulkRunner({
 	const run = useCallback(
 		async (task: () => Promise<unknown>, confirmOptions?: ConfirmOptions) => {
 			if (confirmOptions && !(await confirm(confirmOptions))) {
-				return;
+				return false;
 			}
 			setBusy(true);
 			try {
@@ -40,6 +41,7 @@ export function useBulkRunner({
 			} finally {
 				setBusy(false);
 			}
+			return true;
 		},
 		[confirm, notify, onError, onSettled]
 	);

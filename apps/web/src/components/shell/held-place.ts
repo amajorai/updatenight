@@ -185,7 +185,9 @@ export function useHeldPlace(
 	useEffect(() => {
 		const element = rail.current;
 		const area = element?.closest("main");
-		const column = element?.nextElementSibling;
+		const column = element?.parentElement?.querySelector(
+			":scope > [data-page-column]"
+		);
 		if (element && area && column) {
 			return holdBeside(element, area, column);
 		}

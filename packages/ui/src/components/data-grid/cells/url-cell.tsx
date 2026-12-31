@@ -3,6 +3,7 @@
 import { CellTextEditor } from "@updatenight/ui/components/data-grid/cells/cell-text-editor";
 import { DataGridCellWrapper } from "@updatenight/ui/components/data-grid/cells/data-grid-cell-wrapper";
 import { useTextCellEditor } from "@updatenight/ui/hooks/data-grid/use-text-cell-editor";
+import { getDataGridColumnLabel } from "@updatenight/ui/lib/data-grid/column-label";
 import type { DataGridCellProps } from "@updatenight/ui/lib/data-grid/types";
 import { getUrlHref } from "@updatenight/ui/lib/data-grid/values";
 // biome-ignore lint/performance/noNamespaceImport: React namespace used extensively for types
@@ -67,7 +68,11 @@ export function UrlCell<TData>(props: DataGridCellProps<TData>) {
 					</a>
 				</div>
 			) : (
-				<CellTextEditor editor={editor} isEditing={isEditing} />
+				<CellTextEditor
+					editor={editor}
+					isEditing={isEditing}
+					label={getDataGridColumnLabel(props.cell.column)}
+				/>
 			)}
 		</DataGridCellWrapper>
 	);

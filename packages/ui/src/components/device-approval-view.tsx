@@ -65,7 +65,7 @@ export function DeviceApprovalView({
 				</div>
 				{message ? (
 					<p
-						className="mb-3 text-center text-red-500 text-xs"
+						className="mb-3 text-center text-destructive text-xs"
 						data-testid="device-error"
 						role="alert"
 					>

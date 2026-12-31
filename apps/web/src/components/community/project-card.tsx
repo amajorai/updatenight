@@ -118,8 +118,17 @@ export function ProjectArtwork({
 const ICON_LINK =
 	"rounded-full p-1.5 text-foreground/60 transition-colors hover:bg-frame hover:text-foreground";
 
-/** A project in a grid: the picture edge to edge, then the text. */
-export function ProjectCard({ project }: { project: ShowcaseProject }) {
+/**
+ * A project in a grid: the picture edge to edge, then the text. The title is
+ * an h3 under a section heading and an h2 where the page has none.
+ */
+export function ProjectCard({
+	headingLevel: Heading = "h3",
+	project,
+}: {
+	headingLevel?: "h2" | "h3";
+	project: ShowcaseProject;
+}) {
 	return (
 		<article className="group/card relative flex flex-col">
 			<Link
@@ -139,7 +148,7 @@ export function ProjectCard({ project }: { project: ShowcaseProject }) {
 			<p className="truncate px-0.5 pt-3 text-[12.5px] text-foreground/60">
 				{project.category}
 			</p>
-			<h3 className="mt-1 break-words px-0.5 font-medium text-[15.5px] text-foreground leading-snug tracking-[-0.01em]">
+			<Heading className="mt-1 break-words px-0.5 font-medium text-[15.5px] text-foreground leading-snug tracking-[-0.01em]">
 				<Link className="hover:underline" href={`/projects/${project.id}`}>
 					{project.title}
 				</Link>
@@ -149,7 +158,7 @@ export function ProjectCard({ project }: { project: ShowcaseProject }) {
 						<VerifiedMark domain={project.verified.domain} />
 					</>
 				)}
-			</h3>
+			</Heading>
 			<p className="mt-1.5 line-clamp-2 px-0.5 text-[13.5px] text-foreground/60 leading-relaxed">
 				{project.tagline}
 			</p>

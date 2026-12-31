@@ -35,6 +35,7 @@ export function fieldErrorMessages(errors: readonly unknown[]): string[] {
 export function AuthFormField({
 	autoComplete,
 	field,
+	label,
 	lowercase = false,
 	placeholder,
 	prefix,
@@ -42,6 +43,8 @@ export function AuthFormField({
 }: {
 	autoComplete: string;
 	field: AuthTextFieldApi;
+	/** What a screen reader calls the input, when the placeholder is an example. */
+	label?: string;
 	/** Lower-cases what the user types (usernames). */
 	lowercase?: boolean;
 	placeholder: string;
@@ -49,8 +52,12 @@ export function AuthFormField({
 	prefix?: string;
 	type?: "email" | "password" | "text";
 }) {
+	const messages = fieldErrorMessages(field.state.meta.errors);
+	const errorId = `${field.name}-error`;
 	const input = (
 		<Input
+			aria-describedby={messages.length > 0 ? errorId : undefined}
+			aria-label={label ?? placeholder}
 			autoComplete={autoComplete}
 			className={prefix ? "pl-7" : undefined}
 			id={field.name}
@@ -80,11 +87,13 @@ export function AuthFormField({
 			) : (
 				input
 			)}
-			{fieldErrorMessages(field.state.meta.errors).map((message) => (
-				<p className="text-red-500 text-xs" key={message}>
-					{message}
-				</p>
-			))}
+			{messages.length > 0 && (
+				<div className="space-y-1 text-destructive text-xs" id={errorId}>
+					{messages.map((message) => (
+						<p key={message}>{message}</p>
+					))}
+				</div>
+			)}
 		</div>
 	);
 }

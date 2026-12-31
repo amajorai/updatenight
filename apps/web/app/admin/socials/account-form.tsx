@@ -116,7 +116,7 @@ function AccountFields({
 
 	return (
 		<form
-			className="flex min-h-0 flex-col gap-4 overflow-y-auto px-1 pb-1"
+			className="flex min-h-0 flex-col gap-4 overflow-y-auto overflow-x-hidden px-1 pb-1"
 			onSubmit={submit}
 		>
 			<div className="grid gap-4 sm:grid-cols-2">

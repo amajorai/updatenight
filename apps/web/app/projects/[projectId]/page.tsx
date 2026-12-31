@@ -200,7 +200,7 @@ export default async function ProjectPage({
 							{project.description}
 						</p>
 					</section>
-					<aside className="space-y-5">
+					<aside aria-label="Facts" className="space-y-5">
 						<dl className={`${RULED} divide-y divide-border text-[14px]`}>
 							<div className="flex justify-between gap-4 px-4 py-3">
 								<dt className="text-foreground/60">Type</dt>

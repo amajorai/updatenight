@@ -226,6 +226,7 @@ export function GeneralTab({
 				<CardContent>
 					<form className="flex gap-2" onSubmit={handleNameSave}>
 						<Input
+							aria-label="Publisher name"
 							disabled={!canManage}
 							onChange={(e) => setName(e.target.value)}
 							placeholder="Publisher name"
@@ -282,6 +283,8 @@ export function GeneralTab({
 							confirm.
 						</p>
 						<Input
+							aria-label={`Type ${org.name} to confirm`}
+							autoComplete="off"
 							onChange={(e) => setDeleteConfirm(e.target.value)}
 							placeholder={org.name}
 							value={deleteConfirm}

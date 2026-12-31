@@ -91,6 +91,13 @@ describe("every place a story shows its source", () => {
 		expect(html.match(PROFILE_HREF_RE)?.length).toBe(1);
 	});
 
+	test("a card waits with its picture, unless the page opens with it", () => {
+		const waits = renderToStaticMarkup(<NewsCard story={LINKED} />);
+		const first = renderToStaticMarkup(<NewsCard priority story={LINKED} />);
+		expect(waits).not.toContain('fetchPriority="high"');
+		expect(first).toContain('fetchPriority="high"');
+	});
+
 	test("the feed row's picture link stays out of the tab order", () => {
 		const html = renderToStaticMarkup(<FeedNewsCard story={LINKED} />);
 		expect(html.match(PROFILE_HREF_RE)?.length).toBe(2);

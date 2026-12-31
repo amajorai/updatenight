@@ -57,7 +57,11 @@ function Notice({ children, title }: { children: ReactNode; title: string }) {
 		<PageShell className="max-w-lg" width="narrow">
 			<Card>
 				<CardHeader>
-					<CardTitle>{title}</CardTitle>
+					<CardTitle>
+						<h1 className="[font-family:inherit] [letter-spacing:inherit]">
+							{title}
+						</h1>
+					</CardTitle>
 					<CardDescription>{children}</CardDescription>
 				</CardHeader>
 			</Card>
@@ -140,7 +144,11 @@ export function OnboardForm() {
 			<PageShell className="max-w-lg" width="narrow">
 				<Card>
 					<CardHeader>
-						<CardTitle>The form could not be loaded</CardTitle>
+						<CardTitle>
+							<h1 className="[font-family:inherit] [letter-spacing:inherit]">
+								The form could not be loaded
+							</h1>
+						</CardTitle>
 						<CardDescription>
 							Your sponsorship is safe. Try again in a moment.
 						</CardDescription>

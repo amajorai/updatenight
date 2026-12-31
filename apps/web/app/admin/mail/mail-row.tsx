@@ -16,7 +16,7 @@ import type { AdminMailRow } from "./actions";
 function Status({ verified }: { verified: boolean | null }) {
 	if (verified === true) {
 		return (
-			<Badge className="bg-emerald-500/15 text-emerald-700 dark:text-emerald-300">
+			<Badge className="bg-emerald-500/15 text-emerald-800 dark:text-emerald-300">
 				Verified
 			</Badge>
 		);
@@ -64,7 +64,7 @@ export function MailForm({
 					<Label htmlFor={`${id}-handle`}>Address</Label>
 					<InputGroup>
 						<InputGroupInput
-							aria-describedby={`${id}-hint`}
+							aria-describedby={`${id}-hint${error ? ` ${id}-error` : ""}`}
 							aria-invalid={error ? true : undefined}
 							autoCapitalize="none"
 							autoComplete="off"
@@ -85,6 +85,7 @@ export function MailForm({
 				<div className="flex min-w-0 flex-col gap-2">
 					<Label htmlFor={`${id}-destination`}>Forward to</Label>
 					<Input
+						aria-describedby={`${id}-inbox-hint${error ? ` ${id}-error` : ""}`}
 						aria-invalid={error ? true : undefined}
 						autoComplete="email"
 						id={`${id}-destination`}
@@ -95,13 +96,13 @@ export function MailForm({
 						type="email"
 						value={destination}
 					/>
-					<p className="text-foreground/60 text-xs">
+					<p className="text-foreground/60 text-xs" id={`${id}-inbox-hint`}>
 						Cloudflare mails this inbox a link to confirm it.
 					</p>
 				</div>
 			</div>
 			{error && (
-				<p className="text-destructive text-sm" role="alert">
+				<p className="text-destructive text-sm" id={`${id}-error`} role="alert">
 					{error}
 				</p>
 			)}
@@ -245,6 +246,7 @@ function MailSummary({
 			{row.canEdit && (
 				<div className="flex flex-wrap gap-2">
 					<Button
+						aria-label={`Change ${row.address}`}
 						disabled={busy}
 						onClick={onEdit}
 						size="sm"
@@ -252,7 +254,13 @@ function MailSummary({
 					>
 						Change
 					</Button>
-					<Button disabled={busy} onClick={onRemove} size="sm" variant="ghost">
+					<Button
+						aria-label={`Remove ${row.address}`}
+						disabled={busy}
+						onClick={onRemove}
+						size="sm"
+						variant="ghost"
+					>
 						Remove
 					</Button>
 				</div>

@@ -35,7 +35,12 @@ import {
 	validateDealForm,
 } from "@/src/lib/deals-admin";
 import { guardActions } from "@/src/lib/two-step/confirm";
-import { CountryPicker, FieldError } from "../../campaigns/deal-pickers";
+import {
+	CountryPicker,
+	FieldError,
+	FormAlert,
+	focusFirstError,
+} from "../../campaigns/deal-pickers";
 import { bulkDealStatusAction, updateDealAction } from "../actions";
 
 // The API may ask for a second step before it does these.
@@ -81,13 +86,16 @@ function TextField({
 	value: string;
 }) {
 	const id = `deal-${field}`;
+	const describedBy = [hint && `${id}-hint`, error && `${id}-error`]
+		.filter(Boolean)
+		.join(" ");
 	return (
 		<div className="flex flex-col gap-1">
 			<label className="text-muted-foreground text-xs" htmlFor={id}>
 				{label}
 			</label>
 			<Input
-				aria-describedby={error ? `${id}-error` : undefined}
+				aria-describedby={describedBy || undefined}
 				aria-invalid={Boolean(error)}
 				id={id}
 				maxLength={maxLength}
@@ -96,7 +104,11 @@ function TextField({
 				type={type}
 				value={value}
 			/>
-			{hint ? <p className="text-muted-foreground text-xs">{hint}</p> : null}
+			{hint ? (
+				<p className="text-muted-foreground text-xs" id={`${id}-hint`}>
+					{hint}
+				</p>
+			) : null}
 			<FieldError id={`${id}-error`} message={error} />
 		</div>
 	);
@@ -147,6 +159,7 @@ export function DealEditClient({
 		const result = validateDealForm(values, zone);
 		if (!result.ok) {
 			setErrors(result.errors);
+			focusFirstError(event.currentTarget);
 			return;
 		}
 		setErrors({});
@@ -231,11 +244,7 @@ export function DealEditClient({
 
 			<div className="grid gap-6 lg:grid-cols-[minmax(0,1fr)_18rem]">
 				<form className="space-y-4" noValidate onSubmit={handleSubmit}>
-					{error && (
-						<p className="rounded-md bg-destructive/10 px-3 py-2 text-destructive text-sm">
-							{error}
-						</p>
-					)}
+					<FormAlert message={error} />
 					<div className="grid gap-4 sm:grid-cols-2">
 						<TextField
 							error={errors.merchantName}
@@ -348,6 +357,8 @@ export function DealEditClient({
 								Kind
 							</label>
 							<NativeSelect
+								aria-describedby={errors.kind ? "deal-kind-error" : undefined}
+								aria-invalid={Boolean(errors.kind)}
 								className="w-full"
 								id="deal-kind"
 								onChange={(event) =>
@@ -371,6 +382,8 @@ export function DealEditClient({
 								Status
 							</label>
 							<NativeSelect
+								aria-describedby={errors.status ? "status-error" : undefined}
+								aria-invalid={Boolean(errors.status)}
 								className="w-full"
 								id="deal-status"
 								onChange={(event) =>
@@ -384,7 +397,7 @@ export function DealEditClient({
 									</NativeSelectOption>
 								))}
 							</NativeSelect>
-							<FieldError id="deal-status-error" message={errors.status} />
+							<FieldError id="status-error" message={errors.status} />
 						</div>
 					</div>
 					<div className="flex justify-end gap-2 pt-2">
@@ -406,8 +419,13 @@ export function DealEditClient({
 					</div>
 				</form>
 
-				<aside className="flex flex-col gap-4 rounded-2xl bg-foreground/[0.035] p-5">
-					<h2 className="font-medium text-sm">Check and preview</h2>
+				<aside
+					aria-labelledby="deal-check"
+					className="flex flex-col gap-4 rounded-2xl bg-foreground/[0.035] p-5"
+				>
+					<h2 className="font-medium text-sm" id="deal-check">
+						Check and preview
+					</h2>
 					<dl className="flex flex-col gap-3">
 						{deal.sourcePageUrl ? (
 							<ReadOnlyRow label="Found on (check the discount here)">

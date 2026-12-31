@@ -43,7 +43,7 @@ export function EntryRowMenuItems({
 				<FlagIcon className="mr-2 size-3.5" />
 				Update requests
 				{row.pendingRequests > 0 && (
-					<span className="ml-auto rounded-full bg-amber-500/15 px-1.5 py-0.5 font-medium text-amber-500 text-xs">
+					<span className="ml-auto rounded-full bg-amber-500/15 px-1.5 py-0.5 font-medium text-amber-800 text-xs dark:text-amber-400">
 						{row.pendingRequests}
 					</span>
 				)}

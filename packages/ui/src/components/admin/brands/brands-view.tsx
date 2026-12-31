@@ -94,15 +94,21 @@ export function BrandsView({
 		columns: BRAND_COLUMNS,
 		data: brands.rows,
 		getRowId: (row) => row._id,
-		onRowsDelete: async (rows) => {
-			await removeRows(rows.map((r) => r._id));
-		},
+		onRowsDelete: (rows) => askToRemove(rows.map((r) => r._id)),
 	});
 	const bulk = useBulkRunner({
 		onError: brands.invalidate,
 		onSettled: () => grid.table.resetRowSelection(),
 	});
 	const selectedIds = selectedRowIds(grid.table);
+	const askToRemove = (ids: string[]) =>
+		bulk.run(() => removeRows(ids), {
+			title: `Delete ${countLabel(ids.length, "publisher")}?`,
+			description:
+				"The selected publishers are deleted permanently. This cannot be undone.",
+			actionLabel: "Delete",
+			destructive: true,
+		});
 
 	async function handleDelete() {
 		if (!deleteTarget) {
@@ -194,14 +200,7 @@ export function BrandsView({
 					{
 						label: "Delete",
 						variant: "destructive",
-						onClick: () =>
-							bulk.run(() => removeRows(selectedIds), {
-								title: `Delete ${countLabel(selectedIds.length, "publisher")}?`,
-								description:
-									"The selected publishers are deleted permanently. This cannot be undone.",
-								actionLabel: "Delete",
-								destructive: true,
-							}),
+						onClick: () => askToRemove(selectedIds),
 					},
 				]}
 				busy={bulk.busy}
@@ -209,7 +208,12 @@ export function BrandsView({
 				table={grid.table}
 			/>
 
-			<DataGrid {...grid} contextMenuExtraItems={contextMenuExtraItems} fill />
+			<DataGrid
+				{...grid}
+				contextMenuExtraItems={contextMenuExtraItems}
+				fill
+				label={title}
+			/>
 
 			<BrandFormDialog
 				error={form.error}

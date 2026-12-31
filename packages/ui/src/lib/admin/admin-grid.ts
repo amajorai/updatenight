@@ -14,7 +14,8 @@ export interface AdminGridOptions<TData> {
 	enableSearch?: boolean;
 	getRowId?: (row: TData) => string;
 	onDataChange?: (data: TData[]) => void | Promise<void>;
-	onRowsDelete?: (rows: TData[]) => void | Promise<void>;
+	/** Asks first; false when cancelled, then the rows stay selected. */
+	onRowsDelete?: (rows: TData[]) => Promise<boolean>;
 	rowHeight?: AdminGridRowHeight;
 }
 
@@ -27,6 +28,8 @@ export interface AdminDataGridProps<TData> extends AdminGrid<TData> {
 	contextMenuExtraItems?: (rowIndex: number | null) => ReactNode;
 	/** Grow to the height of the page instead of a fixed height. */
 	fill?: boolean;
+	/** The name of the table for screen readers, such as "News". */
+	label?: string;
 }
 
 export interface AdminGridMenuProps<TData> {

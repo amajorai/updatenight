@@ -178,7 +178,7 @@ export default async function EventPage({
 							{event.description}
 						</p>
 					</section>
-					<aside className="space-y-5">
+					<aside aria-label="Facts" className="space-y-5">
 						<dl className={`${RULED} divide-y divide-border text-[14px]`}>
 							{facts.map(([label, value]) => (
 								<div className="px-4 py-3" key={label}>

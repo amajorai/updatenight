@@ -137,6 +137,11 @@ const SWEEPS: Record<
 		const { runMediaBackfill } = await import("./media-backfill.ts");
 		return await runMediaBackfill(options);
 	},
+	// The size of every stored video that has none.
+	"video-shapes": async (options) => {
+		const { runVideoShapes } = await import("./video-shapes.ts");
+		return await runVideoShapes(options);
+	},
 };
 
 type EntryRepair = (

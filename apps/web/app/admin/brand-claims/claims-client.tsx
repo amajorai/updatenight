@@ -35,8 +35,8 @@ const guarded = guardActions({
 const CLAIMS_QUERY_KEY = ["admin", "brand-claims"] as const;
 
 const STATUS_COLORS: Record<string, string> = {
-	pending: "bg-yellow-500/15 text-yellow-400",
-	approved: "bg-emerald-500/15 text-emerald-400",
+	pending: "bg-yellow-500/15 text-yellow-800 dark:text-yellow-400",
+	approved: "bg-emerald-500/15 text-emerald-800 dark:text-emerald-400",
 	rejected: "bg-destructive/15 text-destructive",
 };
 
@@ -227,7 +227,12 @@ export function BrandClaimsList({ items }: { items: BrandClaimRow[] }) {
 				<DataGridSortMenu table={grid.table} />
 				<DataGridViewMenu table={grid.table} />
 			</div>
-			<DataGrid {...grid} contextMenuExtraItems={contextMenuExtraItems} fill />
+			<DataGrid
+				{...grid}
+				contextMenuExtraItems={contextMenuExtraItems}
+				fill
+				label="Brand claims"
+			/>
 		</div>
 	);
 }

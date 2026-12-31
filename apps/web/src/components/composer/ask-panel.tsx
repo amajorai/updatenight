@@ -2,7 +2,8 @@
 
 import { ArrowUp } from "lucide-react";
 import type { KeyboardEvent } from "react";
-import { useLayoutEffect, useRef } from "react";
+import { useRef } from "react";
+import { useGrowingField } from "@/src/hooks/use-growing-field";
 import { requireConnection } from "@/src/lib/offline/use-online";
 import { ASK_MAX_LENGTH, requestAsk } from "../agent-popup/ask-event";
 import { ASK_PROMPT } from "./composer-model";
@@ -32,14 +33,7 @@ export function AskPanel({
 }) {
 	const field = useRef<HTMLTextAreaElement>(null);
 
-	// biome-ignore lint/correctness/useExhaustiveDependencies: the field grows with its text
-	useLayoutEffect(() => {
-		const node = field.current;
-		if (node) {
-			node.style.height = "auto";
-			node.style.height = `${Math.min(node.scrollHeight, MAX_FIELD_HEIGHT)}px`;
-		}
-	}, [question]);
+	useGrowingField(field, question, MAX_FIELD_HEIGHT);
 
 	function ask() {
 		if (question.trim() && requireConnection() && requestAsk(question)) {
@@ -60,7 +54,7 @@ export function AskPanel({
 		>
 			<textarea
 				aria-label={ASK_PROMPT}
-				className="min-h-9 min-w-0 flex-1 resize-none overflow-y-auto overscroll-contain bg-transparent py-1.5 text-[15px] text-foreground leading-6 outline-none placeholder:text-foreground/60"
+				className="field-sizing-content min-h-9 min-w-0 flex-1 resize-none overflow-y-auto overscroll-contain bg-transparent py-1.5 text-[15px] text-foreground leading-6 outline-none placeholder:text-foreground/60"
 				data-ask=""
 				enterKeyHint="send"
 				maxLength={ASK_MAX_LENGTH}
@@ -77,6 +71,7 @@ export function AskPanel({
 				placeholder={ASK_PROMPT}
 				ref={field}
 				rows={1}
+				style={{ maxHeight: MAX_FIELD_HEIGHT }}
 				value={question}
 			/>
 			<button

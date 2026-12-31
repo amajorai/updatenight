@@ -74,11 +74,12 @@ export default function Header() {
 						href={HOME_HREF}
 					>
 						{/* biome-ignore lint/performance/noImgElement: SVG logo, no Next/Image needed */}
-						{/* biome-ignore lint/correctness/useImageSize: SVG logo scales via CSS */}
 						<img
 							alt="Update Night"
 							className="h-4 w-auto invert dark:invert-0"
+							height={16}
 							src="/logo.svg"
+							width={16}
 						/>
 					</Link>
 					<span className="ml-2 rounded-full bg-foreground/[0.06] px-2.5 py-0.5 text-[13px] text-foreground/60">

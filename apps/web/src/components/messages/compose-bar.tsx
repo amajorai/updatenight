@@ -2,7 +2,8 @@
 
 import { MESSAGE_MAX_LENGTH } from "@updatenight/types";
 import { ArrowUp } from "lucide-react";
-import { type KeyboardEvent, useId, useLayoutEffect, useRef } from "react";
+import { type KeyboardEvent, useId, useRef } from "react";
+import { useGrowingField } from "@/src/hooks/use-growing-field";
 import { useLiveState } from "@/src/lib/live-state";
 import { messageDrafts } from "./message-state";
 
@@ -30,14 +31,7 @@ export function ComposeBar({
 	const body = useLiveState(messageDrafts, conversationId) ?? "";
 	const left = MESSAGE_MAX_LENGTH - body.length;
 
-	// biome-ignore lint/correctness/useExhaustiveDependencies: the field grows with its text
-	useLayoutEffect(() => {
-		const node = field.current;
-		if (node) {
-			node.style.height = "auto";
-			node.style.height = `${Math.min(node.scrollHeight, MAX_FIELD_HEIGHT)}px`;
-		}
-	}, [body]);
+	useGrowingField(field, body, MAX_FIELD_HEIGHT);
 
 	function send() {
 		const text = body.trim();
@@ -70,7 +64,7 @@ export function ComposeBar({
 					Message {name}
 				</label>
 				<textarea
-					className="min-h-9 min-w-0 flex-1 resize-none bg-transparent py-1.5 text-base text-foreground leading-normal outline-none placeholder:text-foreground/60 md:text-[15px]"
+					className="field-sizing-content min-h-9 min-w-0 flex-1 resize-none bg-transparent py-1.5 text-base text-foreground leading-normal outline-none placeholder:text-foreground/60 md:text-[15px]"
 					id={id}
 					maxLength={MESSAGE_MAX_LENGTH}
 					onChange={(event) =>

@@ -1,5 +1,10 @@
 "use client";
 
+import {
+	DOT,
+	dotLayout as layout,
+	ROOMY_DOTS_MAX,
+} from "@updatenight/ui/lib/step-dots";
 import { cn } from "@updatenight/ui/lib/utils";
 import { type CSSProperties, useEffect, useRef, useState } from "react";
 
@@ -16,9 +21,6 @@ import { type CSSProperties, useEffect, useRef, useState } from "react";
  * goes back to the first, crossing the whole row.
  */
 
-const DOT = 8;
-const BAR = 36;
-const GAP = 8;
 const PAD = 14;
 const H = DOT + PAD * 2;
 
@@ -32,18 +34,6 @@ const mix = (a: number, b: number, t: number) => a + (b - a) * t;
 const easeOut = (u: number) => 1 - (1 - u) ** 3;
 const QUART = (t: number) => 1 - (1 - t) ** 4;
 const SWING = (t: number) => (t < 0.5 ? 4 * t ** 3 : 1 - (-2 * t + 2) ** 3 / 2);
-
-/** Where each dot's two edges belong, for a given current step. */
-function layout(n: number, at: number): [number, number][] {
-	const out: [number, number][] = [];
-	let x = 0;
-	for (let i = 0; i < n; i++) {
-		const w = i === at ? BAR : DOT;
-		out.push([x, x + w]);
-		x += w + GAP;
-	}
-	return out;
-}
 
 /** The wake from its knob: lift, how many dots back, the landing's share. */
 const wakeOf = (w: number) => ({
@@ -445,7 +435,11 @@ export function StepPlayer({
 							<button
 								aria-current={current ? "step" : undefined}
 								aria-label={labelFor ? labelFor(i) : `Step ${i + 1}`}
-								className="absolute top-0 left-0 h-full cursor-pointer rounded-full border-0 bg-[var(--spl-dot)] p-0 outline-none after:absolute after:-inset-x-1 after:-inset-y-3 after:content-[''] focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 focus-visible:ring-offset-[var(--spl-slab)]"
+								className={cn(
+									"absolute top-0 left-0 h-full cursor-pointer rounded-full border-0 bg-[var(--spl-dot)] p-0 outline-none after:absolute after:-inset-y-3 after:content-[''] focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 focus-visible:ring-offset-[var(--spl-slab)]",
+									// Half of the room to the next dot (dotGap).
+									n <= ROOMY_DOTS_MAX ? "after:-inset-x-2" : "after:-inset-x-1"
+								)}
 								// biome-ignore lint/suspicious/noArrayIndexKey: one dot per step, fixed order
 								key={i}
 								onClick={() => pick(i)}

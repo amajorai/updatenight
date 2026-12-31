@@ -118,15 +118,21 @@ export function NewsView({
 				news.invalidate();
 			}
 		},
-		onRowsDelete: async (rows) => {
-			await removeRows(rows.map((r) => r._id));
-		},
+		onRowsDelete: (rows) => askToRemove(rows.map((r) => r._id)),
 	});
 	const bulk = useBulkRunner({
 		onError: news.invalidate,
 		onSettled: () => grid.table.resetRowSelection(),
 	});
 	const selectedIds = selectedRowIds(grid.table);
+	const askToRemove = (ids: string[]) =>
+		bulk.run(() => removeRows(ids), {
+			title: `Delete ${countLabel(ids.length, "news item")}?`,
+			description:
+				"The selected news items are deleted permanently. This cannot be undone.",
+			actionLabel: "Delete",
+			destructive: true,
+		});
 
 	async function processOne(id: string) {
 		setProcessingId(id);
@@ -209,14 +215,7 @@ export function NewsView({
 		{
 			label: "Delete",
 			variant: "destructive",
-			onClick: () =>
-				bulk.run(() => removeRows(selectedIds), {
-					title: `Delete ${countLabel(selectedIds.length, "news item")}?`,
-					description:
-						"The selected news items are deleted permanently. This cannot be undone.",
-					actionLabel: "Delete",
-					destructive: true,
-				}),
+			onClick: () => askToRemove(selectedIds),
 		},
 	];
 
@@ -269,7 +268,12 @@ export function NewsView({
 				/>
 			</AdminGridToolbar>
 
-			<DataGrid {...grid} contextMenuExtraItems={contextMenuExtraItems} fill />
+			<DataGrid
+				{...grid}
+				contextMenuExtraItems={contextMenuExtraItems}
+				fill
+				label="News"
+			/>
 
 			<CreateNewsDialog
 				error={form.error}

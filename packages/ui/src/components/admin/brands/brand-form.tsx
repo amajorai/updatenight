@@ -39,7 +39,10 @@ export function BrandForm({
 	return (
 		<form className="space-y-4" onSubmit={handleSubmit}>
 			{error && (
-				<div className="rounded bg-red-500/10 px-3 py-2 text-red-400 text-sm">
+				<div
+					className="rounded bg-destructive/10 px-3 py-2 text-destructive text-sm"
+					role="alert"
+				>
 					{error}
 				</div>
 			)}
@@ -49,7 +52,7 @@ export function BrandForm({
 						className="font-normal text-foreground/60 text-xs"
 						htmlFor="b-name"
 					>
-						Name <span className="text-red-400">*</span>
+						Name <span className="text-destructive">*</span>
 					</Label>
 					<Input
 						id="b-name"

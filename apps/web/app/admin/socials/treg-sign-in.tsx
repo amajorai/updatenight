@@ -270,6 +270,7 @@ function PasteKey({ onSignedIn }: { onSignedIn: () => Promise<void> }) {
 				<div className="flex min-w-0 flex-col gap-2">
 					<Label htmlFor="treg-token">API key</Label>
 					<Input
+						aria-describedby="treg-token-hint"
 						autoComplete="off"
 						id="treg-token"
 						maxLength={500}
@@ -280,13 +281,14 @@ function PasteKey({ onSignedIn }: { onSignedIn: () => Promise<void> }) {
 						type="password"
 						value={token}
 					/>
-					<p className="text-foreground/60 text-xs">
+					<p className="text-foreground/60 text-xs" id="treg-token-hint">
 						Saved encrypted. Only the last characters are shown again.
 					</p>
 				</div>
 				<div className="flex min-w-0 flex-col gap-2">
 					<Label htmlFor="treg-team-slug">Team (optional)</Label>
 					<Input
+						aria-describedby="treg-team-slug-hint"
 						autoCapitalize="none"
 						autoComplete="off"
 						id="treg-team-slug"
@@ -295,7 +297,7 @@ function PasteKey({ onSignedIn }: { onSignedIn: () => Promise<void> }) {
 						spellCheck={false}
 						value={team}
 					/>
-					<p className="text-foreground/60 text-xs">
+					<p className="text-foreground/60 text-xs" id="treg-team-slug-hint">
 						The team's short name on Treg. Empty uses your first team.
 					</p>
 				</div>

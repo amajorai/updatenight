@@ -14,7 +14,9 @@
  *
  * The row in app/layout.tsx holds three boxes: the rail's place (`rail-room`),
  * the page column, and an empty box on the right (`rail-balance`) that keeps
- * the page in the middle of a wide window. The first is as wide as the rail is
+ * the page in the middle of a wide window. In the HTML that box comes before
+ * the column (`order-last` puts it on the right), so a page that arrives in
+ * parts has it from its first paint. The first is as wide as the rail is
  * right now, and the last as wide as the first while there is room for it. So
  * when the rail opens the page moves over by what is missing: not at all in a
  * window with room for both, then out of the room on its right, and only then

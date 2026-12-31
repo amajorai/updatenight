@@ -58,7 +58,9 @@ export function StackCard({ stack }: { stack: StackCardData }) {
 				</Link>
 			</h3>
 			<p className="mt-1 flex min-w-0 items-center gap-1.5 text-[13px] text-foreground/60">
-				<UserAvatar className="size-4" name={stack.owner.name} />
+				<span aria-hidden="true" className="contents">
+					<UserAvatar className="size-4" name={stack.owner.name} />
+				</span>
 				<span className="truncate">
 					{stack.owner.name}
 					{stack.known?.role && (

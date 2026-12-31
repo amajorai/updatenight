@@ -54,7 +54,7 @@ export function ScrapeStatusCard({ status }: { status: ScrapeStatus }) {
 							<div className="mb-1" key={kind}>
 								<span className="text-foreground">{kind}</span>
 								<div className="ml-2 text-muted-foreground">
-									<span className="text-emerald-500">
+									<span className="text-emerald-800 dark:text-emerald-400">
 										{counts.processed} done
 									</span>
 									{" / "}

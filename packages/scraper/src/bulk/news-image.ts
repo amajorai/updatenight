@@ -30,6 +30,7 @@ import {
 	xPostCandidates,
 } from "./news-image-sources.ts";
 import { storePicture } from "./store-picture.ts";
+import type { VideoShape } from "./video-shape.ts";
 
 export const NEWS_IMAGE_MAX_BYTES = 5 * 1024 * 1024;
 /** A picture used by this many stories or more is the site's default. */
@@ -54,6 +55,8 @@ export interface NewsImageDeps {
 		key: string,
 		contentType: string
 	) => Promise<string | null>;
+	/** The size of a video, read from the start of its file. */
+	videoShape?: (url: string) => Promise<VideoShape | undefined>;
 }
 
 export interface NewsImageInput {
@@ -286,11 +289,14 @@ export async function loadNewsImageDeps(): Promise<NewsImageDeps> {
 	const { uploadToR2 } = await import("@updatenight/ai");
 	const { News } = await import("@updatenight/db");
 	const { fetchPublicHtml } = await import("../component-libraries.ts");
-	const { fetchPublicBytes } = await import("./news-image-fetch.ts");
+	const { fetchPublicBytes, fetchVideoShape } = await import(
+		"./news-image-fetch.ts"
+	);
 	return {
 		fetchHtml: fetchPublicHtml,
 		fetchBytes: fetchPublicBytes,
 		upload: uploadToR2,
+		videoShape: fetchVideoShape,
 		...newsImageStore(News),
 	};
 }

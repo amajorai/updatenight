@@ -23,7 +23,11 @@ function ArticlePart({ block }: { block: ArticleBlock }) {
 	}
 	if (block.kind === "code") {
 		return (
-			<pre className="overflow-x-auto rounded-2xl bg-frame px-4 py-3.5 font-mono text-[14px] text-foreground leading-relaxed">
+			<pre
+				className="overflow-x-auto rounded-2xl bg-frame px-4 py-3.5 font-mono text-[14px] text-foreground leading-relaxed outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-inset"
+				// biome-ignore lint/a11y/noNoninteractiveTabindex: a keyboard reader scrolls the long line; Safari gives a scrolling box no focus by itself
+				tabIndex={0}
+			>
 				<code>{block.text}</code>
 			</pre>
 		);
