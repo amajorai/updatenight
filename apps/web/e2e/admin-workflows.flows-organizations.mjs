@@ -91,6 +91,7 @@ export function registerOrganizationFlows() {
 				.getByRole("button", { name: "Actions for Member Builder" })
 				.click();
 			await page.getByRole("menuitem", { name: "Remove member" }).click();
+			await page.getByRole("button", { name: "Remove member" }).click();
 			await waitForMockState(
 				"the organization member removal to persist",
 				() =>
@@ -215,6 +216,7 @@ export function registerOrganizationFlows() {
 			await page
 				.getByRole("menuitem", { name: "Leave publisher team" })
 				.click();
+			await page.getByRole("button", { name: "Leave team" }).click();
 			await waitForMockState(
 				"the current member to leave",
 				() =>

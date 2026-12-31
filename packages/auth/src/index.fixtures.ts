@@ -114,7 +114,12 @@ let authOptions: AuthOptions | undefined;
 
 export interface OrganizationOptions {
 	allowUserToCreateOrganization: (user: Row) => Promise<boolean>;
+	membershipLimit: number;
 	organizationHooks: {
+		afterAcceptInvitation: (input: {
+			invitation: Row;
+			member: Row;
+		}) => Promise<void>;
 		afterCreateInvitation: (input: {
 			invitation: { id: string };
 		}) => Promise<void>;
@@ -122,10 +127,13 @@ export interface OrganizationOptions {
 			organization: Row & { id: string };
 			user: Row;
 		}) => Promise<void>;
+		afterRemoveMember: (input: { member: Row }) => Promise<void>;
+		afterUpdateMemberRole: (input: { member: Row }) => Promise<void>;
 		beforeAcceptInvitation: (input: {
 			invitation: Row;
 			user: Row;
 		}) => Promise<void>;
+		beforeCreateInvitation: (input: { organization: Row }) => Promise<void>;
 		beforeCreateOrganization: (input: {
 			organization: Row;
 			user: Row;

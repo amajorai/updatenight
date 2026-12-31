@@ -143,7 +143,9 @@ export async function teamIdsOf(userId: string): Promise<string[]> {
 
 /**
  * The signed-in person's teams, each with whether it may post a job now:
- * an owner or admin of a team with a verified domain.
+ * an owner or admin of a team with a verified domain. The personal workspace
+ * every account has is not a team: it has no settings page to verify a
+ * domain on.
  */
 export async function postingTeams(userId: string): Promise<PostingTeam[]> {
 	const members = await membershipsOf(userId);
@@ -156,13 +158,18 @@ export async function postingTeams(userId: string): Promise<PostingTeam[]> {
 	const [orgs, verified] = await Promise.all([
 		db
 			.collection("organization")
-			.find<{ _id?: unknown; id?: string; name: string; slug: string }>(
-				teamsById(ids)
-			)
+			.find<{
+				_id?: unknown;
+				id?: string;
+				isPersonal?: boolean;
+				name: string;
+				slug: string;
+			}>(teamsById(ids))
 			.toArray(),
 		verifiedOrgIds(),
 	]);
-	return orgs.map((org) => {
+	const teams = orgs.filter((org) => org.isPersonal !== true);
+	return teams.map((org) => {
 		const id = teamIdOf(org);
 		const role = members.find((m) => String(m.organizationId) === id)?.role;
 		const isVerified = verified.includes(id);

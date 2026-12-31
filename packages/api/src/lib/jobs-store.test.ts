@@ -122,6 +122,7 @@ beforeEach(() => {
 			{
 				_id: oid("64b7f0c2a1b2c3d4e5f60700"),
 				id: "personal-1",
+				isPersonal: true,
 				name: "Me",
 				slug: "personal-1",
 			},
@@ -156,14 +157,6 @@ test("a person's teams, whichever way they are stored, and who may post", async 
 			verified: true,
 			canPost: true,
 		},
-		{
-			id: "personal-1",
-			name: "Me",
-			slug: "personal-1",
-			role: "owner",
-			verified: false,
-			canPost: false,
-		},
 	]);
 	(tables.member as Doc[])[0] = {
 		...(tables.member as Doc[])[0],
@@ -173,6 +166,23 @@ test("a person's teams, whichever way they are stored, and who may post", async 
 	expect(await teamIdsOf(USER)).toEqual([TEAM, "personal-1"]);
 	expect(await teamIdsOf(OTHER)).toEqual([]);
 	expect(await postingTeams(OTHER)).toEqual([]);
+});
+
+test("a team made without better-auth's ids counts, a personal workspace never does", async () => {
+	const [, personal] = tables.organization as Doc[];
+	tables.member = [
+		{ organizationId: "personal-1", userId: USER, role: "owner" },
+	];
+	expect(await postingTeams(USER)).toEqual([]);
+	// Not even with a domain of its own: it has no settings page.
+	tables.domainverifications = [
+		{ orgId: "personal-1", domain: "me.dev", status: "verified" },
+	];
+	expect(await postingTeams(USER)).toEqual([]);
+	(personal as Doc).isPersonal = false;
+	expect(await postingTeams(USER)).toMatchObject([
+		{ id: "personal-1", canPost: true },
+	]);
 });
 
 test("a job shows the team's publisher page when it has one, else the team", async () => {

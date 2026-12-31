@@ -26,7 +26,11 @@ import { useRouter } from "next/navigation";
 import { useState } from "react";
 import { toast } from "sonner";
 import { authClient } from "@/src/lib/auth-client";
-import { rolesToGive, type TeamRole } from "@/src/lib/member-roles";
+import {
+	removalQuestion,
+	rolesToGive,
+	type TeamRole,
+} from "@/src/lib/member-roles";
 import { pendingInvitations } from "@/src/lib/pending-invitations";
 import { answered } from "@/src/lib/reach";
 import type { FullOrg, OrgInvitation, OrgMember } from "./org-settings-types";
@@ -61,6 +65,10 @@ export function MembersTab({
 	const { confirm, dialog } = useConfirm();
 	const canManage = currentRole === "owner" || currentRole === "admin";
 
+	// The server takes back what somebody sent who may no longer invite.
+	const invitationsWithout = (member: OrgMember) =>
+		org.invitations.filter(({ inviterId }) => inviterId !== member.userId);
+
 	async function handleRoleChange(member: OrgMember, role: TeamRole) {
 		if (
 			role === "owner" &&
@@ -88,12 +96,17 @@ export function MembersTab({
 			members: org.members.map((m) =>
 				m.id === member.id ? { ...m, role } : m
 			),
+			...(role === "member" && { invitations: invitationsWithout(member) }),
 		});
 		toast.success("Role updated");
 	}
 
 	async function handleRemove(member: OrgMember) {
 		const isSelf = member.userId === currentUserId;
+		const question = removalQuestion(member.user.name, isSelf);
+		if (!(await confirm({ ...question, destructive: true }))) {
+			return;
+		}
 		const action = isSelf
 			? authClient.organization.leave({ organizationId: org.id })
 			: authClient.organization.removeMember({
@@ -105,7 +118,10 @@ export function MembersTab({
 			error: { message?: string } | null;
 		}>(action);
 		if (error) {
-			toast.error("Failed to remove member", { description: error.message });
+			toast.error(
+				isSelf ? "Failed to leave the team" : "Failed to remove member",
+				{ description: error.message }
+			);
 			return;
 		}
 
@@ -117,7 +133,10 @@ export function MembersTab({
 			return;
 		}
 
-		onOrgUpdated({ members: org.members.filter((m) => m.id !== member.id) });
+		onOrgUpdated({
+			invitations: invitationsWithout(member),
+			members: org.members.filter((m) => m.id !== member.id),
+		});
 		toast.success("Member removed");
 	}
 
@@ -177,8 +196,8 @@ export function MembersTab({
 												))}
 												{canRemove && (
 													<DropDrawerItem
+														afterClose={() => handleRemove(member)}
 														className="text-destructive focus:text-destructive"
-														onClick={() => handleRemove(member)}
 													>
 														<UserMinus className="h-3.5 w-3.5" />
 														{isSelf ? "Leave publisher team" : "Remove member"}

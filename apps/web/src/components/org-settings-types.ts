@@ -9,6 +9,7 @@ export interface OrgInvitation {
 	email: string;
 	expiresAt: string | Date;
 	id: string;
+	inviterId?: string;
 	role: string;
 	status: string;
 }

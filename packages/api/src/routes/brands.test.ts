@@ -47,9 +47,15 @@ const findBrandEntries = mock((filter: Record<string, unknown>) => {
 const findPendingClaim = mock(async () => pendingClaim);
 const createClaim = mock(async (claim: Record<string, unknown>) => claim);
 let currentMembership: { role: string } | null = { role: "owner" };
+// The role of a colleague, null for one who left the team.
+let colleague: { role: string } | null = null;
 const findMember = mock(
-	async (_filter: { organizationId: string; userId: string }) =>
-		currentMembership
+	async (filter: { organizationId: string; userId: string }) =>
+		filter.userId === "colleague" ? colleague : currentMembership
+);
+const updateClaim = mock(
+	async (_filter: Record<string, unknown>, _update: Record<string, unknown>) =>
+		pendingClaim
 );
 // Whether the team that a claimed publisher names is still there.
 let teamExists = true;
@@ -60,7 +66,11 @@ const findTeam = mock(async (_filter: Record<string, unknown>) =>
 mock.module("../middleware/guards.ts", () => roleGuards(() => currentUser));
 mock.module("@updatenight/db", () => ({
 	Brand: { find: listBrands, findOne: findBrand },
-	BrandClaim: { create: createClaim, findOne: findPendingClaim },
+	BrandClaim: {
+		create: createClaim,
+		findOne: findPendingClaim,
+		findOneAndUpdate: updateClaim,
+	},
 	Entry: { countDocuments: countPublishedEntries, find: findBrandEntries },
 	News: { countDocuments: countPublishedStories },
 	client: {
@@ -91,6 +101,8 @@ beforeEach(() => {
 	countPublishedEntries.mockClear();
 	findPendingClaim.mockClear();
 	createClaim.mockClear();
+	updateClaim.mockClear();
+	colleague = null;
 });
 
 afterEach(() => {
@@ -178,7 +190,11 @@ describe("publisher directory workflows", () => {
 		expect(missingOrg.status).toBe(400);
 		expect(createClaim).not.toHaveBeenCalled();
 
-		pendingClaim = { _id: "claim-1", status: "pending" };
+		pendingClaim = {
+			_id: "claim-1",
+			status: "pending",
+			userId: "publisher-user",
+		};
 		const duplicate = await brands.request("/vector-atlas/claim", {
 			method: "POST",
 			headers: { "Content-Type": "application/json" },
@@ -198,6 +214,35 @@ describe("publisher directory workflows", () => {
 			body: JSON.stringify({ orgId: "org-1" }),
 		});
 		expect(claimed.status).toBe(409);
+		expect(createClaim).not.toHaveBeenCalled();
+	});
+
+	it("lets a colleague take over the open claim of somebody who may no longer claim", async () => {
+		const claim = (note?: string) =>
+			brands.request("/vector-atlas/claim", {
+				method: "POST",
+				headers: { "Content-Type": "application/json" },
+				body: JSON.stringify({ note, orgId: "org-1" }),
+			});
+		pendingClaim = { _id: "claim-1", status: "pending", userId: "colleague" };
+
+		// While the colleague manages the team, their claim is the claim.
+		colleague = { role: "admin" };
+		expect((await claim()).status).toBe(409);
+		expect(updateClaim).not.toHaveBeenCalled();
+
+		const theirs = { _id: "claim-1", status: "pending", userId: "colleague" };
+		colleague = null;
+		expect((await claim(" Mine now ")).status).toBe(201);
+		expect(updateClaim).toHaveBeenLastCalledWith(theirs, {
+			$set: { note: "Mine now", userId: "publisher-user" },
+		});
+		colleague = { role: "member" };
+		expect((await claim()).status).toBe(201);
+		expect(updateClaim).toHaveBeenLastCalledWith(theirs, {
+			$set: { userId: "publisher-user" },
+			$unset: { note: 1 },
+		});
 		expect(createClaim).not.toHaveBeenCalled();
 	});
 

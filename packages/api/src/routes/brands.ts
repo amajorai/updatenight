@@ -175,6 +175,9 @@ brands.get(
 	}
 );
 
+const managesTeam = (member: { role: string } | null) =>
+	member?.role === "owner" || member?.role === "admin";
+
 // POST /brands/:slug/claim — authenticated user submits a brand ownership claim
 brands.post("/:slug/claim", requireUserMiddleware(), async (c) => {
 	const user = c.get("user") as { id: string };
@@ -192,7 +195,7 @@ brands.post("/:slug/claim", requireUserMiddleware(), async (c) => {
 		return c.json({ error: "orgId is required" }, 400);
 	}
 	const member = await assertOrgMember(user.id, body.orgId);
-	if (!(member && ["owner", "admin"].includes(member.role))) {
+	if (!managesTeam(member)) {
 		return c.json(
 			{ error: "Only an owner or an admin of the team can claim a page." },
 			403
@@ -206,12 +209,27 @@ brands.post("/:slug/claim", requireUserMiddleware(), async (c) => {
 	if (await isClaimed(brand as { orgId?: string })) {
 		return c.json({ error: "This publisher has already been claimed." }, 409);
 	}
+	const note = body.note?.trim() || undefined;
 	const existing = await BrandClaim.findOne({
 		brandId: brand._id,
 		orgId: body.orgId,
 		status: "pending",
 	});
 	if (existing) {
+		// A claim is approved for the person who made it. When they no longer
+		// manage the team nobody can approve it, so a colleague takes it over.
+		const claimant = await assertOrgMember(existing.userId, body.orgId);
+		const takenOver =
+			!managesTeam(claimant) &&
+			(await BrandClaim.findOneAndUpdate(
+				{ _id: existing._id, status: "pending", userId: existing.userId },
+				note
+					? { $set: { note, userId: user.id } }
+					: { $set: { userId: user.id }, $unset: { note: 1 } }
+			));
+		if (takenOver) {
+			return c.json({ ok: true }, 201);
+		}
 		return c.json(
 			{ error: "A pending claim for this publisher already exists." },
 			409
@@ -221,7 +239,7 @@ brands.post("/:slug/claim", requireUserMiddleware(), async (c) => {
 		brandId: brand._id,
 		orgId: body.orgId,
 		userId: user.id,
-		note: body.note?.trim() || undefined,
+		note,
 	});
 	return c.json({ ok: true }, 201);
 });

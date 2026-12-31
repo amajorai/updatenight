@@ -63,9 +63,10 @@ describe("how many publishers an account may own", () => {
 	// `extra` publishers the account owns.
 	const owns = (extra: number) => {
 		stubs.found.member = [
-			{ organizationId: "personal-org" },
+			{ organizationId: "personal-org", role: "owner" },
 			...Array.from({ length: extra }, (_, i) => ({
 				organizationId: `publisher-${i}`,
+				role: "owner",
 			})),
 		];
 		stubs.found.organization = [{ id: "personal-org", isPersonal: true }];
@@ -132,7 +133,10 @@ describe("how many publishers an account may own", () => {
 		const give = (from: string, newRole: string) =>
 			hooks.beforeUpdateMemberRole({ member: { role: from }, newRole, user });
 		const accept = (role: string) =>
-			hooks.beforeAcceptInvitation({ invitation: { role }, user });
+			hooks.beforeAcceptInvitation({
+				invitation: { inviterId: "user-2", organizationId: "team-1", role },
+				user,
+			});
 
 		owns(1);
 		await expect(give("member", "owner")).rejects.toMatchObject({

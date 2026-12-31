@@ -10,6 +10,13 @@ import {
 	type PublisherLimitDeps,
 	type PublisherOwner,
 } from "./publisher-limit";
+import {
+	assertRoomToInvite,
+	assertSenderMayInvite,
+	keepWithinLimit,
+	mayInvite,
+	takeBackInvitations,
+} from "./team-invitations";
 
 type Database = ReturnType<typeof client.db>;
 
@@ -39,8 +46,8 @@ export async function freePublishersOf(
 }
 
 /**
- * One step after a removal that is already done: a failure is written down
- * and does not reach the person, for whom the team is gone.
+ * One step after a change that is already done, such as a removal: a failure
+ * is written down and does not reach the person, whose change went through.
  */
 async function afterwards(
 	what: string,
@@ -65,7 +72,26 @@ const limitDeps: PublisherLimitDeps = {
 		countOwnedPublishers(client.db() as unknown as PublisherDatabase, owner),
 };
 
-/** What happens around an organization: who may own it, and its removal. */
+interface MemberRow {
+	organizationId: string;
+	role: string;
+	userId: string;
+}
+
+/** The open invitations of somebody who may no longer send any go too. */
+const takeBackInvitationsOf = (member: MemberRow) =>
+	afterwards("invitations of a former admin not taken back", () =>
+		takeBackInvitations(
+			client.db(),
+			String(member.organizationId),
+			String(member.userId)
+		)
+	);
+
+/**
+ * What happens around an organization: who may own it, who gets in, and its
+ * removal.
+ */
 export const publisherHooks = {
 	beforeCreateOrganization: async ({ user }: { user: PublisherOwner }) => {
 		await assertPublisherLimit(user, limitDeps);
@@ -88,11 +114,41 @@ export const publisherHooks = {
 		invitation,
 		user,
 	}: {
-		invitation: { role?: string | null };
+		invitation: {
+			inviterId: string;
+			organizationId: string;
+			role?: string | null;
+		};
 		user: PublisherOwner;
 	}) => {
+		// Leaving a team runs no hook, so the sender is checked here as well.
+		await assertSenderMayInvite(client.db(), invitation);
 		if (isOwnerRole(invitation.role)) {
 			await assertPublisherLimit(user, limitDeps);
+		}
+	},
+	afterAcceptInvitation: async ({
+		invitation,
+		member,
+	}: {
+		invitation: { id: string; organizationId: string };
+		member: { id: string };
+	}) => {
+		await keepWithinLimit(client.db(), invitation, String(member.id));
+	},
+	beforeCreateInvitation: async ({
+		organization,
+	}: {
+		organization: { id: string };
+	}) => {
+		await assertRoomToInvite(client.db(), String(organization.id));
+	},
+	afterRemoveMember: async ({ member }: { member: MemberRow }) => {
+		await takeBackInvitationsOf(member);
+	},
+	afterUpdateMemberRole: async ({ member }: { member: MemberRow }) => {
+		if (!mayInvite(member.role)) {
+			await takeBackInvitationsOf(member);
 		}
 	},
 	// After the removal, so a removal that fails takes no page from its team.
