@@ -12,6 +12,12 @@ describe("the address made from the name of a publisher", () => {
 		expect(toOrgSlug("Société Générale")).toBe("societe-generale");
 	});
 
+	test("spells letters that have no plain form", () => {
+		expect(toOrgSlug("Łódź Straße")).toBe("lodz-strasse");
+		expect(toOrgSlug("Ærø Smørrebrød")).toBe("aero-smorrebrod");
+		expect(toOrgSlug("Đà Nẵng")).toBe("da-nang");
+	});
+
 	test("gives a name without Latin letters an address of its own", () => {
 		const names = ["株式会社", "Яндекс", "Ελλάδα", "شركة"];
 		const slugs = names.map(toOrgSlug);
