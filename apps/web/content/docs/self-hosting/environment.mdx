@@ -247,7 +247,7 @@ Teams prove their domains in their settings, and the owner of a project proves t
 | Variable | Required | Description |
 |---|---|---|
 | `PROJECT_DOMAINS_ENABLED` | No | On unless set to `false`, `0` or `off`. While it is off, the project domain routes answer `404`, the button does not show and no project shows the Verified badge. Proofs that were made stay stored. |
-| `DOMAIN_RECHECK_ENABLED` | No | On unless set to `false`, `0` or `off`. The API server reads each verified domain again once a day, and the badge goes after two misses in a row. While it is off, `POST /api/cron/domain-recheck` still does the same when you call it. |
+| `DOMAIN_RECHECK_ENABLED` | No | On unless set to `false`, `0` or `off`. The API server reads each verified domain again once a day, and the badge goes after two misses in a row. A website or DNS that is down is no miss: the badge then stays for up to 7 days after the last good check. While it is off, `POST /api/cron/domain-recheck` still does the same when you call it. |
 
 ### Discord group of Pro members
 

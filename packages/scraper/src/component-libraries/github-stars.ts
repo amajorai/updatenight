@@ -16,6 +16,8 @@ export const GITHUB_STARS_INTERVAL_MS = 24 * 60 * 60 * 1000;
 export const DEFAULT_GITHUB_STARS_LIMIT = 100;
 /** The most entries one cron call may read. */
 export const MAX_GITHUB_STARS_LIMIT = 1000;
+/** After a failure that may pass, an entry is due again this much later. */
+export const GITHUB_STARS_RETRY_MS = 60 * 60 * 1000;
 const GITHUB_STARS_CONCURRENCY = 4;
 const GITHUB_STARS_DELAY_MS = 100;
 const GITHUB_REPO_URL_RE = /^https:\/\/(www\.)?github\.com\/[^/]+\/[^/]+/i;
@@ -27,7 +29,10 @@ export type GithubStarsResult =
 	| { status: "unavailable" }
 	/** GitHub refused for the rate limit: stop the run, try later. */
 	| { status: "limited" }
-	| { reason: string; status: "error" };
+	/** GitHub refused the token: every other read would end the same way. */
+	| { status: "refused" }
+	/** `lasting` when the same read would fail again: no early retry. */
+	| { lasting?: boolean; reason: string; status: "error" };
 
 export type GithubStarsFetch = (
 	url: string,
@@ -78,6 +83,16 @@ function githubDate(value: unknown): Date | undefined {
 	return Number.isNaN(date.getTime()) ? undefined : date;
 }
 
+/** True for GitHub's rate limits: the hourly one and the one for bursts. */
+function isLimited(res: Response): boolean {
+	return (
+		res.status === 429 ||
+		(res.status === 403 &&
+			(res.headers.get("x-ratelimit-remaining") === "0" ||
+				res.headers.has("retry-after")))
+	);
+}
+
 /** The star count and the last push of one repository from the GitHub API. */
 export async function fetchGithubStars(
 	ref: { owner: string; repo: string },
@@ -103,14 +118,18 @@ export async function fetchGithubStars(
 	if (res.status === 404 || res.status === 451) {
 		return { status: "unavailable" };
 	}
-	if (
-		res.status === 429 ||
-		(res.status === 403 && res.headers.get("x-ratelimit-remaining") === "0")
-	) {
+	if (isLimited(res)) {
 		return { status: "limited" };
 	}
+	if (res.status === 401) {
+		return { status: "refused" };
+	}
 	if (!res.ok) {
-		return { reason: `GitHub answered ${res.status}`, status: "error" };
+		return {
+			reason: `GitHub answered ${res.status}`,
+			status: "error",
+			...(res.status < 500 ? { lasting: true } : {}),
+		};
 	}
 	const data = (await res.json().catch(() => null)) as {
 		private?: boolean;
@@ -129,6 +148,17 @@ export async function fetchGithubStars(
 }
 
 /**
+ * The time to store as "read at". After a failure that may pass it is a day
+ * minus an hour ago: due again in an hour, behind the entries that wait
+ * longer, so a repository that keeps failing does not block the queue.
+ */
+function checkedAt(result: GithubStarsResult, now: Date): Date {
+	return result.status === "error" && !result.lasting
+		? new Date(now.getTime() - GITHUB_STARS_INTERVAL_MS + GITHUB_STARS_RETRY_MS)
+		: now;
+}
+
+/**
  * The update for one entry. A count is kept until a new one is read: an
  * error leaves it as it is, and a gone repository loses it.
  */
@@ -138,7 +168,9 @@ export function githubStarsUpdate(
 	result: GithubStarsResult,
 	now: Date
 ): Record<string, unknown> {
-	const set: Record<string, unknown> = { "github.starsCheckedAt": now };
+	const set: Record<string, unknown> = {
+		"github.starsCheckedAt": checkedAt(result, now),
+	};
 	const unset: Record<string, ""> = {};
 	if (!hasGithub) {
 		// The github sub-document needs its owner and repo.
@@ -163,8 +195,8 @@ type Row = any;
 
 /**
  * One star run: at most `limit` due entries, read longest ago first, four at
- * a time. Stops starting new reads when GitHub reports its rate limit, and
- * leaves those entries due for the next run.
+ * a time. Stops starting new reads when GitHub reports its rate limit or
+ * refuses the token, and leaves those entries due for the next run.
  */
 export async function runGithubStars(
 	Entry: EntryModel,
@@ -184,13 +216,14 @@ export async function runGithubStars(
 		unavailable: 0,
 		updated: 0,
 	};
+	let refused = false;
 	log(`github-stars: ${rows.length} entries due`);
 	await runLanes(
 		rows,
 		GITHUB_STARS_CONCURRENCY,
 		GITHUB_STARS_DELAY_MS,
 		async (row) => {
-			if (stats.limited) {
+			if (stats.limited || refused) {
 				return;
 			}
 			const ref = parseGithubRepoUrl(row.repoUrl);
@@ -213,6 +246,11 @@ export async function runGithubStars(
 				return;
 			}
 			stats.read++;
+			if (result.status === "refused") {
+				stats.errors++;
+				refused = true;
+				return;
+			}
 			if (result.status === "error") {
 				stats.errors++;
 				log(`github-stars: ${ref.owner}/${ref.repo}: ${result.reason}`);
@@ -227,5 +265,8 @@ export async function runGithubStars(
 			);
 		}
 	);
+	if (refused) {
+		log("github-stars: GitHub refused the token (401), stopped this run");
+	}
 	return stats;
 }

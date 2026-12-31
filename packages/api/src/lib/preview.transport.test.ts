@@ -56,6 +56,7 @@ const request = (
 mock.module("node:http", () => ({ request }));
 mock.module("node:https", () => ({ request }));
 const { fetchPreview } = await import("./preview");
+const { isUnread } = await import("./unread-error.ts");
 test("the connected address is pinned to validated DNS and private alternatives or redirect destinations never connect", async () => {
 	requests = 0;
 	dnsCalls = 0;
@@ -93,4 +94,19 @@ test("advertised and actual body limits reject oversized previews while ordinary
 	);
 	body = "<title>Ordinary preview</title>";
 	expect(await fetchPreview("https://preview.example/page")).toBe(body);
+});
+test("a server that is down is told apart from a page that is not there", async () => {
+	const failure = async (code: number) => {
+		status = code;
+		return await fetchPreview("https://preview.example/page").catch(
+			(error: unknown) => error
+		);
+	};
+	const down = await failure(503);
+	const missing = await failure(404);
+	status = 200;
+	expect((down as Error).message).toBe("Not an HTML preview");
+	expect(isUnread(down)).toBe(true);
+	expect((missing as Error).message).toBe("Not an HTML preview");
+	expect(isUnread(missing)).toBe(false);
 });

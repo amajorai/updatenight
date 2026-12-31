@@ -8,6 +8,7 @@ import {
 } from "./domain-verify.ts";
 import { fetchPreview } from "./preview.ts";
 import { domainCovers } from "./shared-hosts.ts";
+import { UnreadError } from "./unread-error.ts";
 
 /**
  * Domain verification against the database: runs a check, stores what it
@@ -22,7 +23,7 @@ function withTimeout<T>(work: Promise<T>, ms: number): Promise<T> {
 	return Promise.race([
 		work,
 		new Promise<never>((_, reject) => {
-			timer = setTimeout(() => reject(new Error("timeout")), ms);
+			timer = setTimeout(() => reject(new UnreadError("timeout")), ms);
 		}),
 	]).finally(() => clearTimeout(timer));
 }
@@ -37,9 +38,7 @@ export function liveDomainReaders(): DomainReaders {
 	}
 	return {
 		resolveTxt: (name) =>
-			withTimeout(resolver.resolveTxt(name), DNS_TIMEOUT_MS * 2).catch(
-				() => []
-			),
+			withTimeout(resolver.resolveTxt(name), DNS_TIMEOUT_MS * 2),
 		fetchText: (url, accept, allowHost) =>
 			fetchPreview(url, { accept, allowHost }),
 	};
@@ -49,6 +48,8 @@ interface DomainRow {
 	_id: unknown;
 	domain: string;
 	failCount?: number | null;
+	lastOkAt?: Date | null;
+	method?: string | null;
 	orgId: string;
 	status: string;
 	token: string;
@@ -122,7 +123,12 @@ export async function runStoredCheck(
 	const { DomainVerification } = await import("@updatenight/db");
 	const check = await checkDomain(row.domain, row.token, readers);
 	const state = nextState(
-		{ failCount: row.failCount ?? 0, status: row.status },
+		{
+			failCount: row.failCount ?? 0,
+			lastOkAt: row.lastOkAt,
+			method: row.method,
+			status: row.status,
+		},
 		check,
 		now
 	);

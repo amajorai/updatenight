@@ -2,6 +2,7 @@ import { randomBytes } from "node:crypto";
 import { isIP } from "node:net";
 import { headMetas } from "./domain-proof-tag.ts";
 import { isUnprovableHost, onSharedHost } from "./shared-hosts.ts";
+import { isUnread } from "./unread-error.ts";
 
 /**
  * Domain verification: a team proves it runs a domain by putting a token
@@ -147,30 +148,56 @@ export function proofPlaces(domain: string): ProofPlaces {
 }
 
 export interface DomainReaders {
-	/** A public page as text; throws when it cannot be read. */
+	/**
+	 * A public page as text. Throws when there is none, and an error that
+	 * isUnread knows (unread-error.ts) when it could not look.
+	 */
 	fetchText: (
 		url: string,
 		accept: readonly string[],
 		allowHost: (host: string) => boolean
 	) => Promise<string>;
-	/** TXT records of a name; an empty list when it has none. */
+	/** TXT records of a name; throws like fetchText. */
 	resolveTxt: (name: string) => Promise<string[][]>;
 }
 
 export interface DomainCheck {
 	method: DomainProofMethod | null;
 	ok: boolean;
+	/** The places that could not be read, so they may still hold the token. */
+	unread?: DomainProofMethod[];
 }
 
-async function quietly<T>(work: () => Promise<T>, fallback: T): Promise<T> {
-	try {
-		return await work();
-	} catch {
-		return fallback;
-	}
+/** Reads places one by one and remembers those that could not be read. */
+function placeReader() {
+	const unread = new Set<DomainProofMethod>();
+	return {
+		notFound: (): DomainCheck => ({
+			ok: false,
+			method: null,
+			...(unread.size > 0 ? { unread: [...unread] } : {}),
+		}),
+		read: async <T>(
+			place: DomainProofMethod,
+			work: () => Promise<T>,
+			fallback: T
+		): Promise<T> => {
+			try {
+				return await work();
+			} catch (error) {
+				if (isUnread(error)) {
+					unread.add(place);
+				}
+				return fallback;
+			}
+		},
+	};
 }
 
-/** Looks for the token in DNS first, then the file, then the home page. */
+/**
+ * Looks for the token in DNS first, then the file, then the home page. A
+ * place that could not be read is named, as that is not a missing token.
+ */
 export async function checkDomain(
 	domain: string,
 	token: string,
@@ -179,21 +206,23 @@ export async function checkDomain(
 	if (!TOKEN_RE.test(token)) {
 		return { ok: false, method: null };
 	}
+	const { notFound, read } = placeReader();
 	const { dnsNames, homeUrls } = proofPlaces(domain);
 	for (const name of dnsNames) {
-		const records = await quietly(() => readers.resolveTxt(name), []);
+		const records = await read("dns", () => readers.resolveTxt(name), []);
 		if (txtHasToken(records, token)) {
 			return { ok: true, method: "dns" };
 		}
 	}
 	if (homeUrls.length === 0) {
-		return { ok: false, method: null };
+		return notFound();
 	}
 	// Redirects may stay on the domain, and on a shared host on that one name.
 	const shared = onSharedHost(domain);
 	const onDomain = (host: string) =>
 		shared ? host === domain : hostOnDomain(host, domain);
-	const file = await quietly(
+	const file = await read(
+		"file",
 		() =>
 			readers.fetchText(
 				`https://${domain}${WELL_KNOWN_PATH}`,
@@ -206,7 +235,8 @@ export async function checkDomain(
 		return { ok: true, method: "file" };
 	}
 	for (const home of homeUrls) {
-		const html = await quietly(
+		const html = await read(
+			"meta",
 			() => readers.fetchText(home, ["text/html"], onDomain),
 			""
 		);
@@ -214,7 +244,7 @@ export async function checkDomain(
 			return { ok: true, method: "meta" };
 		}
 	}
-	return { ok: false, method: null };
+	return notFound();
 }
 
 /** How long a verified domain waits for its next check. */
@@ -223,6 +253,17 @@ export const RECHECK_OK_MS = 24 * 60 * 60 * 1000;
 export const RECHECK_MISS_MS = 60 * 60 * 1000;
 /** Misses in a row that take the badge away. */
 export const MISSES_TO_LAPSE = 2;
+/** The longest a badge stays after the last find while nobody can look. */
+export const UNREAD_GRACE_MS = 7 * 24 * 60 * 60 * 1000;
+
+export interface CurrentState {
+	failCount: number;
+	/** When the token was last found. */
+	lastOkAt?: Date | null;
+	/** Where it was last found. */
+	method?: string | null;
+	status: string;
+}
 
 export interface CheckOutcome {
 	failCount: number;
@@ -230,14 +271,29 @@ export interface CheckOutcome {
 	status: "pending" | "verified" | "lapsed";
 }
 
+/** True when the place of the last find could not be read, not for too long. */
+function couldNotLook(
+	current: CurrentState,
+	check: DomainCheck,
+	now: Date
+): boolean {
+	const lastOk = current.lastOkAt?.getTime() ?? 0;
+	return (
+		now.getTime() - lastOk <= UNREAD_GRACE_MS &&
+		(check.unread ?? []).some((place) => place === current.method)
+	);
+}
+
 /**
  * The state after a check. A pending domain turns verified on the first
- * find. A verified one keeps its badge through one miss (a DNS hiccup, a
- * deploy) and loses it on the second in a row. A lapsed or pending domain
+ * find. A verified one keeps its badge through one miss (a deploy that
+ * dropped the tag) and loses it on the second in a row. While its site or
+ * DNS is down nobody can say that the proof is gone: that is no miss, and
+ * the domain is read again every hour for a week. A lapsed or pending domain
  * is only checked again when the team asks.
  */
 export function nextState(
-	current: { failCount: number; status: string },
+	current: CurrentState,
 	check: DomainCheck,
 	now: Date
 ): CheckOutcome {
@@ -253,6 +309,13 @@ export function nextState(
 			status: current.status === "lapsed" ? "lapsed" : "pending",
 			failCount: current.failCount + 1,
 			nextCheckAt: null,
+		};
+	}
+	if (couldNotLook(current, check, now)) {
+		return {
+			status: "verified",
+			failCount: current.failCount,
+			nextCheckAt: new Date(now.getTime() + RECHECK_MISS_MS),
 		};
 	}
 	const misses = current.failCount + 1;

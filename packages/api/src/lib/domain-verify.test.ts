@@ -14,8 +14,10 @@ import {
 	RECHECK_MISS_MS,
 	RECHECK_OK_MS,
 	txtHasToken,
+	UNREAD_GRACE_MS,
 	websiteHost,
 } from "./domain-verify.ts";
+import { UnreadError } from "./unread-error.ts";
 
 const TOKEN = "0123456789abcdef0123456789abcdef";
 const HEX_32 = /^[a-f0-9]{32}$/;
@@ -244,6 +246,42 @@ describe("checkDomain", () => {
 			method: null,
 		});
 	});
+
+	test("names the places that could not be read", async () => {
+		const down: DomainReaders = {
+			resolveTxt: () => Promise.resolve([]),
+			fetchText: () => Promise.reject(new UnreadError("Preview timeout")),
+		};
+		expect(await checkDomain("acme.com", TOKEN, down)).toEqual({
+			ok: false,
+			method: null,
+			unread: ["file", "meta"],
+		});
+		const noDns: DomainReaders = {
+			resolveTxt: () =>
+				Promise.reject(
+					Object.assign(new Error("queryTxt ESERVFAIL"), { code: "ESERVFAIL" })
+				),
+			fetchText: () => Promise.reject(new Error("not found")),
+		};
+		expect((await checkDomain("acme.com", TOKEN, noDns)).unread).toEqual([
+			"dns",
+		]);
+		expect((await checkDomain("pages.dev", TOKEN, noDns)).unread).toEqual([
+			"dns",
+		]);
+	});
+
+	test("a proof that is found counts, also when another place is down", async () => {
+		const found: DomainReaders = {
+			resolveTxt: () => Promise.reject(new UnreadError("timeout")),
+			fetchText: () => Promise.resolve(TOKEN),
+		};
+		expect(await checkDomain("acme.com", TOKEN, found)).toEqual({
+			ok: true,
+			method: "file",
+		});
+	});
 });
 
 describe("nextState", () => {
@@ -290,5 +328,29 @@ describe("nextState", () => {
 			failCount: MISSES_TO_LAPSE,
 			nextCheckAt: null,
 		});
+	});
+
+	test("an outage of the place with the proof is no miss, for a week", () => {
+		const down = { ok: false, method: null, unread: ["file" as const] };
+		const current = {
+			status: "verified",
+			failCount: 1,
+			lastOkAt: new Date(now.getTime() - UNREAD_GRACE_MS),
+			method: "file",
+		};
+		expect(nextState(current, down, now)).toEqual({
+			status: "verified",
+			failCount: 1,
+			nextCheckAt: new Date(now.getTime() + RECHECK_MISS_MS),
+		});
+		// After the week, or when the place with the proof did answer.
+		const later = new Date(now.getTime() + 1);
+		expect(nextState(current, down, later).status).toBe("lapsed");
+		expect(nextState({ ...current, method: "dns" }, down, now).status).toBe(
+			"lapsed"
+		);
+		expect(nextState({ ...current, status: "lapsed" }, down, now).status).toBe(
+			"lapsed"
+		);
 	});
 });

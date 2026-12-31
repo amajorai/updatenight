@@ -1,7 +1,8 @@
 import { lookup } from "node:dns/promises";
-import { request as httpRequest } from "node:http";
+import { request as httpRequest, type IncomingMessage } from "node:http";
 import { request as httpsRequest } from "node:https";
 import { BlockList, isIP } from "node:net";
+import { isBusyStatus, UnreadError } from "./unread-error.ts";
 
 const forbidden = new BlockList();
 for (const [address, prefix] of [
@@ -46,7 +47,7 @@ async function lookupBeforeDeadline(hostname: string, deadline: number) {
 			lookup(hostname, { all: true }),
 			new Promise<never>((_, reject) => {
 				timeout = setTimeout(
-					() => reject(new Error("Preview timeout")),
+					() => reject(new UnreadError("Preview timeout")),
 					Math.max(0, deadline - Date.now())
 				);
 			}),
@@ -61,6 +62,24 @@ export interface PreviewOptions {
 	accept?: readonly string[];
 	/** Each host on the way, redirects too, must pass when given. */
 	allowHost?: (hostname: string) => boolean;
+}
+
+/** Why an answer is no page we can read, or null when it is one. */
+function refusal(
+	status: number,
+	response: IncomingMessage,
+	accept: readonly string[]
+): Error | null {
+	const message = "Not an HTML preview";
+	if (isBusyStatus(status)) {
+		return new UnreadError(message);
+	}
+	const type = (response.headers["content-type"] ?? "").toLowerCase();
+	const readable =
+		status >= 200 &&
+		status < 300 &&
+		accept.some((wanted) => type.startsWith(wanted));
+	return readable ? null : new Error(message);
 }
 
 export async function fetchPreview(
@@ -112,7 +131,7 @@ export async function fetchPreview(
 				// Pin the validated address while preserving the original TLS server name.
 				const remaining = deadline - Date.now();
 				if (remaining <= 0) {
-					reject(new Error("Preview timeout"));
+					reject(new UnreadError("Preview timeout"));
 					return;
 				}
 				const request = (
@@ -140,17 +159,10 @@ export async function fetchPreview(
 							}
 							return;
 						}
-						if (
-							status < 200 ||
-							status >= 300 ||
-							!accept.some((wanted) =>
-								(response.headers["content-type"] ?? "")
-									.toLowerCase()
-									.startsWith(wanted)
-							)
-						) {
+						const refused = refusal(status, response, accept);
+						if (refused) {
 							response.destroy();
-							reject(new Error("Not an HTML preview"));
+							reject(refused);
 							return;
 						}
 						const maxBytes = 256 * 1024;
@@ -178,7 +190,7 @@ export async function fetchPreview(
 				);
 				timeout = setTimeout(() => {
 					request.destroy();
-					reject(new Error("Preview timeout"));
+					reject(new UnreadError("Preview timeout"));
 				}, remaining);
 				request.on("error", reject);
 				request.end();

@@ -1,6 +1,10 @@
 import { describe, expect, it } from "bun:test";
 import { FakeEntryModel } from "../testing/fake-entry-model.ts";
-import { fetchGithubStars, runGithubStars } from "./github-stars.ts";
+import {
+	fetchGithubStars,
+	GITHUB_STARS_RETRY_MS,
+	runGithubStars,
+} from "./github-stars.ts";
 
 /**
  * GitHub API answers by "owner/repo": a star count, a star count with the
@@ -177,5 +181,82 @@ describe("GitHub stars", () => {
 			{ fetch: fakeGithub({ "acme/ui": { status: 502 } }).fetch }
 		);
 		expect(result).toEqual({ reason: "GitHub answered 502", status: "error" });
+	});
+
+	it("reads an entry again after an hour when GitHub failed, not after a day", async () => {
+		const Entry = new FakeEntryModel(seed());
+		const t0 = new Date("2026-12-04T00:00:00Z");
+		await runGithubStars(Entry, {
+			fetch: fakeGithub({ "acme/ui": { status: 502 }, "acme/cli": 42 }).fetch,
+			now: () => t0,
+		});
+		const retry = async (ms: number) =>
+			await runGithubStars(Entry, {
+				fetch: fakeGithub({ "acme/ui": 8213 }).fetch,
+				now: () => new Date(t0.getTime() + ms),
+			});
+		expect((await retry(GITHUB_STARS_RETRY_MS - 1)).read).toBe(0);
+		// Only the entry that failed is due; the others keep their day.
+		expect(await retry(GITHUB_STARS_RETRY_MS)).toMatchObject({
+			read: 1,
+			updated: 1,
+		});
+		expect(Entry.docs[0]?.github).toMatchObject({ stars: 8213 });
+	});
+
+	it("waits the full day after an answer that will not change", async () => {
+		const result = await fetchGithubStars(
+			{ owner: "acme", repo: "ui" },
+			{ fetch: fakeGithub({ "acme/ui": { status: 422 } }).fetch }
+		);
+		expect(result).toEqual({
+			lasting: true,
+			reason: "GitHub answered 422",
+			status: "error",
+		});
+	});
+
+	it("stops and marks nothing as read when GitHub refuses the token", async () => {
+		const many = Array.from({ length: 12 }, (_, index) => ({
+			_id: `e${index}`,
+			kind: "tool",
+			slug: `e${index}`,
+			status: "published",
+			repoUrl: `https://github.com/acme/e${index}`,
+		}));
+		const Entry = new FakeEntryModel(many);
+		const lines: string[] = [];
+		let calls = 0;
+		const stats = await runGithubStars(Entry, {
+			fetch: () => {
+				calls++;
+				return Promise.resolve(new Response("{}", { status: 401 }));
+			},
+			log: (line) => lines.push(line),
+			now: () => new Date("2026-12-04T00:00:00Z"),
+			token: "expired",
+		});
+		// The reads already on their way end; no new one starts.
+		expect(calls).toBeLessThanOrEqual(4);
+		expect(stats.errors).toBe(calls);
+		expect(stats.updated).toBe(0);
+		expect(Entry.docs.every((doc) => doc.github === undefined)).toBe(true);
+		expect(lines.filter((line) => line.includes("401"))).toHaveLength(1);
+	});
+
+	it("takes 403 with Retry-After as the rate limit", async () => {
+		const result = await fetchGithubStars(
+			{ owner: "acme", repo: "ui" },
+			{
+				fetch: () =>
+					Promise.resolve(
+						new Response("{}", {
+							status: 403,
+							headers: { "retry-after": "60", "x-ratelimit-remaining": "4000" },
+						})
+					),
+			}
+		);
+		expect(result).toEqual({ status: "limited" });
 	});
 });
