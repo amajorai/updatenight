@@ -1,6 +1,6 @@
 #!/bin/bash
 # Shows the end of one container's log without loading the whole log into the
-# Docker daemon. A plain "docker logs" over many days once made the daemon keep
+# Docker daemon. "docker service logs" over many hours once made the daemon hold
 # 6 GB of the server's memory. Always read logs with this. See
 # docs/ops/container-logs.md
 #

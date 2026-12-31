@@ -22,7 +22,7 @@ The repository is public, so every push to `master` is checked on free GitHub-ho
 - The checks that gate a deploy run on GitHub Actions, inside the image builds of `apps/server` and `apps/web` (`.github/workflows/images.yml`, `scripts/verify.ts --image server` and `--image web`). A failed check gives no image and the running version stays up. The production host builds nothing, it only pulls: a build there once took the site down.
 - Before a merge to `master`, run `bun run verify` (lint, types, tests). Before a release, run `bun run verify:full`.
 - A push does not go live by itself: a maintainer switches the site to the built images (`docs/ops/deploys.md`). Do not use `bun run deploy`, it builds on the production host. To run your own copy, see the self-hosting docs in `apps/web/content/docs/self-hosting`.
-- On a server, read container logs only with `scripts/ops/container-logs.sh` (`docs/ops/container-logs.md`): a whole `docker logs` can use up the host's memory.
+- On a server, read container logs only with `scripts/ops/container-logs.sh` (`docs/ops/container-logs.md`): `docker service logs` can use up the host's memory.
 - `scripts/bun-version-pins.test.ts` fails if a workflow uses another runner, another Bun version, a secret or an action without a pinned commit.
 
 ---
