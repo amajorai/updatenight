@@ -30,30 +30,56 @@ const STOP_WORDS = new Set(
 
 const CONTROL_CHARACTERS = /\p{Cc}+/gu;
 const WHITESPACE = /\s+/g;
-const NOT_A_WORD = /[^\p{L}\p{N}']+/u;
-const OUTER_APOSTROPHES = /^'+|'+$/g;
+// A mark (an accent, a vowel sign) belongs to the letter before it, and Hindi
+// and Persian write zero width joiners inside a word. The text index of
+// MongoDB does not split a word at either.
+const NOT_A_WORD = /[^\p{L}\p{M}\p{N}'\u200C\u200D]+/u;
+// What a word cannot start with, and what it cannot end with.
+const WORD_EDGES = /^[\p{M}'\u200C\u200D]+|['\u200C\u200D]+$/gu;
+const STARTS_WITH_MARK = /^\p{M}/u;
+const LAST_LETTER = /\P{M}\p{M}*$/u;
 const REGEX_SPECIAL = /[.*+?^${}()|[\]\\]/g;
+// One character, with the dot below (nukta) of an Indic letter if it has one.
+const MAYBE_ACCENTED = /\P{ASCII}[\u093C\u09BC\u0A3C\u0B3C]?/gu;
+// Indic letters with a nukta that also exist as one character. NFC always
+// writes them as two, so the one character is looked up here.
+const ONE_CHARACTER_NUKTA = new Map(
+	Array.from(
+		"\u0958\u0959\u095A\u095B\u095C\u095D\u095E\u095F\u09DC\u09DD\u09DF\u0A33\u0A36\u0A59\u0A5A\u0A5B\u0A5E\u0B5C\u0B5D",
+		(letter) => [letter.normalize("NFC"), letter] as const
+	)
+);
 
 /**
  * The text of a user as it is searched: control characters out, runs of
- * white space folded to one space, trimmed, and cut at 200 characters.
+ * white space folded to one space, trimmed, each letter joined with its
+ * accent (NFC), and cut at 200 characters, never between a letter and its
+ * mark.
  */
 export function normalizeKeywordQuery(raw: string): string {
 	const folded = raw
 		.replace(CONTROL_CHARACTERS, " ")
 		.replace(WHITESPACE, " ")
-		.trim();
-	return Array.from(folded).slice(0, KEYWORD_QUERY_MAX_LENGTH).join("").trim();
+		.trim()
+		.normalize("NFC");
+	const characters = Array.from(folded);
+	const cut = characters.slice(0, KEYWORD_QUERY_MAX_LENGTH).join("");
+	const next = characters[KEYWORD_QUERY_MAX_LENGTH] ?? "";
+	return (
+		STARTS_WITH_MARK.test(next) ? cut.replace(LAST_LETTER, "") : cut
+	).trim();
 }
 
 /**
  * The words of a query that can match: lower case, without stop words and
- * without anything that is not a letter or a digit. Each word once.
+ * without anything that is not a letter, a mark on a letter or a digit. Each
+ * word once.
  */
 export function keywordTerms(query: string): string[] {
 	const terms = new Set<string>();
-	for (const piece of query.toLowerCase().split(NOT_A_WORD)) {
-		const word = piece.replace(OUTER_APOSTROPHES, "");
+	const text = query.toLowerCase().normalize("NFC");
+	for (const piece of text.split(NOT_A_WORD)) {
+		const word = piece.replace(WORD_EDGES, "");
 		if (word && !STOP_WORDS.has(word)) {
 			terms.add(word);
 		}
@@ -61,9 +87,36 @@ export function keywordTerms(query: string): string[] {
 	return [...terms];
 }
 
-/** Makes every character of a text match itself in a regular expression. */
+// A pattern for each way to write one NFC letter: joined with its accents,
+// apart from them, or joined with one of them (a Vietnamese keyboard types a
+// joined letter and a separate tone mark).
+function everySpelling(letter: string): string {
+	const [base = "", ...marks] = letter.normalize("NFD");
+	const spellings = new Set([letter, base + marks.join("")]);
+	const oneCharacter = ONE_CHARACTER_NUKTA.get(letter);
+	if (oneCharacter) {
+		spellings.add(oneCharacter);
+	}
+	for (const [index, mark] of marks.entries()) {
+		const spelling =
+			(base + mark).normalize("NFC") + marks.toSpliced(index, 1).join("");
+		if (spelling.normalize("NFC") === letter) {
+			spellings.add(spelling);
+		}
+	}
+	return spellings.size > 1 ? `(?:${[...spellings].join("|")})` : letter;
+}
+
+/**
+ * Makes every character of a text match itself in a regular expression. An
+ * accented letter matches both spellings, joined with its accent or apart,
+ * because stored text is not normalized.
+ */
 export function escapeRegex(text: string): string {
-	return text.replace(REGEX_SPECIAL, "\\$&");
+	return text
+		.normalize("NFC")
+		.replace(REGEX_SPECIAL, "\\$&")
+		.replace(MAYBE_ACCENTED, (letter) => everySpelling(letter));
 }
 
 /** A pattern that matches exactly `text` and nothing around it, in any case. */
