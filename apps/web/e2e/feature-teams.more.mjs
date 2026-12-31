@@ -225,8 +225,10 @@ export const moreScenes = [
 			await open(address);
 			await page.getByText("Confirm your email address first").waitFor();
 			const before = mail.sent.length;
+			// The newsletter field at the end of the page has the same button.
 			await page
 				.getByRole("button", { name: "Resend verification email" })
+				.first()
 				.click();
 			await page.getByText(`Sent to ${pia.email}`).waitFor();
 			await shot("1-confirm-first");

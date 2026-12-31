@@ -136,10 +136,17 @@ export const scenes = [
 		as: "wren",
 		name: "not-loaded",
 		play: async ({ open, page, shot }) => {
-			// Words longer than the API takes: the read fails, as in an outage.
+			// The search page cuts long words, so they are no outage there. What it
+			// says in an outage: app/search/search-page.test.tsx.
 			await open(`/search?q=${"a+long+question+".repeat(40)}`);
-			await failed(page, "The search did not work");
-			await shot("1-search-failed");
+			await page.getByRole("heading", { level: 1, name: "Search" }).waitFor();
+			assert.equal(
+				await page.getByText("The search did not work").count(),
+				0,
+				"a long text broke the search page"
+			);
+			await shot("1-search-long");
+			// Words longer than the API takes: the read fails, as in an outage.
 			const long = "sea+glass+".repeat(12);
 			await open(`/projects?q=${long}`);
 			await failed(page, "We could not load the projects right now.");
