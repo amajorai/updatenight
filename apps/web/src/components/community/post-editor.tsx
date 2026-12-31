@@ -52,6 +52,7 @@ import {
 } from "@/src/lib/post-markdown";
 import { toolButtonClass } from "./composer-tool";
 import { MentionPlugin } from "./mentions/mention-editor";
+import { pastedCells, wordsOnly } from "./paste-cells";
 import { POST_TEXT } from "./post-body";
 import { pastedPhotos } from "./post-photos/photo-rules";
 
@@ -287,14 +288,20 @@ export default function PostEditor({
 	// A pasted photo goes to the composer; the editor itself only takes text.
 	// Returning true tells Plate, and through it Slate, that the paste is
 	// handled, so neither inserts anything of its own.
-	function pasteFiles(event: ClipboardEvent<HTMLDivElement>): boolean {
+	function takePaste(event: ClipboardEvent<HTMLDivElement>): boolean {
 		const take = latest.current.onPasteFiles;
 		const files = pastedPhotos(event.clipboardData);
-		if (!take || files.length === 0) {
+		if (take && files.length > 0) {
+			event.preventDefault();
+			take(files);
+			return true;
+		}
+		const cells = pastedCells(event.clipboardData);
+		if (cells === null) {
 			return false;
 		}
 		event.preventDefault();
-		take(files);
+		editor.tf.insertData(wordsOnly(cells));
 		return true;
 	}
 
@@ -312,7 +319,7 @@ export default function PostEditor({
 							"min-h-7 break-words py-0.5 text-foreground outline-none"
 						)}
 						onKeyDown={submitOnModEnter}
-						onPaste={pasteFiles}
+						onPaste={takePaste}
 						placeholder={placeholder}
 					/>
 					{media}
