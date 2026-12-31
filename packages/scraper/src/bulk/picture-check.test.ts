@@ -105,6 +105,16 @@ describe("checkPicture", () => {
 	});
 });
 
+test("a host with too many requests is busy, for as long as it says", async () => {
+	const busy = { busy: true, reason: "HTTP 429", state: "unsure" } as const;
+	expect(await check({ status: 429 })).toEqual(busy);
+	expect(
+		await check({ headers: { "retry-after": "30" }, status: 429 })
+	).toEqual({ ...busy, waitMs: 30_000 });
+	const date = { "retry-after": "Thu, 31 Dec 2026 04:00:00 GMT" };
+	expect(await check({ headers: date, status: 429 })).toEqual(busy);
+});
+
 test("deadPictureChecker asks for each address once", async () => {
 	const asked: string[] = [];
 	const isDead = deadPictureChecker((url) => {

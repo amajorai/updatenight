@@ -184,7 +184,7 @@ describe("bulk pictures", () => {
 	});
 
 	test("--external takes dead pictures of other sites and keeps the unsure ones", async () => {
-		const { run, stored } = setup([
+		const { fake, run, stored } = setup([
 			entry("gone", { ogImage: GONE, screenshots: [GONE] }),
 			entry("down", { ogImage: DOWN, screenshots: [DOWN] }),
 		]);
@@ -193,6 +193,9 @@ describe("bulk pictures", () => {
 			dead: 1,
 			unsure: 1,
 		});
+		expect(fake.lines).toContain(
+			`pictures: not sure, kept: tool/down ${DOWN} (HTTP 503)`
+		);
 		expect(stored("gone")).not.toHaveProperty("ogImage");
 		expect(stored("down").ogImage).toBe(DOWN);
 	});

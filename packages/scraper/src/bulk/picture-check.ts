@@ -29,8 +29,12 @@ const BAD_CERTIFICATE = new Set([
  * timeout, a 403, a limit, a server error or a host name that was not found.
  */
 export interface PictureCheck {
+	/** The host gets too many requests: worth asking again after a wait. */
+	busy?: true;
 	reason?: string;
 	state: "dead" | "ok" | "unsure";
+	/** How long a busy host asks to wait. */
+	waitMs?: number;
 }
 
 export type CheckPicture = (url: string) => Promise<PictureCheck>;
@@ -53,6 +57,17 @@ function ask(
 	);
 }
 
+/** Our storage and other hosts answer this to too many quick requests. */
+function busyCheck(retryAfter: string | undefined): PictureCheck {
+	const seconds = Number(retryAfter);
+	return {
+		busy: true,
+		reason: "HTTP 429",
+		state: "unsure",
+		...(seconds > 0 ? { waitMs: seconds * 1000 } : {}),
+	};
+}
+
 /** Reads the first bytes of one picture. Never throws. */
 export async function checkPicture(
 	url: string,
@@ -67,6 +82,9 @@ export async function checkPicture(
 		const { body, headers, status } = response;
 		if (GONE.has(status)) {
 			return { state: "dead", reason: `HTTP ${status}` };
+		}
+		if (status === 429) {
+			return busyCheck(headers["retry-after"]);
 		}
 		if (status !== 200 && status !== 206) {
 			return { state: "unsure", reason: `HTTP ${status}` };

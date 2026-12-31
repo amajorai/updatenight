@@ -12,6 +12,8 @@
  * goes too. A picture that may only be down for now is kept. An entry whose
  * pictures were edited while the run looked at them is left for the next run.
  */
+import { sleep } from "../sleep.ts";
+import { waitForBusyHosts } from "./busy-hosts.ts";
 import {
 	COVER_FIELDS,
 	type CoverEntry,
@@ -202,8 +204,11 @@ export async function runPictures(
 		const urls = picturesOf(entry, options.external ?? false, storageUrl);
 		for (const url of urls) {
 			const { reason, state } = await check(url);
-			if (state === "unsure") {
+			if (state === "unsure" && !unsure.has(url)) {
 				unsure.add(url);
+				deps.log(
+					`${label}: not sure, kept: ${entry.kind}/${entry.slug} ${url} (${reason})`
+				);
 			}
 			if (state === "dead") {
 				dead.push(url);
@@ -278,7 +283,7 @@ export async function runPicturesCommand(
 	await deps.connect();
 	try {
 		const result = await runPictures(deps, options, {
-			check: (url) => checkPicture(url),
+			check: waitForBusyHosts((url) => checkPicture(url), sleep),
 			covers: deps.covers,
 			storageUrl,
 		});

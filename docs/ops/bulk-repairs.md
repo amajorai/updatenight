@@ -43,6 +43,11 @@ bun run bulk covers --only-github-cards
 
 The writes need the storage keys, and Playwright's Chromium for screenshots.
 Without Chromium a new cover is stored as pending and `covers` tries it again.
+Our storage answers 429 after about 600 quick requests. The run then waits and
+asks again, so a full run takes some minutes longer. `"unsure"` counts the
+pictures that gave no clear answer: each has a line with its address. While it
+is not near 0 for our own storage, `"dead"` is only the least there are.
+
 Done when the reports show `"dead":0` and the web log has no new
 "isn't a valid image" lines for our own storage.
 
