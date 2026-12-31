@@ -3,6 +3,7 @@ import { buildComponentEntrySlug } from "@updatenight/types/component-library";
 import { entryDedupeKeys } from "@updatenight/types/entry-dedupe";
 import { normalizeTags } from "@updatenight/types/tags";
 import { z } from "zod";
+import { importPatch } from "./component-libraries/import-patch.ts";
 import { inheritedLogo } from "./component-libraries/sync-rows.ts";
 import {
 	assertPublicHttpsUrl,
@@ -129,11 +130,14 @@ async function upsertLibrary(
 		existing.homepageUrl = homepageUrl;
 		existing.docsUrl = componentsPage.url;
 		existing.repoUrl = repoUrl ?? existing.repoUrl;
-		existing.tagline = metadata.description ?? existing.tagline;
-		existing.description = metadata.description ?? existing.description;
-		if (metadata.image) {
-			existing.ogImage = metadata.image;
-		}
+		Object.assign(
+			existing,
+			importPatch(existing, {
+				description: metadata.description,
+				ogImage: metadata.image,
+				tagline: metadata.description,
+			})
+		);
 		await existing.save();
 		return existing;
 	}
@@ -208,7 +212,7 @@ async function upsertComponentPage(
 	};
 
 	if (existing) {
-		Object.assign(existing, values);
+		Object.assign(existing, importPatch(existing, values));
 		await existing.save();
 		return;
 	}

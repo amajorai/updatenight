@@ -20,8 +20,10 @@ import type {
 	DiscoveryNetwork,
 	DiscoveryResult,
 	DiscoveryRunState,
+	DiscoverySource,
 	LibraryInput,
 } from "./discover-types.ts";
+import { isUnread } from "./fetch-failure.ts";
 import {
 	githubTreeUrl,
 	parseGithubRepoUrl,
@@ -35,12 +37,8 @@ import {
 	registryItemUrl,
 } from "./registry.ts";
 import { stripDashes } from "./rules.ts";
-import {
-	componentPagesFromUrls,
-	isSameSite,
-	parseSitemap,
-	siteHost,
-} from "./sitemap.ts";
+import { componentPagesFromUrls, isSameSite } from "./sitemap.ts";
+import { allowSiteRedirect, SitemapCache } from "./sitemap-cache.ts";
 
 export { enrichComponents } from "./discover-enrich.ts";
 export type {
@@ -52,14 +50,9 @@ export type {
 	EnrichedComponent,
 	LibraryInput,
 } from "./discover-types.ts";
+export { allowSiteRedirect, XML_CONTENT_TYPES } from "./sitemap-cache.ts";
 
 export const JSON_CONTENT_TYPES = ["application/json", "text/plain"] as const;
-export const XML_CONTENT_TYPES = [
-	"application/xml",
-	"text/xml",
-	"text/plain",
-] as const;
-const KNOWN_REDIRECT_HOSTS = new Set(["raw.githubusercontent.com"]);
 const COMPONENT_INDEX_PATH_RE = /(component|^ui$|blocks|elements|widgets)/i;
 
 export function defaultDiscoveryNetwork(
@@ -73,20 +66,6 @@ export function defaultDiscoveryNetwork(
 		// Remembered for the run: many components share one picture.
 		isDeadPicture: deadPictureChecker(),
 	};
-}
-
-/**
- * Redirects of registry and sitemap requests: same site (with or without
- * `www.`), a subdomain either way, or a known host. The redirect cap and
- * the public address checks of the guarded fetch still apply.
- */
-export function allowSiteRedirect(from: URL, to: URL): boolean {
-	if (KNOWN_REDIRECT_HOSTS.has(to.hostname)) {
-		return true;
-	}
-	const a = siteHost(from.hostname);
-	const b = siteHost(to.hostname);
-	return a === b || a.endsWith(`.${b}`) || b.endsWith(`.${a}`);
 }
 
 function errorNote(error: unknown): string {
@@ -114,53 +93,11 @@ function siteOrigins(library: LibraryInput): string[] {
 	return [...new Set(origins)];
 }
 
-class SitemapCache {
-	private readonly cache = new Map<string, Promise<string[]>>();
-	private readonly network: DiscoveryNetwork;
-
-	constructor(network: DiscoveryNetwork) {
-		this.network = network;
-	}
-
-	/** Every page URL of the sitemaps of `origin`, one index level deep. */
-	urls(origin: string): Promise<string[]> {
-		let pending = this.cache.get(origin);
-		if (!pending) {
-			pending = this.load(origin);
-			this.cache.set(origin, pending);
-		}
-		return pending;
-	}
-
-	private async load(origin: string): Promise<string[]> {
-		const options = { allowRedirect: allowSiteRedirect };
-		const root = await this.network.fetchText(
-			`${origin}/sitemap.xml`,
-			XML_CONTENT_TYPES,
-			options
-		);
-		const parsed = parseSitemap(root.text, root.url);
-		const urls = [...parsed.urls];
-		for (const child of parsed.children) {
-			try {
-				const page = await this.network.fetchText(
-					child,
-					XML_CONTENT_TYPES,
-					options
-				);
-				urls.push(...parseSitemap(page.text, page.url).urls);
-			} catch {
-				// one broken child sitemap does not stop the others
-			}
-		}
-		return urls;
-	}
-}
-
 async function tryRegistry(
 	library: LibraryInput,
 	network: DiscoveryNetwork,
-	notes: string[]
+	notes: string[],
+	unread: Set<DiscoverySource>
 ): Promise<{ components: DiscoveredComponent[]; url: string } | undefined> {
 	const github = parseGithubRepoUrl(library.repoUrl);
 	const candidates = registryCandidateUrls({
@@ -202,8 +139,12 @@ async function tryRegistry(
 				components,
 				network
 			);
+			unread.delete("registry");
 			return { components, url: page.url };
 		} catch (error) {
+			if (isUnread(error)) {
+				unread.add("registry");
+			}
 			lastError = errorNote(error);
 		}
 	}
@@ -310,7 +251,8 @@ async function probeDocsPagePattern(
 async function trySitemap(
 	library: LibraryInput,
 	sitemaps: SitemapCache,
-	notes: string[]
+	notes: string[],
+	unread: Set<DiscoverySource>
 ): Promise<DiscoveredComponent[] | undefined> {
 	const origins = siteOrigins(library);
 	if (origins.length === 0) {
@@ -324,6 +266,9 @@ async function trySitemap(
 				await sitemaps.urls(origin),
 				MAX_COMPONENTS_PER_LIBRARY
 			);
+			if (sitemaps.partial.has(origin)) {
+				unread.add("sitemap");
+			}
 			if (links.length > 0) {
 				return links.map((link) => ({
 					block: false,
@@ -333,6 +278,9 @@ async function trySitemap(
 				}));
 			}
 		} catch (error) {
+			if (isUnread(error)) {
+				unread.add("sitemap");
+			}
 			lastError = errorNote(error);
 		}
 	}
@@ -353,7 +301,8 @@ function looksLikeComponentIndex(value: string): boolean {
 async function tryHtmlIndex(
 	library: LibraryInput,
 	network: DiscoveryNetwork,
-	notes: string[]
+	notes: string[],
+	unread: Set<DiscoverySource>
 ): Promise<DiscoveredComponent[] | undefined> {
 	const candidates: string[] = [];
 	if (library.docsUrl && looksLikeComponentIndex(library.docsUrl)) {
@@ -379,6 +328,9 @@ async function tryHtmlIndex(
 				}));
 			}
 		} catch (error) {
+			if (isUnread(error)) {
+				unread.add("html");
+			}
 			lastError = errorNote(error);
 		}
 	}
@@ -451,31 +403,31 @@ export async function discoverLibraryComponents(
 	state: DiscoveryRunState = {}
 ): Promise<DiscoveryResult> {
 	const notes: string[] = [];
+	const failed = new Set<DiscoverySource>();
 	const sitemaps = new SitemapCache(network);
+	const result = (
+		source: DiscoveryResult["source"],
+		components: DiscoveredComponent[]
+	): DiscoveryResult => ({ components, notes, source, unread: [...failed] });
 
-	const registry = await tryRegistry(library, network, notes);
+	const registry = await tryRegistry(library, network, notes, failed);
 	if (registry) {
 		await addRegistryDocsPages(library, registry.components, sitemaps, network);
 		return {
-			components: registry.components,
-			notes,
-			source: "registry",
+			...result("registry", registry.components),
 			sourceUrl: registry.url,
 		};
 	}
-	const fromSitemap = await trySitemap(library, sitemaps, notes);
+	const fromSitemap = await trySitemap(library, sitemaps, notes, failed);
 	if (fromSitemap) {
-		return { components: fromSitemap, notes, source: "sitemap" };
+		return result("sitemap", fromSitemap);
 	}
-	const fromHtml = await tryHtmlIndex(library, network, notes);
+	const fromHtml = await tryHtmlIndex(library, network, notes, failed);
 	if (fromHtml) {
-		return { components: fromHtml, notes, source: "html" };
+		return result("html", fromHtml);
 	}
 	const fromTree = await tryGithubTree(library, network, state, notes);
-	if (fromTree) {
-		return { components: fromTree, notes, source: "tree" };
-	}
-	return { components: [], notes, source: "none" };
+	return fromTree ? result("tree", fromTree) : result("none", []);
 }
 
 export function isOnLibrarySite(library: LibraryInput, value: string): boolean {

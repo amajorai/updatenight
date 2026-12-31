@@ -11,6 +11,7 @@ import type {
 	EnrichedComponent,
 	LibraryInput,
 } from "./discover-types.ts";
+import { isUnread } from "./fetch-failure.ts";
 import { genericValues, stripDashes } from "./rules.ts";
 
 const PAGE_CONCURRENCY = 3;
@@ -18,6 +19,8 @@ const MAX_PAGE_TITLE_LENGTH = 60;
 
 interface PageRead {
 	metadata?: ComponentPageMetadata;
+	/** Set when the page failed: true when it may well be there. */
+	unread?: boolean;
 	url?: string;
 }
 
@@ -36,9 +39,22 @@ async function readComponentPage(
 			metadata.image = undefined;
 		}
 		return { metadata, url: page.url };
-	} catch {
-		return {};
+	} catch (error) {
+		return { unread: isUnread(error) };
 	}
+}
+
+/** A component whose page gave nothing. A guessed link is dropped with it. */
+function withoutPage(
+	component: DiscoveredComponent,
+	{ unread }: PageRead,
+	linkVerified: boolean
+): EnrichedComponent {
+	return {
+		...component,
+		...(linkVerified ? {} : { docsUrl: undefined }),
+		...(unread === undefined ? {} : { pageUnread: unread }),
+	};
 }
 
 async function mapLimit<T, R>(
@@ -103,9 +119,7 @@ export async function enrichComponents(
 		const read = reads[index] ?? {};
 		const metadata = read.metadata;
 		if (!metadata) {
-			return linksVerified
-				? { ...component }
-				: { ...component, docsUrl: undefined };
+			return withoutPage(component, read, linksVerified);
 		}
 		const description =
 			metadata.description && !genericDescriptions.has(metadata.description)

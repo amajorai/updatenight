@@ -155,6 +155,43 @@ describe("component discovery sources", () => {
 		).toBe(false);
 	});
 
+	it("names the sources it could not read, not the ones that are not there", async () => {
+		const root = "https://ui.example.com/sitemap.xml";
+		const child = "https://ui.example.com/sitemap-blocks.xml";
+		const down = (status: number) =>
+			new PublicFetchError(`HTTP ${status}`, "http", status);
+		const registry = "https://ui.example.com/r/registry.json";
+		const timedOut = await discoverLibraryComponents(
+			library,
+			fakeNetwork(
+				{ [root]: fixture("sitemap.xml") },
+				{},
+				{ [registry]: down(503) }
+			)
+		);
+		expect(timedOut).toMatchObject({ source: "sitemap", unread: ["registry"] });
+
+		const gone = await discoverLibraryComponents(
+			library,
+			fakeNetwork({ [root]: fixture("sitemap.xml") })
+		);
+		expect(gone).toMatchObject({ source: "sitemap", unread: [] });
+
+		const pages = "https://ui.example.com/sitemap-pages.xml";
+		const half = await discoverLibraryComponents(
+			library,
+			fakeNetwork(
+				{
+					[pages]: fixture("sitemap.xml"),
+					[root]: `<sitemapindex><sitemap><loc>${pages}</loc></sitemap><sitemap><loc>${child}</loc></sitemap></sitemapindex>`,
+				},
+				{},
+				{ [child]: down(500) }
+			)
+		);
+		expect(half).toMatchObject({ source: "sitemap", unread: ["sitemap"] });
+	});
+
 	it("stops the tree source for the run after a rate limit answer", async () => {
 		const treeUrl =
 			"https://api.github.com/repos/acme/ui/git/trees/HEAD?recursive=1";
@@ -210,6 +247,27 @@ describe("component discovery sources", () => {
 });
 
 describe("component page enrichment", () => {
+	it("tells a page that did not answer from one that is gone", async () => {
+		const docs = "https://ui.example.com/docs/components";
+		const network = fakeNetwork(
+			{},
+			{},
+			{ [`${docs}/a`]: new PublicFetchError("HTTP 500", "http", 500) }
+		);
+		const enriched = await enrichComponents(
+			library,
+			["a", "b"].map((slug) => ({
+				block: false,
+				docsUrl: `${docs}/${slug}`,
+				name: slug,
+				slug,
+			})),
+			network,
+			"sitemap"
+		);
+		expect(enriched.map((item) => item.pageUnread)).toEqual([true, false]);
+	});
+
 	const page = (title: string, description: string, image: string) =>
 		`<title>${title}</title><h1>${title}</h1><meta property="og:description" content="${description}"><meta property="og:image" content="${image}">`;
 

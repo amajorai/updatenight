@@ -22,6 +22,8 @@ const GITHUB_API = "https://api.github.com";
 const TIMEOUT_MS = 8000;
 const MAX_PROJECTS = 12;
 const MAX_LANGUAGES = 6;
+const REPOS_PER_PAGE = 100;
+const MAX_REPO_PAGES = 5;
 const SOURCE = "GitHub";
 
 /** A GitHub user name: letters, digits and single dashes, 39 at most. */
@@ -191,6 +193,30 @@ export async function importTypedGithub(
 	return { fields: profileFields(user, []), projects: [] };
 }
 
+/**
+ * The public repositories of an account. GitHub can not sort them by stars,
+ * so the popular ones may be on any page. When a later page fails, the
+ * earlier ones are used.
+ */
+async function readRepos(login: string): Promise<GithubRepo[]> {
+	const path = `/users/${encodeURIComponent(login)}/repos?type=owner&sort=pushed&per_page=${REPOS_PER_PAGE}`;
+	const repos = await readGithub(path, z.array(repoSchema));
+	let full = repos.length === REPOS_PER_PAGE;
+	for (let page = 2; full && page <= MAX_REPO_PAGES; page += 1) {
+		try {
+			const more = await readGithub(
+				`${path}&page=${page}`,
+				z.array(repoSchema)
+			);
+			repos.push(...more);
+			full = more.length === REPOS_PER_PAGE;
+		} catch {
+			break;
+		}
+	}
+	return repos;
+}
+
 /** The account the member signs in with also gives its public repositories. */
 export async function importLinkedGithub(
 	accountId: string
@@ -199,10 +225,7 @@ export async function importLinkedGithub(
 		throw new GithubImportError(502, UNREADABLE);
 	}
 	const user = await readGithub(`/user/${accountId}`, userSchema);
-	const all = await readGithub(
-		`/users/${encodeURIComponent(user.login)}/repos?type=owner&sort=pushed&per_page=50`,
-		z.array(repoSchema)
-	);
+	const all = await readRepos(user.login);
 	const own = all.filter(
 		(repo) => !(repo.private || repo.fork || repo.archived)
 	);

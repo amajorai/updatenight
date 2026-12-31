@@ -134,6 +134,7 @@ function stepDeps(
 		rules: { minVideos: 5, minChannels: 3 },
 		store,
 		inCatalog: () => false,
+		keep: async () => undefined,
 		pause: async () => undefined,
 		searchVideos: (query) => {
 			queries.push(query);
@@ -176,6 +177,29 @@ describe("trending step", () => {
 			videosFound: 2,
 			checks: 1,
 		});
+	});
+
+	test("a qualified tool that could not be stored is found again by the next run", async () => {
+		const store = memoryCandidateStore();
+		const found = { '"plannotator"': videos("Plannotator", 6, 4) };
+		const broken = stepDeps(store, found, {
+			keep: () => Promise.reject(new Error("the database is away")),
+		});
+		await expect(
+			collectTrendingTools(broken, [candidate("Plannotator")], [])
+		).rejects.toThrow("the database is away");
+		expect(store.all()[0]?.state).toBe("waiting");
+
+		const kept: string[] = [];
+		const next = stepDeps(store, found, {
+			keep: (messages) => {
+				kept.push(...messages.map((message) => message.id));
+				return Promise.resolve();
+			},
+		});
+		await collectTrendingTools(next, [], []);
+		expect(kept).toEqual(["trending:https://github.com/acme/plannotator"]);
+		expect(store.all()[0]?.state).toBe("qualified");
 	});
 
 	test("a waiting tool is searched again only after the recheck time", async () => {

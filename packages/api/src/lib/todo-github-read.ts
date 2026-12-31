@@ -209,7 +209,9 @@ function nextPlace(place: Place, page: SearchPage): Place | null {
 	if (!hasNextPage) {
 		return null;
 	}
-	const last = new Date(page.nodes?.at(-1)?.updatedAt ?? "");
+	// The last one can be hidden from the token, and then has no date.
+	const visible = page.nodes?.findLast((node) => node?.updatedAt);
+	const last = new Date(visible?.updatedAt ?? "");
 	if (last.getTime() > (place.from?.getTime() ?? 0)) {
 		return { after: null, from: last, name: place.name };
 	}
@@ -320,7 +322,9 @@ export function todoGithubReader(
 				}
 				const data = await graphql(
 					doneQuery(asked.map(({ name }) => name)),
-					variables
+					variables,
+					// One hidden result must not stop the others.
+					true
 				);
 				places = places.flatMap((place) => {
 					if (!asked.includes(place)) {

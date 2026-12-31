@@ -10,7 +10,11 @@
 
 import type { SourceMessage } from "../bulk/shares.ts";
 import { errorMessage } from "../error-text.ts";
-import type { CandidateStore, StoredCandidate } from "./candidate-store.ts";
+import type {
+	CandidateStore,
+	CandidateUpdate,
+	StoredCandidate,
+} from "./candidate-store.ts";
 import type { TrendingRules } from "./config.ts";
 import type { TrendingCandidateInput } from "./trending-sources.ts";
 import {
@@ -53,6 +57,8 @@ export interface TrendingStepStats {
 export interface TrendingStepDeps {
 	/** Whether the catalog already has an entry for one of the URLs. */
 	inCatalog: (url: string) => boolean;
+	/** Stores the qualified tools; they wait on until this is done. */
+	keep: (messages: readonly SourceMessage[]) => Promise<void>;
 	now: Date;
 	pause: (ms: number) => Promise<void>;
 	rules: TrendingRules;
@@ -145,13 +151,21 @@ async function search(
 	}
 }
 
-/** Records the verdict of one searched candidate; answers it when it qualified. */
+interface Qualified {
+	candidate: StoredCandidate;
+	update: CandidateUpdate;
+}
+
+/**
+ * Records the verdict of one searched candidate. A qualified one is answered
+ * and not recorded yet: that comes after it is stored.
+ */
 async function judge(
 	deps: TrendingStepDeps,
 	searched: Searched,
 	roundups: ReadonlySet<string>,
 	stats: TrendingStepStats
-): Promise<StoredCandidate | null> {
+): Promise<Qualified | null> {
 	const { candidate } = searched;
 	const verdict = judgeVideos(searched.matching, deps.rules, roundups);
 	const update = {
@@ -166,12 +180,12 @@ async function judge(
 			? { state: "qualified" as const, qualifiedAt: deps.now }
 			: {}),
 	};
-	await deps.store.save(candidate.url, update, "lastError");
 	if (!verdict.qualified) {
+		await deps.store.save(candidate.url, update, "lastError");
 		return null;
 	}
 	stats.qualified++;
-	return { ...candidate, ...update };
+	return { candidate, update };
 }
 
 /**
@@ -236,12 +250,21 @@ export async function collectTrendingTools(
 	}
 	const roundups = await findRoundups(deps, searched);
 	stats.roundupChannels = roundups.size;
-	const messages: SourceMessage[] = [];
+	const qualified: Qualified[] = [];
 	for (const item of searched) {
-		const qualified = await judge(deps, item, roundups, stats);
-		if (qualified) {
-			messages.push(qualifiedToSource(qualified, deps.now));
+		const passed = await judge(deps, item, roundups, stats);
+		if (passed) {
+			qualified.push(passed);
 		}
+	}
+	const messages = qualified.map(({ candidate, update }) =>
+		qualifiedToSource({ ...candidate, ...update }, deps.now)
+	);
+	// Stored first: a run that stops here finds them waiting the next time,
+	// and storing one again does nothing.
+	await deps.keep(messages);
+	for (const { candidate, update } of qualified) {
+		await deps.store.save(candidate.url, update, "lastError");
 	}
 	return { messages, stats };
 }

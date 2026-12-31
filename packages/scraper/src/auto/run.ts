@@ -130,7 +130,11 @@ async function knownTitles(deps: PipelineDeps, since: Date): Promise<string[]> {
 async function trendingStep(
 	deps: AutoRunDeps,
 	now: Date
-): Promise<{ messages: SourceMessage[]; stats: TrendingStepStats }> {
+): Promise<{
+	ingested?: IngestResult;
+	messages: SourceMessage[];
+	stats: TrendingStepStats;
+}> {
 	const sourceErrors: string[] = [];
 	const onError = (error: unknown) => sourceErrors.push(errorMessage(error));
 	const [github, showHn] = await Promise.all([
@@ -138,8 +142,12 @@ async function trendingStep(
 		fetchShowHn(deps.fetchText, onError),
 	]);
 	const catalog = await loadEntryIndex(deps.pipeline);
-	return collectTrendingTools(
+	let ingested: IngestResult | undefined;
+	const result = await collectTrendingTools(
 		{
+			keep: async (messages) => {
+				ingested = await ingest(deps.pipeline, messages);
+			},
 			now,
 			rules: deps.settings.trending,
 			store: mongoCandidateStore(deps.candidateModel),
@@ -150,6 +158,7 @@ async function trendingStep(
 		mergeCandidates([github, showHn]),
 		sourceErrors
 	);
+	return { ...result, ingested };
 }
 
 async function ingest(
@@ -250,10 +259,9 @@ async function runSteps(
 		"stats.ingest.feed": feedIngest ?? null,
 	});
 	const trending = await trendingStep(deps, now);
-	const trendingIngest = await ingest(pipeline, trending.messages);
 	await write({
 		"stats.trending": trending.stats,
-		"stats.ingest.trending": trendingIngest ?? null,
+		"stats.ingest.trending": trending.ingested ?? null,
 		inputSize: news.messages.length + trending.messages.length,
 	});
 	const channels = deps.settings.channels?.length
@@ -283,7 +291,7 @@ async function runSteps(
 		trigger,
 		feeds: news.stats,
 		trending: trending.stats,
-		ingest: { feed: feedIngest, trending: trendingIngest },
+		ingest: { feed: feedIngest, trending: trending.ingested },
 		...(channels ? { channels } : {}),
 		...(outlets ? { outlets } : {}),
 		...(makers ? { makers } : {}),

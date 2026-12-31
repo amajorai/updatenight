@@ -17,6 +17,8 @@ export interface DiscoveredComponent {
 
 export interface EnrichedComponent extends DiscoveredComponent {
 	image?: string;
+	/** True when its page did not answer this time, false when it is gone. */
+	pageUnread?: boolean;
 	preview?: ComponentPreview;
 }
 
@@ -27,6 +29,8 @@ export interface DiscoveryResult {
 	source: DiscoverySource | "none";
 	/** The registry document that answered, for registry results. */
 	sourceUrl?: string;
+	/** Sources that did not answer, or not in full: they do not say what is gone. */
+	unread: DiscoverySource[];
 }
 
 export interface LibraryInput {

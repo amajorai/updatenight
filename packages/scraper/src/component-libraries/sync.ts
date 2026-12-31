@@ -4,6 +4,7 @@
  */
 import { buildComponentEntrySlug } from "@updatenight/types/component-library";
 import { normalizeTags } from "@updatenight/types/tags";
+import { isCapturedPreview } from "./captured-preview.ts";
 import type { DiscoverySource, EnrichedComponent } from "./discover.ts";
 import {
 	cleanTagline,
@@ -18,6 +19,10 @@ import {
 	type Row,
 } from "./sync-rows.ts";
 
+export {
+	COMPONENT_CAPTURE_PATH,
+	isCapturedPreview,
+} from "./captured-preview.ts";
 export {
 	type LegacyComponentRow,
 	type LegacyLinkResult,
@@ -44,6 +49,8 @@ export interface SyncInput {
 	components: EnrichedComponent[];
 	notes: string[];
 	source: DiscoverySource | "ai" | "none";
+	/** Sources that were not read, or not in full: nothing is gone from them. */
+	unread?: readonly DiscoverySource[];
 }
 
 export interface SyncStats {
@@ -73,13 +80,22 @@ function isSyncOwned(row: Row): boolean {
 	return row.source?.kind === "component-library";
 }
 
-/** Whether a sync from `source` may set `row` to draft when it is missing. */
-function belongsToSource(row: Row, source: SyncInput["source"]): boolean {
+/** Whether this sync may set `row` to draft when it is missing. */
+function belongsToSource(row: Row, input: SyncInput): boolean {
 	if (!isSyncOwned(row)) {
 		return false;
 	}
-	if (source === "ai") {
+	if (input.source === "ai") {
 		return row.componentSource === "ai";
+	}
+	const unread: readonly string[] = input.unread ?? [];
+	// Without a source of its own, the row may come from the one not read.
+	if (
+		unread.includes(input.source) ||
+		(unread.length > 0 && !row.componentSource) ||
+		unread.includes(row.componentSource)
+	) {
+		return false;
 	}
 	return (
 		!row.componentSource || DISCOVERY_SOURCES.includes(row.componentSource)
@@ -123,13 +139,28 @@ function scrapedValues(
 	};
 }
 
-/** Captured previews live under this path in the image bucket. */
-export const COMPONENT_CAPTURE_PATH = "/component-captures/";
-
-/** True for a photo of the component's live demo taken by the capture job. */
-export function isCapturedPreview(preview: unknown): boolean {
-	const url = (preview as { url?: unknown } | undefined)?.url;
-	return typeof url === "string" && url.includes(COMPONENT_CAPTURE_PATH);
+/**
+ * The scraped values for a component whose page was not read this time, with
+ * the name, texts and link an earlier sync found. A page that was read, or
+ * that is gone, does count.
+ */
+function keepUnread(
+	row: Row,
+	library: LibraryRow,
+	component: EnrichedComponent,
+	values: ReturnType<typeof scrapedValues>
+): ReturnType<typeof scrapedValues> {
+	const description =
+		values.description ||
+		usefulDescription(row.description, row.name, [library.name, library.slug]);
+	return {
+		...values,
+		...(component.pageUnread && row.name ? { name: row.name } : {}),
+		description,
+		tagline: values.tagline || (description && row.tagline) || "",
+		homepageUrl:
+			component.docsUrl ?? row.docsUrl ?? row.homepageUrl ?? values.homepageUrl,
+	};
 }
 
 /** Fields a merged entry written by hand or by AI gets only when it lacks them. */
@@ -230,6 +261,22 @@ interface UpsertContext {
 	stats: SyncStats;
 }
 
+/** What this sync knows of a component, with what it could not read again. */
+function currentValues(
+	library: LibraryRow,
+	component: EnrichedComponent,
+	{ now, row, source }: UpsertContext
+) {
+	const scraped = scrapedValues(library, component, source, now);
+	const unread = component.pageUnread ?? !component.docsUrl;
+	return row && isSyncOwned(row) && unread
+		? {
+				hasPreview: Boolean(component.preview ?? row.componentPreview),
+				values: keepUnread(row, library, component, scraped),
+			}
+		: { hasPreview: Boolean(component.preview), values: scraped };
+}
+
 /** Creates, updates or merges one component and counts it. */
 async function upsertComponent(
 	Entry: EntryModel,
@@ -238,10 +285,10 @@ async function upsertComponent(
 	context: UpsertContext
 ): Promise<void> {
 	const { now, row, stats } = context;
-	const values = scrapedValues(library, component, context.source, now);
+	const { hasPreview, values } = currentValues(library, component, context);
 	const status = decideComponentStatus({
 		description: values.description,
-		hasPreview: Boolean(component.preview),
+		hasPreview,
 		libraryPublished: context.libraryPublished,
 		name: values.name,
 	});
@@ -310,7 +357,7 @@ async function draftMissingComponents(
 	const missing = existing.filter(
 		(row) =>
 			!found.has(row.componentSlug) &&
-			belongsToSource(row, input.source) &&
+			belongsToSource(row, input) &&
 			row.status !== "archived" &&
 			!row.componentSyncNote
 	);

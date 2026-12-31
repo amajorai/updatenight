@@ -64,7 +64,12 @@ export async function syncOneLibrary(
 	const stats = await syncLibraryComponents(
 		Entry,
 		library,
-		{ components, notes: discovery.notes, source: discovery.source },
+		{
+			components,
+			notes: discovery.notes,
+			source: discovery.source,
+			unread: discovery.unread,
+		},
 		options
 	);
 	return {

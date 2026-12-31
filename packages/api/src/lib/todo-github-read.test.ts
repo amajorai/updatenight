@@ -120,6 +120,34 @@ describe("reading GitHub", () => {
 		expect(done?.readOnFrom).toBeNull();
 	});
 
+	it("skips a result it may not see and goes on after the last visible one", async () => {
+		const updatedAt = "2026-03-02T09:00:00Z";
+		const { calls, github } = reader([
+			Response.json({ id: 583_231, login: "ada" }),
+			Response.json({
+				data: {
+					merged: {
+						nodes: [pull({ updatedAt }), null],
+						pageInfo: { endCursor: "c1", hasNextPage: true },
+					},
+				},
+				errors: [{ type: "FORBIDDEN" }],
+			}),
+			Response.json({ data: { merged: { nodes: [pull({ id: "PR_2" })] } } }),
+		]);
+		const done = await github.doneSince(ME, SINCE);
+		expect(done?.items.map(({ key }) => key)).toEqual(["PR_1", "PR_2"]);
+		expect(calls[2]?.body).toContain(`updated:>=${updatedAt}`);
+	});
+
+	it("still fails on any other error", async () => {
+		const { github } = reader([
+			Response.json({ id: 583_231, login: "ada" }),
+			Response.json({ data: { merged: null }, errors: [{ type: "INTERNAL" }] }),
+		]);
+		await expect(github.doneSince(ME, SINCE)).rejects.toThrow("INTERNAL");
+	});
+
 	it("answers null for an account that is gone", async () => {
 		const { github } = reader([new Response("", { status: 404 })]);
 		expect(await github.doneSince(ME, SINCE)).toBeNull();

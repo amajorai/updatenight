@@ -207,7 +207,7 @@ describe("POST /profile/import/github", () => {
 		accounts = [{ accountId: "42", providerId: "github" }];
 		github = {
 			"https://api.github.com/user/42": USER,
-			"https://api.github.com/users/ada/repos?type=owner&sort=pushed&per_page=50":
+			"https://api.github.com/users/ada/repos?type=owner&sort=pushed&per_page=100":
 				[
 					REPO,
 					{ ...REPO, name: "liked", stargazers_count: 9 },
@@ -241,6 +241,27 @@ describe("POST /profile/import/github", () => {
 		expect(headers).toMatchObject({
 			Authorization: "Bearer fixture-public-credential",
 		});
+	});
+
+	it("finds a popular repository on a later page, and keeps what it read", async () => {
+		accounts = [{ accountId: "42", providerId: "github" }];
+		const list =
+			"https://api.github.com/users/ada/repos?type=owner&sort=pushed&per_page=100";
+		const forks = Array.from({ length: 100 }, () => ({ ...REPO, fork: true }));
+		github = {
+			"https://api.github.com/user/42": USER,
+			[list]: forks,
+			[`${list}&page=2`]: [
+				{ ...REPO, name: "famous", stargazers_count: 900 },
+				...forks.slice(1),
+			],
+			[`${list}&page=3`]: new Response("{}", { status: 502 }),
+		};
+		const response = await send("POST", "/github", {});
+		expect(response.status).toBe(200);
+		const body = (await response.json()) as ProfileImportResult;
+		expect(body.projects.map((project) => project.title)).toEqual(["famous"]);
+		expect(githubFetch).toHaveBeenCalledTimes(4);
 	});
 
 	it("asks to connect GitHub without a linked account", async () => {
