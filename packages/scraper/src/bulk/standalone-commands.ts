@@ -11,7 +11,10 @@ import { runMakerBackfill } from "../makers/backfill.ts";
 import { runOutletBackfill } from "../outlets/backfill.ts";
 import type { SweepOptions } from "../outlets/sweep-parts.ts";
 import type { StorePicturesOptions } from "./app-store-pictures.ts";
-import { parseNormalizeTagsArgs, runNormalizeTags } from "./normalize-tags.ts";
+import {
+	parseNormalizeTagsArgs,
+	runNormalizeTagsCommand,
+} from "./normalize-tags.ts";
 import type { PicturesOptions } from "./pictures.ts";
 
 /** The number after a flag: the next word, taken from the same iterator. */
@@ -194,7 +197,7 @@ export async function runStandaloneCommand(
 		const options = parseNormalizeTagsArgs(rest);
 		const { connectMongo, Entry, News } = await import("@updatenight/db");
 		await connectMongo();
-		await runNormalizeTags(
+		await runNormalizeTagsCommand(
 			{ log: (line) => console.log(line), models: { Entry, News } },
 			options
 		);

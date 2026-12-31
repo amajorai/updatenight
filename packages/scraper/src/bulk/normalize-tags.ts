@@ -4,8 +4,10 @@
  * function every writer uses. Reports only, unless it is told to apply. A
  * second run finds nothing left to change. Every row it writes gets a line
  * with its id and its tags before and after: two spellings that became one
- * cannot be told apart later, so that line is the only way back.
+ * cannot be told apart later, so that line is the only way back: `--undo`
+ * reads those lines and puts the old tags back.
  */
+import { readFileSync } from "node:fs";
 import {
 	canonicalNewsTopic,
 	canonicalTag,
@@ -19,6 +21,8 @@ const DEFAULT_LIMIT = 5000;
 export interface NormalizeTagsOptions {
 	/** The most rows to change in this run, entries and news together. */
 	limit?: number;
+	/** The kept output of a write: put its rows back instead. */
+	undo?: string;
 	/** Write the changes. Without it the command only reports. */
 	write?: boolean;
 }
@@ -41,7 +45,7 @@ interface TagRow {
 	id: unknown;
 }
 
-/** `normalize-tags [--write] [--limit N]` */
+/** `normalize-tags [--write] [--limit N]`, or `--undo <log> [--write]` */
 export function parseNormalizeTagsArgs(
 	argv: readonly string[]
 ): NormalizeTagsOptions {
@@ -56,14 +60,30 @@ export function parseNormalizeTagsArgs(
 				throw new Error("--limit needs a positive whole number");
 			}
 			options.limit = limit;
+		} else if (flag === "--undo") {
+			const file = flags.next().value;
+			if (!file || file.startsWith("-")) {
+				throw new Error("--undo needs the file with the output of the write");
+			}
+			options.undo = file;
 		} else if (flag !== "--dry-run") {
 			throw new Error(`Unknown flag for normalize-tags: ${flag}`);
 		}
 	}
-	if (options.write && argv.includes("--dry-run")) {
+	refuseMixedFlags(options, argv);
+	return options;
+}
+
+function refuseMixedFlags(
+	{ limit, undo, write }: NormalizeTagsOptions,
+	argv: readonly string[]
+) {
+	if (write && argv.includes("--dry-run")) {
 		throw new Error("Use --write or --dry-run, not both");
 	}
-	return options;
+	if (undo && limit) {
+		throw new Error("--undo puts back the whole file, without --limit");
+	}
 }
 
 /** Main forms without repeats. A tag with nothing left of it stays as it is. */
@@ -172,4 +192,66 @@ export async function runNormalizeTags(
 		`normalize-tags: changed ${entriesWritten} entries and ${newsWritten} news, ${left} rows left`
 	);
 	return { entries: entriesWritten, news: newsWritten, left };
+}
+
+const CHANGED_RE =
+	/normalize-tags: changed (tags|topics) of (\S+): (\[.*\]) -> (\[.*\])$/;
+
+interface UndoRow extends TagRow {
+	field: "tags" | "topics";
+}
+
+/** The rows of a kept output, the last change first. Other lines are skipped. */
+export function parseChangeLog(text: string): UndoRow[] {
+	const rows: UndoRow[] = [];
+	for (const line of text.split("\n")) {
+		const match = CHANGED_RE.exec(line.trimEnd());
+		if (match) {
+			const [, field, id, before, after] = match;
+			rows.push({
+				field: field as UndoRow["field"],
+				id,
+				// Back again: what the write stored is what must still be there.
+				before: JSON.parse(after as string),
+				after: JSON.parse(before as string),
+			});
+		}
+	}
+	return rows.reverse();
+}
+
+/** Puts the rows of a kept output back, but not those edited since. */
+export async function undoNormalizeTags(
+	{ log, models }: NormalizeTagsDeps,
+	text: string,
+	write = false
+): Promise<{ found: number; undone: number }> {
+	const rows = parseChangeLog(text);
+	if (!write) {
+		log(
+			`normalize-tags: dry run, nothing written; --write would put back ${rows.length} rows`
+		);
+		return { found: rows.length, undone: 0 };
+	}
+	let undone = 0;
+	for (const row of rows) {
+		const model = row.field === "tags" ? models.Entry : models.News;
+		undone += await writeRows(model, row.field, [row], log);
+	}
+	log(
+		`normalize-tags: put back ${undone} rows, left ${rows.length - undone} that were edited since`
+	);
+	return { found: rows.length, undone };
+}
+
+/** The command: an undo when a kept output is named, else the repair. */
+export async function runNormalizeTagsCommand(
+	deps: NormalizeTagsDeps,
+	{ undo, ...options }: NormalizeTagsOptions
+): Promise<void> {
+	if (undo) {
+		await undoNormalizeTags(deps, readFileSync(undo, "utf8"), options.write);
+	} else {
+		await runNormalizeTags(deps, options);
+	}
 }

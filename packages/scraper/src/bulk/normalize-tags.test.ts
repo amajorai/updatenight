@@ -4,8 +4,10 @@ import { FakeEntryModel } from "../testing/fake-entry-model.ts";
 import {
 	lookAlikes,
 	mainForms,
+	parseChangeLog,
 	parseNormalizeTagsArgs,
 	runNormalizeTags,
+	undoNormalizeTags,
 } from "./normalize-tags.ts";
 
 function setup() {
@@ -130,6 +132,55 @@ describe("runNormalizeTags", () => {
 	});
 });
 
+describe("undoNormalizeTags", () => {
+	test("the output of a write puts every row back, but no later edit", async () => {
+		const { deps, Entry, lines, News, tagsOf, topicsOf } = setup();
+		const before = structuredClone([Entry.docs, News.docs]);
+		await runNormalizeTags(deps, { write: true });
+		const written = lines.join("\n");
+		const after = structuredClone([Entry.docs, News.docs]);
+
+		// Without --write it only counts.
+		expect(await undoNormalizeTags(deps, written)).toEqual({
+			found: 3,
+			undone: 0,
+		});
+		expect([Entry.docs, News.docs]).toEqual(after);
+
+		expect(await undoNormalizeTags(deps, written, true)).toEqual({
+			found: 3,
+			undone: 3,
+		});
+		expect([Entry.docs, News.docs]).toEqual(before);
+
+		await runNormalizeTags(deps, { write: true });
+		for (const doc of Entry.docs) {
+			if (doc._id === "e1") {
+				doc.tags = ["edited"];
+			}
+		}
+		expect(await undoNormalizeTags(deps, written, true)).toEqual({
+			found: 3,
+			undone: 2,
+		});
+		expect(tagsOf("e1")).toEqual(["edited"]);
+		expect(topicsOf("n1")).toEqual(["policy", "openai"]);
+	});
+
+	test("reads tags with brackets and arrows, and skips other lines", () => {
+		const change =
+			'normalize-tags: changed tags of e9: ["a -> [b]","C"] -> ["a-b","c"]';
+		expect(parseChangeLog(`start\r\n${change}\r\npeak memory: 90 MB`)).toEqual([
+			{
+				field: "tags",
+				id: "e9",
+				before: ["a-b", "c"],
+				after: ["a -> [b]", "C"],
+			},
+		]);
+	});
+});
+
 test("a tag with no main form stays, and long lists are not cut", () => {
 	expect(mainForms(["日本語", "agents"], canonicalTag)).toEqual([
 		"日本語",
@@ -156,6 +207,16 @@ test("the flags: a dry run is the default", () => {
 		"--limit needs a positive whole number"
 	);
 	expect(() => parseNormalizeTagsArgs(["--write", "--dry-run"])).toThrow();
+	expect(parseNormalizeTagsArgs(["--undo", "tags.log", "--write"])).toEqual({
+		undo: "tags.log",
+		write: true,
+	});
+	expect(() => parseNormalizeTagsArgs(["--undo", "--write"])).toThrow(
+		"--undo needs the file"
+	);
+	expect(() =>
+		parseNormalizeTagsArgs(["--undo", "tags.log", "--limit", "5"])
+	).toThrow("without --limit");
 	expect(() => parseNormalizeTagsArgs(["--force"])).toThrow(
 		"Unknown flag for normalize-tags: --force"
 	);

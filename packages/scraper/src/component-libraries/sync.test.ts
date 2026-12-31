@@ -77,7 +77,7 @@ describe("component upsert", () => {
 			componentSource: "registry",
 			installSnippet:
 				"npx shadcn@latest add https://ui.example.com/r/button.json",
-			tags: ["example-ui", "component"],
+			tags: ["example-ui", "components"],
 			publishedAt: NOW,
 			componentSyncedAt: LATER,
 		});

@@ -112,7 +112,16 @@ bun run bulk normalize-tags --write | tee normalize-tags.log
 
 A write logs one line per changed row with its id and the tags before and
 after. Keep that output: two spellings that became one tag cannot be told
-apart later, so the log is the only way to put a row back.
+apart later, so the log is the only way to put a row back. Use the code of the
+commit that is live, so the site and the stored tags agree on the main form.
+
+**Undo.** Reads the kept output, counts, and with `--write` puts the old tags
+back. A row that was edited since is left alone.
+
+```sh
+bun run bulk normalize-tags --undo normalize-tags.log
+bun run bulk normalize-tags --undo normalize-tags.log --write
+```
 
 ## App store pictures for stored tools (#121)
 
