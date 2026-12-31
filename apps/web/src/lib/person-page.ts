@@ -24,6 +24,9 @@ export type PersonSheet = (typeof PERSON_SHEETS)[number];
  */
 export const OWN_DRAFT_HANDLE = "me";
 
+/** Your own page with the profile editor open, whoever asks. */
+export const PROFILE_EDITOR = "/portfolio?sheet=edit";
+
 const NOT_HANDLE = /[^a-z0-9_-]+/g;
 const EDGE_MARKS = /^[-_]+|[-_]+$/g;
 

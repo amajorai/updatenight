@@ -19,6 +19,19 @@ export async function getOwnProfile(): Promise<
 	return result.profile;
 }
 
+/**
+ * Whether the viewer still has to make a public profile, for a card that
+ * says so. False when it could not be read, so a member who has one is never
+ * told to make it.
+ */
+export async function needsPublicProfile(): Promise<boolean> {
+	try {
+		return !((await getServerSession()) && (await getOwnProfile())?.isPublic);
+	} catch {
+		return false;
+	}
+}
+
 /** The handle of the viewer's page, undefined when it could not be read. */
 async function getOwnHandle(): Promise<string | null | undefined> {
 	try {

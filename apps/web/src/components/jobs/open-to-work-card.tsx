@@ -11,10 +11,9 @@ import {
 	CARD_TEXT,
 } from "@/src/components/community/home-rail-parts";
 import { SECTION_TITLE } from "@/src/components/gallery/gallery-classes";
+import { PROFILE_EDITOR } from "@/src/lib/person-page";
 import { JobError, saveOpenToWork } from "./jobs-api";
 
-/** Your own page with the profile editor open (src/lib/person-page.ts). */
-const PROFILE_EDITOR = "/portfolio?sheet=edit";
 const HTTP_CONFLICT = 409;
 
 const WHAT_IT_DOES =

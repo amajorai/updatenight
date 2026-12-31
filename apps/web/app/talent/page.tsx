@@ -7,6 +7,7 @@ import {
 	ListPager,
 	NothingListed,
 } from "@/src/components/community/list-pager";
+import { OpenToWorkNote } from "@/src/components/community/profile-notes";
 import { RailNote } from "@/src/components/community/rail-note";
 import { TalentCard } from "@/src/components/community/talent-card";
 import { ErrorState } from "@/src/components/error-state";
@@ -21,6 +22,7 @@ import { PageHeader } from "@/src/components/page-header";
 import { sectionRobots } from "@/src/lib/community-sections-data";
 import { listHref, pageOf, pagesOf } from "@/src/lib/list-pages";
 import { placeName } from "@/src/lib/names";
+import { needsPublicProfile } from "@/src/lib/own-profile";
 import { communityListMetadata } from "@/src/lib/seo/community-metadata";
 import type { ListMetadataInput, SearchParams } from "@/src/lib/seo/metadata";
 import { serverFetch } from "@/src/lib/server-api";
@@ -67,7 +69,7 @@ async function getTalent(
 	}
 }
 
-function TalentRail() {
+function TalentRail({ needsProfile }: { needsProfile: boolean }) {
 	return (
 		<div className="space-y-4">
 			<RailNote href="/projects" linkLabel="Browse projects" title="Projects">
@@ -80,13 +82,7 @@ function TalentRail() {
 			>
 				See where builders are, from the places they chose to share.
 			</RailNote>
-			<RailNote
-				href="/portfolio"
-				linkLabel="Create your public profile"
-				title="Open to work?"
-			>
-				Add your skills and say you are available.
-			</RailNote>
+			<OpenToWorkNote needsProfile={needsProfile} />
 		</div>
 	);
 }
@@ -162,10 +158,16 @@ export default async function TalentPage({
 	const filters = Object.fromEntries(query);
 	query.set("limit", "24");
 	query.set("page", String(page));
-	const result = await getTalent(query);
+	const [result, needsProfile] = await Promise.all([
+		getTalent(query),
+		needsPublicProfile(),
+	]);
 
 	return (
-		<NetworkLayout active="talent" rightRail={<TalentRail />}>
+		<NetworkLayout
+			active="talent"
+			rightRail={<TalentRail needsProfile={needsProfile} />}
+		>
 			<div>
 				<PageHeader title={placeName("/talent")} />
 

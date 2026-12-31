@@ -3,8 +3,30 @@
 import { Credenza, CredenzaContent } from "@updatenight/ui/components/credenza";
 import { useIsPhone } from "@updatenight/ui/hooks/use-media-query";
 import { PanelRight } from "lucide-react";
-import { usePathname } from "next/navigation";
-import { type ReactNode, useEffect, useState } from "react";
+import { usePathname, useSearchParams } from "next/navigation";
+import {
+	type ReactNode,
+	useCallback,
+	useEffect,
+	useRef,
+	useState,
+} from "react";
+
+/**
+ * Closes the drawer once a link of the panel has changed only what comes
+ * after the "?" of the page, such as the one that opens the form to host.
+ * Drawn in the open drawer alone, so no page waits for its address.
+ */
+function CloseOnQuery({ close }: { close: () => void }) {
+	const query = useSearchParams().toString();
+	const opened = useRef(query);
+	useEffect(() => {
+		if (query !== opened.current) {
+			close();
+		}
+	}, [close, query]);
+	return null;
+}
 
 /**
  * The right panel of a page on phones, where there is no room beside the
@@ -21,6 +43,7 @@ export function SidePanelButton({ children }: { children?: ReactNode }) {
 	const phone = useIsPhone();
 	const pathname = usePathname();
 	const [open, setOpen] = useState(false);
+	const close = useCallback(() => setOpen(false), []);
 
 	// A link of the panel closes it once it has gone to its page.
 	// biome-ignore lint/correctness/useExhaustiveDependencies: runs when the page changes, whatever it is
@@ -49,6 +72,7 @@ export function SidePanelButton({ children }: { children?: ReactNode }) {
 			</div>
 			<Credenza onOpenChange={setOpen} open={phone && open}>
 				<CredenzaContent aria-label="Side panel" className="px-3">
+					<CloseOnQuery close={close} />
 					{/* In the dark the drawer is as light as the cards' own fill, so
 					    the cards take the next step up. */}
 					<div className="min-w-0 space-y-4 dark:[--frame:var(--frame-hover)]">

@@ -8,6 +8,16 @@ const buttonOf = (page) =>
 	page.getByRole("button", { name: "Open side panel" });
 const drawerOf = (page) => page.getByRole("dialog", { name: "Side panel" });
 
+/** The cards of the panel, on a phone after opening its drawer. */
+async function panelOf(page) {
+	if (!onPhone(page)) {
+		return page.getByRole("complementary").last();
+	}
+	await buttonOf(page).tap();
+	await drawerOf(page).waitFor();
+	return drawerOf(page);
+}
+
 function must(condition, words) {
 	if (!condition) {
 		throw new Error(words);
@@ -108,6 +118,43 @@ export const scenes = [
 				!(await drawerOf(page).isVisible()),
 				"the drawer opens again after Back"
 			);
+		},
+	},
+	{
+		as: "bo",
+		name: "with-profile",
+		play: async ({ open, page, shot }) => {
+			await open("/talent");
+			const people = await panelOf(page);
+			const edit = people.getByRole("link", { name: "Edit your profile" });
+			must(
+				(await edit.getAttribute("href")) === "/portfolio?sheet=edit",
+				"the card on People does not lead to the profile editor"
+			);
+			await shot("with-profile-1-people");
+
+			await open("/events");
+			const events = await panelOf(page);
+			await shot("with-profile-2-challenges");
+			// Only the query changes: the drawer has to close over the form.
+			await events.getByRole("link", { name: "Host a challenge" }).click();
+			await page.getByLabel("Event name").waitFor();
+			await drawerOf(page).waitFor({ state: "hidden" });
+			await shot("with-profile-3-form");
+		},
+	},
+	{
+		as: "blank",
+		name: "without-profile",
+		play: async ({ open, page }) => {
+			for (const [address, words] of [
+				["/talent", "Create your public profile"],
+				["/events", "Set up a public profile"],
+			]) {
+				await open(address);
+				const panel = await panelOf(page);
+				await panel.getByRole("link", { name: words }).waitFor();
+			}
 		},
 	},
 ];

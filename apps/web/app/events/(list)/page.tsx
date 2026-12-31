@@ -9,7 +9,7 @@ import {
 	ListPager,
 	NothingListed,
 } from "@/src/components/community/list-pager";
-import { RailNote } from "@/src/components/community/rail-note";
+import { HostNote } from "@/src/components/community/profile-notes";
 import { ErrorState } from "@/src/components/error-state";
 import {
 	pillClass,
@@ -23,6 +23,7 @@ import { PageHeader } from "@/src/components/page-header";
 import { sectionRobots } from "@/src/lib/community-sections-data";
 import { listHref, pageOf, pagesOf } from "@/src/lib/list-pages";
 import { placeName } from "@/src/lib/names";
+import { needsPublicProfile } from "@/src/lib/own-profile";
 import { communityListMetadata } from "@/src/lib/seo/community-metadata";
 import type { ListMetadataInput, SearchParams } from "@/src/lib/seo/metadata";
 import { serverFetch } from "@/src/lib/server-api";
@@ -170,22 +171,15 @@ export default async function EventsPage({
 	if (filters.type) {
 		query.set("type", filters.type);
 	}
-	const result = await getEvents(query);
+	const [result, needsProfile] = await Promise.all([
+		getEvents(query),
+		needsPublicProfile(),
+	]);
 
 	return (
 		<NetworkLayout
 			active="events"
-			rightRail={
-				<div className="space-y-4">
-					<RailNote
-						href="/portfolio"
-						linkLabel="Set up a public profile"
-						title="Hosting something?"
-					>
-						Post a challenge, hackathon or meetup here.
-					</RailNote>
-				</div>
-			}
+			rightRail={<HostNote needsProfile={needsProfile} />}
 		>
 			<div>
 				<PageHeader actions={<EventComposer />} title={placeName(PATH)} />
