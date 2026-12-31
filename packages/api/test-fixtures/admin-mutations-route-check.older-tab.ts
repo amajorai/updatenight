@@ -126,6 +126,26 @@ describe("admin API with an older list", () => {
 		expect(findOne(state.news, ID_NEWS_TWO)?.status).toBe("archived");
 	});
 
+	it("does not bring a merged story back from an older list", async () => {
+		change(state.news, ID_NEWS_TWO, {
+			duplicateOf: ID_NEWS_ONE,
+			status: "archived",
+		});
+		const edit = (id: string, values: TestDocument) =>
+			callAdmin("admin", `/news/${id}`, "PATCH", values);
+		for (const status of ["published", "draft"]) {
+			const refused = await edit(ID_NEWS_TWO, { status });
+			expect(refused.status).toBe(409);
+			expect((await responseDocument(refused)).error).toBe(
+				"This story was merged into another one. Reload the list."
+			);
+			expect(findOne(state.news, ID_NEWS_TWO)?.status).toBe("archived");
+		}
+		const kept = await edit(ID_NEWS_ONE, { status: "published" });
+		expect(kept.status).toBe(200);
+		expect(findOne(state.news, ID_NEWS_ONE)?.status).toBe("published");
+	});
+
 	it("does not reject a claim that was approved already", async () => {
 		change(state.brandClaims, "claim-reject", { status: "approved" });
 		const decided = await callAdmin(

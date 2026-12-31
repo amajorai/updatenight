@@ -3,6 +3,7 @@
 
 import { Hono } from "hono";
 import { requireRoleMiddleware } from "../middleware/guards.ts";
+import { keepMergedStory } from "../middleware/merged-story.ts";
 import type { AppEnv } from "../types.ts";
 import { adminAccountRemoval } from "./admin-account-removal.ts";
 import { adminAutoScrape } from "./admin-auto-scrape.ts";
@@ -26,6 +27,7 @@ import { adminUsers } from "./admin-users.ts";
 const admin = new Hono<AppEnv>();
 
 admin.use("*", requireRoleMiddleware("admin"));
+admin.patch("/news/:id", keepMergedStory);
 
 admin.route("/", adminEntries);
 admin.route("/", adminEvents);
