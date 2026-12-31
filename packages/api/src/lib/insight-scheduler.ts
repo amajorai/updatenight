@@ -1,3 +1,5 @@
+import { serverStop } from "@updatenight/config/server-stop";
+
 /**
  * Writes the daily counts of Insights (insight-rollup.ts) from inside the
  * API server: shortly after it starts, then every hour. A run without a new
@@ -56,6 +58,6 @@ export async function startInsightRollupInServer(): Promise<void> {
 		clearTimer: (timer) => clearTimeout(timer as ReturnType<typeof setTimeout>),
 		log: (line) => console.info(line),
 		run: () => rollUpInsights(),
-		setTimer: (work, ms) => setTimeout(work, ms),
+		setTimer: serverStop.setTimer,
 	});
 }

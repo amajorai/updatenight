@@ -37,6 +37,8 @@ export interface JobNoticeDeps {
 	openToWork: () => Promise<string[]>;
 	/** The members with a linked chat or a browser that gets alerts. */
 	reachable: () => Promise<string[]>;
+	/** Whether the server stops: nobody else is told then. */
+	stopping?: () => boolean;
 	/** The ids of the member's own teams, whose jobs are not news to them. */
 	teams: (userId: string) => Promise<string[]>;
 }
@@ -89,6 +91,9 @@ async function tellPerson(
 		if (match.score === 0 || own) {
 			continue;
 		}
+		if (deps.stopping?.()) {
+			return true;
+		}
 		const jobId = String(job._id);
 		if (!(await deps.claim(jobId, userId))) {
 			continue;
@@ -137,6 +142,10 @@ export async function noticeNewJobs(
 	const people = await peopleToTell(on.mails, deps);
 	let missed = false;
 	for (let start = 0; start < people.length; start += PEOPLE_BATCH) {
+		if (deps.stopping?.()) {
+			// The jobs stay unfinished: the next server tells the others.
+			return;
+		}
 		const results = await Promise.allSettled(
 			people
 				.slice(start, start + PEOPLE_BATCH)

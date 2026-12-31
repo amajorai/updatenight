@@ -1,3 +1,4 @@
+import { serverStop } from "@updatenight/config/server-stop";
 import type { CommunityPostRecord } from "@updatenight/db";
 import { isPrivateTo } from "../community-reply-groups.ts";
 import { connectedDb } from "../connected-db.ts";
@@ -92,7 +93,8 @@ async function readByTheCheck(postIds: string[]): Promise<Set<string>> {
  */
 export async function sendWaitingAlerts(
 	now: Date = new Date(),
-	checkIsOn: boolean = postCheckConfig() !== null
+	checkIsOn: boolean = postCheckConfig() !== null,
+	stopping: () => boolean = serverStop.stopping
 ): Promise<number> {
 	const { CommunityPost } = await import("@updatenight/db");
 	const waiting = await CommunityPost.find({ alertsWaitSince: { $lte: now } })
@@ -115,6 +117,10 @@ export async function sendWaitingAlerts(
 	);
 	let sent = 0;
 	for (const post of ready) {
+		if (stopping()) {
+			// The posts still wait, so the next server alerts about them.
+			break;
+		}
 		try {
 			sent += (await sendAlertOf(post, now)) ? 1 : 0;
 		} catch (error) {
@@ -170,13 +176,13 @@ function logFailure(error: unknown): void {
 export function startWaitingAlerts(): void {
 	let busy = false;
 	const turn = async () => {
-		if (busy) {
+		if (busy || serverStop.stopping()) {
 			return;
 		}
 		busy = true;
 		try {
 			await connectedDb();
-			await sendWaitingAlerts();
+			await serverStop.hold("waiting alerts", () => sendWaitingAlerts());
 		} catch (error) {
 			logFailure(error);
 		} finally {

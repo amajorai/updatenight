@@ -1,3 +1,4 @@
+import { serverStop } from "@updatenight/config/server-stop";
 import { domainRatingConfig, type EnvSource } from "./config.ts";
 
 /**
@@ -61,8 +62,9 @@ export async function startDomainRatingInServer(
 	startDomainRating({
 		clearTimer: (timer) => clearTimeout(timer as ReturnType<typeof setTimeout>),
 		log: (line) => console.info(`[domain-rating] ${line}`),
-		run: () => checkDomainRating(source),
-		setTimer: (work, ms) => setTimeout(work, ms),
+		run: () =>
+			serverStop.hold("domain rating", () => checkDomainRating(source)),
+		setTimer: serverStop.setTimer,
 	});
 	return true;
 }

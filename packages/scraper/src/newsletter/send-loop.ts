@@ -61,6 +61,8 @@ export interface SendLoopDeps {
 	provider: NewsletterProvider;
 	settings: NewsletterSettings;
 	sleep: (ms: number) => Promise<void>;
+	/** Whether the server stops: no other reader is taken then. */
+	stopping?: () => boolean;
 	store: SendStore;
 }
 
@@ -68,7 +70,7 @@ export interface SendLoopDeps {
  * "sent": every reader was handled. "halted": the run stopped the issue.
  * "lost": the issue was stopped by somebody else or the lock was taken.
  * "paused": the provider kept failing, or rows of a dead run are not free
- * yet; the next tick goes on. "busy": another run holds the issue.
+ * yet, or the server stops; the next tick goes on. "busy": another run holds the issue.
  * "missing": no issue, or not one that is going out.
  */
 export type SendOutcome =
@@ -320,6 +322,10 @@ class SendRun {
 		}
 		await this.queueOnce();
 		for (;;) {
+			if (this.deps.stopping?.()) {
+				this.result.outcome = "paused";
+				return;
+			}
 			const now = this.deps.clock();
 			if (!(await this.keepGoing(now))) {
 				return;

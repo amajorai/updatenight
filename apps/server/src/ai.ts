@@ -140,12 +140,10 @@ async function chatModel(provider: ChatProvider): Promise<ChatModel> {
 	} else {
 		model = google(GOOGLE_CHAT_MODEL);
 	}
-	return process.env.NODE_ENV === "production"
-		? model
-		: wrapLanguageModel({
-				model,
-				middleware: devToolsMiddleware(),
-			});
+	// The developer tools end the process on SIGTERM, before stop-server.ts can.
+	return process.env.NODE_ENV === "development"
+		? wrapLanguageModel({ model, middleware: devToolsMiddleware() })
+		: model;
 }
 
 aiChat.post(

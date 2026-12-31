@@ -1,3 +1,4 @@
+import { serverStop } from "@updatenight/config/server-stop";
 import { todoGithubOn } from "./todo-github.ts";
 
 /**
@@ -77,7 +78,7 @@ export async function startTodoGithubInServer(
 			return await syncDueTodos(deps);
 		},
 		log: (line) => console.info(`[todos] ${line}`),
-		setTimer: (work, ms) => setTimeout(work, ms),
+		setTimer: serverStop.setTimer,
 		clearTimer: (timer) => clearTimeout(timer as ReturnType<typeof setTimeout>),
 	});
 }

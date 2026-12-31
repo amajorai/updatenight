@@ -1,3 +1,4 @@
+import { serverStop } from "@updatenight/config/server-stop";
 import {
 	type EnvSource,
 	EVENT_WEBHOOKS_ENV,
@@ -92,16 +93,19 @@ export async function startEventWebhooksInServer(
 		log,
 		run: async () => {
 			await connectedDb();
-			return await runEventWebhooks({
-				log,
-				now: () => new Date(),
-				post: (post) => postWebhook(post),
-				scanStore,
-				secretKey: config.secretKey,
-				store: deliverStore,
-			});
+			return await serverStop.hold("event webhooks", () =>
+				runEventWebhooks({
+					log,
+					now: () => new Date(),
+					post: (post) => postWebhook(post),
+					scanStore,
+					secretKey: config.secretKey,
+					stopping: serverStop.stopping,
+					store: deliverStore,
+				})
+			);
 		},
-		setTimer: (work, ms) => setTimeout(work, ms),
+		setTimer: serverStop.setTimer,
 	});
 	return true;
 }

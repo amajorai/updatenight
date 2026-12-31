@@ -126,7 +126,7 @@ mock.module("ai", () => ({
 const key = providerKey();
 key.on();
 afterAll(key.restore);
-const { default: server } = await import("./index");
+const { default: server } = await import("./app");
 const valid = {
 	messages: [
 		{ id: "message", role: "user", parts: [{ type: "text", text: "Hello" }] },

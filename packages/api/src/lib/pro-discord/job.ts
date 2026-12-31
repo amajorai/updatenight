@@ -49,6 +49,8 @@ export interface JobDeps {
 	group: DiscordGroup;
 	log: (line: string) => void;
 	now: () => Date;
+	/** Whether the server stops: no other place is taken then. */
+	stopping?: () => boolean;
 	store: SeatStore;
 	subscription: (userId: string) => Promise<SubscriptionAccess | null>;
 }
@@ -386,7 +388,7 @@ export async function runDueSeats(
 	batch = BATCH
 ): Promise<{ checked: number }> {
 	let checked = 0;
-	while (checked < batch) {
+	while (checked < batch && !deps.stopping?.()) {
 		const now = deps.now();
 		const leaseUntil = new Date(now.getTime() + LEASE_MS);
 		const seat = await deps.store.claimDue(now, leaseUntil);

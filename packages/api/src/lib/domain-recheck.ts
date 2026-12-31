@@ -1,3 +1,5 @@
+import { serverStop } from "@updatenight/config/server-stop";
+
 /**
  * Reads verified domains again from inside the API server, so a Verified
  * badge goes when its proof goes. Every half hour it checks the domains that
@@ -79,7 +81,7 @@ export async function startDomainRecheckInServer(
 			return await recheckDueDomains(liveDomainReaders());
 		},
 		log: (line) => console.info(`[domains] ${line}`),
-		setTimer: (work, ms) => setTimeout(work, ms),
+		setTimer: serverStop.setTimer,
 		clearTimer: (timer) => clearTimeout(timer as ReturnType<typeof setTimeout>),
 	});
 }

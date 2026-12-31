@@ -108,6 +108,28 @@ describe("when a try is made again", () => {
 });
 
 describe("sending what is due", () => {
+	it("takes nothing new once the server stops", async () => {
+		// More webhooks than are sent to at once.
+		const ids = Array.from({ length: 20 }, (_, i) => `d${i}`);
+		let stopping = false;
+		const post = mock<PostWebhook>(() => {
+			stopping = true;
+			return Promise.resolve(200);
+		});
+		const { deps, rows } = setup(
+			ids.map((id) => row(id, `w-${id}`)),
+			post
+		);
+		const first = await deliverWaiting({ ...deps, stopping: () => stopping });
+		expect(first.delivered).toBeGreaterThan(0);
+		expect(first.delivered).toBeLessThan(ids.length);
+		// What was sent is also written down.
+		expect(rows.filter(({ result }) => result)).toHaveLength(first.delivered);
+		const second = await deliverWaiting(deps);
+		expect(first.delivered + second.delivered).toBe(ids.length);
+		expect(post).toHaveBeenCalledTimes(ids.length);
+	});
+
 	it("sends each delivery once, signed with the opened secret", async () => {
 		const post = mock<PostWebhook>(async () => 200);
 		const { deps, rows } = setup([row("a"), row("b")], post);

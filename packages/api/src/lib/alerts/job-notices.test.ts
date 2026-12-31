@@ -137,6 +137,24 @@ describe("the notices about a new job", () => {
 		expect(told).toHaveLength(1);
 	});
 
+	it("stop between two members when the server stops, the rest is told later", async () => {
+		const names = Array.from({ length: 30 }, (_, i) => `m${i}`);
+		const deps = setup({
+			candidate: () => Promise.resolve(skilled("Go")),
+			openToWork: () => Promise.resolve(names),
+			reachable: () => Promise.resolve(names),
+		});
+		await noticeNewJobs({ ...deps, stopping: () => told.length > 0 }, NOW);
+		expect(told.length).toBeGreaterThan(0);
+		expect(told.length).toBeLessThan(names.length);
+		expect(finished).toEqual([]);
+		await noticeNewJobs(deps, NOW);
+		expect(told.map(({ userId }) => userId).toSorted()).toEqual(
+			names.toSorted()
+		);
+		expect(finished).toEqual([String(JOB._id)]);
+	});
+
 	it("go out in the next run when the send failed", async () => {
 		const outcomes: SendOutcome[] = ["failed", "sent"];
 		const asked: string[] = [];

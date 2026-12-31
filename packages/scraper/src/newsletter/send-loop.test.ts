@@ -129,6 +129,34 @@ describe("runIssueSend", () => {
 		expect(provider.delivered.size).toBe(4);
 	});
 
+	it("ends after the email in hand when the server stops, and goes on later", async () => {
+		const { store, issue, provider, deps } = setup(3);
+		let stopping = false;
+		// The stop comes between the handover and the answer on the row.
+		const markSent = store.markSent.bind(store);
+		store.markSent = (...input) => {
+			stopping = true;
+			return markSent(...input);
+		};
+		const first = await runIssueSend(issue.id, {
+			...deps,
+			stopping: () => stopping,
+		});
+		expect(first).toEqual({
+			outcome: "paused",
+			sent: 1,
+			failed: 0,
+			dropped: 0,
+		});
+		expect(store.issue(issue.id).stats.sent).toBe(1);
+		// The lock is free, so the new server goes on at once.
+		expect(store.issue(issue.id).lockUntil).toBeNull();
+		const second = await runIssueSend(issue.id, deps);
+		expect(second).toEqual({ outcome: "sent", sent: 2, failed: 0, dropped: 0 });
+		expect(provider.handovers).toBe(3);
+		expect(provider.delivered.size).toBe(3);
+	});
+
 	it("waits for rows a dead run claimed a moment ago", async () => {
 		const { store, issue, deps } = setup(2);
 		await store.queueDeliveries(issue.id, [

@@ -139,12 +139,23 @@ export async function startApi(switches = {}) {
 	await waitFor(`${API}/health`, "The API");
 }
 
+/** Longer than the 10 seconds a release gives the server to stop. */
+const STOP_MS = 12_000;
+
+/** Stops the API as a release does, and fails when it does not end cleanly. */
 export async function stopApi() {
 	const child = api;
 	if (child && child.exitCode === null) {
 		const gone = new Promise((resolve) => child.once("exit", resolve));
-		child.kill("SIGKILL");
-		await gone;
+		child.kill("SIGTERM");
+		const kill = setTimeout(() => child.kill("SIGKILL"), STOP_MS);
+		const code = await gone;
+		clearTimeout(kill);
+		if (code !== 0) {
+			throw new Error(
+				`The API did not stop cleanly (${code ?? "killed"})\n${output.api.slice(-30).join("\n")}`
+			);
+		}
 	}
 }
 

@@ -1,3 +1,4 @@
+import { serverStop } from "@updatenight/config/server-stop";
 import type {
 	CrossPostJobRecord,
 	CrossPostResult,
@@ -191,7 +192,10 @@ async function run(input: Attempt): Promise<void> {
 }
 
 /** Sends every copy that is due, a few at a time, and answers how many. */
-export async function runCrossPosts(deps: SocialLinksDeps): Promise<number> {
+export async function runCrossPosts(
+	deps: SocialLinksDeps,
+	stopping: () => boolean = serverStop.stopping
+): Promise<number> {
 	const config = deps.config();
 	if (!config) {
 		return 0;
@@ -200,7 +204,8 @@ export async function runCrossPosts(deps: SocialLinksDeps): Promise<number> {
 	await store.releaseExpired(deps.now(), UNKNOWN_REASON);
 	let taken = 0;
 	const lane = async () => {
-		for (;;) {
+		// When the server stops, what is still due waits for the next one.
+		while (!stopping()) {
 			const now = deps.now();
 			const leaseToken = crypto.randomUUID();
 			const job = await store.claimJob(

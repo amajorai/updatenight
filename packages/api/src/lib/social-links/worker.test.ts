@@ -98,6 +98,31 @@ describe("sending copies", () => {
 	});
 });
 
+describe("a server that stops", () => {
+	it("leaves what is due to the next server", async () => {
+		const setup = await queued("mastodon");
+		expect(await runCrossPosts(setup.deps, () => true)).toBe(0);
+		expect(setup.networks.callsTo(POST_PATHS.mastodon)).toHaveLength(0);
+		expect(await runCrossPosts(setup.deps, () => false)).toBe(1);
+		expect(setup.networks.callsTo(POST_PATHS.mastodon)).toHaveLength(1);
+	});
+
+	it("still writes down the copy it is sending", async () => {
+		const setup = await queued("mastodon");
+		// The stop comes once the copy is taken: its lanes find nothing new.
+		const { store } = setup.memory;
+		const claimJob = store.claimJob.bind(store);
+		let stopping = false;
+		store.claimJob = async (...input) => {
+			const taken = await claimJob(...input);
+			stopping = true;
+			return taken;
+		};
+		expect(await runCrossPosts(setup.deps, () => stopping)).toBe(1);
+		expect((await job(setup)).status).toBe("sent");
+	});
+});
+
 describe("a crash in the middle", () => {
 	it("sends again when the post request had not started", async () => {
 		const setup = await queued("mastodon");

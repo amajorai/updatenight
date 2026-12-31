@@ -73,6 +73,8 @@ export interface DeliverDeps {
 	now: () => Date;
 	post: PostWebhook;
 	secretKey: string;
+	/** Whether the server stops: nothing new is taken then. */
+	stopping?: () => boolean;
 	store: DeliverStore;
 }
 
@@ -173,7 +175,7 @@ export async function deliverWaiting(deps: DeliverDeps): Promise<DeliverStats> {
 	const worker = async () => {
 		for (;;) {
 			const now = deps.now();
-			if (now.getTime() >= stopAt) {
+			if (now.getTime() >= stopAt || deps.stopping?.()) {
 				return;
 			}
 			const delivery = await deps.store.claimDelivery({

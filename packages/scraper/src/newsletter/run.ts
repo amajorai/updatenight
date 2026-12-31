@@ -8,6 +8,7 @@
  * NEWSLETTER_PUBLIC_ENABLED are true, a provider is set and the token secret
  * is usable (automation.ts).
  */
+import { serverStop } from "@updatenight/config/server-stop";
 import { readNewsletterTokenKeys } from "@updatenight/db/newsletter-tokens";
 import type {
 	IssueContent,
@@ -47,17 +48,12 @@ export interface RunDeps {
 	store: SendStore;
 }
 
-const realSleep = (ms: number) =>
-	new Promise<void>((resolve) => {
-		setTimeout(resolve, ms);
-	});
-
 function runDeps(overrides: Partial<RunDeps> = {}): RunDeps {
 	return {
 		env: process.env,
 		log: (line) => console.info(`[newsletter] ${line}`),
 		now: () => new Date(),
-		sleep: realSleep,
+		sleep: serverStop.sleep,
 		store: mongoSendStore,
 		...overrides,
 	};
@@ -87,6 +83,7 @@ function loopDeps(deps: RunDeps): SendLoopDeps | string {
 		settings: read.settings,
 		clock: deps.now,
 		sleep: deps.sleep,
+		stopping: serverStop.stopping,
 		log: deps.log,
 		...(forYouEnabled(deps.env) ? { forYou: forYouWriter } : {}),
 	};
@@ -102,7 +99,8 @@ function launch(issueId: string, loop: SendLoopDeps): Promise<SendRunResult> {
 	if (current) {
 		return current;
 	}
-	const work = runIssueSend(issueId, loop)
+	const work = serverStop
+		.hold("newsletter", () => runIssueSend(issueId, loop))
 		.catch((error: unknown): SendRunResult => {
 			loop.log(`newsletter send failed: ${errorText(error, 300)}`);
 			return { outcome: "paused", sent: 0, failed: 0, dropped: 0 };

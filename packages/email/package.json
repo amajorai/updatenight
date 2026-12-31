@@ -17,6 +17,7 @@
     "test": "bun test"
   },
   "dependencies": {
+    "@updatenight/config": "workspace:*",
     "@updatenight/env": "workspace:*",
     "@updatenight/types": "workspace:*",
     "@react-email/components": "^0.0.36",

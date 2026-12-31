@@ -1,3 +1,4 @@
+import { serverStop } from "@updatenight/config/server-stop";
 import { type EnvSource, securityFeedConfig } from "./config.ts";
 
 /**
@@ -64,7 +65,7 @@ export async function startSecurityFeedInServer(
 		clearTimer: (timer) => clearTimeout(timer as ReturnType<typeof setTimeout>),
 		log,
 		run: () => checkSecurityFeed(config, log),
-		setTimer: (work, ms) => setTimeout(work, ms),
+		setTimer: serverStop.setTimer,
 	});
 	return true;
 }

@@ -1,3 +1,4 @@
+import { serverStop } from "@updatenight/config/server-stop";
 import type { ArchiveKind } from "@updatenight/types/newsletter";
 import { publicProfileOf } from "../../routes/community-visibility.ts";
 import { alertsOn, availableAlertTypes } from "./config.ts";
@@ -181,7 +182,9 @@ export async function alertNewFollower(input: {
 
 /** Runs an alert without making the caller wait for it. */
 export function fireAlert(work: Promise<void>): void {
-	work.catch((error: unknown) => logFailure("alert", error));
+	serverStop
+		.hold("alert", () => work)
+		.catch((error: unknown) => logFailure("alert", error));
 }
 
 /**
@@ -207,12 +210,14 @@ function digestLock(clock: Clock): Date {
 /**
  * Alerts the members that were not told about this issue yet. Each batch is
  * noted on the issue before it goes out: nobody is told twice, and a restart
- * costs at most the batch that was going out.
+ * costs at most the batch that was going out. When the server stops, the
+ * issue is let go between two batches and the next server goes on at once.
  */
 async function alertDigest(
 	issue: DigestIssue,
 	firstLock: Date,
-	clock: Clock
+	clock: Clock,
+	stopping: () => boolean
 ): Promise<void> {
 	const { NewsletterIssue } = await import("@updatenight/db");
 	const doneUpTo = issue.alertsDoneUpTo ?? "";
@@ -227,6 +232,13 @@ async function alertDigest(
 	});
 	let lock = firstLock;
 	for (let start = 0; start < members.length; start += FAN_OUT_BATCH) {
+		if (stopping()) {
+			await NewsletterIssue.updateOne(
+				{ _id: issue._id, alertsLockUntil: lock },
+				{ $unset: { alertsLockUntil: 1 } }
+			);
+			return;
+		}
 		const batch = members.slice(start, start + FAN_OUT_BATCH);
 		const nextLock = digestLock(clock);
 		const { matchedCount } = await NewsletterIssue.updateOne(
@@ -256,14 +268,15 @@ async function alertDigest(
  * servers never alert it twice. Answers how many it took.
  */
 export async function alertNewDigests(
-	clock: Clock = () => new Date()
+	clock: Clock = () => new Date(),
+	stopping: () => boolean = serverStop.stopping
 ): Promise<number> {
 	if (!enabled("digest")) {
 		return 0;
 	}
 	const { NewsletterIssue } = await import("@updatenight/db");
 	let taken = 0;
-	for (;;) {
+	while (!stopping()) {
 		const now = clock();
 		const lock = digestLock(clock);
 		const issue = (await NewsletterIssue.findOneAndUpdate(
@@ -283,6 +296,7 @@ export async function alertNewDigests(
 			return taken;
 		}
 		taken += 1;
-		await alertDigest(issue, lock, clock);
+		await alertDigest(issue, lock, clock, stopping);
 	}
+	return taken;
 }

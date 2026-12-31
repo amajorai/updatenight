@@ -24,6 +24,8 @@ export interface ImportConfirmDeps {
 	now: () => Date;
 	services: ConfirmationServices;
 	sleep: (ms: number) => Promise<void>;
+	/** Whether the server stops: the rest then waits for the next tick. */
+	stopping?: () => boolean;
 }
 
 /** Takes a reader out of the queue, whatever became of their email. */
@@ -53,6 +55,9 @@ export async function sendImportConfirmations(
 	const interval = sendIntervalMs(deps.services.settings.sendPerSecond);
 	let sent = 0;
 	for (const row of rows) {
+		if (deps.stopping?.()) {
+			break;
+		}
 		if (row.status !== "pending") {
 			await dequeue(row._id);
 			continue;

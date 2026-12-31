@@ -103,6 +103,18 @@ describe("the alerts about a new digest", () => {
 		expect(told).toEqual(names(45).filter((name) => name !== "m0025"));
 	});
 
+	it("go on at once in the next server when this one stops", async () => {
+		// The stop comes while the first batch goes out.
+		expect(await alertNewDigests(clock, () => told.length > 0)).toBe(1);
+		const first = told.length;
+		expect(first).toBeGreaterThan(0);
+		expect(first).toBeLessThan(45);
+		expect(issues[0]?.alertsSentAt).toBeUndefined();
+		// No wait for the lock: the clock did not move.
+		expect(await alertNewDigests(clock)).toBe(1);
+		expect(told).toEqual(names(45));
+	});
+
 	it("go out once when two servers look at the same time", async () => {
 		await Promise.all([alertNewDigests(clock), alertNewDigests(clock)]);
 		expect(told).toEqual(names(45));

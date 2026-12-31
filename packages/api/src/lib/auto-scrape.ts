@@ -1,3 +1,4 @@
+import { serverStop } from "@updatenight/config/server-stop";
 import { startGithubStarsRefresh } from "./github-stars-refresh.ts";
 
 /**
@@ -15,7 +16,7 @@ export async function startAutoScrapeInServer(
 	const { runAutoScrapeIfDue, runGithubStarsJob, startAutoScrapeScheduler } =
 		await import("@updatenight/scraper");
 	const log = (line: string) => console.log(`[auto-scrape] ${line}`);
-	const setTimer = (work: () => void, ms: number) => setTimeout(work, ms);
+	const { setTimer } = serverStop;
 	const clearTimer = (timer: unknown) =>
 		clearTimeout(timer as ReturnType<typeof setTimeout>);
 	const scheduler = startAutoScrapeScheduler(source, {

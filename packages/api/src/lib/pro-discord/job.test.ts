@@ -67,6 +67,15 @@ describe("giving a place", () => {
 		expect(await w.run()).toEqual({ checked: 0 });
 	});
 
+	it("waits for the next server when this one stops", async () => {
+		const w = world();
+		expect(await runDueSeats({ ...w.job, stopping: () => true })).toEqual({
+			checked: 0,
+		});
+		expect(w.discord.calls).toEqual([]);
+		expect(await w.run()).toEqual({ checked: 1 });
+	});
+
 	it("gives only the role to somebody who was in the server already", async () => {
 		const w = world();
 		w.discord.members.set(DISCORD_ADA, {

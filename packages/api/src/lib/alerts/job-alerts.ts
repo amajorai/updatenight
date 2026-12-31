@@ -1,3 +1,4 @@
+import { serverStop } from "@updatenight/config/server-stop";
 import { connectedDb } from "../connected-db.ts";
 import { alertsOn, availableAlertTypes, jobMailsOn } from "./config.ts";
 import { deliverAlert, outcomeOf } from "./deliver.ts";
@@ -130,6 +131,7 @@ const defaultDeps: JobNoticeDeps = {
 	newJobs,
 	openToWork,
 	reachable: membersWithAlerts,
+	stopping: serverStop.stopping,
 	teams: async (userId) =>
 		await (await import("../jobs-store.ts")).teamIdsOf(userId),
 };
@@ -139,5 +141,7 @@ const defaultDeps: JobNoticeDeps = {
  * without making the caller wait and without ever throwing into it.
  */
 export function alertNewJobs(): void {
-	noticeNewJobs(defaultDeps, new Date()).catch(logFailure);
+	serverStop
+		.hold("job notices", () => noticeNewJobs(defaultDeps, new Date()))
+		.catch(logFailure);
 }

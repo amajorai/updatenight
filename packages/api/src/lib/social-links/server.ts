@@ -1,3 +1,4 @@
+import { serverStop } from "@updatenight/config/server-stop";
 import { type SocialLinksDeps, socialLinksDeps } from "./deps.ts";
 import { runCrossPosts } from "./worker.ts";
 
@@ -7,11 +8,12 @@ let running = false;
 
 /** Sends what is due now, unless this server is at it already. */
 export function kickCrossPosts(deps: SocialLinksDeps = socialLinksDeps): void {
-	if (running) {
+	if (running || serverStop.stopping()) {
 		return;
 	}
 	running = true;
-	runCrossPosts(deps)
+	serverStop
+		.hold("social posts", () => runCrossPosts(deps))
 		.catch((error: unknown) => {
 			const name = error instanceof Error ? error.name : "error";
 			console.error(`[social-links] check failed: ${name}`);

@@ -6,6 +6,7 @@
  * sending domain. Without the setting nothing is loaded.
  */
 import { randomUUID } from "node:crypto";
+import { serverStop } from "@updatenight/config/server-stop";
 
 const TICK_MS = 60 * 1000;
 const DAILY_MS = 24 * 60 * 60 * 1000;
@@ -99,12 +100,16 @@ export async function startOutreachInServer(
 	}
 
 	setInterval(() => {
-		tick().catch(() => undefined);
+		if (!serverStop.stopping()) {
+			serverStop.hold("outreach mail", tick).catch(() => undefined);
+		}
 	}, TICK_MS);
-	setTimeout(() => {
+	serverStop.setTimer(() => {
 		daily().catch(() => undefined);
 		setInterval(() => {
-			daily().catch(() => undefined);
+			if (!serverStop.stopping()) {
+				daily().catch(() => undefined);
+			}
 		}, DAILY_MS);
 	}, FIRST_DAILY_DELAY_MS);
 	log("scheduler started");

@@ -348,6 +348,7 @@
         "@updatenight/ai": "workspace:*",
         "@updatenight/auth": "workspace:*",
         "@updatenight/billing": "workspace:*",
+        "@updatenight/config": "workspace:*",
         "@updatenight/db": "workspace:*",
         "@updatenight/email": "workspace:*",
         "@updatenight/env": "workspace:*",
@@ -364,7 +365,6 @@
         "@anomaly/tear": "0.4.0",
         "@types/bun": "catalog:",
         "@types/web-push": "^3.6.4",
-        "@updatenight/config": "workspace:*",
         "mongodb": "~7.9.1",
         "typescript": "^6",
       },
@@ -443,6 +443,7 @@
       "version": "0.0.0",
       "dependencies": {
         "@react-email/components": "^0.0.36",
+        "@updatenight/config": "workspace:*",
         "@updatenight/env": "workspace:*",
         "@updatenight/types": "workspace:*",
         "react": "^19.2.3",

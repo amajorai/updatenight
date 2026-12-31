@@ -1,4 +1,5 @@
 import { createHash } from "node:crypto";
+import { serverStop } from "@updatenight/config/server-stop";
 import { DEFAULT_FROM } from "./theme.ts";
 
 /**
@@ -240,15 +241,10 @@ function withDefaults(deps: ProviderDeps): Required<ProviderDeps> {
 	};
 }
 
-/**
- * Send one mail. Resolves with the provider's message id, or with "skipped"
- * when no API key is configured (one redacted log line, never a throw).
- * Throws EmailDeliveryError when useSend refuses the mail or every try fails.
- */
-export async function sendWithUseSend(
+async function sendInTries(
 	email: OutgoingEmail,
 	config: UseSendConfig,
-	deps: ProviderDeps = {}
+	deps: ProviderDeps
 ): Promise<DeliveryResult> {
 	const { fetch: doFetch, log, random, sleep, timeoutMs } = withDefaults(deps);
 	const where = `${email.template} to ${recipientDomain(email.to)}`;
@@ -294,4 +290,18 @@ export async function sendWithUseSend(
 		lastStatus,
 		MAX_ATTEMPTS
 	);
+}
+
+/**
+ * Send one mail. Resolves with the provider's message id, or with "skipped"
+ * when no API key is configured (one redacted log line, never a throw).
+ * Throws EmailDeliveryError when useSend refuses the mail or every try fails.
+ * A server that stops waits for it, so a release never cuts a mail off.
+ */
+export function sendWithUseSend(
+	email: OutgoingEmail,
+	config: UseSendConfig,
+	deps: ProviderDeps = {}
+): Promise<DeliveryResult> {
+	return serverStop.hold("mail", () => sendInTries(email, config, deps));
 }

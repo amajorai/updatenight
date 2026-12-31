@@ -1,3 +1,4 @@
+import { serverStop } from "@updatenight/config/server-stop";
 import {
 	alertsOn,
 	EMAIL_ALERTS_ENV,
@@ -83,10 +84,15 @@ export async function startAlertsInServer(
 		console.info("[alerts] telegram webhook left as it is");
 	}
 	const check = () => {
-		alertNewDigests().catch((error: unknown) => {
-			const name = error instanceof Error ? error.name : "error";
-			console.error(`[alerts] digest check failed: ${name}`);
-		});
+		if (serverStop.stopping()) {
+			return;
+		}
+		serverStop
+			.hold("digest alerts", () => alertNewDigests())
+			.catch((error: unknown) => {
+				const name = error instanceof Error ? error.name : "error";
+				console.error(`[alerts] digest check failed: ${name}`);
+			});
 		alertNewJobs();
 		// Drops the phones whose token is dead; does nothing while phones are off.
 		checkPhoneReceipts();

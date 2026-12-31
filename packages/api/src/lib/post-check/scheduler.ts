@@ -1,3 +1,4 @@
+import { serverStop } from "@updatenight/config/server-stop";
 import { type EnvSource, postCheckConfig } from "./config.ts";
 import type { PostCheckStats } from "./job.ts";
 
@@ -88,7 +89,7 @@ export async function startPostCheckInServer(
 				store: store.postCheckStore,
 			});
 		},
-		setTimer: (work, ms) => setTimeout(work, ms),
+		setTimer: serverStop.setTimer,
 	});
 	return true;
 }

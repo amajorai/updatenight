@@ -57,7 +57,7 @@ describe("startVectorStore", () => {
 	});
 
 	test("the server start goes through it, not through bootstrapPg directly", () => {
-		const source = readFileSync(new URL("./index.ts", import.meta.url), "utf8");
+		const source = readFileSync(new URL("./app.ts", import.meta.url), "utf8");
 		expect(source).toContain("startVectorStore(process.env, bootstrapPg)");
 		expect(source).not.toContain("bootstrapPg()");
 	});

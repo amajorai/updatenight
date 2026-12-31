@@ -6,6 +6,7 @@
  */
 import { randomUUID } from "node:crypto";
 import { hostname } from "node:os";
+import { serverStop } from "@updatenight/config/server-stop";
 import { NewsletterIssue } from "@updatenight/db";
 import type {
 	IssueStatus,
@@ -61,11 +62,6 @@ function leaseCollection(): LeaseCollection {
 /** Who this process is, for the lease. */
 export const LEASE_HOLDER = `${hostname()}:${process.pid}:${randomUUID().slice(0, 8)}`;
 
-const sleep = (ms: number) =>
-	new Promise<void>((resolve) => {
-		setTimeout(resolve, ms);
-	});
-
 /** A batch of the confirmation emails import runs queued; 0 without a provider. */
 async function confirmImports(
 	env: Env,
@@ -75,12 +71,15 @@ async function confirmImports(
 	if (!services) {
 		return 0;
 	}
-	return await sendImportConfirmations({
-		services,
-		log,
-		now: () => new Date(),
-		sleep,
-	});
+	return await serverStop.hold("newsletter confirmations", () =>
+		sendImportConfirmations({
+			services,
+			log,
+			now: () => new Date(),
+			sleep: serverStop.sleep,
+			stopping: serverStop.stopping,
+		})
+	);
 }
 
 /** The tick on the database, when this process holds (or takes) the lease. */

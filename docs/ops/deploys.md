@@ -64,6 +64,29 @@ docker service update --detach=false --update-order start-first \
   --health-start-period 60s <server service>
 ```
 
+## How the old server stops
+
+Swarm sends the old server SIGTERM once the new one runs. The old one starts no
+new job, answers requests for up to 3 more seconds, finishes the requests, mails,
+alerts and posts in hand, and ends with exit code 0. What still waits is done by
+the new server. The code is in `apps/server/src/stop-server.ts` and
+`packages/config/src/server-stop.ts`.
+
+The log of the old container names what was cut, if anything:
+
+- Exit code 1 and `stopped in the middle of: ...`: a step took longer than the
+  stop time.
+- Exit code 137: Docker killed it, so its stop time is below `SERVER_STOP_MS`.
+
+Docker waits 10 seconds and the server takes 8 at most, which fits nearly every
+step. The slowest one, a social post that gets no answer, can take a minute. To
+fit that too, set both together. **Needs yes:** it restarts the service once.
+
+```sh
+docker service update --detach=false --update-order start-first \
+  --stop-grace-period 75s --env-add SERVER_STOP_MS=70000 <server service>
+```
+
 ## Go back
 
 **Needs yes.** The web app first, then the server, each to the image you wrote

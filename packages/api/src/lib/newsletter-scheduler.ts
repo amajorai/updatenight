@@ -1,3 +1,5 @@
+import { serverStop } from "@updatenight/config/server-stop";
+
 /**
  * Starts the newsletter tick inside the API server (see
  * packages/scraper/src/newsletter/scheduler.ts). Nothing is loaded unless
@@ -125,7 +127,7 @@ export async function startNewsletterInServer(
 	startNewsletterScheduler(source, {
 		alert,
 		log: NEWSLETTER_LOG,
-		setTimer: (work, ms) => setTimeout(work, ms),
+		setTimer: serverStop.setTimer,
 		clearTimer: (timer) => clearTimeout(timer as ReturnType<typeof setTimeout>),
 	});
 }

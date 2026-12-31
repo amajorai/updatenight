@@ -1,3 +1,4 @@
+import { serverStop } from "@updatenight/config/server-stop";
 import { type ProDiscordConfig, proDiscordConfig } from "./config.ts";
 import { createDiscordGroup } from "./discord.ts";
 import { type JobDeps, runDueSeats } from "./job.ts";
@@ -21,6 +22,7 @@ export function liveJobDeps(config: ProDiscordConfig): JobDeps {
 		group: createDiscordGroup(config),
 		log: LOG,
 		now: () => new Date(),
+		stopping: serverStop.stopping,
 		store: seatStore,
 		subscription: readSubscription,
 	};
@@ -77,9 +79,11 @@ export async function startProDiscordInServer(
 		log: LOG,
 		run: async () => {
 			await connectedDb();
-			return await runDueSeats(jobDeps);
+			return await serverStop.hold("Discord places", () =>
+				runDueSeats(jobDeps)
+			);
 		},
-		setTimer: (work, ms) => setTimeout(work, ms),
+		setTimer: serverStop.setTimer,
 	});
 }
 

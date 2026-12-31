@@ -1,3 +1,5 @@
+import { serverStop } from "@updatenight/config/server-stop";
+
 /**
  * Starts the scheduler of the reference import inside the API server (see
  * packages/scraper/src/references/scheduler.ts): links in public posts and
@@ -16,7 +18,7 @@ export async function startReferenceImportInServer(
 	startReferenceImportScheduler(source, {
 		runIfDue: runReferenceImportIfDue,
 		log: (line) => console.log(`[reference-import] ${line}`),
-		setTimer: (work, ms) => setTimeout(work, ms),
+		setTimer: serverStop.setTimer,
 		clearTimer: (timer) => clearTimeout(timer as ReturnType<typeof setTimeout>),
 	});
 }
