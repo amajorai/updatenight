@@ -17,7 +17,8 @@ export const stubs = {
 	textTotal: 0,
 	titleTotal: 0,
 	textFailure: undefined as Error | undefined,
-	// When set, the list counts and the category counts read these rows.
+	// When set, the finds, the list counts and the category counts read these
+	// rows.
 	dataset: undefined as Row[] | undefined,
 	// The publishers the outlet lookup of a page can find.
 	brands: [] as Row[],
@@ -39,7 +40,12 @@ export let brandQueries: { filter: Row; select?: string }[] = [];
 export const findNews = mock((filter: Row, projection?: Row) => {
 	queryFilter = filter;
 	findCalls.push({ filter, projection });
-	return fakeQuery(() => stubs.newsItems, newsLog);
+	return fakeQuery(
+		() =>
+			stubs.dataset?.filter((row) => matchesFilter(row, filter)) ??
+			stubs.newsItems,
+		newsLog
+	);
 });
 export const countNews = mock((filter: Row) => {
 	queryFilter = filter;

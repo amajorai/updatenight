@@ -43,6 +43,8 @@ async function fetchStories(
 }
 
 interface ViewProps {
+	/** When the list was opened; later pages leave out newer stories. */
+	asOf?: string;
 	/** The publisher's published stories, as its profile counts them. */
 	count: number;
 	/** The page asked for; null when it could not be loaded. */
@@ -51,7 +53,7 @@ interface ViewProps {
 	slug: string;
 }
 
-function StoriesBody({ count, data, page, slug }: ViewProps) {
+function StoriesBody({ asOf, count, data, page, slug }: ViewProps) {
 	if (page > storyPages(count)) {
 		return (
 			<EmptyState
@@ -74,7 +76,7 @@ function StoriesBody({ count, data, page, slug }: ViewProps) {
 	return (
 		<InfiniteList
 			className="grid grid-cols-1 gap-x-5 gap-y-9 sm:grid-cols-2 lg:grid-cols-3"
-			loadPage={loadStoriesPage.bind(null, BUILD_ID, slug)}
+			loadPage={loadStoriesPage.bind(null, BUILD_ID, slug, asOf)}
 			nextHref={storiesHref(slug, page + 1)}
 			noun="stories"
 			page={page}
@@ -120,6 +122,15 @@ export async function BrandStories({
 	if (count === 0) {
 		return null;
 	}
+	const asOf = new Date().toISOString();
 	const data = page > storyPages(count) ? null : await fetchStories(slug, page);
-	return <BrandStoriesView count={count} data={data} page={page} slug={slug} />;
+	return (
+		<BrandStoriesView
+			asOf={asOf}
+			count={count}
+			data={data}
+			page={page}
+			slug={slug}
+		/>
+	);
 }

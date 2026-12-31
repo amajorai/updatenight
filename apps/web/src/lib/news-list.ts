@@ -29,12 +29,14 @@ export function newsOrigin(value: unknown): "curated" | undefined {
 
 /**
  * One page of the news list, newest first. Throws when the API fails. One
- * read per visit: the head of a later page and its list share it.
+ * read per visit: the head of a later page and its list share it. With `asOf`,
+ * the list as it was at that moment.
  */
 export const fetchNewsPage = cache(function readNewsPage(
 	category: string | undefined,
 	page: number,
-	origin?: ItemOrigin
+	origin?: ItemOrigin,
+	asOf?: string
 ): Promise<{ items: NewsStory[]; total: number }> {
 	const query = new URLSearchParams({
 		days: String(NEWS_DAYS),
@@ -46,6 +48,9 @@ export const fetchNewsPage = cache(function readNewsPage(
 	}
 	if (origin) {
 		query.set("origin", origin);
+	}
+	if (asOf) {
+		query.set("asOf", asOf);
 	}
 	return serverFetch<{ items: NewsStory[]; total: number }>(
 		`/api/news?${query}`

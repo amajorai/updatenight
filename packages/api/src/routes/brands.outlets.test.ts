@@ -346,6 +346,16 @@ describe("the stories of a publisher", () => {
 		});
 	});
 
+	it("answers the list as it was at the moment asked for", async () => {
+		await getJson("/techcrunch/news?page=2&asOf=2026-12-31T10:00:00.000Z");
+
+		expect(callsOf("News.find")[0]?.[0]).toEqual({
+			brandId: "brand-tc",
+			ingestedAt: { $lte: new Date("2026-12-31T10:00:00.000Z") },
+			status: "published",
+		});
+	});
+
 	it("answers no stories for a publisher that has none or only drafts", async () => {
 		for (const slug of ["acme", "drafts-daily"]) {
 			expect(await getJson(`/${slug}/news`)).toEqual({

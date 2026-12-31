@@ -11,3 +11,15 @@ export function listPage(value: unknown): number {
 		? page
 		: 1;
 }
+
+/**
+ * The moment a list was opened, from a loader call, as an ISO date; undefined
+ * when it is not one. Later pages of the list leave out what came in since.
+ */
+export function listMoment(value: unknown): string | undefined {
+	if (typeof value !== "string") {
+		return;
+	}
+	const time = Date.parse(value);
+	return Number.isNaN(time) ? undefined : new Date(time).toISOString();
+}

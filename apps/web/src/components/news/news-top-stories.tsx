@@ -131,6 +131,7 @@ export function NewsTopStories({ stories }: { stories: NewsStory[] }) {
 									className="mb-0"
 									label="Top stories"
 									priority={i === 0}
+									shown={shown}
 									story={story}
 								/>
 							</div>

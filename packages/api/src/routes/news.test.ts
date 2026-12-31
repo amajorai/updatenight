@@ -50,6 +50,28 @@ describe("public news archive API", () => {
 		});
 	});
 
+	it("keeps stories that came in later out of the list and its count", async () => {
+		const story = (_id: string, ingestedAt: string) => ({
+			_id,
+			ingestedAt: new Date(ingestedAt),
+			postedAt: new Date(),
+			status: "published",
+		});
+		stubs.dataset = [
+			story("later", "2026-12-31T10:00:01.000Z"),
+			story("before", "2026-12-31T09:00:00.000Z"),
+		];
+		const response = await news.request("/?asOf=2026-12-31T10:00:00.000Z");
+		const result = await response.json();
+
+		expect(result.items.map((item: Row) => item._id)).toEqual(["before"]);
+		expect(result.total).toBe(1);
+
+		await news.request("/");
+		expect(queryFilter?.ingestedAt).toBeUndefined();
+		expect((await news.request("/?asOf=yesterday")).status).toBe(400);
+	});
+
 	it("finds the news of a topic by any spelling, over the whole archive", async () => {
 		for (const topic of ["ai-agents", "agents", "AI%20Agents"]) {
 			const response = await news.request(`/?topic=${topic}`);

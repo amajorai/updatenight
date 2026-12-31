@@ -14,15 +14,19 @@ describe("a page of another build gets no cards", () => {
 	});
 
 	test("news", async () => {
-		expect(await loadNewsPage(OLD, undefined, undefined, 2)).toBeNull();
+		expect(
+			await loadNewsPage(OLD, undefined, undefined, undefined, 2)
+		).toBeNull();
 	});
 
 	test("stories of a publisher", async () => {
-		expect(await loadStoriesPage(OLD, "techcrunch", 2)).toBeNull();
+		expect(await loadStoriesPage(OLD, "techcrunch", undefined, 2)).toBeNull();
 	});
 
 	test("a page from before the build was sent along", async () => {
 		// Its first argument is the filter, not a build.
-		expect(await loadStoriesPage("techcrunch", 2, undefined)).toBeNull();
+		expect(
+			await loadStoriesPage("techcrunch", 2, undefined, undefined)
+		).toBeNull();
 	});
 });

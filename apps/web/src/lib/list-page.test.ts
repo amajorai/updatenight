@@ -1,5 +1,5 @@
 import { describe, expect, test } from "bun:test";
-import { listPage, MAX_LIST_PAGE } from "./list-page";
+import { listMoment, listPage, MAX_LIST_PAGE } from "./list-page";
 
 describe("listPage", () => {
 	test("keeps a whole page number in range", () => {
@@ -21,6 +21,20 @@ describe("listPage", () => {
 			MAX_LIST_PAGE + 1,
 		]) {
 			expect(listPage(value)).toBe(1);
+		}
+	});
+});
+
+describe("listMoment", () => {
+	test("keeps an ISO date", () => {
+		expect(listMoment("2026-12-31T10:00:00.000Z")).toBe(
+			"2026-12-31T10:00:00.000Z"
+		);
+	});
+
+	test("is nothing for anything else", () => {
+		for (const value of ["soon", "", 5, null, undefined, {}]) {
+			expect(listMoment(value)).toBeUndefined();
 		}
 	});
 });

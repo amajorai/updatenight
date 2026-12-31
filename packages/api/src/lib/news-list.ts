@@ -48,7 +48,16 @@ export function newsPageParams(defaultLimit: number) {
 		// and would return every match at once.
 		page: z.coerce.number().int().min(1).max(10_000).default(1),
 		limit: z.coerce.number().int().min(1).max(200).default(defaultLimit),
+		// The list as it was at this moment. A reader who loads page 2 later
+		// sends the time of page 1, so stories that came in since do not push
+		// the ones on screen onto the next page.
+		asOf: z.iso.datetime({ offset: true }).pipe(z.coerce.date()).optional(),
 	};
+}
+
+interface NewsPageQuery extends PageQuery {
+	/** Leaves out the stories that came in after this moment. */
+	asOf?: Date;
 }
 
 interface NewsPageOptions {
@@ -62,15 +71,18 @@ interface NewsPageOptions {
 }
 
 /**
- * One page of the news matching `filter`, newest first, each story with its
+ * One page of the news in `matching`, newest first, each story with its
  * outlet, and the count of every match.
  */
 export async function newsPage(
-	filter: Filter,
-	query: PageQuery,
+	matching: Filter,
+	query: NewsPageQuery,
 	options: NewsPageOptions = {}
 ): Promise<Page<StoryWithOutlet<Record<string, unknown>>>> {
 	const { News } = await import("@updatenight/db");
+	const filter: Filter = query.asOf
+		? { ...matching, ingestedAt: { $lte: query.asOf } }
+		: matching;
 	const listQuery = News.find(filter)
 		.sort({ postedAt: -1 })
 		.skip(pageSkip(query))

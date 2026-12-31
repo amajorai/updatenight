@@ -158,7 +158,7 @@ export default async function NewsStoryPage({
 						</MetaParts>
 					</p>
 				</div>
-				<h1 className="mt-2 text-pretty font-semibold text-[26px] text-foreground leading-[1.2] tracking-[-0.01em] sm:text-[30px]">
+				<h1 className="mt-2 text-pretty break-words font-semibold text-[26px] text-foreground leading-[1.2] tracking-[-0.01em] sm:text-[30px]">
 					{story.title}
 				</h1>
 				{media.length > 0 && (
@@ -171,7 +171,7 @@ export default async function NewsStoryPage({
 					</div>
 				)}
 				{story.summary && (
-					<p className="mt-4 text-[16.5px] text-foreground/75 leading-relaxed">
+					<p className="mt-4 break-words text-[16.5px] text-foreground/75 leading-relaxed">
 						{story.summary}
 					</p>
 				)}
@@ -181,7 +181,7 @@ export default async function NewsStoryPage({
 						{takeaways.map((point) => (
 							<li className="flex gap-3" key={point}>
 								<span className="mt-[0.7em] size-1.5 shrink-0 rounded-full bg-foreground/30" />
-								{point}
+								<span className="min-w-0 break-words">{point}</span>
 							</li>
 						))}
 					</ul>

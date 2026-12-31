@@ -103,7 +103,7 @@ news.get(
 	),
 	async (c) => {
 		const query = c.req.valid("query");
-		const { page, limit, fields, category, origin } = query;
+		const { asOf, page, limit, fields, category, origin } = query;
 		// A blank `q` is no search: the list is returned as without it.
 		const q = query.q?.trim() ? query.q : undefined;
 		const topic =
@@ -154,7 +154,7 @@ news.get(
 				mode: "keyword",
 			});
 		}
-		return c.json(await newsPage(base, { limit, page }, { fields }));
+		return c.json(await newsPage(base, { asOf, limit, page }, { fields }));
 	}
 );
 
@@ -195,6 +195,8 @@ news.get(
 
 const STORY_ID = /^[a-f\d]{24}$/i;
 const STORY_NOT_FOUND = "News story not found.";
+/** How many merges in a row an old address follows. */
+const MAX_MERGE_STEPS = 5;
 
 // One published story with its outlet, for the story's own page on the web
 // host. A draft, a missing story and an id that is no ObjectId all answer
@@ -210,15 +212,21 @@ news.get("/:id", async (c) => {
 			.select(NEWS_ITEM_SELECT)
 			.limit(1)
 			.lean() as Promise<Record<string, unknown>[]>;
-	let stories = await published(id);
-	if (stories.length === 0) {
-		// A story merged into another one answers with that one; its page
-		// then moves to the kept story's address.
-		const [merged] = (await News.find({ _id: id, status: "archived" })
+	let storyId: unknown = id;
+	let stories = await published(storyId);
+	// A story merged into another one answers with that one; its page then
+	// moves to the kept story's address. The kept story can be merged later
+	// too, so this follows a few merges, and never a circle without end.
+	for (let step = 0; stories.length === 0 && step < MAX_MERGE_STEPS; step++) {
+		const [merged] = (await News.find({ _id: storyId, status: "archived" })
 			.select("duplicateOf")
 			.limit(1)
 			.lean()) as { duplicateOf?: unknown }[];
-		stories = merged?.duplicateOf ? await published(merged.duplicateOf) : [];
+		if (!merged?.duplicateOf) {
+			break;
+		}
+		storyId = merged.duplicateOf;
+		stories = await published(storyId);
 	}
 	const [story] = await withOutlets(stories);
 	if (!story) {

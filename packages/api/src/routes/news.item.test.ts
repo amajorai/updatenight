@@ -46,6 +46,31 @@ describe("one news story", () => {
 		expect(response.status).toBe(404);
 	});
 
+	it("follows a story merged more than once to the one that was kept", async () => {
+		const [first, second, kept] = ["a", "b", "c"].map((c) => c.repeat(24));
+		stubs.dataset = [
+			{ _id: first, duplicateOf: second, status: "archived" },
+			{ _id: second, duplicateOf: kept, status: "archived" },
+			{ _id: kept, status: "published", title: "The kept story" },
+		];
+
+		for (const id of [first, second, kept]) {
+			const response = await news.request(`/${id}`);
+			expect(response.status).toBe(200);
+			expect((await response.json())._id).toBe(kept);
+		}
+	});
+
+	it("answers 404 for stories merged in a circle", async () => {
+		const [first, second] = ["a", "b"].map((c) => c.repeat(24));
+		stubs.dataset = [
+			{ _id: first, duplicateOf: second, status: "archived" },
+			{ _id: second, duplicateOf: first, status: "archived" },
+		];
+
+		expect((await news.request(`/${first}`)).status).toBe(404);
+	});
+
 	it("answers 404 for an id that is no ObjectId without a query", async () => {
 		for (const id of [
 			"news-1",

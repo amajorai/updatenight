@@ -44,6 +44,12 @@ export function NewsFilters({
 	origin?: ItemOrigin;
 	total: number;
 }) {
+	// The chosen kind stays in the row when it has no news here, so the reader
+	// still sees what is filtered.
+	const kinds =
+		active && !categories.some((c) => c.name === active)
+			? [...categories, { count: 0, name: active }]
+			: categories;
 	const pills = [
 		{
 			count: total,
@@ -51,7 +57,7 @@ export function NewsFilters({
 			label: "All",
 			on: !active,
 		},
-		...categories
+		...kinds
 			.filter((c) => NEWS_CATEGORY_LABELS[c.name])
 			// "Other" is the catch-all, so it goes last however many it holds.
 			.sort((a, b) => Number(a.name === "other") - Number(b.name === "other"))

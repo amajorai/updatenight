@@ -59,17 +59,20 @@ function SourceTile({ story }: { story: NewsStory }) {
 /** The picture of the story, or its source tile when it has none or it fails. */
 function StoryPicture({
 	priority,
+	shown = true,
 	sizes,
 	story,
 }: {
 	priority?: boolean;
+	/** False while another story covers this one: its video then waits. */
+	shown?: boolean;
 	sizes: string;
 	story: NewsStory;
 }) {
 	// The story's first picture or video; the feed shows all of them.
 	const first = storyMedia(story)[0];
 	if (first && first.kind !== "image") {
-		return <StoryMotion photo={first} />;
+		return <StoryMotion photo={first} shown={shown} />;
 	}
 	if (first) {
 		return (
@@ -164,11 +167,11 @@ export function NewsCard({
 				)}
 			</div>
 			<StoryMeta className="px-0.5 pt-3" story={story} />
-			<Heading className="mt-1.5 line-clamp-2 px-0.5 font-medium text-[15.5px] text-foreground leading-snug tracking-[-0.01em] group-hover/news:underline group-hover/news:underline-offset-2">
+			<Heading className="mt-1.5 line-clamp-2 break-words px-0.5 font-medium text-[15.5px] text-foreground leading-snug tracking-[-0.01em] group-hover/news:underline group-hover/news:underline-offset-2">
 				<StoryTitleLink story={story}>{story.title}</StoryTitleLink>
 			</Heading>
 			{story.summary && (
-				<p className="mt-1.5 line-clamp-2 px-0.5 text-[13.5px] text-foreground/60 leading-relaxed">
+				<p className="mt-1.5 line-clamp-2 break-words px-0.5 text-[13.5px] text-foreground/60 leading-relaxed">
 					{story.summary}
 				</p>
 			)}
@@ -186,11 +189,14 @@ export function NewsLead({
 	className,
 	label = "Top story",
 	priority = true,
+	shown,
 	story,
 }: {
 	className?: string;
 	label?: string;
 	priority?: boolean;
+	/** False for a top story that is not the one on show. */
+	shown?: boolean;
 	story: NewsStory;
 }) {
 	return (
@@ -204,20 +210,24 @@ export function NewsLead({
 				<div className="size-full transition-transform duration-500 ease-out group-hover/news:scale-[1.03]">
 					<StoryPicture
 						priority={priority}
+						shown={shown}
 						sizes="(min-width: 768px) 55vw, 100vw"
 						story={story}
 					/>
 				</div>
 			</div>
-			<div className="flex flex-col justify-center px-0.5" data-lead-text="">
+			<div
+				className="flex min-w-0 flex-col justify-center px-0.5"
+				data-lead-text=""
+			>
 				<p className="text-[12.5px] text-foreground/60 uppercase tracking-[0.12em]">
 					{label}
 				</p>
-				<h2 className="mt-3 font-display font-normal text-[30px] text-foreground leading-[1.05] tracking-[-0.01em] sm:text-[40px]">
+				<h2 className="mt-3 break-words font-display font-normal text-[30px] text-foreground leading-[1.05] tracking-[-0.01em] sm:text-[40px]">
 					<StoryTitleLink story={story}>{story.title}</StoryTitleLink>
 				</h2>
 				{story.summary && (
-					<p className="mt-4 line-clamp-4 text-[15px] text-foreground/65 leading-relaxed">
+					<p className="mt-4 line-clamp-4 break-words text-[15px] text-foreground/65 leading-relaxed">
 						{story.summary}
 					</p>
 				)}

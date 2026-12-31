@@ -51,6 +51,17 @@
           }
         },
         {
+          "name": "asOf",
+          "in": "query",
+          "required": false,
+          "description": "The list as it was at this moment: a story that came in later is left out. Send the time of your first page with every later page, so new stories do not repeat items you already have. Applies to the list without `q`.",
+          "schema": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "example": "2026-12-31T10:00:00Z"
+        },
+        {
           "name": "q",
           "in": "query",
           "required": false,

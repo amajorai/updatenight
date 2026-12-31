@@ -1,6 +1,4 @@
 import type { ItemOrigin } from "@updatenight/types/origin";
-import { EmptyState } from "@updatenight/ui/components/empty";
-import { Newspaper } from "lucide-react";
 import { InfiniteList } from "@/src/components/infinite-list";
 import { JsonLd } from "@/src/components/json-ld";
 import { ListingError } from "@/src/components/listing-error";
@@ -9,6 +7,7 @@ import {
 	NewsLead,
 	type NewsStory,
 } from "@/src/components/news/news-card";
+import { NewsEmpty } from "@/src/components/news/news-empty";
 import {
 	type NewsCategoryCount,
 	NewsFilters,
@@ -84,6 +83,7 @@ export default async function NewsPage({
 	const category = newsCategory(params.category);
 	const origin = newsOrigin(params.origin);
 	const page = listPage(params.page);
+	const asOf = new Date().toISOString();
 	const data = await fetchNews(category, page, origin);
 	if (!data) {
 		return <ListingError title="News" />;
@@ -114,11 +114,7 @@ export default async function NewsPage({
 			)}
 
 			{stories.length === 0 ? (
-				<EmptyState
-					description="News shared by the community shows up here, newest first."
-					icon={<Newspaper aria-hidden="true" className="size-5" />}
-					title="No news yet"
-				/>
+				<NewsEmpty category={category} origin={origin} total={total} />
 			) : (
 				<>
 					{top.length > 1 ? (
@@ -131,7 +127,7 @@ export default async function NewsPage({
 						// A new list for every filter: pages loaded for one never stay
 						// under another.
 						key={[category, origin, page].join("|")}
-						loadPage={loadNewsPage.bind(null, BUILD_ID, category, origin)}
+						loadPage={loadNewsPage.bind(null, BUILD_ID, category, origin, asOf)}
 						nextHref={newsHref(category, page + 1, origin)}
 						noun="news"
 						page={page}

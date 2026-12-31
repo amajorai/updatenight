@@ -80,6 +80,14 @@ describe("NewsTopStories", () => {
 		expect(html.match(/inert=""/g)?.length).toBe(2);
 	});
 
+	test("a long name in a title breaks instead of being cut off", () => {
+		const titles = html.match(/<h2 class="[^"]*"/g) ?? [];
+		expect(titles).toHaveLength(3);
+		for (const title of titles) {
+			expect(title).toContain("break-words");
+		}
+	});
+
 	test("one dot per story, one timed fill, and arrows", () => {
 		expect(html.match(/class="news-top-dot"/g)?.length).toBe(3);
 		expect(html.match(/class="news-top-fill"/g)?.length).toBe(1);

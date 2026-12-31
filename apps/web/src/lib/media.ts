@@ -242,12 +242,29 @@ export function listedMedia(list: NewsMedia[] | undefined): StackMedia[] {
 }
 
 /**
+ * The list with the story's picture as the still of a leading video that has
+ * none, so its card is never an empty box while the video does not play.
+ */
+function withLeadStill(
+	[first, ...rest]: StackMedia[],
+	image: string | undefined
+): StackMedia[] {
+	if (!first) {
+		return [];
+	}
+	const bare = first.kind === "video" && !first.poster;
+	return [bare ? { ...first, poster: image } : first, ...rest];
+}
+
+/**
  * Every picture and video of a story, for its own page. Duplicates (the same
  * address twice) are dropped.
  */
 export function allStoryMedia(story: MediaStory): StackMedia[] {
 	const listed = listedMedia(story.media);
-	const items = listed.length ? listed : olderStoryMedia(story);
+	const items = listed.length
+		? withLeadStill(listed, story.image)
+		: olderStoryMedia(story);
 	const seen = new Set<string>();
 	return items
 		.filter((item) => {

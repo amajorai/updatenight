@@ -133,6 +133,22 @@ describe("storyMedia", () => {
 		expect(video).toMatchObject({ height: 720, kind: "video", width: 1280 });
 	});
 
+	it("gives a leading video without a still the story's picture", () => {
+		const image = "https://example.com/still.jpg";
+		const clip = { kind: "video" as const, url: "https://example.com/a.mp4" };
+		const [first, second] = storyMedia({
+			...base,
+			image,
+			media: [clip, { ...clip, url: "https://example.com/b.mp4" }],
+		});
+		expect(first).toMatchObject({ kind: "video", poster: image });
+		expect(second?.poster).toBeUndefined();
+
+		const poster = "https://example.com/own.jpg";
+		const [own] = storyMedia({ ...base, image, media: [{ ...clip, poster }] });
+		expect(own?.poster).toBe(poster);
+	});
+
 	it("leads an older story from a YouTube video with that video", () => {
 		const [first, ...rest] = storyMedia({
 			...base,

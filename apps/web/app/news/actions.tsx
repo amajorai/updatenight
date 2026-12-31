@@ -2,17 +2,20 @@
 
 import { NewsCard } from "@/src/components/news/news-card";
 import { isThisBuild } from "@/src/lib/fresh/build-id";
-import { listPage } from "@/src/lib/list-page";
+import { listMoment, listPage } from "@/src/lib/list-page";
 import { fetchNewsPage, newsCategory, newsOrigin } from "@/src/lib/news-list";
 
 /**
  * The cards of one later page of the news list, for infinite scroll. Null for
- * a page of another build, which cannot show the cards of this one.
+ * a page of another build, which cannot show the cards of this one. `asOf` is
+ * when the list was opened: stories published since would move the ones on
+ * screen onto this page.
  */
 export async function loadNewsPage(
 	build: unknown,
 	category: unknown,
 	origin: unknown,
+	asOf: unknown,
 	page: unknown
 ) {
 	if (!isThisBuild(build)) {
@@ -21,7 +24,8 @@ export async function loadNewsPage(
 	const { items } = await fetchNewsPage(
 		newsCategory(category),
 		listPage(page),
-		newsOrigin(origin)
+		newsOrigin(origin),
+		listMoment(asOf)
 	);
 	return items.map((story) => <NewsCard key={story._id} story={story} />);
 }
