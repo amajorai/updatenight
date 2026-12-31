@@ -128,6 +128,11 @@ type PopoverDrawerContentProps = ComponentProps<typeof PopoverContent> & {
 	/** What a screen reader calls the phone drawer, when it has no title. */
 	"aria-label"?: string;
 	/**
+	 * Leave out the phone drawer's own padding and scrolling, for content that
+	 * lays itself out and scrolls inside.
+	 */
+	drawerBare?: boolean;
+	/**
 	 * Classes of the phone drawer's body. The popover's own className sets
 	 * its desktop width and padding, so it is not used there.
 	 */
@@ -137,8 +142,11 @@ type PopoverDrawerContentProps = ComponentProps<typeof PopoverContent> & {
 function PopoverDrawerContent({
 	align,
 	alignOffset,
+	anchor,
 	children,
 	className,
+	collisionPadding,
+	drawerBare,
 	drawerClassName,
 	finalFocus,
 	initialFocus,
@@ -152,7 +160,9 @@ function PopoverDrawerContent({
 			<PopoverContent
 				align={align}
 				alignOffset={alignOffset}
+				anchor={anchor}
 				className={className}
+				collisionPadding={collisionPadding}
 				finalFocus={finalFocus}
 				initialFocus={initialFocus}
 				side={side}
@@ -165,6 +175,7 @@ function PopoverDrawerContent({
 	}
 	return (
 		<PhoneDrawerContent
+			bare={drawerBare}
 			className={cn("gap-4", drawerClassName)}
 			finalFocus={
 				finalFocus as ComponentProps<typeof DrawerPrimitive.Popup>["finalFocus"]

@@ -99,7 +99,7 @@ export const ACCOUNT_DATA: Readonly<Record<string, AccountDataRule>> = {
 	// The rows go with their files, so a file that fails keeps its row.
 	ChatPicture: { collection: "chat_pictures", step: "files" },
 	Collection: own("collections"),
-	// Own posts first; the likes on the posts of others here.
+	// Own posts and the reactions first; the likes on the posts of others here.
 	CommunityPost: {
 		collection: "communityposts",
 		step: "posts",

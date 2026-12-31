@@ -13,9 +13,10 @@ import {
 import { Mail } from "lucide-react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { type FormEvent, useEffect, useState } from "react";
+import { type FormEvent, useEffect, useId, useRef, useState } from "react";
 import { toast } from "sonner";
 import { loginHref } from "@/src/components/community/thread/thread-model";
+import { FieldEmojiButton } from "@/src/components/emoji/field-emoji-button";
 import { SECONDARY_ACTION } from "@/src/components/gallery/gallery-classes";
 import { apiGet } from "@/src/lib/api";
 import {
@@ -43,10 +44,17 @@ function FirstMessageDialog({
 }) {
 	const router = useRouter();
 	const [body, setBody] = useState("");
+	const fieldId = useId();
+	const field = useRef<HTMLTextAreaElement>(null);
 	const [sending, setSending] = useState(false);
 	// One id for this message, so trying again never sends it twice. A changed
 	// text is another message and gets another id.
 	const [clientId, setClientId] = useState<string | null>(null);
+
+	function write(text: string) {
+		setBody(text);
+		setClientId(null);
+	}
 
 	async function send(event: FormEvent) {
 		event.preventDefault();
@@ -80,23 +88,34 @@ function FirstMessageDialog({
 					</CredenzaDescription>
 				</CredenzaHeader>
 				<form className="contents" onSubmit={send}>
-					<label className="block">
-						<span className="sr-only">Your message</span>
+					<div>
+						<label className="sr-only" htmlFor={fieldId}>
+							Your message
+						</label>
 						<textarea
 							className="block max-h-[30dvh] min-h-28 w-full resize-y rounded-2xl bg-frame px-3.5 py-2.5 text-[15px] outline-none placeholder:text-foreground/60 focus-visible:ring-2 focus-visible:ring-ring"
+							id={fieldId}
 							maxLength={MESSAGE_MAX_LENGTH}
-							onChange={(event) => {
-								setBody(event.target.value);
-								setClientId(null);
-							}}
+							onChange={(event) => write(event.target.value)}
 							placeholder="Write a message"
 							readOnly={sending}
+							ref={field}
 							value={body}
 						/>
-						<span className="mt-1 block text-right text-[12.5px] text-foreground/60 tabular-nums">
-							{body.length} / {MESSAGE_MAX_LENGTH}
-						</span>
-					</label>
+						<div className="mt-1 flex items-center justify-between">
+							{!sending && (
+								<FieldEmojiButton
+									className="-ml-1 flex pointer-coarse:size-11 size-9 cursor-pointer items-center justify-center rounded-full text-foreground/60 outline-none transition-colors hover:text-foreground focus-visible:ring-2 focus-visible:ring-ring"
+									field={field}
+									max={MESSAGE_MAX_LENGTH}
+									onText={write}
+								/>
+							)}
+							<span className="ml-auto text-[12.5px] text-foreground/60 tabular-nums">
+								{body.length} / {MESSAGE_MAX_LENGTH}
+							</span>
+						</div>
+					</div>
 					<CredenzaFooter>
 						<Button
 							onClick={() => onOpenChange(false)}

@@ -12,6 +12,7 @@ import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { type KeyboardEvent, useCallback, useRef, useState } from "react";
 import { toast } from "sonner";
+import { ReactionSwitch } from "@/src/components/community/reactions/reaction-switch";
 import { pillClass } from "@/src/components/gallery/gallery-classes";
 import {
 	insertImage,
@@ -359,6 +360,7 @@ export function ArticleEditor({ article }: { article: ArticleForEditing }) {
 				<div className="sticky top-[env(safe-area-inset-top)] z-20 -mx-1 mt-4 bg-background px-1 py-2">
 					<ArticleToolbar
 						edit={edit}
+						onBack={() => box.current?.focus()}
 						onLink={() => open("link")}
 						onPicture={() => open("picture")}
 					/>
@@ -387,6 +389,12 @@ export function ArticleEditor({ article }: { article: ArticleForEditing }) {
 							? `${(ARTICLE_MAX_LENGTH - length).toLocaleString("en-US")} characters left.`
 							: "")}
 				</p>
+				<ReactionSwitch
+					className="mt-4"
+					disabled={draft.busy}
+					on={content.allowReactions ?? true}
+					onChange={(allowReactions) => change({ allowReactions })}
+				/>
 			</div>
 			<ArticleLinkDialog
 				finalFocus={ask.kind === "cover" ? undefined : box}

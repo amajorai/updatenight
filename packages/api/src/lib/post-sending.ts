@@ -7,6 +7,7 @@ import {
 } from "../routes/community-public-shapes.ts";
 import { newPostInputSchema } from "./community-schemas.ts";
 import { PostWriteError } from "./post-write-error.ts";
+import { rootsWithReactions } from "./reaction-summary.ts";
 
 /**
  * The key a composer makes for one sending. Sending the same key again
@@ -42,7 +43,7 @@ async function postOfSending(
 	return post
 		? {
 				id: post._id.toString(),
-				post: publicPost(post, userId),
+				post: publicPost(post, userId, await rootsWithReactions([post])),
 				repeated: true,
 			}
 		: null;

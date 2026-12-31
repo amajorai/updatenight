@@ -8,6 +8,7 @@
 /** Every kind of alert, in the order the settings list them. */
 export const ALERT_TYPES = [
 	"reply",
+	"reaction",
 	"follow",
 	"following",
 	"job",
@@ -19,6 +20,7 @@ export type AlertType = (typeof ALERT_TYPES)[number];
 /** The label of each alert kind in the settings. */
 export const ALERT_TYPE_LABELS: Record<AlertType, string> = {
 	reply: "Replies to your posts",
+	reaction: "Reactions to your posts",
 	follow: "New followers",
 	following: "New posts from people you follow",
 	job: "New jobs that fit you, while you are open to work",

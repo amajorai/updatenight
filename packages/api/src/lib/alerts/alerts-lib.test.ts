@@ -106,12 +106,14 @@ describe("alert switches", () => {
 	it("offer the digest only while the newsletter is public", () => {
 		expect(availableAlertTypes({})).toEqual([
 			"reply",
+			"reaction",
 			"follow",
 			"following",
 			"job",
 		]);
 		expect(availableAlertTypes({ NEWSLETTER_PUBLIC_ENABLED: "true" })).toEqual([
 			"reply",
+			"reaction",
 			"follow",
 			"following",
 			"job",
@@ -202,6 +204,7 @@ describe("alert type toggles", () => {
 			follow: true,
 			following: true,
 			job: true,
+			reaction: true,
 			reply: true,
 		});
 		expect(wantsType(null, "reply")).toBe(true);
@@ -214,6 +217,7 @@ describe("alert type toggles", () => {
 			follow: false,
 			following: false,
 			job: false,
+			reaction: false,
 			reply: false,
 		});
 	});

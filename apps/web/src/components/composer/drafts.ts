@@ -30,6 +30,8 @@ export interface SendAttempt {
 }
 
 export interface StoredDraft {
+	/** The post takes reactions (feed only). */
+	allowReactions?: boolean;
 	/** The last try to post it that did not answer with success. */
 	attempt?: SendAttempt | null;
 	/** The draft had photos that were not uploaded yet, which were not kept. */
@@ -134,6 +136,7 @@ export function parseDraft(raw: string | null): StoredDraft | null {
 		return null;
 	}
 	return {
+		...(draft.allowReactions === true && { allowReactions: true }),
 		...(isSendAttempt(draft.attempt) && { attempt: draft.attempt }),
 		hadPhotos: draft.hadPhotos === true,
 		kind: typeof draft.kind === "string" ? draft.kind : null,

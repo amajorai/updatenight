@@ -195,6 +195,18 @@ export function insertImage(
 	return insertBlock(selected, `![${labelOf(image.alt)}](${image.src})`);
 }
 
+/** Puts an emoji at the cursor, in place of the selected words. */
+export function insertEmoji({ end, start }: Selected, emoji: string): TextEdit {
+	const at = start + emoji.length;
+	return {
+		from: start,
+		insert: emoji,
+		selectEnd: at,
+		selectStart: at,
+		to: end,
+	};
+}
+
 /** Puts a link in place of the selected words. */
 export function insertLink(
 	{ end, start }: Selected,

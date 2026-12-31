@@ -50,6 +50,17 @@ describe("saving what is in the box", () => {
 		});
 	});
 
+	test("tells the reactions switch only when it is on", () => {
+		const draft = saved("a", 1);
+		expect(draftBody(draft)).not.toHaveProperty("allowReactions");
+		expect(draftBody({ ...draft, allowReactions: true })).toHaveProperty(
+			"allowReactions",
+			true
+		);
+		expect(sameDraft(draft, { ...draft, allowReactions: true })).toBe(false);
+		expect(sameDraft(draft, { ...draft, allowReactions: false })).toBe(true);
+	});
+
 	test("knows when there is nothing new to save", () => {
 		const draft = saved("a", 1);
 		expect(sameDraft(draft, { ...draft, markdown: "Draft a\n" })).toBe(true);

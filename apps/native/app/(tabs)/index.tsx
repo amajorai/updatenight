@@ -3,7 +3,8 @@ import { router, useLocalSearchParams } from "expo-router";
 import { useMemo } from "react";
 import { FlatList, RefreshControl, View } from "react-native";
 
-import { PostCard, StoryCard } from "@/components/cards";
+import { StoryCard } from "@/components/cards";
+import { PostCard } from "@/components/post-card";
 import {
 	EmptyState,
 	ErrorState,

@@ -41,6 +41,7 @@ import { type GoneWhy, gonePosts } from "@/src/lib/live-state";
 import { useViewer } from "@/src/lib/use-viewer";
 import { EditPostDialog } from "../edit-post/edit-post-dialog";
 import { openPostHistory } from "../post-history/history-address";
+import { ReactionSwitchItem } from "../reactions/reaction-switch-item";
 
 type Noun = "article" | "post" | "reply";
 
@@ -129,6 +130,7 @@ export function PostMenu({
 		| "body"
 		| "edited"
 		| "id"
+		| "reactions"
 		| "tags"
 		| "type"
 	>;
@@ -209,6 +211,7 @@ export function PostMenu({
 							See stats
 						</DropDrawerItem>
 					)}
+					{mine && noun !== "reply" && <ReactionSwitchItem post={post} />}
 					{moderator && !mine && (
 						<DropDrawerItem afterClose={() => setEditing(true)}>
 							<ShieldCheck aria-hidden="true" />

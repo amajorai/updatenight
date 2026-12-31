@@ -2,6 +2,7 @@ import { describe, expect, test } from "bun:test";
 import {
 	edited,
 	insertCode,
+	insertEmoji,
 	insertImage,
 	insertLink,
 	type Selected,
@@ -98,6 +99,15 @@ describe("blocks and links", () => {
 		const edit = insertLink(one, { href: "https://a.test/", label: "docs" });
 		expect(after(one, edit).text).toBe("see [docs](https://a.test/) now");
 	});
+});
+
+test("an emoji goes in at the cursor, which ends up after it", () => {
+	const words = pick("a [bad] day");
+	expect(after(words, insertEmoji(words, "🔥")).text).toBe("a 🔥 day");
+	const edit = insertEmoji(pick("go[]od"), "👍🏽");
+	expect(edit.insert).toBe("👍🏽");
+	expect(edit.selectStart).toBe(2 + "👍🏽".length);
+	expect(edit.selectEnd).toBe(edit.selectStart);
 });
 
 describe("webAddress", () => {

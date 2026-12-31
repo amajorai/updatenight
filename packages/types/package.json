@@ -40,11 +40,17 @@
     "./canonical-url": {
       "default": "./src/canonical-url.ts"
     },
+    "./emoji": {
+      "default": "./src/emoji.ts"
+    },
     "./entry-dedupe": {
       "default": "./src/entry-dedupe.ts"
     },
     "./entry-safety": {
       "default": "./src/entry-safety.ts"
+    },
+    "./reactions": {
+      "default": "./src/reactions.ts"
     },
     "./social-links": {
       "default": "./src/social-links.ts"

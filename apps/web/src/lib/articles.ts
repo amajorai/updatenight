@@ -121,7 +121,8 @@ export function sameArticle(one: ArticleContent, other: ArticleContent) {
 	return (
 		one.title === other.title &&
 		one.markdown === other.markdown &&
-		one.cover === other.cover
+		one.cover === other.cover &&
+		(one.allowReactions ?? true) === (other.allowReactions ?? true)
 	);
 }
 

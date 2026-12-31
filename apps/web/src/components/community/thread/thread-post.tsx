@@ -23,9 +23,15 @@ import { useEditedPost } from "../edit-post/edited-posts";
 import { PostMedia } from "../photo-grid/post-media";
 import { PostBody } from "../post-body";
 import { EditedLabel } from "../post-history/edited-label";
+import { HeartButton } from "../reactions/heart-button";
+import { ReactionChips } from "../reactions/reaction-chips";
+import {
+	type Reactions,
+	usePostReactions,
+} from "../reactions/use-post-reactions";
 import { HeldNote } from "./held-note";
 import {
-	LikeButton,
+	type PostLike,
 	PostShareButton,
 	ReplyLink,
 	usePostLike,
@@ -209,11 +215,13 @@ function PostButtons({
 	like,
 	mine,
 	post,
+	reactions,
 }: {
 	inDock: boolean;
-	like: ReturnType<typeof usePostLike>;
+	like: PostLike;
 	mine: boolean;
 	post: CommunityPost;
+	reactions: Reactions | null;
 }) {
 	const replyCount = useLiveState(postReplyCounts, post.id) ?? post.replyCount;
 	const onScreen = useCountsOnScreen(`post:${post.id}`);
@@ -222,7 +230,7 @@ function PostButtons({
 			className="mt-2 pointer-coarse:mt-1.5 -ml-1 pointer-coarse:-ml-1.5 flex items-center"
 			ref={onScreen}
 		>
-			<LikeButton like={like} />
+			<HeartButton like={like} reactions={reactions} />
 			<ReplyLink
 				count={replyCount}
 				href={inDock ? "#reply" : postPagePath(post)}
@@ -279,6 +287,12 @@ export function ThreadPost({
 	const inDock = focused || replyInDock;
 	const small = variant === "nested";
 	const like = usePostLike(post, viewer !== null, href);
+	const reactions = usePostReactions(
+		post,
+		viewer !== null,
+		href,
+		like.likeOnce
+	);
 	const gone = useGone(post);
 	const openOnTap = useOpenOnTap(href, !(focused || gone));
 	// A reply's line runs beside its answers and ends with the last of them.
@@ -379,7 +393,16 @@ export function ThreadPost({
 					</Link>
 				)}
 				{!held && (
-					<PostButtons inDock={inDock} like={like} mine={mine} post={post} />
+					<>
+						<PostButtons
+							inDock={inDock}
+							like={like}
+							mine={mine}
+							post={post}
+							reactions={reactions}
+						/>
+						<ReactionChips reactions={reactions} />
+					</>
 				)}
 				{children}
 			</div>

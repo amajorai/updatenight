@@ -8,6 +8,7 @@ import {
 	setVersionRemoved,
 } from "../lib/post-history/post-moderation.ts";
 import { POST_BUSY } from "../lib/post-history/post-revisions.ts";
+import { rootsWithReactions } from "../lib/reaction-summary.ts";
 import type { AppEnv } from "../types.ts";
 import { publicPost } from "./community-public-shapes.ts";
 
@@ -42,7 +43,8 @@ adminPostHistory.patch(
 			c.req.valid("json")
 		);
 		if (result.state === "saved") {
-			return c.json({ post: publicPost(result.post, user.id) });
+			const roots = await rootsWithReactions([result.post]);
+			return c.json({ post: publicPost(result.post, user.id, roots) });
 		}
 		return result.state === "busy"
 			? c.json({ error: POST_BUSY }, 409)

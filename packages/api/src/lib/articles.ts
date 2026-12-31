@@ -20,6 +20,8 @@ import { articleExcerpt, readingMinutes } from "./article-text.ts";
 import { createCommunityPost, PostWriteError } from "./community-posts.ts";
 import { loadPostThread, type PostThread } from "./community-threads.ts";
 import type { PageQuery } from "./paged-find.ts";
+import { setAllowReactions } from "./post-reactions.ts";
+import { allowsReactions } from "./reaction-summary.ts";
 
 /**
  * Long-form articles. A published article is a community post that carries
@@ -33,10 +35,16 @@ import type { PageQuery } from "./paged-find.ts";
 async function ownArticlePost(userId: string, articleId: string) {
 	const { CommunityPost } = await import("@updatenight/db");
 	return CommunityPost.findOne({ _id: articleId, authorId: userId })
-		.select("_id article createdAt deletedAt status")
+		.select("_id allowReactions article createdAt deletedAt status type")
 		.lean<Pick<
 			CommunityPostRecord,
-			"_id" | "article" | "createdAt" | "deletedAt" | "status"
+			| "_id"
+			| "allowReactions"
+			| "article"
+			| "createdAt"
+			| "deletedAt"
+			| "status"
+			| "type"
 		> | null>();
 }
 
@@ -59,13 +67,14 @@ async function takenByAnother(userId: string, articleId: string) {
 
 function draftOf(
 	draft: ArticleDraftRecord,
-	published: boolean
+	post: Awaited<ReturnType<typeof ownArticlePost>>
 ): ArticleForEditing {
 	return {
+		allowReactions: draft.allowReactions ?? post?.allowReactions ?? true,
 		cover: draft.cover ?? null,
 		id: draft.articleId,
 		markdown: draft.markdown,
-		published,
+		published: post !== null,
 		savedAt: draft.savedAt.toISOString(),
 		title: draft.title,
 		version: draft.savedAt.toISOString(),
@@ -125,7 +134,7 @@ async function currentText(
 		return null;
 	}
 	if (draft) {
-		return { article: draftOf(draft, post !== null), draft };
+		return { article: draftOf(draft, post), draft };
 	}
 	const text = post
 		? await Article.findOne({
@@ -138,6 +147,7 @@ async function currentText(
 	}
 	return {
 		article: {
+			allowReactions: allowsReactions(post),
 			cover: post.article.cover ?? null,
 			id: articleId,
 			markdown: text.markdown,
@@ -347,17 +357,24 @@ async function updatePublished(
 		text?.markdown === input.markdown &&
 		post.article.title === input.title &&
 		(post.article.cover ?? null) === input.cover;
+	const { allowReactions = allowsReactions(post) } = input;
+	const switched = allowReactions !== allowsReactions(post);
+	if ((switched || !same) && (await overWriteBudget("draft", userId))) {
+		throw new PostWriteError("too_many_writes", "Too many requests");
+	}
 	if (!same) {
-		if (await overWriteBudget("draft", userId)) {
-			throw new PostWriteError("too_many_writes", "Too many requests");
-		}
 		const refused = await writeChanges(userId, articleId, input);
 		if (refused) {
 			return { outcome: refused };
 		}
 	}
+	// The switch is no change of the text, so it leaves no "edited" mark.
+	if (switched) {
+		await setAllowReactions(userId, articleId, allowReactions);
+	}
 	await deleteArticleDraft(userId, articleId);
-	return { id: articleId, outcome: same ? "unchanged" : "updated" };
+	const outcome = same && !switched ? "unchanged" : "updated";
+	return { id: articleId, outcome };
 }
 
 /**
@@ -393,6 +410,7 @@ export async function publishArticle(
 		await createCommunityPost(
 			userId,
 			{
+				allowReactions: input.allowReactions,
 				body: postBody(card.title, card.excerpt),
 				tags: [],
 				type: "discussion",

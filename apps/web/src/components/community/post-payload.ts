@@ -9,11 +9,13 @@ import { attachmentsOf, type PendingPhoto } from "./post-photos/photo-rules";
  * added, with their description when there is one.
  */
 export function buildPostPayload({
+	allowReactions = false,
 	draft,
 	photos,
 	projectId,
 	type,
 }: {
+	allowReactions?: boolean;
 	draft: PostDraft;
 	photos: readonly PendingPhoto[];
 	projectId: string;
@@ -25,6 +27,7 @@ export function buildPostPayload({
 		projectId: projectId || undefined,
 		tags: hashtagsOf(draft.text),
 		type,
+		...(allowReactions && { allowReactions }),
 		...(attachments.length > 0 && { attachments }),
 	};
 }

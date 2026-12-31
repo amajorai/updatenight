@@ -15,9 +15,15 @@ mock.module("expo-secure-store", () => ({
 	deleteItemAsync: async () => undefined,
 }));
 
-const { feedRowKey, getFeedPage, mixFeed, reactionKey } = await import(
-	"./community-api.ts"
-);
+const {
+	feedRowKey,
+	getFeedPage,
+	getReactionPeople,
+	mixFeed,
+	reactionKey,
+	setAllowReactions,
+	setPostReaction,
+} = await import("./community-api.ts");
 const { savedEntries } = await import("./library-api.ts");
 
 afterAll(() => {
@@ -114,6 +120,39 @@ describe("home feed", () => {
 			liked: true,
 			replyCount: 1,
 		});
+	});
+});
+
+describe("reactions of a post", () => {
+	it("are sent, named and turned off at their own addresses", async () => {
+		const asked: string[] = [];
+		const answers = [
+			{ reactions: [{ count: 1, emoji: "🔥", mine: true }] },
+			{ reactions: [{ count: 1, emoji: "🔥", others: 1, people: [] }] },
+			{ allow: false },
+		];
+		globalThis.fetch = Object.assign(
+			mock(async (input: RequestInfo | URL, init?: RequestInit) => {
+				asked.push(`${init?.method ?? "GET"} ${input} ${init?.body ?? ""}`);
+				return Response.json(answers[asked.length - 1]);
+			}),
+			{ preconnect: originalFetch.preconnect },
+		);
+
+		expect(await setPostReaction("p/1", "🔥", true)).toEqual([
+			{ count: 1, emoji: "🔥", mine: true },
+		]);
+		expect(await getReactionPeople("p1")).toEqual([
+			{ count: 1, emoji: "🔥", others: 1, people: [] },
+		]);
+		expect(await setAllowReactions("p1", false)).toEqual({ allow: false });
+
+		const base = "https://api.example.test/api/community";
+		expect(asked).toEqual([
+			`POST ${base}/feed/p%2F1/reactions {"emoji":"🔥","on":true}`,
+			`GET ${base}/posts/p1/reactions `,
+			`PUT ${base}/posts/p1/allow-reactions {"allow":false}`,
+		]);
 	});
 });
 

@@ -18,6 +18,7 @@ import {
 	draftOf,
 	POST_MAX_LENGTH,
 } from "@/src/components/composer/use-compose-form";
+import { PostEmojiButton } from "@/src/components/emoji/post-emoji-button";
 import { apiPatch } from "@/src/lib/api";
 import { problemText } from "@/src/lib/api-error";
 import { staffActions } from "../post-history/history-data";
@@ -79,6 +80,8 @@ function EditForm({
 	const [before] = useState(post);
 	const [draft, setDraft] = useState(() => draftOf(before.body));
 	const [saving, setSaving] = useState(false);
+	// The emoji picker is open: the row it was opened from stays.
+	const [held, setHeld] = useState(false);
 	const strip = usePostPhotos();
 	const { photos, restore } = strip;
 	const [filled, setFilled] = useState(false);
@@ -155,6 +158,7 @@ function EditForm({
 				}
 				autoFocus
 				bodyClassName="max-h-[45svh] overflow-y-auto overscroll-contain"
+				held={held}
 				initialMarkdown={before.body}
 				label={label}
 				media={
@@ -174,7 +178,10 @@ function EditForm({
 				open
 				placeholder={label}
 				tools={
-					canAddPhotos ? <PhotoPickerButton onPick={strip.add} /> : undefined
+					<>
+						{canAddPhotos && <PhotoPickerButton onPick={strip.add} />}
+						<PostEmojiButton onHeldChange={setHeld} />
+					</>
 				}
 			/>
 			{asking && (

@@ -9,7 +9,8 @@ const NOBODY = "deleted";
  * Deletes every post and reply of the person the way they would themselves:
  * a post with answers of others stays as a mark without text, photos or
  * likes, any other is removed, and the counts of the thread follow. Then the
- * marks, also those of posts deleted long ago, lose the name.
+ * marks, also those of posts deleted long ago, lose the name, and the posts of
+ * others lose the reactions of the person.
  */
 export async function removePosts(userId: string): Promise<void> {
 	const authorId = accountId(userId);
@@ -30,5 +31,16 @@ export async function removePosts(userId: string): Promise<void> {
 	await CommunityPost.updateMany(
 		{ authorId, deletedAt: { $ne: null } },
 		{ $set: { authorHandle: "", authorId: NOBODY, authorName: "" } }
+	);
+	const theirs = { by: authorId };
+	await CommunityPost.updateMany(
+		{
+			$or: [
+				{ reactions: { $elemMatch: theirs } },
+				{ reactionAlerts: { $elemMatch: theirs } },
+			],
+		},
+		{ $pull: { reactionAlerts: theirs, reactions: theirs } },
+		{ timestamps: false }
 	);
 }

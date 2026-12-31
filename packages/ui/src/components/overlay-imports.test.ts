@@ -20,7 +20,11 @@ const DESKTOP_ONLY: Record<string, string[]> = {
 		"drop-drawer-shared.tsx",
 		"menubar.tsx",
 	],
-	"@updatenight/ui/components/popover": ["popover-drawer.tsx"],
+	"@updatenight/ui/components/popover": [
+		"popover-drawer.tsx",
+		// The tray stands above the heart that is held, on phones too.
+		"reaction-tray.tsx",
+	],
 	"@updatenight/ui/components/sheet": ["credenza.tsx", "sidebar.tsx"],
 };
 

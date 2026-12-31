@@ -43,6 +43,7 @@ const ALL_ON = {
 	follow: true,
 	following: true,
 	job: true,
+	reaction: true,
 	reply: true,
 };
 
@@ -140,6 +141,7 @@ describe("GET /alerts/me", () => {
 					follow: false,
 					following: false,
 					job: false,
+					reaction: false,
 					reply: true,
 				},
 			},

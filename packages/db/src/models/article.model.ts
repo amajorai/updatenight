@@ -37,6 +37,8 @@ const articleDraftSchema = new Schema(
 		title: { type: String, default: "", maxlength: ARTICLE_TITLE_MAX_LENGTH },
 		cover: { type: String, default: null },
 		markdown: { type: String, default: "", maxlength: ARTICLE_MAX_LENGTH },
+		// The "Allow reactions" switch. Left out by pages from before it.
+		allowReactions: { type: Boolean },
 		savedAt: { type: Date, required: true },
 		// The editor (one open page) that saved it last. Null for older pages.
 		editor: { type: String, default: null },

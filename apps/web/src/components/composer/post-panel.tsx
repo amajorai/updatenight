@@ -8,10 +8,12 @@ import dynamic from "next/dynamic";
 import Link from "next/link";
 import type { DragEvent, KeyboardEvent } from "react";
 import { useState } from "react";
+import { PostEmojiButton } from "@/src/components/emoji/post-emoji-button";
 import { POST_PHOTOS_ENABLED } from "../community/post-photos/photo-flag";
 import { PhotoPickerButton } from "../community/post-photos/photo-picker-button";
 import { carriesFiles, filesOf } from "../community/post-photos/photo-rules";
 import { PhotoStrip } from "../community/post-photos/photo-strip";
+import { ReactionSwitch } from "../community/reactions/reaction-switch";
 import type { ComposerViewer } from "./composer-model";
 import { CrossPostPicker } from "./cross-post-picker";
 import { QUIET_BUTTON, ReplyChip, SOLID_BUTTON } from "./dock-parts";
@@ -47,10 +49,12 @@ export function postTypeLabel(value: PostType): string {
 	return POST_TYPES.find((type) => type.value === value)?.label ?? "Post";
 }
 
-/** A new post's choices: its kind and the project it is about. */
+/** A new post's choices: its kind, its project and whether it takes reactions. */
 export interface PostChoices {
+	allowReactions: boolean;
 	projectId: string;
 	projects: ShowcaseProject[];
+	setAllowReactions: (allow: boolean) => void;
 	setProjectId: (id: string) => void;
 	setType: (type: PostType) => void;
 	type: PostType;
@@ -176,6 +180,10 @@ export function PostPanel({
 					value={choices.projectId || NO_PROJECT}
 				/>
 			)}
+			<ReactionSwitch
+				on={choices.allowReactions}
+				onChange={choices.setAllowReactions}
+			/>
 			<CrossPostPicker onHeldChange={onHeldChange("cross-post")} />
 		</>
 	) : undefined;
@@ -266,9 +274,12 @@ export function PostPanel({
 						open
 						placeholder={prompt}
 						tools={
-							POST_PHOTOS_ENABLED ? (
-								<PhotoPickerButton onPick={photos.add} />
-							) : undefined
+							<>
+								{POST_PHOTOS_ENABLED && (
+									<PhotoPickerButton onPick={photos.add} />
+								)}
+								<PostEmojiButton onHeldChange={onHeldChange("emoji")} />
+							</>
 						}
 					/>
 				</div>

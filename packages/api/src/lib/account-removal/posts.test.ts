@@ -108,6 +108,20 @@ describe("removing the posts of an account", () => {
 		});
 	});
 
+	it("takes the reactions of the person off the posts of others", async () => {
+		const at = new Date("2026-01-01T00:00:00Z");
+		const kept = { at, by: "bob", emoji: "🔥" };
+		const theirs = post("bob", {
+			reactionAlerts: [{ at, by: "ada" }],
+			reactions: [{ at, by: "ada", emoji: "🔥" }, kept],
+		});
+		await removePosts("ada");
+		expect(row(theirs)).toMatchObject({
+			reactionAlerts: [],
+			reactions: [kept],
+		});
+	});
+
 	it("removes the text of an own article and leaves the others", async () => {
 		const own = post("ada", { article: { title: "Mine" } });
 		const theirs = post("bob", { article: { title: "Theirs" } });

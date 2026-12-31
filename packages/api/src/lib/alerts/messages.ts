@@ -21,6 +21,16 @@ export type AlertEvent =
 			postId: string;
 	  }
 	| {
+			type: "reaction";
+			actorName: string;
+			emoji: string;
+			/** What they reacted to. */
+			on: "post" | "reply";
+			postId: string;
+			/** The text of that post. */
+			text: string;
+	  }
+	| {
 			type: "follow";
 			actorName: string;
 			/** The follower's public handle; null without a public profile. */
@@ -86,6 +96,15 @@ export function buildAlert(event: AlertEvent): AlertMessage {
 				tag: `reply-${event.postId}`,
 				title: `${nameOf(event.actorName)} replied to you`,
 				type: "reply",
+			};
+		}
+		case "reaction": {
+			return {
+				body: snippet(event.text),
+				path: `/posts/${encodeURIComponent(event.postId)}`,
+				tag: `reaction-${event.postId}`,
+				title: `${nameOf(event.actorName)} reacted ${event.emoji} to your ${event.on}`,
+				type: "reaction",
 			};
 		}
 		case "follow": {

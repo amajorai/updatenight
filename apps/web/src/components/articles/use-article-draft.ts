@@ -42,8 +42,13 @@ export function savesDone(): Promise<unknown> {
 	return lastSave;
 }
 
-function contentOf({ cover, markdown, title }: ArticleContent) {
-	return { cover, markdown, title };
+function contentOf({
+	allowReactions = true,
+	cover,
+	markdown,
+	title,
+}: ArticleContent) {
+	return { allowReactions, cover, markdown, title };
 }
 
 const SHEET_CHECK_MS = 500;

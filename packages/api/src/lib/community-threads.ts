@@ -15,6 +15,7 @@ import {
 } from "./community-reply-groups.ts";
 import { heldForAuthor } from "./held-posts.ts";
 import type { PageQuery } from "./paged-find.ts";
+import { rootsWithReactions } from "./reaction-summary.ts";
 import { notReported, reportedPostIds } from "./reported-posts.ts";
 
 /**
@@ -160,14 +161,16 @@ export async function repliesPage(
 			.map((reply) => reply._id.toString()),
 		hiddenIds
 	);
+	// The replies of one page can hang from one thread only.
+	const roots = await rootsWithReactions(replies);
 	return {
 		items: replies.map((reply) => {
 			const group = groups.get(reply._id.toString()) ?? [];
 			const preview = group.slice(0, PREVIEW_REPLIES);
 			return {
 				moreReplies: group.length - preview.length,
-				post: publicPost(reply, viewerId),
-				preview: preview.map((answer) => publicPost(answer, viewerId)),
+				post: publicPost(reply, viewerId, roots),
+				preview: preview.map((answer) => publicPost(answer, viewerId, roots)),
 			};
 		}),
 		limit: query.limit,
@@ -215,6 +218,7 @@ async function ancestorsOf(
 	const { CommunityPost } = await import("@updatenight/db");
 	// A post the viewer reported keeps its place, without its words.
 	const reported = new Set(await reportedPostIds(viewerId));
+	const roots = await rootsWithReactions([post]);
 	const chain: PublicPost[] = [];
 	let nextId = post.replyToId ?? null;
 	while (nextId && chain.length < MAX_ANCESTORS) {
@@ -228,7 +232,7 @@ async function ancestorsOf(
 		chain.push(
 			reported.has(nextId)
 				? unavailablePost(nextId)
-				: publicPost(parent, viewerId)
+				: publicPost(parent, viewerId, roots)
 		);
 		nextId = parent.replyToId ?? null;
 	}
@@ -270,14 +274,20 @@ export async function loadPostThread(
 	if (post.deletedAt && (post.replyCount ?? 0) <= 0) {
 		return null;
 	}
-	const [ancestors, item, replies] = await Promise.all([
+	const [ancestors, item, replies, roots] = await Promise.all([
 		ancestorsOf(post, viewerId),
 		post.target
 			? threadItemOf(post.target.itemType, post.target.itemId)
 			: Promise.resolve(null),
 		repliesPage(postRepliesFilter(postId), query, viewerId),
+		rootsWithReactions([post]),
 	]);
-	return { ancestors, item, post: publicPost(post, viewerId), replies };
+	return {
+		ancestors,
+		item,
+		post: publicPost(post, viewerId, roots),
+		replies,
+	};
 }
 
 export interface ProfileReply {
@@ -336,7 +346,7 @@ export async function underWhatTheyAnswer(
 			);
 		}
 	}
-	const [parents, items] = await Promise.all([
+	const [parents, items, roots] = await Promise.all([
 		parentIds.length > 0
 			? CommunityPost.find({ _id: { $in: parentIds } }).lean<StoredPost[]>()
 			: Promise.resolve([] as StoredPost[]),
@@ -346,6 +356,7 @@ export async function underWhatTheyAnswer(
 					[key, await threadItemOf(target.itemType, target.itemId)] as const
 			)
 		),
+		rootsWithReactions(replies),
 	]);
 	const parentById = new Map(
 		parents.map((parent) => [parent._id.toString(), parent])
@@ -358,7 +369,7 @@ export async function underWhatTheyAnswer(
 		if (reply.replyToId) {
 			parentShape =
 				parent && canOpen(parent, viewerId) && !hidden.has(reply.replyToId)
-					? publicPost(parent, viewerId)
+					? publicPost(parent, viewerId, roots)
 					: unavailablePost(reply.replyToId);
 		}
 		const item =
@@ -366,6 +377,10 @@ export async function underWhatTheyAnswer(
 				? (itemByKey.get(`${reply.target.itemType}:${reply.target.itemId}`) ??
 					null)
 				: null;
-		return { item, parent: parentShape, reply: publicPost(reply, viewerId) };
+		return {
+			item,
+			parent: parentShape,
+			reply: publicPost(reply, viewerId, roots),
+		};
 	});
 }

@@ -14,6 +14,7 @@ import { communityProfileRoutes } from "./community-profile-routes.ts";
 import { communityProjectDomainRoutes } from "./community-project-domain-routes.ts";
 import { communityProjectRoutes } from "./community-project-routes.ts";
 import { communityQuickSearchRoutes } from "./community-quick-search.ts";
+import { communityReactionRoutes } from "./community-reaction-routes.ts";
 import { communitySectionRoutes } from "./community-section-routes.ts";
 import { profileImportRoutes } from "./profile-import-routes.ts";
 
@@ -23,6 +24,8 @@ const community = new Hono<AppEnv>();
 // order: feed, projects and talent, profile and people, events. Every route
 // keeps its own guards and validators inside its group module.
 community.route("/", communityFeedRoutes);
+// Emoji reactions, and the author's switch for them.
+community.route("/", communityReactionRoutes);
 // Photos of posts, and changes to a post by its author.
 community.route("/", communityPhotoRoutes);
 // The earlier versions of a post.

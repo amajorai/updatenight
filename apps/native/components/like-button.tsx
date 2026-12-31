@@ -1,90 +1,58 @@
 import { Ionicons } from "@expo/vector-icons";
-import { type Href, router } from "expo-router";
-import { cn, useThemeColor, useToast } from "heroui-native";
-import { useEffect, useState } from "react";
+import { cn, useThemeColor } from "heroui-native";
+import type { Ref } from "react";
 import { Pressable, Text, View } from "react-native";
 
-import { authClient } from "@/lib/auth-client";
-import { errorWords } from "@/lib/error-words";
+import { HoldButton } from "@/components/hold-button";
 import { compactNumber } from "@/lib/format";
+import { type Like, type LikeFields, useLike } from "@/lib/use-like";
 
-/**
- * The heart under a post, story or entry. Signed out, it opens sign in.
- * The count moves at once and settles on what the server answers.
- */
-export function LikeButton({
-	liked,
-	count,
-	onToggle,
+/** The heart with its count. On a post, holding it opens the reactions. */
+export function Heart({
 	label,
+	like,
+	onHold,
+	ref,
 }: {
-	liked: boolean;
-	count: number;
-	/** Saves what the person wants: liked, or not. */
-	onToggle: (liked: boolean) => Promise<{ liked: boolean; likeCount: number }>;
 	/** What is liked, for screen readers: "Like this story". */
 	label: string;
+	like: Like;
+	onHold?: () => void;
+	ref?: Ref<View>;
 }) {
-	const { data: session } = authClient.useSession();
-	const { toast } = useToast();
-	const [state, setState] = useState({ liked, count });
-	const [busy, setBusy] = useState(false);
 	const muted = useThemeColor("muted");
 	const danger = useThemeColor("danger");
-
-	useEffect(() => {
-		setState({ liked, count });
-	}, [liked, count]);
-
-	const press = async () => {
-		if (!session?.user) {
-			router.push("/sign-in" as Href);
-			return;
-		}
-		if (busy) {
-			return;
-		}
-		const before = state;
-		setBusy(true);
-		setState({
-			liked: !before.liked,
-			count: Math.max(0, before.count + (before.liked ? -1 : 1)),
-		});
-		try {
-			const answer = await onToggle(!before.liked);
-			setState({ liked: answer.liked, count: answer.likeCount });
-		} catch (error) {
-			setState(before);
-			toast.show({
-				variant: "danger",
-				label: errorWords(error),
-			});
-		} finally {
-			setBusy(false);
-		}
-	};
-
+	const { count, liked } = like;
 	return (
-		<Pressable
-			accessibilityLabel={state.liked ? `Unlike: ${label}` : label}
-			accessibilityRole="button"
-			accessibilityState={{ selected: state.liked }}
+		<HoldButton
+			accessibilityLabel={liked ? `Unlike: ${label}` : label}
+			accessibilityState={{ selected: liked }}
 			className="flex-row items-center gap-1.5 py-1 pr-2"
 			hitSlop={8}
-			onPress={press}
+			holdLabel="Add reaction"
+			onHold={onHold}
+			onPress={() => like.set(!liked)}
+			ref={ref}
 		>
 			<Ionicons
-				color={state.liked ? danger : muted}
-				name={state.liked ? "heart" : "heart-outline"}
+				color={liked ? danger : muted}
+				name={liked ? "heart" : "heart-outline"}
 				size={18}
 			/>
-			<Text
-				className={cn("text-sm", state.liked ? "text-danger" : "text-muted")}
-			>
-				{state.count > 0 ? compactNumber(state.count) : "Like"}
+			<Text className={cn("text-sm", liked ? "text-danger" : "text-muted")}>
+				{count > 0 ? compactNumber(count) : "Like"}
 			</Text>
-		</Pressable>
+		</HoldButton>
 	);
+}
+
+/** The heart under a news story or an entry. Signed out, it opens sign in. */
+export function LikeButton({
+	label,
+	...fields
+}: LikeFields & { label: string }) {
+	const like = useLike(fields);
+	return <Heart label={label} like={like} />;
 }
 
 /** The reply count under a post or story; opens its page when given one. */

@@ -14,6 +14,7 @@ const ALL_ON = {
 	follow: true,
 	following: true,
 	job: true,
+	reaction: true,
 	reply: true,
 };
 const TELEGRAM = {

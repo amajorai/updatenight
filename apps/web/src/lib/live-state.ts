@@ -1,4 +1,4 @@
-import type { CommunityPost } from "@updatenight/types";
+import type { CommunityPost, PostReaction } from "@updatenight/types";
 import type { MyAlerts } from "@updatenight/types/alerts";
 import type { MySocialLinks } from "@updatenight/types/social-links";
 import { useSyncExternalStore } from "react";
@@ -107,6 +107,15 @@ export const postLikes = createLiveState<{
 	liked?: boolean;
 	likeCount: number;
 }>();
+
+/** The reactions under a post or reply after the viewer pressed one, by post id. */
+export const postReactions = createLiveState<PostReaction[]>();
+
+/**
+ * "Allow reactions" of a post as its author last set it here, by post id. A
+ * reply follows the post that starts its thread.
+ */
+export const reactionSwitches = createLiveState<boolean>();
 
 /**
  * The reply count of a post or reply after the viewer answered under it

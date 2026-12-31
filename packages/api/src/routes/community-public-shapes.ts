@@ -5,7 +5,8 @@ import type {
 	ShowcaseProjectRecord,
 } from "@updatenight/db";
 import type { ReportReason } from "@updatenight/db/report-kinds";
-import type { PostAttachment } from "@updatenight/types";
+import type { PostAttachment, PostReaction } from "@updatenight/types";
+import { shownReactions } from "../lib/reaction-summary.ts";
 
 // The public JSON shapes of community records. Fields not listed here (the
 // owner ids, the full like and participant lists) never leave the API.
@@ -81,10 +82,12 @@ export type PostShapeFields = Pick<
 	Partial<
 		Pick<
 			CommunityPostRecord,
+			| "allowReactions"
 			| "article"
 			| "attachments"
 			| "deletedAt"
 			| "edit"
+			| "reactions"
 			| "replyCount"
 			| "replyToId"
 			| "rootId"
@@ -144,6 +147,8 @@ export interface PublicPost {
 	likeCount: number;
 	liked: boolean;
 	projectId?: string;
+	/** Left out while the author has reactions off. */
+	reactions?: PostReaction[];
 	replyCount: number;
 	replyToId: string | null;
 	rootId: string | null;
@@ -174,9 +179,14 @@ function editedMark(
 	};
 }
 
+/**
+ * `openRoots` are the threads whose author has reactions on
+ * (`rootsWithReactions`). Without it a reply shows none.
+ */
 export function publicPost(
 	post: PostShapeFields,
-	viewerId?: string
+	viewerId?: string,
+	openRoots?: ReadonlySet<string>
 ): PublicPost {
 	const base = {
 		id: post._id.toString(),
@@ -210,6 +220,7 @@ export function publicPost(
 		liked: viewerId ? post.likedBy.includes(viewerId) : false,
 		likeCount: post.likedBy.length,
 		projectId: post.projectId ?? undefined,
+		...shownReactions(post, viewerId, openRoots),
 		tags: post.tags,
 		type: post.type,
 		...(post.viewCount ? { viewCount: post.viewCount } : {}),

@@ -105,6 +105,7 @@ describe("a draft of an article", () => {
 		expect(answer.cache).toBe("private, no-store");
 		expect(answer.body.article).toEqual({
 			...TEXT,
+			allowReactions: true,
 			id: FIRST,
 			published: false,
 			savedAt: expect.any(String),
@@ -276,6 +277,7 @@ describe("changing an article that is out", () => {
 		await publish(FIRST);
 		expect((await edit(FIRST)).body.article).toEqual({
 			...TEXT,
+			allowReactions: true,
 			id: FIRST,
 			published: true,
 			savedAt: null,

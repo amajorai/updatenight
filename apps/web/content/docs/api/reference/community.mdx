@@ -16,6 +16,15 @@ _openapi:
       title: Like or unlike a post
       url: '#like-or-unlike-a-post'
     - depth: 2
+      title: React to a post with an emoji
+      url: '#react-to-a-post-with-an-emoji'
+    - depth: 2
+      title: List who reacted to a post
+      url: '#list-who-reacted-to-a-post'
+    - depth: 2
+      title: Turn reactions on your post on or off
+      url: '#turn-reactions-on-your-post-on-or-off'
+    - depth: 2
       title: Get a post and its thread
       url: '#get-a-post-and-its-thread'
     - depth: 2
@@ -86,6 +95,12 @@ _openapi:
         id: create-a-post-or-a-reply
       - content: Like or unlike a post
         id: like-or-unlike-a-post
+      - content: React to a post with an emoji
+        id: react-to-a-post-with-an-emoji
+      - content: List who reacted to a post
+        id: list-who-reacted-to-a-post
+      - content: Turn reactions on your post on or off
+        id: turn-reactions-on-your-post-on-or-off
       - content: Get a post and its thread
         id: get-a-post-and-its-thread
       - content: Delete your post or reply
@@ -150,6 +165,26 @@ _openapi:
           Toggles the caller's like on a published post or reply and returns the
           new state. No body is read.
         heading: like-or-unlike-a-post
+      - content: >-
+          Adds the caller's reaction to a published post or reply, or takes it
+          back, and returns the reactions of the post. The body names the wanted
+          state, so sending it twice changes nothing. The author decides with
+          "Allow reactions": off by default on posts, on by default on articles,
+          and a reply follows the post that starts its thread. One person can
+          add up to 5 different reactions to a post. A heart is a like and is
+          refused here.
+        heading: react-to-a-post-with-an-emoji
+      - content: >-
+          Returns each reaction of a post or reply with the people who chose it,
+          the last one first. Only people with a public page are named, at most
+          50 for each reaction; `others` counts the rest. Whoever can open the
+          post can read it, while its author has reactions on.
+        heading: list-who-reacted-to-a-post
+      - content: >-
+          Changes "Allow reactions" of one of the caller's own posts or
+          articles. Off hides the reactions and keeps them; on brings them back.
+          Replies have no switch of their own.
+        heading: turn-reactions-on-your-post-on-or-off
       - content: >-
           Returns a post or reply with the posts above it, the news story or
           catalog entry its thread hangs from, and the first page of its direct
@@ -274,7 +309,7 @@ export default function Layout(props) {
   return (
     <>
       {props.children}
-      <Comp document="updatenight-public" webhooks={[]} operations={[{"path":"/api/community/feed","method":"get"},{"path":"/api/community/feed","method":"post"},{"path":"/api/community/feed/{postId}/like","method":"post"},{"path":"/api/community/posts/{postId}","method":"get"},{"path":"/api/community/posts/{postId}","method":"delete"},{"path":"/api/community/posts/{postId}/replies","method":"get"},{"path":"/api/community/items/{type}/{id}/replies","method":"get"},{"path":"/api/community/projects","method":"get"},{"path":"/api/community/projects","method":"post"},{"path":"/api/community/projects/{projectId}","method":"get"},{"path":"/api/community/projects/{projectId}/domain","method":"get"},{"path":"/api/community/projects/{projectId}/domain","method":"post"},{"path":"/api/community/projects/{projectId}/domain","method":"delete"},{"path":"/api/community/projects/{projectId}/domain/check","method":"post"},{"path":"/api/community/talent","method":"get"},{"path":"/api/community/map","method":"get"},{"path":"/api/community/people/{handle}","method":"get"},{"path":"/api/community/profile/self","method":"get"},{"path":"/api/community/profile/self","method":"put"},{"path":"/api/community/events","method":"get"},{"path":"/api/community/events","method":"post"},{"path":"/api/community/events/{eventId}","method":"get"},{"path":"/api/community/events/{eventId}/join","method":"post"},{"path":"/api/community/events/{eventId}/leave","method":"post"}]} showTitle showDescription />
+      <Comp document="updatenight-public" webhooks={[]} operations={[{"path":"/api/community/feed","method":"get"},{"path":"/api/community/feed","method":"post"},{"path":"/api/community/feed/{postId}/like","method":"post"},{"path":"/api/community/feed/{postId}/reactions","method":"post"},{"path":"/api/community/posts/{postId}/reactions","method":"get"},{"path":"/api/community/posts/{postId}/allow-reactions","method":"put"},{"path":"/api/community/posts/{postId}","method":"get"},{"path":"/api/community/posts/{postId}","method":"delete"},{"path":"/api/community/posts/{postId}/replies","method":"get"},{"path":"/api/community/items/{type}/{id}/replies","method":"get"},{"path":"/api/community/projects","method":"get"},{"path":"/api/community/projects","method":"post"},{"path":"/api/community/projects/{projectId}","method":"get"},{"path":"/api/community/projects/{projectId}/domain","method":"get"},{"path":"/api/community/projects/{projectId}/domain","method":"post"},{"path":"/api/community/projects/{projectId}/domain","method":"delete"},{"path":"/api/community/projects/{projectId}/domain/check","method":"post"},{"path":"/api/community/talent","method":"get"},{"path":"/api/community/map","method":"get"},{"path":"/api/community/people/{handle}","method":"get"},{"path":"/api/community/profile/self","method":"get"},{"path":"/api/community/profile/self","method":"put"},{"path":"/api/community/events","method":"get"},{"path":"/api/community/events","method":"post"},{"path":"/api/community/events/{eventId}","method":"get"},{"path":"/api/community/events/{eventId}/join","method":"post"},{"path":"/api/community/events/{eventId}/leave","method":"post"}]} showTitle showDescription />
     </>
   );
 }

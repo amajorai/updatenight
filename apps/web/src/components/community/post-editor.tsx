@@ -127,10 +127,17 @@ const WHILE_WRITING =
 /**
  * Keeps the cursor in the text while a control of the row is pressed, and with
  * it the selection. Safari gives a pressed button no focus, so without this the
- * row would fold under the pointer and the press would be lost.
+ * row would fold under the pointer and the press would be lost. A list opened
+ * from the row reaches here too, though it is not in it: its search needs the
+ * focus.
  */
 function keepFocus(event: MouseEvent) {
-	event.preventDefault();
+	if (
+		event.target instanceof Node &&
+		event.currentTarget.contains(event.target)
+	) {
+		event.preventDefault();
+	}
 }
 
 function ToolButton({ tool }: { tool: Tool }) {
@@ -354,7 +361,10 @@ export default function PostEditor({
 								// biome-ignore lint/a11y/noStaticElementInteractions: only keeps the focus where it is, the controls inside do the work
 								// biome-ignore lint/a11y/noNoninteractiveElementInteractions: only keeps the focus where it is, the controls inside do the work
 								<div
-									className={cn(WHILE_WRITING, "min-w-0 flex-auto gap-1.5")}
+									className={cn(
+										WHILE_WRITING,
+										"min-w-0 flex-auto flex-wrap gap-1.5"
+									)}
 									onMouseDown={keepFocus}
 								>
 									{extras}

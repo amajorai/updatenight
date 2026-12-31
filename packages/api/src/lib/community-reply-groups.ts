@@ -7,6 +7,7 @@ import {
 } from "../routes/community-public-shapes.ts";
 import type { PageQuery } from "./paged-find.ts";
 import { pageSkip } from "./paged-find.ts";
+import { rootsWithReactions } from "./reaction-summary.ts";
 import { notReported, reportedPostIds } from "./reported-posts.ts";
 
 /**
@@ -183,10 +184,10 @@ export async function answersPage(
 ): Promise<AnswersPage> {
 	const hiddenIds = await reportedPostIds(viewerId);
 	const group = (await groupsOf([replyId], hiddenIds)).get(replyId) ?? [];
+	const answers = group.slice(query.offset, query.offset + query.limit);
+	const roots = await rootsWithReactions(answers);
 	return {
-		items: group
-			.slice(query.offset, query.offset + query.limit)
-			.map((answer) => publicPost(answer, viewerId)),
+		items: answers.map((answer) => publicPost(answer, viewerId, roots)),
 		limit: query.limit,
 		offset: query.offset,
 		total: group.length,

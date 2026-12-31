@@ -12,10 +12,11 @@ import {
 	View,
 } from "react-native";
 
-import { entryWebPath, ShareButton } from "@/components/cards";
+import { entryWebPath } from "@/components/cards";
 import { LikeButton, ReplyCount } from "@/components/like-button";
 import { Replies } from "@/components/replies";
 import { SaveButton } from "@/components/save-button";
+import { ShareButton } from "@/components/share-button";
 import { Avatar, Badge, ErrorState, LoadingState } from "@/components/ui";
 import { entryKindFrom, getEntry } from "@/lib/api";
 import {

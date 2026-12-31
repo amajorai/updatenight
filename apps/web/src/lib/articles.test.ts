@@ -80,6 +80,11 @@ describe("what is written", () => {
 			false
 		);
 	});
+
+	test("the reactions switch counts, and is on when nothing is said", () => {
+		expect(sameArticle(empty, { ...empty, allowReactions: true })).toBe(true);
+		expect(sameArticle(empty, { ...empty, allowReactions: false })).toBe(false);
+	});
 });
 
 describe("saveDelay", () => {

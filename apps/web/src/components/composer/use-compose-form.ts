@@ -33,6 +33,7 @@ const HTTP_NO_PROFILE = 409;
 export type ComposeTarget =
 	| { kind: "reply"; to: ReplyTo }
 	| {
+			allowReactions: boolean;
 			/** The saved draft the post was written from, which goes with it. */
 			draftKey: string | null;
 			kind: "post";
@@ -72,6 +73,7 @@ function payloadOf(
 ) {
 	if (target.kind === "post") {
 		return buildPostPayload({
+			allowReactions: target.allowReactions,
 			draft,
 			photos,
 			projectId: target.projectId,

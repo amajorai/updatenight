@@ -8,6 +8,7 @@ import communityFeedPaths from "../../../openapi/paths/community-feed.json";
 import communityHistoryPaths from "../../../openapi/paths/community-history.json";
 import communityPeoplePaths from "../../../openapi/paths/community-people.json";
 import communityProjectsPaths from "../../../openapi/paths/community-projects.json";
+import communityReactionsPaths from "../../../openapi/paths/community-reactions.json";
 import communityThreadsPaths from "../../../openapi/paths/community-threads.json";
 import entriesPaths from "../../../openapi/paths/entries.json";
 import eventWebhooksPaths from "../../../openapi/paths/event-webhooks.json";
@@ -29,6 +30,7 @@ import eventWebhookSchemas from "../../../openapi/schemas/event-webhooks.json";
 import librarySchemas from "../../../openapi/schemas/library.json";
 import newsSchemas from "../../../openapi/schemas/news.json";
 import postHistorySchemas from "../../../openapi/schemas/post-history.json";
+import postReactionSchemas from "../../../openapi/schemas/post-reactions.json";
 import projectDomainSchemas from "../../../openapi/schemas/project-domain.json";
 import requestSponsorshipSchemas from "../../../openapi/schemas/requests-sponsorships.json";
 import commonSchemas from "../../../openapi/schemas/responses-common.json";
@@ -58,6 +60,7 @@ export const PATH_PARTS: readonly Part[] = [
 	libraryCollectionsPaths,
 	librarySavesPaths,
 	communityFeedPaths,
+	communityReactionsPaths,
 	communityThreadsPaths,
 	communityHistoryPaths,
 	communityProjectsPaths,
@@ -79,6 +82,7 @@ export const SCHEMA_PARTS: readonly Part[] = [
 	securityAdvisoriesSchemas,
 	librarySchemas,
 	communitySchemas,
+	postReactionSchemas,
 	postHistorySchemas,
 	projectDomainSchemas,
 	communityProjectSchemas,

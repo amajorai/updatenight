@@ -15,8 +15,10 @@ import {
 	Quote,
 } from "lucide-react";
 import { toolButtonClass } from "@/src/components/community/composer-tool";
+import { EmojiButton } from "@/src/components/emoji/emoji-button";
 import {
 	insertCode,
+	insertEmoji,
 	type LineStyle,
 	type Selected,
 	type TextEdit,
@@ -81,10 +83,13 @@ function ToolButton({
 /** The buttons above the text. On a narrow screen the row scrolls sideways. */
 export function ArticleToolbar({
 	edit,
+	onBack,
 	onLink,
 	onPicture,
 }: {
 	edit: EditText;
+	/** Puts the cursor back in the text. */
+	onBack: () => void;
 	onLink: () => void;
 	onPicture: () => void;
 }) {
@@ -105,6 +110,13 @@ export function ArticleToolbar({
 			{WORDS.map(button)}
 			<ToolButton icon={Link2} label="Link" onClick={onLink} />
 			<ToolButton icon={ImagePlus} label="Picture" onClick={onPicture} />
+			<EmojiButton
+				className={cn(toolButtonClass(), "pointer-coarse:size-10")}
+				iconClassName="size-[17px]"
+				onBack={onBack}
+				onInsert={(emoji) => edit((selected) => insertEmoji(selected, emoji))}
+				side="bottom"
+			/>
 			{BLOCKS.map(button)}
 		</div>
 	);

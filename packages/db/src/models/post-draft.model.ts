@@ -34,6 +34,7 @@ const postDraftSchema = new Schema(
 		type: { type: String, enum: COMMUNITY_POST_TYPES, required: true },
 		projectId: { type: String, default: null },
 		photos: { type: [photoSchema], default: [] },
+		allowReactions: { type: Boolean },
 		savedAt: { type: Date, required: true },
 	},
 	{ collection: "post_drafts", versionKey: false }

@@ -10,6 +10,7 @@ import type { PostDraftInput } from "./community-schemas.ts";
 
 function savedDraft(draft: PostDraftRecord): SavedPostDraft {
 	return {
+		...(draft.allowReactions && { allowReactions: true }),
 		key: draft.key,
 		markdown: draft.markdown,
 		photos: draft.photos.map(({ alt, id, name, url }) => ({

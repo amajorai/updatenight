@@ -1,0 +1,325 @@
+{
+  "/api/community/feed/{postId}/reactions": {
+    "post": {
+      "operationId": "setPostReaction",
+      "tags": ["Community"],
+      "summary": "React to a post with an emoji",
+      "description": "Adds the caller's reaction to a published post or reply, or takes it back, and returns the reactions of the post. The body names the wanted state, so sending it twice changes nothing. The author decides with \"Allow reactions\": off by default on posts, on by default on articles, and a reply follows the post that starts its thread. One person can add up to 5 different reactions to a post. A heart is a like and is refused here.",
+      "security": [
+        {
+          "bearerAuth": []
+        },
+        {
+          "sessionCookie": []
+        }
+      ],
+      "parameters": [
+        {
+          "name": "postId",
+          "in": "path",
+          "required": true,
+          "description": "Id of the post or reply.",
+          "schema": {
+            "type": "string"
+          },
+          "example": "66db00000000000000000000"
+        }
+      ],
+      "requestBody": {
+        "required": true,
+        "content": {
+          "application/json": {
+            "schema": {
+              "type": "object",
+              "properties": {
+                "emoji": {
+                  "type": "string",
+                  "description": "One emoji of the standard set."
+                },
+                "on": {
+                  "type": "boolean",
+                  "description": "True to add the reaction, false to take it back."
+                }
+              },
+              "required": ["emoji", "on"]
+            },
+            "example": {
+              "emoji": "🔥",
+              "on": true
+            }
+          }
+        }
+      },
+      "responses": {
+        "200": {
+          "description": "The reactions of the post now.",
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "reactions": {
+                    "type": "array",
+                    "items": {
+                      "$ref": "#/components/schemas/PostReaction"
+                    }
+                  }
+                },
+                "required": ["reactions"]
+              },
+              "example": {
+                "reactions": [
+                  {
+                    "count": 3,
+                    "emoji": "🔥",
+                    "mine": true
+                  }
+                ]
+              }
+            }
+          }
+        },
+        "400": {
+          "description": "Not one emoji, or a heart.",
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/Error"
+              },
+              "example": {
+                "error": "Use one emoji."
+              }
+            }
+          }
+        },
+        "401": {
+          "$ref": "#/components/responses/Unauthorized"
+        },
+        "403": {
+          "description": "The author has reactions off, or one of the two blocked the other.",
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/Error"
+              },
+              "example": {
+                "error": "The author turned reactions off."
+              }
+            }
+          }
+        },
+        "404": {
+          "description": "No published post with this id, or it was deleted.",
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/Error"
+              },
+              "example": {
+                "error": "Post not found."
+              }
+            }
+          }
+        },
+        "409": {
+          "description": "The caller has 5 reactions on the post, or the post has 20 different ones.",
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/Error"
+              },
+              "example": {
+                "error": "There is no room for another reaction."
+              }
+            }
+          }
+        },
+        "429": {
+          "$ref": "#/components/responses/TooManyWrites"
+        }
+      }
+    }
+  },
+  "/api/community/posts/{postId}/reactions": {
+    "get": {
+      "operationId": "listPostReactions",
+      "tags": ["Community"],
+      "summary": "List who reacted to a post",
+      "description": "Returns each reaction of a post or reply with the people who chose it, the last one first. Only people with a public page are named, at most 50 for each reaction; `others` counts the rest. Whoever can open the post can read it, while its author has reactions on.",
+      "security": [
+        {},
+        {
+          "bearerAuth": []
+        },
+        {
+          "sessionCookie": []
+        }
+      ],
+      "parameters": [
+        {
+          "name": "postId",
+          "in": "path",
+          "required": true,
+          "description": "Id of the post or reply.",
+          "schema": {
+            "type": "string"
+          },
+          "example": "66db00000000000000000000"
+        }
+      ],
+      "responses": {
+        "200": {
+          "description": "Who reacted, by reaction.",
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "reactions": {
+                    "type": "array",
+                    "items": {
+                      "$ref": "#/components/schemas/ReactionPeople"
+                    }
+                  }
+                },
+                "required": ["reactions"]
+              },
+              "example": {
+                "reactions": [
+                  {
+                    "count": 3,
+                    "emoji": "🔥",
+                    "others": 2,
+                    "people": [
+                      {
+                        "handle": "ada",
+                        "image": null,
+                        "name": "Ada"
+                      }
+                    ]
+                  }
+                ]
+              }
+            }
+          }
+        },
+        "404": {
+          "description": "No published post with this id, or its author has reactions off.",
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/Error"
+              },
+              "example": {
+                "error": "Post not found."
+              }
+            }
+          }
+        }
+      }
+    }
+  },
+  "/api/community/posts/{postId}/allow-reactions": {
+    "put": {
+      "operationId": "setAllowReactions",
+      "tags": ["Community"],
+      "summary": "Turn reactions on your post on or off",
+      "description": "Changes \"Allow reactions\" of one of the caller's own posts or articles. Off hides the reactions and keeps them; on brings them back. Replies have no switch of their own.",
+      "security": [
+        {
+          "bearerAuth": []
+        },
+        {
+          "sessionCookie": []
+        }
+      ],
+      "parameters": [
+        {
+          "name": "postId",
+          "in": "path",
+          "required": true,
+          "description": "Id of the caller's post or article.",
+          "schema": {
+            "type": "string"
+          },
+          "example": "66db00000000000000000000"
+        }
+      ],
+      "requestBody": {
+        "required": true,
+        "content": {
+          "application/json": {
+            "schema": {
+              "type": "object",
+              "properties": {
+                "allow": {
+                  "type": "boolean"
+                }
+              },
+              "required": ["allow"]
+            },
+            "example": {
+              "allow": true
+            }
+          }
+        }
+      },
+      "responses": {
+        "200": {
+          "description": "The new state, with the reactions that are shown again when they were turned on.",
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "allow": {
+                    "type": "boolean"
+                  },
+                  "reactions": {
+                    "type": "array",
+                    "items": {
+                      "$ref": "#/components/schemas/PostReaction"
+                    }
+                  }
+                },
+                "required": ["allow"]
+              },
+              "example": {
+                "allow": true,
+                "reactions": [
+                  {
+                    "count": 3,
+                    "emoji": "🔥",
+                    "mine": false
+                  }
+                ]
+              }
+            }
+          }
+        },
+        "401": {
+          "$ref": "#/components/responses/Unauthorized"
+        },
+        "403": {
+          "$ref": "#/components/responses/UntrustedOrigin"
+        },
+        "404": {
+          "description": "Not one of the caller's published posts.",
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/Error"
+              },
+              "example": {
+                "error": "Post not found."
+              }
+            }
+          }
+        },
+        "429": {
+          "$ref": "#/components/responses/TooManyWrites"
+        }
+      }
+    }
+  }
+}

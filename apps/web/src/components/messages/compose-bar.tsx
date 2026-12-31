@@ -3,6 +3,7 @@
 import { MESSAGE_MAX_LENGTH } from "@updatenight/types";
 import { ArrowUp } from "lucide-react";
 import { type KeyboardEvent, useId, useRef } from "react";
+import { FieldEmojiButton } from "@/src/components/emoji/field-emoji-button";
 import { useGrowingField } from "@/src/hooks/use-growing-field";
 import { useLiveState } from "@/src/lib/live-state";
 import { messageDrafts } from "./message-state";
@@ -83,6 +84,12 @@ export function ComposeBar({
 						<span className="sr-only"> characters left</span>
 					</span>
 				)}
+				<FieldEmojiButton
+					className="-mr-1 flex size-9 shrink-0 cursor-pointer items-center justify-center rounded-full text-foreground/60 outline-none transition-colors hover:text-foreground focus-visible:ring-2 focus-visible:ring-ring"
+					field={field}
+					max={MESSAGE_MAX_LENGTH}
+					onText={(text) => messageDrafts.set(conversationId, text)}
+				/>
 				<button
 					aria-label="Send"
 					className="flex size-9 shrink-0 cursor-pointer items-center justify-center rounded-full bg-foreground text-background outline-none transition-opacity focus-visible:ring-2 focus-visible:ring-ring disabled:cursor-default disabled:opacity-35"

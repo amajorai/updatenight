@@ -29,6 +29,7 @@ import {
 	type PostSending,
 } from "./post-sending.ts";
 import { PHOTO_NOT_FOUND, PostWriteError } from "./post-write-error.ts";
+import { rootsWithReactions } from "./reaction-summary.ts";
 import { plainPostText } from "./social-links/text.ts";
 import { countUpTheThread } from "./thread-counts.ts";
 
@@ -220,6 +221,7 @@ async function writeCommunityPost(
 		throw new PostWriteError("too_many_writes", "Too many requests");
 	}
 	const photos = await photosOfNewPost(userId, input);
+	const { allowReactions } = input as Partial<NewPostInput>;
 	await article?.store();
 	const wait = alertsWait();
 	const write = CommunityPost.create({
@@ -240,7 +242,11 @@ async function writeCommunityPost(
 					target: place.target,
 					type: "reply",
 				}
-			: { projectId: input.projectId, type: input.type ?? "discussion" }),
+			: {
+					...(allowReactions !== undefined && { allowReactions }),
+					projectId: input.projectId,
+					type: input.type ?? "discussion",
+				}),
 	});
 	const post = await write.catch(async (error: unknown) => {
 		// No post, so its photos are free for the next try.
@@ -270,7 +276,8 @@ async function writeCommunityPost(
 			place
 		);
 	}
-	return { id, post: publicPost(saved, userId) };
+	const roots = await rootsWithReactions([saved]);
+	return { id, post: publicPost(saved, userId, roots) };
 }
 
 /** One of the user's own posts, or null when it is not theirs or is gone. */
@@ -428,7 +435,15 @@ async function markDeleted(userId: string, postId: string) {
 			{ ...own, ...atVersion(found) },
 			{
 				$set: { body: "", deletedAt: new Date(), likedBy: [], tags: [] },
-				$unset: { article: 1, attachments: 1, postKey: 1, projectId: 1 },
+				$unset: {
+					allowReactions: 1,
+					article: 1,
+					attachments: 1,
+					postKey: 1,
+					projectId: 1,
+					reactionAlerts: 1,
+					reactions: 1,
+				},
 			}
 		)
 			.select("_id article replyToId status")

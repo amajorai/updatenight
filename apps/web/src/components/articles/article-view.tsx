@@ -12,9 +12,11 @@ import Link from "next/link";
 import { useRouter } from "next/navigation";
 import type { ReactNode } from "react";
 import { BackButton } from "@/src/components/back-button";
+import { HeartButton } from "@/src/components/community/reactions/heart-button";
+import { ReactionChips } from "@/src/components/community/reactions/reaction-chips";
+import { usePostReactions } from "@/src/components/community/reactions/use-post-reactions";
 import { HeldNote } from "@/src/components/community/thread/held-note";
 import {
-	LikeButton,
 	PostShareButton,
 	ReplyLink,
 	ROW_ACTIONS,
@@ -96,26 +98,31 @@ function ArticleButtons({
 	post: CommunityPost;
 	signedIn: boolean;
 }) {
-	const like = usePostLike(post, signedIn, articlePath(post.id));
+	const path = articlePath(post.id);
+	const like = usePostLike(post, signedIn, path);
+	const reactions = usePostReactions(post, signedIn, path, like.likeOnce);
 	const replyCount = useLiveState(postReplyCounts, post.id) ?? post.replyCount;
 	const onScreen = useCountsOnScreen(`post:${post.id}`);
 	return (
-		<div className={cn(ROW_ACTIONS, "mt-7")} ref={onScreen}>
-			<LikeButton like={like} />
-			<ReplyLink
-				count={replyCount}
-				href="#reply"
-				onOpen={(event) => {
-					event.preventDefault();
-					requestReply({ handle: post.author.handle, id: post.id });
-				}}
-			/>
-			<ViewCount
-				count={post.viewCount}
-				statsHref={mine ? postStatsPath(post.id) : undefined}
-			/>
-			<PostShareButton post={post} />
-		</div>
+		<>
+			<div className={cn(ROW_ACTIONS, "mt-7")} ref={onScreen}>
+				<HeartButton like={like} reactions={reactions} />
+				<ReplyLink
+					count={replyCount}
+					href="#reply"
+					onOpen={(event) => {
+						event.preventDefault();
+						requestReply({ handle: post.author.handle, id: post.id });
+					}}
+				/>
+				<ViewCount
+					count={post.viewCount}
+					statsHref={mine ? postStatsPath(post.id) : undefined}
+				/>
+				<PostShareButton post={post} />
+			</div>
+			<ReactionChips reactions={reactions} />
+		</>
 	);
 }
 

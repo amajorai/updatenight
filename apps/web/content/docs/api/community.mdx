@@ -65,7 +65,12 @@ An edited post has an edited field with the time of the last change, and byModer
 ### React and delete
 
 - POST /api/community/feed/:postId/like toggles the signed-in user's like on a post or reply.
+- POST /api/community/feed/:postId/reactions adds an emoji reaction (emoji, on: true) or takes it back (on: false). Sending it twice changes nothing. A heart is a like and is refused here.
+- GET /api/community/posts/:postId/reactions returns who reacted. Only people with a public page are named.
+- PUT /api/community/posts/:postId/allow-reactions turns reactions on one of the signed-in user's posts or articles on or off (allow).
 - DELETE /api/community/posts/:postId deletes one of the signed-in user's posts or replies. A post that still has replies stays in its thread with gone set to deleted and no content.
+
+A post has a reactions field only while its author allows them; otherwise it is left out. Posts start with reactions off, unless allowReactions is true when they are created, and articles start with them on. A reply follows the post that starts its thread. Hearts are counted only in likeCount. Turning reactions off hides them and keeps them.
 
 ## Projects
 

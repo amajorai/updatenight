@@ -61,6 +61,25 @@ const articleCardSchema = new Schema(
 	{ _id: false, versionKey: false }
 );
 
+/** One person's emoji on a post. Who it was stays with the server. */
+const reactionSchema = new Schema(
+	{
+		emoji: { type: String, required: true },
+		by: { type: String, required: true },
+		at: { type: Date, required: true },
+	},
+	{ _id: false, versionKey: false }
+);
+
+/** When the author was last told that this person reacted. */
+const reactionAlertSchema = new Schema(
+	{
+		by: { type: String, required: true },
+		at: { type: Date, required: true },
+	},
+	{ _id: false, versionKey: false }
+);
+
 /**
  * The version the post shows now, once it was changed. The versions before it
  * are in `post_revisions` (PostRevision).
@@ -111,6 +130,13 @@ const communityPostSchema = new Schema(
 		projectId: { type: String },
 		tags: { type: [String], default: [] },
 		likedBy: { type: [String], default: [] },
+		// The author's "Allow reactions" switch. Left out until they set it:
+		// then an article takes reactions and any other post does not. A reply
+		// follows the first post of its thread.
+		allowReactions: { type: Boolean },
+		// Kept while the switch is off, so turning it on brings them back.
+		reactions: { type: [reactionSchema], default: undefined },
+		reactionAlerts: { type: [reactionAlertSchema], default: undefined },
 		replyToId: { type: String, default: null },
 		rootId: { type: String, default: null },
 		target: { type: replyTargetSchema, default: null },

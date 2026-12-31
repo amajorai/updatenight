@@ -1,4 +1,5 @@
 import type { ArticleCard } from "./article.ts";
+import type { PostReaction } from "./reactions.ts";
 
 export const BUILDER_ACCOUNT_TYPES = ["builder", "employer"] as const;
 export const BUILD_PROJECT_TYPES = [
@@ -84,6 +85,8 @@ export interface PostDraftPhoto {
 
 /** A post saved with "Save draft", which only its writer can read. */
 export interface SavedPostDraft {
+	/** Set when people can react to the post once it is out. */
+	allowReactions?: boolean;
 	/** Made in the browser, so saving again never makes a second draft. */
 	key: string;
 	markdown: string;
@@ -136,6 +139,11 @@ export interface CommunityPost {
 	likeCount: number;
 	liked: boolean;
 	projectId?: string;
+	/**
+	 * The emoji reactions, in the order they were first used. Left out while
+	 * the author has reactions off; a reply follows the first post of its thread.
+	 */
+	reactions?: PostReaction[];
 	/** Direct replies to this post. */
 	replyCount: number;
 	/** The post this one answers; null for a post that starts a thread. */

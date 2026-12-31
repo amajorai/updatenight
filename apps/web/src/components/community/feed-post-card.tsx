@@ -34,8 +34,10 @@ import { PostMedia } from "./photo-grid/post-media";
 import { PostBody } from "./post-body";
 import { EditedLabel } from "./post-history/edited-label";
 import { POST_TYPE_LABELS } from "./post-type-labels";
+import { HeartButton } from "./reactions/heart-button";
+import { ReactionChips } from "./reactions/reaction-chips";
+import { usePostReactions } from "./reactions/use-post-reactions";
 import {
-	LikeButton,
 	ReplyLink,
 	ROW_ACTIONS,
 	usePostLike,
@@ -142,6 +144,12 @@ function PostCard({
 	);
 	const signals = useCardSignals({ id: initialPost.id, type: "post" });
 	const like = usePostLike(initialPost, authenticated, "/");
+	const reactions = usePostReactions(
+		initialPost,
+		authenticated,
+		"/",
+		like.likeOnce
+	);
 	// The author's own post: its eye opens the post's stats.
 	const mine = isOwnHandle(useOwnHandle(), initialPost.author.handle);
 	const [expanded, setExpanded] = useState(false);
@@ -284,7 +292,7 @@ function PostCard({
 					<PostTags tags={extraTags} />
 
 					<div className={ROW_ACTIONS} ref={onScreen}>
-						<LikeButton like={like} />
+						<HeartButton like={like} reactions={reactions} />
 						<ReplyLink
 							count={replyCount}
 							href={path}
@@ -300,6 +308,7 @@ function PostCard({
 							{typeLabel}
 						</span>
 					</div>
+					<ReactionChips reactions={reactions} />
 					<MoreLikeThisNote className="mt-1" feedback={feedback} />
 				</div>
 			</div>

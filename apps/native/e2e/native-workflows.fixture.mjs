@@ -7,7 +7,8 @@ import { createServer } from "node:net";
 import { createRequire } from "node:module";
 import { resolve } from "node:path";
 import { chromium } from "playwright";
-import { secondStepRefusal } from "./sign-in-steps.fixture.mjs";
+import { reactionAnswer } from "./reactions.fixture.mjs";
+import { makeSession, secondStepRefusal } from "./sign-in-steps.fixture.mjs";
 
 const nativeRoot = resolve(import.meta.dirname, "..");
 const nativeRequire = createRequire(resolve(nativeRoot, "package.json"));
@@ -155,26 +156,6 @@ async function reserveFreePort() {
 	return port;
 }
 
-function makeSession(name = "Native Test Builder", email = "native@example.test") {
-	return {
-		session: {
-			id: "session-native-e2e",
-			token: "native-e2e-session-token",
-			userId: "user-native-e2e",
-			expiresAt: "2030-01-01T00:00:00.000Z",
-			createdAt: "2029-01-01T00:00:00.000Z",
-			updatedAt: "2029-01-01T00:00:00.000Z",
-		},
-		user: {
-			id: "user-native-e2e",
-			name,
-			email,
-			image: null,
-			role: "user",
-		},
-	};
-}
-
 export async function openNativePage({
 	signedIn = false,
 	news = [seedNewsItem],
@@ -203,7 +184,7 @@ export async function openNativePage({
 		const url = new URL(request.url());
 		const method = request.method();
 		let payload;
-		if (method === "POST") {
+		if (method === "POST" || method === "PUT") {
 			try {
 				payload = request.postDataJSON();
 			} catch {
@@ -220,7 +201,7 @@ export async function openNativePage({
 					"access-control-allow-origin": expoOrigin,
 					"access-control-allow-credentials": "true",
 					"access-control-allow-headers": "content-type, authorization, x-captcha-response",
-					"access-control-allow-methods": "GET, POST, DELETE, OPTIONS",
+					"access-control-allow-methods": "GET, POST, PUT, DELETE, OPTIONS",
 					...headers,
 				},
 				body: JSON.stringify(body),
@@ -286,6 +267,8 @@ export async function openNativePage({
 			fixture.likes.set(key, liked);
 			return send({ liked, likeCount: liked ? 4 : 3 });
 		}
+		const reaction = reactionAnswer(fixture, method, url.pathname, payload);
+		if (reaction) return send(reaction.body, reaction.status);
 		const itemReplies = url.pathname.match(/^\/api\/community\/items\/(news|entry)\/([^/]+)\/replies$/);
 		if (itemReplies) {
 			return send({

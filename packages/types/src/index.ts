@@ -11,6 +11,7 @@ export * from "./follows.ts";
 export * from "./messages.ts";
 export * from "./news.ts";
 export * from "./post-history.ts";
+export * from "./reactions.ts";
 export * from "./referral.ts";
 export * from "./save.ts";
 export * from "./scraper.ts";

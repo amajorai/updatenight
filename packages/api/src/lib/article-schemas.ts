@@ -52,6 +52,7 @@ const markdownSchema = z.string().max(ARTICLE_MAX_LENGTH);
 /** An article saved while it is written: any part of it will do. */
 export const articleDraftInputSchema = z
 	.object({
+		allowReactions: z.boolean().optional(),
 		cover: coverSchema.nullable().default(null),
 		markdown: markdownSchema.default(""),
 		title: titleSchema.default(""),
@@ -66,6 +67,8 @@ export const articleDraftInputSchema = z
 
 /** An article that can go out: a title and a text. */
 export const articleInputSchema = z.object({
+	/** Left out by pages from before the switch: it stays as it is. */
+	allowReactions: z.boolean().optional(),
 	cover: coverSchema.nullable().default(null),
 	markdown: markdownSchema.refine((text) => text.trim().length > 0, {
 		message: "Write the article first.",

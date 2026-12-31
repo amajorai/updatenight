@@ -144,6 +144,8 @@ export const newPostInputSchema = postInputSchema
 	.extend({
 		/** The linked accounts a new post goes to as well, by id. */
 		crossPostTo: z.array(objectIdSchema).max(MAX_LINKED_ACCOUNTS).optional(),
+		/** Whether people can react; left out they can not. A reply has no say. */
+		allowReactions: z.boolean().optional(),
 		attachments: attachmentsSchema.optional(),
 		/** The saved draft this post was written from; it goes once this posts. */
 		draftKey: z.uuid().optional(),
@@ -167,6 +169,7 @@ export const postDraftKeySchema = z.object({ key: z.uuid() });
 /** A post saved to finish later: any text or photo will do. */
 export const postDraftInputSchema = z
 	.object({
+		allowReactions: z.boolean().optional(),
 		markdown: z.string().max(POST_DRAFT_MAX_LENGTH),
 		photos: z
 			.array(

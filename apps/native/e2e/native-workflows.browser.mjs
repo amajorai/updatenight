@@ -11,6 +11,7 @@ import {
 	webUrl,
 } from "./native-workflows.fixture.mjs";
 import { articlePost, photoPost, servePhotos } from "./post-media.fixture.mjs";
+import { reactionSteps } from "./reactions.steps.mjs";
 import { APP_CODE, RECOVERY_CODE } from "./sign-in-steps.fixture.mjs";
 
 // SITE_URL of lib/site.ts, which this plain script cannot import.
@@ -446,4 +447,6 @@ describe("native app browser workflows", () => {
 			await context.close();
 		}
 	});
+
+	reactionSteps();
 });

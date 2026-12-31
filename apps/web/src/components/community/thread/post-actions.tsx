@@ -6,8 +6,7 @@ import { cn } from "@updatenight/ui/lib/utils";
 import { Eye } from "lucide-react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import type { MouseEvent } from "react";
-import { useMemo } from "react";
+import { type ComponentProps, type MouseEvent, useMemo } from "react";
 import { toast } from "sonner";
 import { LikeHeart } from "@/src/components/motion/like-heart";
 import { RollingCount } from "@/src/components/motion/rolling-count";
@@ -36,7 +35,7 @@ export const POST_ACTION = "h-7 px-1 pointer-coarse:h-11 pointer-coarse:px-1.5";
 export const ROW_ACTIONS =
 	"mt-2.5 -ml-1 pointer-coarse:mt-2 pointer-coarse:-ml-1.5 flex items-center";
 
-const QUIET = "text-foreground/60 hover:text-foreground";
+export const QUIET = "text-foreground/60 hover:text-foreground";
 
 /**
  * The heart of a post: it answers the tap at once and the server's count
@@ -88,7 +87,14 @@ export function usePostLike(
 	return { liked, likeCount, likeOnce, toggle };
 }
 
-export function LikeButton({ like }: { like: ReturnType<typeof usePostLike> }) {
+export type PostLike = ReturnType<typeof usePostLike>;
+
+/** The heart. A press likes, unless the parts around it take the press over. */
+export function LikeButton({
+	className,
+	like,
+	...props
+}: { like: PostLike } & ComponentProps<"button">) {
 	return (
 		<button
 			aria-label={likeLabel(like.likeCount)}
@@ -96,9 +102,11 @@ export function LikeButton({ like }: { like: ReturnType<typeof usePostLike> }) {
 			className={cn(
 				buttonVariants({ size: "sm", variant: "ghost" }),
 				POST_ACTION,
-				like.liked ? "text-rose-600 hover:text-rose-600" : QUIET
+				like.liked ? "text-rose-600 hover:text-rose-600" : QUIET,
+				className
 			)}
 			onClick={like.toggle}
+			{...props}
 			type="button"
 		>
 			<LikeHeart className="size-4" liked={like.liked} />

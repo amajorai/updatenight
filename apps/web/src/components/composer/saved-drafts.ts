@@ -23,12 +23,14 @@ export function draftPath(key: string): string {
 }
 
 type DraftContent = Pick<DraftBox, "markdown" | "photos" | "type"> & {
+	allowReactions?: boolean;
 	projectId: string | null;
 };
 
 /** The body of `PUT /community/drafts/:key`, from the box or a saved draft. */
 export function draftBody(draft: DraftContent) {
 	return {
+		...(draft.allowReactions && { allowReactions: true }),
 		markdown: draft.markdown,
 		photos: draft.photos.map(({ alt, id, name, url }) => ({
 			alt,

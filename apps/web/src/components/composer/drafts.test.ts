@@ -146,6 +146,14 @@ describe("drafts", () => {
 		});
 	});
 
+	test("the reactions switch is kept when it is on", () => {
+		const storage = memoryStorage();
+		writeDraft(storage, "feed", { ...draft("Hi", NOW), allowReactions: true });
+		expect(readDraft(storage, "feed", NOW)?.allowReactions).toBe(true);
+		writeDraft(storage, "feed", draft("Hi", NOW));
+		expect(readDraft(storage, "feed", NOW)?.allowReactions).toBeFalsy();
+	});
+
 	test("every kind of box gets its own words back", () => {
 		const storage = memoryStorage();
 		const places = ["feed", "post:p1", "reply:r1", "item:news:n1"];

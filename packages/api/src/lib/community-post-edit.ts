@@ -13,6 +13,7 @@ import {
 	savePostChange,
 } from "./post-history/post-revisions.ts";
 import { claimPhotos } from "./post-photos.ts";
+import { rootsWithReactions } from "./reaction-summary.ts";
 
 const gone = () => new PostWriteError("not_found", "Post not found.");
 
@@ -76,7 +77,8 @@ export async function editOwnPost(
 		throw error;
 	});
 	if (result.state === "saved") {
-		return publicPost(result.post, userId);
+		const roots = await rootsWithReactions([result.post]);
+		return publicPost(result.post, userId, roots);
 	}
 	await photos?.release();
 	if (result.state === "gone") {

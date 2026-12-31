@@ -4,9 +4,9 @@ import * as WebBrowser from "expo-web-browser";
 import { Button } from "heroui-native";
 import { Image, RefreshControl, ScrollView, Text, View } from "react-native";
 
-import { ShareButton } from "@/components/cards";
 import { LikeButton, ReplyCount } from "@/components/like-button";
 import { Replies } from "@/components/replies";
+import { ShareButton } from "@/components/share-button";
 import { Avatar, Badge, ErrorState, LoadingState } from "@/components/ui";
 import { getNewsStory } from "@/lib/api";
 import {

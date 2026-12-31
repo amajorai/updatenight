@@ -24,6 +24,7 @@ import type { ComposeForm, ComposeTarget } from "./use-compose-form";
 
 /** What is in the box of a new post, as a saved draft keeps it. */
 export interface DraftBox {
+	allowReactions: boolean;
 	markdown: string;
 	photos: KeptPhoto[];
 	projectId: string;
@@ -56,7 +57,7 @@ function readKept(scope: string, owner: string | null): StoredDraft | null {
 /**
  * The dock's draft of one place, kept in localStorage: its words, its
  * uploaded photos, the reply it answers, and for a new post its kind, its
- * project and the saved draft it came from. It comes back when the page
+ * project, its reactions switch and the saved draft it came from. It comes back when the page
  * loads, is saved 400ms after the last change and as the page goes away, and
  * is cleared by Cancel, by Save draft and by a sent post.
  */
@@ -75,6 +76,7 @@ export function useDockDraft({
 	const [replyTo, setReplyTo] = useState<DraftReplyTo | null>(null);
 	const [type, setType] = useState<PostType>("build-update");
 	const [projectId, setProjectId] = useState("");
+	const [allowReactions, setAllowReactions] = useState(false);
 	const [savedKey, setSavedKey] = useState<string | null>(null);
 	/** The last try to post what is in the box, until one succeeds. */
 	const attempt = useRef<SendAttempt | null>(null);
@@ -91,6 +93,7 @@ export function useDockDraft({
 				draft?.kind && isPostType(draft.kind) ? draft.kind : "build-update"
 			);
 			setProjectId(draft?.projectId ?? "");
+			setAllowReactions(draft?.allowReactions === true);
 			setSavedKey(draft?.savedKey ?? null);
 			attempt.current = draft?.attempt ?? null;
 		},
@@ -124,6 +127,7 @@ export function useDockDraft({
 	const content = (): DraftContent => {
 		const { kept: uploaded, lost } = keptPhotosOf(photos);
 		return {
+			allowReactions: allowReactions && !replies,
 			attempt: attempt.current,
 			hadPhotos: lost,
 			kind: replies ? null : type,
@@ -159,6 +163,7 @@ export function useDockDraft({
 		type,
 		markdown,
 		projectId,
+		allowReactions,
 		replyTo,
 		savedKey,
 	]);
@@ -175,6 +180,7 @@ export function useDockDraft({
 		attempt.current = null;
 		setReplyTo(null);
 		setProjectId("");
+		setAllowReactions(false);
 		setSavedKey(null);
 		const storage = browserDraftStorage();
 		if (storage) {
@@ -226,6 +232,7 @@ export function useDockDraft({
 	/** Puts a saved draft in the box, in place of what is there. */
 	function open(saved: SavedPostDraft) {
 		fill({
+			allowReactions: saved.allowReactions,
 			kind: saved.type,
 			markdown: saved.markdown,
 			photos: saved.photos.map((photo) => ({ ...photo, saved: true })),
@@ -239,6 +246,7 @@ export function useDockDraft({
 	function current(): DraftBox {
 		const now = latest.current();
 		return {
+			allowReactions: now.allowReactions === true,
 			markdown: now.markdown,
 			photos: now.photos ?? [],
 			projectId: now.projectId ?? "",
@@ -248,12 +256,14 @@ export function useDockDraft({
 	}
 
 	const target: ComposeTarget = {
+		allowReactions,
 		draftKey: savedKey,
 		kind: "post",
 		projectId,
 		type,
 	};
 	return {
+		allowReactions,
 		attach,
 		current,
 		open,
@@ -264,6 +274,7 @@ export function useDockDraft({
 		reset,
 		savedKey,
 		sendingKey,
+		setAllowReactions,
 		setProjectId,
 		setReplyTo,
 		setType,

@@ -1,0 +1,54 @@
+{
+  "PostReaction": {
+    "type": "object",
+    "properties": {
+      "count": {
+        "type": "integer",
+        "minimum": 1
+      },
+      "emoji": {
+        "type": "string"
+      },
+      "mine": {
+        "type": "boolean",
+        "description": "True when the signed-in viewer is one of them."
+      }
+    },
+    "required": ["count", "emoji", "mine"]
+  },
+  "ReactionPeople": {
+    "type": "object",
+    "description": "Who used one reaction.",
+    "properties": {
+      "count": {
+        "type": "integer"
+      },
+      "emoji": {
+        "type": "string"
+      },
+      "others": {
+        "type": "integer",
+        "description": "How many are not named: people without a public page, and everyone after the first 50."
+      },
+      "people": {
+        "type": "array",
+        "items": {
+          "type": "object",
+          "properties": {
+            "handle": {
+              "type": "string"
+            },
+            "image": {
+              "type": ["string", "null"]
+            },
+            "name": {
+              "type": "string"
+            }
+          },
+          "required": ["handle", "image", "name"]
+        }
+      }
+    },
+    "required": ["count", "emoji", "others", "people"]
+  }
+}

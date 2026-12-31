@@ -154,6 +154,13 @@
         "type": "string",
         "description": "The project the post is about, when set. Replies have none."
       },
+      "reactions": {
+        "type": "array",
+        "items": {
+          "$ref": "#/components/schemas/PostReaction"
+        },
+        "description": "The emoji reactions, in the order they were first used. An empty list when nobody reacted yet. Left out while the author has reactions off; a reply follows the post that starts its thread. Hearts are not in it: `likeCount` counts them."
+      },
       "replyCount": {
         "type": "integer",
         "description": "Direct replies to this post."
@@ -262,6 +269,11 @@
         },
         "maxItems": 4,
         "description": "Photos uploaded with `POST /api/community/feed/attachments`, in the order they show."
+      },
+      "allowReactions": {
+        "type": "boolean",
+        "default": false,
+        "description": "Lets people react to the post and its replies with emoji. Ignored for a reply, which follows the post that starts its thread."
       },
       "replyToId": {
         "type": "string",

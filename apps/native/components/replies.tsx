@@ -3,7 +3,7 @@ import { type Href, router } from "expo-router";
 import { Button, Spinner } from "heroui-native";
 import { Pressable, Text, View } from "react-native";
 
-import { PostCard } from "@/components/cards";
+import { PostCard } from "@/components/post-card";
 import { RowSeparator } from "@/components/ui";
 import { REPLIES_PAGE, type ThreadRepliesPage } from "@/lib/community-api";
 import { countWords } from "@/lib/format";

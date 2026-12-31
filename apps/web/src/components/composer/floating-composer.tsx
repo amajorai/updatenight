@@ -335,8 +335,10 @@ export function FloatingComposer({
 					replies
 						? null
 						: {
+								allowReactions: draft.allowReactions,
 								projectId: draft.projectId,
 								projects: ownProjects,
+								setAllowReactions: draft.setAllowReactions,
 								setProjectId: draft.setProjectId,
 								setType: draft.setType,
 								type: draft.type,

@@ -1,6 +1,6 @@
 import { Ionicons } from "@expo/vector-icons";
 import { type Href, router } from "expo-router";
-import { Button, cn, Spinner, useThemeColor } from "heroui-native";
+import { Button, cn, Spinner, Switch, useThemeColor } from "heroui-native";
 import { type ComponentProps, type ReactNode, useState } from "react";
 import { Image, Pressable, Text, View } from "react-native";
 
@@ -227,6 +227,31 @@ export function Section({
 				{title}
 			</Text>
 			<View className="border-border border-y bg-background">{children}</View>
+		</View>
+	);
+}
+
+/** A choice that is on or off, as one row. */
+export function SwitchRow({
+	label,
+	on,
+	busy,
+	onChange,
+}: {
+	label: string;
+	on: boolean;
+	busy: boolean;
+	onChange: (on: boolean) => void;
+}) {
+	return (
+		<View className="flex-row items-center gap-3 px-4 py-3">
+			<Text className="flex-1 text-[15px] text-foreground">{label}</Text>
+			<Switch
+				accessibilityLabel={label}
+				isDisabled={busy}
+				isSelected={on}
+				onSelectedChange={onChange}
+			/>
 		</View>
 	);
 }

@@ -9,7 +9,7 @@ import {
 	View,
 } from "react-native";
 
-import { PostCard } from "@/components/cards";
+import { PostCard } from "@/components/post-card";
 import { Replies } from "@/components/replies";
 import { ErrorState, LoadingState, RowSeparator } from "@/components/ui";
 import { getPostReplies, getPostThread } from "@/lib/community-api";

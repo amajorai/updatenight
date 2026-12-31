@@ -22,6 +22,8 @@ export interface ArticleCard {
 
 /** What its writer types: the same for a draft and a published article. */
 export interface ArticleContent {
+	/** Whether people can react to it; left out means they can. */
+	allowReactions?: boolean;
 	cover: string | null;
 	markdown: string;
 	title: string;

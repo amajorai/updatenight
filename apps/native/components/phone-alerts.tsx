@@ -4,10 +4,10 @@ import {
 	type AlertType,
 	type MyPhoneAlerts,
 } from "@updatenight/types/alerts";
-import { Button, Switch } from "heroui-native";
+import { Button } from "heroui-native";
 import { Linking, Text, View } from "react-native";
 
-import { Section } from "@/components/ui";
+import { Section, SwitchRow } from "@/components/ui";
 import { PUSH_SETUP } from "@/lib/notifications";
 import { getPhoneAlerts, savePhoneAlertType } from "@/lib/phone-alerts-api";
 import {
@@ -15,30 +15,6 @@ import {
 	turnOffPhoneAlerts,
 	turnOnPhoneAlerts,
 } from "@/lib/phone-push";
-
-function SwitchRow({
-	label,
-	on,
-	busy,
-	onChange,
-}: {
-	label: string;
-	on: boolean;
-	busy: boolean;
-	onChange: (on: boolean) => void;
-}) {
-	return (
-		<View className="flex-row items-center gap-3 px-4 py-3">
-			<Text className="flex-1 text-[15px] text-foreground">{label}</Text>
-			<Switch
-				accessibilityLabel={label}
-				isDisabled={busy}
-				isSelected={on}
-				onSelectedChange={onChange}
-			/>
-		</View>
-	);
-}
 
 /**
  * The alerts of this phone. Not shown while the server sends none or this

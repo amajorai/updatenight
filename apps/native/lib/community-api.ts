@@ -7,6 +7,13 @@ import type {
 	QuickSearchResult,
 	ReplyTargetType,
 } from "@updatenight/types";
+import type {
+	AllowReactionsAnswer,
+	PostReaction,
+	PostReactionsAnswer,
+	ReactionPeople,
+	ReactionPeopleAnswer,
+} from "@updatenight/types/reactions";
 
 import { apiFetch, BASE, jsonOrThrow, type NewsOutlet } from "./api";
 
@@ -196,6 +203,41 @@ export async function setPostLike(
 	const res = await apiFetch(
 		`${BASE}/api/community/feed/${encodeURIComponent(postId)}/like`,
 		{ method: "POST", body: JSON.stringify({ liked }) },
+	);
+	return jsonOrThrow(res);
+}
+
+/** Adds an emoji to a post, or takes it back; answers all its reactions. */
+export async function setPostReaction(
+	postId: string,
+	emoji: string,
+	on: boolean,
+): Promise<PostReaction[]> {
+	const res = await apiFetch(
+		`${BASE}/api/community/feed/${encodeURIComponent(postId)}/reactions`,
+		{ method: "POST", body: JSON.stringify({ emoji, on }) },
+	);
+	return (await jsonOrThrow<PostReactionsAnswer>(res)).reactions;
+}
+
+/** Who reacted to a post, by emoji. */
+export async function getReactionPeople(
+	postId: string,
+): Promise<ReactionPeople[]> {
+	const res = await apiFetch(
+		`${BASE}/api/community/posts/${encodeURIComponent(postId)}/reactions`,
+	);
+	return (await jsonOrThrow<ReactionPeopleAnswer>(res)).reactions;
+}
+
+/** The author's switch: whether others can react to the post. */
+export async function setAllowReactions(
+	postId: string,
+	allow: boolean,
+): Promise<AllowReactionsAnswer> {
+	const res = await apiFetch(
+		`${BASE}/api/community/posts/${encodeURIComponent(postId)}/allow-reactions`,
+		{ method: "PUT", body: JSON.stringify({ allow }) },
 	);
 	return jsonOrThrow(res);
 }

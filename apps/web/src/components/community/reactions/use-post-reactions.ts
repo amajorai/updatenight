@@ -1,0 +1,93 @@
+"use client";
+
+import type { CommunityPost, PostReaction } from "@updatenight/types";
+import { useRouter } from "next/navigation";
+import { toast } from "sonner";
+import { problemText } from "@/src/lib/api-error";
+import {
+	postReactions,
+	reactionSwitches,
+	useLiveState,
+} from "@/src/lib/live-state";
+import {
+	isLikeEmoji,
+	sendReaction,
+	whyNoRoom,
+	withReaction,
+} from "@/src/lib/post-reactions";
+import { loginHref } from "../thread/thread-model";
+
+/** The reactions of one post, and what the viewer can do with them. */
+export interface Reactions {
+	/** Adds one from the full picker; one the viewer has already stays. */
+	add: (emoji: string) => void;
+	list: PostReaction[];
+	postId: string;
+	/** Adds a reaction, or takes it back when the viewer has it. */
+	toggle: (emoji: string) => void;
+}
+
+const NONE: PostReaction[] = [];
+
+/**
+ * The reactions of a post, or null while its author has them off. A reply
+ * follows the post that starts its thread. A press shows at once and the
+ * server settles it; a visitor is sent to sign in, back to `returnTo`.
+ */
+export function usePostReactions(
+	post: Pick<CommunityPost, "id" | "reactions" | "rootId">,
+	authenticated: boolean,
+	returnTo: string,
+	likeOnce: () => void
+): Reactions | null {
+	const router = useRouter();
+	const { id } = post;
+	const switched = useLiveState(reactionSwitches, post.rootId ?? id);
+	const live = useLiveState(postReactions, id);
+	const loaded = post.reactions ?? NONE;
+
+	if (!(switched ?? post.reactions !== undefined)) {
+		return null;
+	}
+
+	async function press(emoji: string, wanted?: boolean) {
+		if (!authenticated) {
+			router.push(loginHref(returnTo));
+			return;
+		}
+		const before = postReactions.get(id) ?? loaded;
+		const mine = before.some((one) => one.mine && one.emoji === emoji);
+		const on = wanted ?? !mine;
+		if (on === mine) {
+			return;
+		}
+		const refusal = on ? whyNoRoom(before, emoji) : null;
+		if (refusal) {
+			toast.error(refusal);
+			return;
+		}
+		const show = (reactions: PostReaction[]) =>
+			postReactions.set(id, reactions);
+		show(withReaction(before, emoji, on));
+		try {
+			await sendReaction({ before, emoji, on, postId: id, show });
+		} catch (error) {
+			toast.error(
+				problemText(error, "Could not save your reaction. Try again.")
+			);
+		}
+	}
+
+	return {
+		add: (emoji) => {
+			if (isLikeEmoji(emoji)) {
+				likeOnce();
+			} else {
+				press(emoji, true);
+			}
+		},
+		list: live ?? loaded,
+		postId: id,
+		toggle: (emoji) => press(emoji),
+	};
+}
