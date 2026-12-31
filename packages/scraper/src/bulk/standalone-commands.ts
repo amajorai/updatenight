@@ -11,6 +11,9 @@ import { runMakerBackfill } from "../makers/backfill.ts";
 import { runOutletBackfill } from "../outlets/backfill.ts";
 import type { SweepOptions } from "../outlets/sweep-parts.ts";
 import type { StorePicturesOptions } from "./app-store-pictures.ts";
+import type { Model } from "./deps.ts";
+import type { EntryRepairOptions } from "./entry-repairs.ts";
+import type { EntryTextsOptions } from "./entry-texts.ts";
 import {
 	parseNormalizeTagsArgs,
 	runNormalizeTagsCommand,
@@ -47,13 +50,13 @@ export function parseSweepArgs(
 
 /**
  * The flags of a repair, which only reports without `--write`: `--limit N`,
- * and for pictures `--external` and `--slug a,b`.
+ * for pictures `--external` and `--slug a,b`, for entry-texts `--preview`.
  */
 export function parseRepairArgs(
-	command: "pictures" | "repo-links" | "requeue-no-name",
+	command: string,
 	argv: readonly string[]
-): PicturesOptions {
-	const options: PicturesOptions = {};
+): EntryTextsOptions & PicturesOptions {
+	const options: EntryTextsOptions & PicturesOptions = {};
 	const flags = argv[Symbol.iterator]();
 	for (const flag of flags) {
 		if (flag === "--write") {
@@ -62,6 +65,8 @@ export function parseRepairArgs(
 			options.limit = takeLimit(flags);
 		} else if (flag === "--external" && command === "pictures") {
 			options.external = true;
+		} else if (flag === "--preview" && command === "entry-texts") {
+			options.preview = true;
 		} else if (flag === "--slug" && command === "pictures") {
 			const slugs = String(flags.next().value ?? "")
 				.split(",")
@@ -134,6 +139,32 @@ const SWEEPS: Record<
 	},
 };
 
+type EntryRepair = (
+	Entry: Model,
+	options: EntryRepairOptions,
+	log: (line: string) => void
+) => Promise<{ errors: number }>;
+
+/** The repairs of stored entries that need only the database. */
+const ENTRY_REPAIRS: Record<string, () => Promise<EntryRepair>> = {
+	"entry-dates": async () => (await import("./entry-repairs.ts")).runEntryDates,
+	"entry-links": async () => (await import("./entry-repairs.ts")).runEntryLinks,
+	"repo-links": async () => (await import("./repo-links.ts")).runRepoLinks,
+};
+
+async function runEntryRepair(
+	command: string,
+	load: () => Promise<EntryRepair>,
+	argv: readonly string[]
+): Promise<number> {
+	const options = parseRepairArgs(command, argv);
+	const { connectMongo, Entry } = await import("@updatenight/db");
+	const repair = await load();
+	await connectMongo();
+	const { errors } = await repair(Entry, options, (line) => console.log(line));
+	return errors > 0 ? 1 : 0;
+}
+
 /** `failures [--resolve]`: true with --resolve, false without. */
 export function parseFailuresArgs(argv: readonly string[]): boolean {
 	for (const flag of argv) {
@@ -175,14 +206,18 @@ export async function runStandaloneCommand(
 		await runRequeueNoName(RawSource, options, (line) => console.log(line));
 		return 0;
 	}
-	if (command === "repo-links") {
+	const repair = Object.hasOwn(ENTRY_REPAIRS, command)
+		? ENTRY_REPAIRS[command]
+		: undefined;
+	if (repair) {
+		return await runEntryRepair(command, repair, rest);
+	}
+	if (command === "entry-texts") {
+		// Published entries without a text, by the AI (bulk/entry-texts.ts).
 		const options = parseRepairArgs(command, rest);
-		const { connectMongo, Entry } = await import("@updatenight/db");
-		const { runRepoLinks } = await import("./repo-links.ts");
-		await connectMongo();
-		const { errors } = await runRepoLinks(Entry, options, (line) =>
-			console.log(line)
-		);
+		const { loadPipelineDeps } = await import("./deps.ts");
+		const { runEntryTexts } = await import("./entry-texts.ts");
+		const { errors } = await runEntryTexts(await loadPipelineDeps(), options);
 		return errors > 0 ? 1 : 0;
 	}
 	if (command === "pictures") {

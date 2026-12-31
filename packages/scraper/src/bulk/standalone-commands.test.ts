@@ -35,6 +35,21 @@ describe("the repairs of stored rows", () => {
 	});
 });
 
+test("the entry repairs report only unless --write is given", async () => {
+	expect(parseRepairArgs("entry-dates", [])).toEqual({});
+	expect(parseRepairArgs("entry-texts", ["--preview"])).toEqual({
+		preview: true,
+	});
+	for (const command of ["entry-dates", "entry-links", "repo-links"]) {
+		await expect(runStandaloneCommand([command, "--preview"])).rejects.toThrow(
+			`Unknown flag for ${command}: --preview`
+		);
+	}
+	await expect(
+		runStandaloneCommand(["entry-texts", "--force"])
+	).rejects.toThrow("Unknown flag for entry-texts: --force");
+});
+
 test("store-pictures reads its flags and refuses others before the database", async () => {
 	expect(parseStorePicturesArgs([])).toEqual({});
 	expect(

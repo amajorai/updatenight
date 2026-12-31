@@ -1,7 +1,7 @@
 # Bulk repairs after a release
 
 Repairs of stored rows. All of them only report without `--write` and are safe
-to run again. The first three stop at `--limit` (50 when it is not given), and a
+to run again. The first five stop at `--limit` (50 when it is not given), and a
 repaired row is not found a second time. Run them after the release is live, from the root
 of a checkout of the released commit, on a machine with the server settings in
 `apps/server/.env`. They are not in the server container.
@@ -31,6 +31,34 @@ first. Star counts of repaired entries come with the next star jobs.
 bun run bulk repo-links
 bun run bulk repo-links --write
 ```
+
+## Entries without a date, with our own `?ref=`, or without a text (#687)
+
+Each step changes live data and needs approval first. Keep the output of a
+write: its lines show the values before and after.
+
+```sh
+# A published entry without a publishing date gets the date it was created
+bun run bulk entry-dates
+bun run bulk entry-dates --write
+# Takes ref=updatenight out of the stored links. The site adds it by itself
+bun run bulk entry-links
+bun run bulk entry-links --write
+# Published entries without a tagline or description. The first only lists them
+bun run bulk entry-texts --limit 200
+bun run bulk entry-texts --limit 10 --preview
+bun run bulk entry-texts --limit 200 --write
+```
+
+`entry-texts --preview` and `--write` read the repository or website and use
+the Claude subscription accounts. Only an empty tagline, description, category
+list or tag list is filled, and only when the answer would be good enough to
+publish a new entry. The rest is listed with the reason and stays as it is. A
+write asks again, so its texts can differ from those of the preview. Exit code
+2 means that every account is at its limit: run it again later.
+
+Done when all three report 0, but for the entries `entry-texts` gives a reason
+for.
 
 ## Stored pictures that are no pictures (#259)
 
