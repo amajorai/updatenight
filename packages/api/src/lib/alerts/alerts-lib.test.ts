@@ -10,7 +10,6 @@ import {
 import { firstInWindow } from "./events.ts";
 import { buildAlert, snippet } from "./messages.ts";
 import {
-	applyTypePatch,
 	emailChoice,
 	readEmailTypePatch,
 	readTypePatch,
@@ -209,18 +208,7 @@ describe("alert type toggles", () => {
 		expect(wantsType(["follow"], "reply")).toBe(false);
 	});
 
-	it("apply a change and keep the settings order", () => {
-		expect(applyTypePatch(undefined, { follow: false })).toEqual([
-			"reply",
-			"following",
-			"job",
-			"digest",
-		]);
-		expect(applyTypePatch(["digest"], { reply: true })).toEqual([
-			"reply",
-			"digest",
-		]);
-		expect(applyTypePatch(["reply"], { reply: false })).toEqual([]);
+	it("count every kind as off with an empty list", () => {
 		expect(typeChoice([])).toEqual({
 			digest: false,
 			follow: false,

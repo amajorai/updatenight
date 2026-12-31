@@ -6,7 +6,10 @@
 
 import { isObjectId } from "@updatenight/db/object-id";
 import { normalizeEmail } from "@updatenight/scraper/outreach/address";
-import { initialOutreachState } from "@updatenight/scraper/outreach/memory-store";
+import {
+	initialOutreachState,
+	UNTRIED,
+} from "@updatenight/scraper/outreach/memory-store";
 import type {
 	InboxReply,
 	MessageCountFilter,
@@ -44,8 +47,11 @@ function dateOrNull(value: unknown): Date | null {
 
 export function targetFromRow(row: Row): OutreachTarget {
 	return {
+		askedAt: dateOrNull(row.askedAt),
 		category: row.category ?? null,
 		categoryUrl: row.categoryUrl ?? null,
+		checkFailedAt: dateOrNull(row.checkFailedAt),
+		checkFailedDays: row.checkFailedDays ?? 0,
 		company: row.company ?? null,
 		contactPurpose: row.contactPurpose,
 		country: row.country ?? null,
@@ -372,7 +378,7 @@ export async function mongoOutreachStore(): Promise<OutreachStore> {
 		},
 		async listQueued(limit) {
 			const rows = (await TargetModel.find({ status: "queued" })
-				.sort({ createdAt: 1 })
+				.sort({ checkFailedAt: 1, createdAt: 1 })
 				.limit(limit)
 				.lean()) as Row[];
 			return rows.map(targetFromRow);
@@ -407,6 +413,7 @@ export async function mongoOutreachStore(): Promise<OutreachStore> {
 				{
 					$set: {
 						...target,
+						...UNTRIED,
 						firstProviderId: null,
 						firstSentAt: null,
 						followUpSentAt: null,

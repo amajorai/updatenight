@@ -118,11 +118,10 @@ describe("/alerts/phone", () => {
 			send("PUT", { types: { digest: false, job: false } })
 		);
 		expect(res.status).toBe(200);
-		expect(deps.saveTypes).toHaveBeenCalledWith("ada", [
-			"reply",
-			"follow",
-			"following",
-		]);
+		expect(deps.saveTypes).toHaveBeenCalledWith("ada", "phoneTypes", {
+			digest: false,
+			job: false,
+		});
 		const bad = await app.request(
 			"/alerts/phone/types",
 			send("PUT", { types: { nope: true } })

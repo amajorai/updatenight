@@ -1,4 +1,5 @@
 import { describe, expect, test } from "bun:test";
+import { RawSource } from "@updatenight/db/models/raw-source.model";
 import {
 	type Doc,
 	FakeLimitError,
@@ -7,6 +8,7 @@ import {
 	payloadOf,
 } from "../bulk/fake-store.ts";
 import { answerWith, fakeReferences, hoursAgo } from "./fake-references.ts";
+import { STORED_KINDS } from "./plan.ts";
 import {
 	countReferences,
 	ReferenceImportBusyError,
@@ -116,6 +118,29 @@ describe("reference import", () => {
 		expect(referenceStats(await run(fake))).toMatchObject({ newLinks: 0 });
 		expect(fake.prompts).toHaveLength(asked);
 		expect(fake.Entry.docs).toHaveLength(2);
+	});
+
+	test("a link that an admin already pasted is left alone", async () => {
+		const fake = fakeReferences();
+		fake.RawSource.seed({
+			kind: "manual",
+			processed: true,
+			url: "https://pasted.dev",
+		});
+		fake.publicPost("https://pasted.dev");
+
+		expect(referenceStats(await run(fake))).toMatchObject({
+			alreadyChecked: 1,
+			newLinks: 0,
+		});
+		expect(fake.prompts).toHaveLength(0);
+	});
+
+	test("every kind that the database allows is looked up", () => {
+		const kind = RawSource.schema.path("kind") as unknown as {
+			enumValues: string[];
+		};
+		expect([...STORED_KINDS].sort()).toEqual([...kind.enumValues].sort());
 	});
 
 	test("a run takes at most three new links of one person", async () => {
@@ -260,6 +285,13 @@ describe("reference import", () => {
 	});
 });
 
+/** Lets a started run end, so it does not block the next test. */
+async function runsToEnd(fake: Fake): Promise<void> {
+	while (fake.jobs.all().some((job) => job.status === "running")) {
+		await new Promise((resolve) => setTimeout(resolve, 0));
+	}
+}
+
 describe("starting a reference import", () => {
 	test("a dry run counts while the switch is off and changes nothing", async () => {
 		const fake = fakeReferences({ settings: { enabled: false } });
@@ -358,9 +390,27 @@ describe("starting a reference import", () => {
 		fake.jobs.seed("last", { ...last, createdAt: hoursAgo(5) });
 		expect(await runReferenceImportIfDue(settings, fake.deps)).toBe(true);
 		expect(fake.jobs.all()).toHaveLength(2);
-		// Let the started run end, so it does not block the next test.
-		while (fake.jobs.all().some((job) => job.status === "running")) {
-			await new Promise((resolve) => setTimeout(resolve, 0));
+		await runsToEnd(fake);
+	});
+
+	test("a scheduled run that broke off is tried again before the interval", async () => {
+		const silent = new Date(FIXED_NOW.getTime() - 6 * 60 * 1000);
+		for (const end of [
+			{ status: "failed" },
+			{ aliveAt: silent, status: "running" },
+		]) {
+			const fake = fakeReferences();
+			const { settings } = fake.deps;
+			const last = {
+				...end,
+				sourceKind: "reference",
+				stats: { trigger: "schedule" },
+			};
+			fake.jobs.seed("last", { ...last, createdAt: hoursAgo(0.5) });
+			expect(await runReferenceImportIfDue(settings, fake.deps)).toBe(false);
+			fake.jobs.seed("last", { ...last, createdAt: hoursAgo(2) });
+			expect(await runReferenceImportIfDue(settings, fake.deps)).toBe(true);
+			await runsToEnd(fake);
 		}
 	});
 });

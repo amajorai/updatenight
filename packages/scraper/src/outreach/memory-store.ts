@@ -57,6 +57,13 @@ export interface MemoryStoreSeed {
 
 const OPEN_STATUSES = new Set(["queued", "contacted"]);
 
+/** A target nobody tried to check or email yet. */
+export const UNTRIED = {
+	askedAt: null,
+	checkFailedAt: null,
+	checkFailedDays: 0,
+} satisfies Partial<OutreachTarget>;
+
 export function createMemoryOutreachStore(seed: MemoryStoreSeed = {}) {
 	const now = seed.now ?? (() => new Date());
 	const members = new Set((seed.members ?? []).map(normalizeEmail));
@@ -212,6 +219,7 @@ export function createMemoryOutreachStore(seed: MemoryStoreSeed = {}) {
 		insertTarget(target: NewTarget) {
 			const row: OutreachTarget = {
 				...target,
+				...UNTRIED,
 				createdAt: now(),
 				firstProviderId: null,
 				firstSentAt: null,
@@ -265,7 +273,14 @@ export function createMemoryOutreachStore(seed: MemoryStoreSeed = {}) {
 		},
 		listQueued(limit) {
 			return Promise.resolve(
-				targets.filter((target) => target.status === "queued").slice(0, limit)
+				targets
+					.filter((target) => target.status === "queued")
+					.sort(
+						(a, b) =>
+							(a.checkFailedAt?.getTime() ?? 0) -
+							(b.checkFailedAt?.getTime() ?? 0)
+					)
+					.slice(0, limit)
 			);
 		},
 		logEvent(type, detail, actorId = null) {
@@ -291,6 +306,7 @@ export function createMemoryOutreachStore(seed: MemoryStoreSeed = {}) {
 			const row: OutreachTarget = {
 				...existing,
 				...target,
+				...UNTRIED,
 				firstProviderId: null,
 				firstSentAt: null,
 				followUpSentAt: null,

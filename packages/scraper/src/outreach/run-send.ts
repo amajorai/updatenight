@@ -7,7 +7,7 @@
  * every check again.
  */
 import { maskAddresses } from "./address.ts";
-import { pickCandidate } from "./candidate.ts";
+import { type Candidate, pickCandidate } from "./candidate.ts";
 import {
 	capBlock,
 	nextRampStep,
@@ -29,6 +29,7 @@ import { enforceAutoPause } from "./pause-check.ts";
 import { inSendWindow } from "./send-window.ts";
 import type { OutreachStore, TargetPatch } from "./store.ts";
 import { inHolidayPause, sgtDayKey, startOfSgtDay } from "./time.ts";
+import { countAsSent, wasRefused, wasTaken } from "./unanswered.ts";
 import { type MailProvider, UseSendError } from "./usesend.ts";
 
 export interface SendDeps {
@@ -55,8 +56,8 @@ export type TickResult =
 	  };
 
 const LEASE_MS = 2 * 60 * 1000;
-/** useSend refused this one email (bad request, idempotency clash). */
-const PERMANENT_STATUSES = new Set([400, 409]);
+/** useSend refused this one email (bad request). */
+const REFUSED_FOR_GOOD = 400;
 
 function afterSend(
 	kind: "first" | "followup",
@@ -65,11 +66,20 @@ function afterSend(
 	providerId: string
 ): TargetPatch {
 	if (suppressed) {
-		return { status: "stopped", rejectReason: "suppressed at useSend" };
+		return {
+			askedAt: null,
+			rejectReason: "suppressed at useSend",
+			status: "stopped",
+		};
 	}
 	return kind === "first"
-		? { status: "contacted", firstSentAt: now, firstProviderId: providerId }
-		: { status: "done", followUpSentAt: now };
+		? {
+				askedAt: null,
+				firstProviderId: providerId,
+				firstSentAt: now,
+				status: "contacted",
+			}
+		: { askedAt: null, followUpSentAt: now, status: "done" };
 }
 
 async function refreshRamp(store: OutreachStore, now: Date): Promise<number> {
@@ -180,16 +190,54 @@ export async function runSendTick(deps: SendDeps): Promise<TickResult> {
 	}
 }
 
+function refusedForGood(error: unknown): error is UseSendError {
+	return error instanceof UseSendError && error.status === REFUSED_FOR_GOOD;
+}
+
+/** Settles a target after a send that ended in an error. */
+async function settleFailure(
+	store: OutreachStore,
+	{ kind, rendered, target }: Candidate,
+	tries: { before: Date | null; now: Date },
+	error: unknown
+): Promise<void> {
+	if (wasTaken(error) || (tries.before && refusedForGood(error))) {
+		const askedAt = tries.before ?? tries.now;
+		await countAsSent(store, { askedAt, kind, rendered, target });
+		return;
+	}
+	// Without a clear no, or after an earlier try, the email may be out.
+	if (tries.before || !wasRefused(error)) {
+		return;
+	}
+	await store.updateTarget(target.id, { askedAt: null });
+	if (refusedForGood(error)) {
+		await store.updateTarget(target.id, {
+			status: kind === "first" ? "rejected" : "done",
+			rejectReason: `useSend refused: ${error.code}`,
+		});
+	}
+}
+
 async function sendOne(
 	deps: SendDeps,
-	candidate: NonNullable<Awaited<ReturnType<typeof pickCandidate>>>,
+	candidate: Candidate,
 	now: Date
 ): Promise<TickResult> {
 	const { store, config } = deps;
 	const provider = deps.provider as MailProvider;
 	const { target, kind, rendered } = candidate;
 	const nextSendAt = new Date(now.getTime() + sendSpacingMs(deps.random));
+	const before = target.askedAt;
 	try {
+		if (!before) {
+			// Kept until useSend answers: a lost answer is a possible email.
+			await store.updateTarget(target.id, {
+				askedAt: now,
+				checkFailedAt: null,
+				checkFailedDays: 0,
+			});
+		}
 		const { providerId } = await provider.send({
 			from: config.sender.from,
 			replyTo: config.sender.address,
@@ -242,12 +290,7 @@ async function sendOne(
 			error instanceof Error ? error.message : String(error)
 		);
 		await store.updateState({ nextSendAt });
-		if (error instanceof UseSendError && PERMANENT_STATUSES.has(error.status)) {
-			await store.updateTarget(target.id, {
-				status: kind === "first" ? "rejected" : "done",
-				rejectReason: `useSend refused: ${error.code}`,
-			});
-		}
+		await settleFailure(store, candidate, { before, now }, error);
 		await store.logEvent(
 			"send-failed",
 			`${rendered.templateId} to ${target.emailMasked}: ${detail.slice(0, 200)}`

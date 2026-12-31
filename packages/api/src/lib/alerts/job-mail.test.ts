@@ -44,7 +44,7 @@ function setup(overrides: Partial<JobMailDeps> = {}) {
 describe("the mail about a new job", () => {
 	it("has one key per job and member and a way out of its own kind", async () => {
 		const { deps, sendJob } = setup();
-		expect(await mailJob(MAIL, deps)).toBe(true);
+		expect(await mailJob(MAIL, deps)).toBe("sent");
 		const [mail, options] = sendJob.mock.calls[0] ?? [];
 		expect(mail).toMatchObject({
 			companyName: "Acme",
@@ -76,8 +76,18 @@ describe("the mail about a new job", () => {
 			{ config: () => null },
 		] satisfies Partial<JobMailDeps>[]) {
 			const { deps, sendJob } = setup(overrides);
-			expect(await mailJob(MAIL, deps)).toBe(false);
+			expect(await mailJob(MAIL, deps)).toBe("skipped");
 			expect(sendJob).not.toHaveBeenCalled();
+		}
+	});
+
+	it("says when the mail service or the database did not answer", async () => {
+		const down = () => Promise.reject(new Error("down"));
+		for (const overrides of [
+			{ readAccount: down },
+			{ sendJob: down },
+		] satisfies Partial<JobMailDeps>[]) {
+			expect(await mailJob(MAIL, setup(overrides).deps)).toBe("failed");
 		}
 	});
 });

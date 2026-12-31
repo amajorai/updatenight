@@ -285,6 +285,16 @@ export async function currentPushSubscription(): Promise<PushSubscription | null
 }
 
 /**
+ * False when the server says that it does not know this browser: another
+ * member turned alerts on here, or the member has too many browsers. Without
+ * an answer it stays true, and shownPushStatus still looks at the count.
+ */
+export async function serverKnowsBrowser(endpoint: string): Promise<boolean> {
+	const answer = await call("/push/subscriptions/check", "POST", { endpoint });
+	return !(isRecord(answer) && answer.known === false);
+}
+
+/**
  * "on" only while the server knows a browser of this member: a subscription
  * it does not know gets no alerts, and has to be turned on again.
  */

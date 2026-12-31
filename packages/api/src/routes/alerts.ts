@@ -15,7 +15,6 @@ import {
 	webPushConfig,
 } from "../lib/alerts/config.ts";
 import {
-	applyTypePatch,
 	emailChoice,
 	readEmailTypePatch,
 	readTypePatch,
@@ -25,6 +24,7 @@ import { readEndpoint, readPushSubscription } from "../lib/alerts/push.ts";
 import {
 	countPushDevices,
 	deletePushSubscription,
+	hasPushSubscription,
 	linkChat,
 	readAlertAccount,
 	readEmailOff,
@@ -32,7 +32,6 @@ import {
 	saveEmailChoice,
 	saveLinkCode,
 	savePushSubscription,
-	saveTypes,
 	unlinkChat,
 	unlinkUser,
 } from "../lib/alerts/store.ts";
@@ -41,10 +40,11 @@ import {
 	hashLinkCode,
 	newLinkCode,
 	readTelegramUpdate,
-	sendTelegramMessage,
+	replyTelegramMessage,
 	telegramStartLink,
 	webhookSecretMatches,
 } from "../lib/alerts/telegram.ts";
+import { saveTypeChoice } from "../lib/alerts/type-store.ts";
 import { requireUserMiddleware } from "../middleware/guards.ts";
 import type { AppEnv } from "../types.ts";
 
@@ -52,6 +52,7 @@ export interface AlertRouteDeps {
 	countPushDevices: typeof countPushDevices;
 	deletePushSubscription: typeof deletePushSubscription;
 	email: () => EmailAlertsConfig | null;
+	hasPushSubscription: typeof hasPushSubscription;
 	jobMails: () => boolean;
 	linkChat: typeof linkChat;
 	now: () => Date;
@@ -62,7 +63,7 @@ export interface AlertRouteDeps {
 	saveEmailChoice: typeof saveEmailChoice;
 	saveLinkCode: typeof saveLinkCode;
 	savePushSubscription: typeof savePushSubscription;
-	saveTypes: typeof saveTypes;
+	saveTypes: typeof saveTypeChoice;
 	/** Replies go out as their own call, so they work through a relay too. */
 	sendTelegram: (input: {
 		chatId: string;
@@ -79,6 +80,7 @@ const defaultDeps: AlertRouteDeps = {
 	countPushDevices,
 	deletePushSubscription,
 	email: () => emailAlertsConfig(),
+	hasPushSubscription,
 	jobMails: () => jobMailsOn(),
 	linkChat,
 	now: () => new Date(),
@@ -89,8 +91,8 @@ const defaultDeps: AlertRouteDeps = {
 	saveEmailChoice,
 	saveLinkCode,
 	savePushSubscription,
-	saveTypes,
-	sendTelegram: (input) => sendTelegramMessage(input),
+	saveTypes: saveTypeChoice,
+	sendTelegram: (input) => replyTelegramMessage(input),
 	telegram: () => telegramAlertsConfig(),
 	types: () => availableAlertTypes(),
 	unlinkChat,
@@ -202,10 +204,8 @@ export function createAlertRoutes(deps: AlertRouteDeps = defaultDeps) {
 			if (!patch) {
 				return c.json(BAD_BODY, 400);
 			}
-			const settings = await deps.readSettings(user.id);
-			const stored =
-				channel === "push" ? settings.pushTypes : settings.telegramTypes;
-			await deps.saveTypes(user.id, channel, applyTypePatch(stored, patch));
+			const field = channel === "push" ? "pushTypes" : "telegramTypes";
+			await deps.saveTypes(user.id, field, patch);
 			return answerMine(c);
 		};
 	routes.put("/telegram/types", putTypes("telegram"));
@@ -234,6 +234,21 @@ export function createAlertRoutes(deps: AlertRouteDeps = defaultDeps) {
 		}
 		await deps.savePushSubscription(user.id, subscription);
 		return answerMine(c);
+	});
+
+	// Whether this browser gets the member's alerts. The endpoint is a secret
+	// address, so it comes in the body and never in the URL.
+	routes.post("/push/subscriptions/check", async (c) => {
+		const user = c.get("user");
+		if (!(deps.push() && user)) {
+			return c.json(NOT_FOUND, 404);
+		}
+		const endpoint = readEndpoint(await jsonBody(c));
+		if (!endpoint) {
+			return c.json(BAD_BODY, 400);
+		}
+		const known = await deps.hasPushSubscription(user.id, endpoint);
+		return c.json({ known });
 	});
 
 	routes.delete("/push/subscriptions", async (c) => {
@@ -276,18 +291,24 @@ export function createTelegramWebhookRoutes(
 		}
 		const settingsUrl = escapeHtml(`${telegram.siteUrl}/account`);
 		// Telegram retries any answer but 200, and a relay in front of us may
-		// not pass our answer on, so the reply is a call of its own.
-		const answer = async (html: string) => {
-			await deps.sendTelegram({
-				chatId: command.chatId,
-				html,
-				token: telegram.token,
-			});
+		// not pass our answer on, so the reply is a call of its own. The
+		// webhook does not wait for it: Telegram sends a slow update again.
+		const answer = (html: string) => {
+			deps
+				.sendTelegram({
+					chatId: command.chatId,
+					html,
+					token: telegram.token,
+				})
+				.catch((error: unknown) => {
+					const name = error instanceof Error ? error.name : "error";
+					console.error(`[alerts] telegram reply failed: ${name}`);
+				});
 			return c.body(null, 200);
 		};
 		if (command.kind === "stop") {
 			const dropped = await deps.unlinkChat(command.chatId);
-			return await answer(
+			return answer(
 				dropped
 					? "Alerts are off for this chat. You can link it again from your Update Night settings."
 					: "This chat gets no Update Night alerts."
@@ -302,14 +323,14 @@ export function createTelegramWebhookRoutes(
 				})
 			: null;
 		if (userId) {
-			return await answer(
+			return answer(
 				"Linked. Your Update Night alerts will come here. Send /stop to turn them off."
 			);
 		}
 		const lead = command.code
 			? "This link has expired or was used already."
 			: "To get alerts here, link this chat from your Update Night settings.";
-		return await answer(
+		return answer(
 			`${lead} Open <a href="${settingsUrl}">your settings</a> and press Link Telegram.`
 		);
 	});

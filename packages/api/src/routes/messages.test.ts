@@ -295,6 +295,30 @@ describe("deleting", () => {
 		expect((await detail(CLEO, id)).messages).toHaveLength(2);
 	});
 
+	it("is read once the last unread message is deleted", async () => {
+		const { conversationId: id, message } = await openConversation();
+		const second = await write(CLEO, id, "Second");
+		const later = ((await second.json()) as SentMessage).message;
+		const unread = async () =>
+			(await read<UnreadMessages>(BOB, "/unread")).messages;
+		const drop = (messageId: string) =>
+			call(BOB, "DELETE", `/conversations/${id}/messages/${messageId}`);
+
+		await drop(later.id);
+		expect(await unread()).toBe(1);
+		await drop(message.id);
+		expect(await unread()).toBe(0);
+
+		// A read message that stays does not bring the mark back.
+		await write(CLEO, id, "Third");
+		const third = (await detail(BOB, id)).messages.at(-1)?.id;
+		await call(BOB, "POST", `/conversations/${id}/read`, { messageId: third });
+		await write(CLEO, id, "Fourth");
+		expect(await unread()).toBe(1);
+		await drop((await detail(BOB, id)).messages.at(-1)?.id ?? "");
+		expect(await unread()).toBe(0);
+	});
+
 	it("deletes the text for good once both people deleted it", async () => {
 		const { conversationId: id } = await openConversation();
 		await call(BOB, "DELETE", `/conversations/${id}`);

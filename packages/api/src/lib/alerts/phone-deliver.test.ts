@@ -11,6 +11,7 @@ import {
 const CONFIG = { accessToken: null };
 const NOW = new Date("2026-12-30T12:00:00Z");
 const MINUTE = 60_000;
+const NOTHING = { failed: false, sent: 0 };
 const REPLY = buildAlert({
 	actorName: "Ada",
 	postId: "p1",
@@ -53,7 +54,10 @@ describe("toPhones", () => {
 			]),
 			tokensOf: mock(async () => ["A", "B", "C"]),
 		});
-		expect(await toPhones("u1", REPLY, deps)).toBe(1);
+		expect(await toPhones("u1", REPLY, deps)).toEqual({
+			failed: true,
+			sent: 1,
+		});
 		expect(deps.send).toHaveBeenCalledWith(["A", "B", "C"], REPLY, CONFIG);
 		expect(deps.keepTicket).toHaveBeenCalledTimes(1);
 		expect(deps.keepTicket).toHaveBeenCalledWith({
@@ -67,21 +71,34 @@ describe("toPhones", () => {
 
 	it("does no work while the switch is off", async () => {
 		const deps = setup({ config: () => null });
-		expect(await toPhones("u1", REPLY, deps)).toBe(0);
+		expect(await toPhones("u1", REPLY, deps)).toEqual(NOTHING);
 		expect(deps.tokensOf).not.toHaveBeenCalled();
 	});
 
 	it("keeps to the kinds the member wants", async () => {
 		const deps = setup({ typesOf: mock(async () => ["follow"]) });
-		expect(await toPhones("u1", REPLY, deps)).toBe(0);
+		expect(await toPhones("u1", REPLY, deps)).toEqual(NOTHING);
 		expect(deps.send).not.toHaveBeenCalled();
 	});
 
-	it("never throws", async () => {
+	it("never throws, and says that it failed", async () => {
 		const deps = setup({
 			tokensOf: mock(() => Promise.reject(new Error("db down"))),
 		});
-		expect(await toPhones("u1", REPLY, deps)).toBe(0);
+		expect(await toPhones("u1", REPLY, deps)).toEqual({
+			failed: true,
+			sent: 0,
+		});
+	});
+
+	it("counts a phone that took the alert when its ticket is not kept", async () => {
+		const deps = setup({
+			keepTicket: mock(() => Promise.reject(new Error("db down"))),
+		});
+		expect(await toPhones("u1", REPLY, deps)).toEqual({
+			failed: false,
+			sent: 1,
+		});
 	});
 });
 
@@ -105,7 +122,7 @@ describe("deliverAlert with phones", () => {
 	});
 
 	it("reaches phones when they are the only channel", async () => {
-		const send = mock(async () => 2);
+		const send = mock(async () => ({ failed: false, sent: 2 }));
 		expect(
 			await deliverAlert("u1", REPLY, others({ on: () => true, send }))
 		).toEqual({ phone: 2, push: 0, telegram: false });
@@ -113,7 +130,7 @@ describe("deliverAlert with phones", () => {
 	});
 
 	it("asks no phone while they are off", async () => {
-		const send = mock(async () => 2);
+		const send = mock(async () => ({ failed: false, sent: 2 }));
 		expect(
 			await deliverAlert("u1", REPLY, others({ on: () => false, send }))
 		).toEqual({ push: 0, telegram: false });

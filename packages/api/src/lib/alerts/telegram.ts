@@ -180,16 +180,17 @@ async function floodWait(response: Response): Promise<number | null> {
 /**
  * Calls sendMessage, and again after the wait Telegram asks for: it takes
  * about 30 messages a second, and one post or digest can alert many chats.
+ * Without a `wait` the first answer counts.
  */
 async function sendWithWaits(
 	token: string,
 	body: Record<string, unknown>,
 	fetcher: Fetch,
-	wait: (ms: number) => Promise<void>
+	wait: ((ms: number) => Promise<void>) | null
 ): Promise<Response> {
 	for (let retry = 0; ; retry += 1) {
 		const response = await callTelegram(token, "sendMessage", body, fetcher);
-		if (response.status !== 429 || retry === FLOOD_RETRIES) {
+		if (!wait || response.status !== 429 || retry === FLOOD_RETRIES) {
 			return response;
 		}
 		const seconds = await floodWait(response);
@@ -208,7 +209,7 @@ async function sendWithWaits(
 export async function sendTelegramMessage(
 	input: { chatId: string; html: string; token: string },
 	fetcher: Fetch = fetch,
-	wait: (ms: number) => Promise<void> = pause
+	wait: ((ms: number) => Promise<void>) | null = pause
 ): Promise<TelegramSendResult> {
 	try {
 		const response = await sendWithWaits(
@@ -244,6 +245,17 @@ export async function sendTelegramMessage(
 		console.error(`[alerts] telegram send failed: ${name}`);
 		return "failed";
 	}
+}
+
+/**
+ * Answers a person who wrote to the bot. It is asked once: a reply that
+ * comes minutes later no longer helps, and the person can write again.
+ */
+export async function replyTelegramMessage(
+	input: { chatId: string; html: string; token: string },
+	fetcher: Fetch = fetch
+): Promise<TelegramSendResult> {
+	return await sendTelegramMessage(input, fetcher, null);
 }
 
 /** Points the bot's webhook at this server. */

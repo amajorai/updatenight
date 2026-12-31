@@ -19,7 +19,12 @@ import { type PipelineResult, runPipeline } from "../bulk/pipeline.ts";
 import type { SourceMessage } from "../bulk/shares.ts";
 import type { StageResult } from "../bulk/stage-run.ts";
 import { errorMessage } from "../error-text.ts";
-import { claimJob, withSignOfLife } from "../job-life.ts";
+import {
+	claimJob,
+	nextRunAt,
+	RUN_CLOCK_FIELDS,
+	withSignOfLife,
+} from "../job-life.ts";
 import type { MakerBackfillResult } from "../makers/backfill.ts";
 import type { OutletBackfillResult } from "../outlets/backfill.ts";
 import { sleep } from "../sleep.ts";
@@ -391,31 +396,37 @@ export async function runAutoScrape(
 export async function nextAutoRunAt(
 	// biome-ignore lint/suspicious/noExplicitAny: mongoose model
 	scrapeJobModel: any,
-	settings: Pick<AutoSettings, "intervalHours">
+	settings: Pick<AutoSettings, "intervalHours">,
+	now = new Date()
 ): Promise<Date> {
 	const last = await scrapeJobModel
 		.findOne({
 			sourceKind: AUTO_SOURCE_KIND,
 		})
 		.sort({ createdAt: -1 })
-		.select({ createdAt: 1 })
+		.select(RUN_CLOCK_FIELDS)
 		.lean();
-	const lastAt = last?.createdAt ? new Date(last.createdAt).getTime() : 0;
-	return new Date(lastAt + settings.intervalHours * 60 * 60 * 1000);
+	return nextRunAt(last, settings.intervalHours, now);
 }
 
 /**
- * What a scheduler tick does: starts a run when the interval has passed
- * since the last one and no run is in progress. Answers whether it started.
- * The run goes on after this answers.
+ * What a scheduler tick does: starts a run when the next one is due and no
+ * run is in progress. Answers whether it started. The run goes on after this
+ * answers.
  */
 export async function runAutoScrapeIfDue(
-	settings: AutoSettings
+	settings: AutoSettings,
+	given?: AutoRunDeps
 ): Promise<boolean> {
-	const deps = { ...(await loadAutoRunDeps()), settings };
+	const deps = { ...(given ?? (await loadAutoRunDeps())), settings };
 	await deps.pipeline.connect();
-	const due = await nextAutoRunAt(deps.pipeline.models.ScrapeJob, settings);
-	if (due.getTime() > deps.pipeline.now().getTime()) {
+	const now = deps.pipeline.now();
+	const due = await nextAutoRunAt(
+		deps.pipeline.models.ScrapeJob,
+		settings,
+		now
+	);
+	if (due.getTime() > now.getTime()) {
 		return false;
 	}
 	try {

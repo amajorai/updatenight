@@ -53,9 +53,12 @@ export interface DealsNetwork {
 
 /** A path robots.txt asks us not to fetch, or a host that asks too much. */
 export class RobotsBlockedError extends Error {
-	constructor(url: string, reason: string) {
+	/** robots.txt could not be read: the host itself has not said no. */
+	readonly temporary: boolean;
+	constructor(url: string, reason: string, temporary = false) {
 		super(`robots.txt: ${reason} ${url}`);
 		this.name = "RobotsBlockedError";
+		this.temporary = temporary;
 	}
 }
 
@@ -157,7 +160,12 @@ export function createPoliteFetcher(options: {
 		const rules = await pending;
 		if (!isPathAllowed(rules, `${url.pathname}${url.search}`)) {
 			stats.robotsBlocked++;
-			throw new RobotsBlockedError(url.href, "disallowed");
+			const unread = rules === DISALLOW_ALL;
+			throw new RobotsBlockedError(
+				url.href,
+				unread ? "not readable, staying away from" : "disallowed",
+				unread
+			);
 		}
 		const delay = rules.crawlDelaySeconds ?? 0;
 		if (delay > MAX_CRAWL_DELAY_SECONDS) {

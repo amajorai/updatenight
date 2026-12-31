@@ -3,7 +3,9 @@ import {
 	claimImportJob,
 	claimJob,
 	isJobAlive,
+	nextRunAt,
 	OLD_JOB_MS,
+	RETRY_RUN_MS,
 	SILENT_JOB_MS,
 	withSignOfLife,
 } from "./job-life.ts";
@@ -40,6 +42,41 @@ describe("whether a job still runs", () => {
 			expect(isJobAlive({ status, aliveAt: NOW }, NOW)).toBe(false);
 		}
 		expect(isJobAlive(null, NOW)).toBe(false);
+	});
+});
+
+describe("when the next run is due", () => {
+	const HOUR = 60 * 60 * 1000;
+	const createdAt = before(20 * 60_000);
+	const after = (ms: number) => new Date(createdAt.getTime() + ms);
+
+	test("a run that ended well or still works keeps the interval", () => {
+		for (const last of [
+			{ createdAt, status: "done" },
+			{ aliveAt: NOW, createdAt, status: "running" },
+		]) {
+			expect(nextRunAt(last, 24, NOW)).toEqual(after(24 * HOUR));
+		}
+		expect(nextRunAt(null, 24, NOW).getTime()).toBeLessThan(NOW.getTime());
+	});
+
+	test("a run that failed or was cut off is tried again after an hour", () => {
+		const silent = before(SILENT_JOB_MS + 1);
+		for (const last of [
+			{ createdAt, status: "failed" },
+			{ aliveAt: silent, createdAt, status: "running" },
+		]) {
+			expect(nextRunAt(last, 24, NOW)).toEqual(after(RETRY_RUN_MS));
+		}
+	});
+
+	test("an AI limit moves the next try, never past the interval", () => {
+		const last = { createdAt, status: "failed" };
+		const at = (ms: number) =>
+			nextRunAt({ ...last, retryAt: after(ms) }, 24, NOW);
+		expect(at(5 * HOUR)).toEqual(after(5 * HOUR));
+		expect(at(60_000)).toEqual(after(RETRY_RUN_MS));
+		expect(at(100 * HOUR)).toEqual(after(24 * HOUR));
 	});
 });
 

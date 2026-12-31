@@ -1,5 +1,4 @@
 import {
-	type AlertType,
 	EMAIL_ALERT_TYPES,
 	type EmailAlertChoice,
 } from "@updatenight/types/alerts";
@@ -130,20 +129,6 @@ export async function unlinkChat(chatId: string): Promise<boolean> {
 	return result.modifiedCount > 0;
 }
 
-export async function saveTypes(
-	userId: string,
-	channel: "push" | "telegram",
-	types: AlertType[]
-): Promise<void> {
-	const { AlertSettings } = await db();
-	const field = channel === "push" ? "pushTypes" : "telegramTypes";
-	await AlertSettings.updateOne(
-		{ userId },
-		{ $set: { [field]: types }, $setOnInsert: { userId } },
-		{ upsert: true }
-	);
-}
-
 /** The kinds of alert mail this member turned off; none when never changed. */
 export async function readEmailOff(userId: string): Promise<string[]> {
 	const { AlertSettings } = await db();
@@ -251,6 +236,15 @@ export async function savePushSubscription(
 			_id: { $in: extra.map((doc) => doc._id) },
 		});
 	}
+}
+
+/** Whether this browser gets this member's alerts, and nobody else's. */
+export async function hasPushSubscription(
+	userId: string,
+	endpoint: string
+): Promise<boolean> {
+	const { PushSubscription } = await db();
+	return (await PushSubscription.exists({ endpoint, userId })) !== null;
 }
 
 export async function deletePushSubscription(

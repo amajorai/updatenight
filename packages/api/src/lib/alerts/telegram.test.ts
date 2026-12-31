@@ -6,6 +6,7 @@ import {
 	LINK_CODE_TTL_MS,
 	newLinkCode,
 	readTelegramUpdate,
+	replyTelegramMessage,
 	sendTelegramMessage,
 	setTelegramWebhook,
 	telegramAlertText,
@@ -222,6 +223,17 @@ describe("sendTelegramMessage when Telegram gets too many", () => {
 				waits: [],
 			});
 		}
+	});
+});
+
+describe("replyTelegramMessage", () => {
+	it("asks once and never waits, also when Telegram gets too many", async () => {
+		const fetcher = mock(async (_url: string, _init: RequestInit) =>
+			answer(429, { parameters: { retry_after: 60 } })
+		);
+		const input = { chatId: "42", html: "Hi", token: "T0KEN" };
+		expect(await replyTelegramMessage(input, fetcher)).toBe("failed");
+		expect(fetcher).toHaveBeenCalledTimes(1);
 	});
 });
 

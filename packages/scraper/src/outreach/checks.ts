@@ -5,6 +5,7 @@
  * and the source page still showing the address with the same text.
  */
 
+import { RobotsBlockedError } from "../bulk/deals-fetch.ts";
 import { splitAddress } from "./address.ts";
 import { DAY_MS, DOMAIN_COOLDOWN_DAYS, SOURCE_MAX_AGE_DAYS } from "./config.ts";
 import {
@@ -41,10 +42,13 @@ export function pageIsGone(error: unknown): boolean {
 
 /**
  * True when a page could not be read for a reason that can pass: the server
- * failed or was busy, its name did not resolve, or the connection broke
- * (a system error, whose code starts with "E").
+ * failed or was busy, its name did not resolve, its robots.txt could not be
+ * read, or the connection broke (a system error, whose code starts with "E").
  */
 function mayPass(error: unknown): boolean {
+	if (error instanceof RobotsBlockedError) {
+		return error.temporary;
+	}
 	const status = statusOf(error);
 	if (status !== null) {
 		return status >= 500 || LATER_STATUSES.has(status);

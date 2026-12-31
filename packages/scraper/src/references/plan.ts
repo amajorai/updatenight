@@ -21,11 +21,12 @@ const MAX_REFS = 20;
 const URLS_PER_QUERY = 500;
 
 /** Every kind a stored link can have, for the unique index on kind and url. */
-const STORED_KINDS = [
+export const STORED_KINDS = [
 	"component-library",
 	"discord",
 	"feed",
 	"github",
+	"manual",
 	"reference",
 	"telegram",
 	"text-paste",

@@ -11,13 +11,18 @@ const KEEP_SECONDS = 30 * 24 * 60 * 60;
 /**
  * One member was told about one new job. The id is made of both, so the
  * database itself allows one record per job and member: whoever writes it
- * sends the notice, and everybody after that sends none.
+ * sends the notice, and everybody after that sends none. A notice whose send
+ * failed is marked with `sendAgain`, and whoever takes that mark away sends it.
  */
 const jobNoticeSchema = new Schema(
 	{
 		/** <job id>:<user id> */
 		_id: { type: String, required: true },
+		/** Sends that failed; after the last try the notice is given up. */
+		failedTries: { type: Number },
 		jobId: { type: String, required: true },
+		/** Set while a failed notice waits for the next run. */
+		sendAgain: { type: Boolean },
 		userId: { type: String, required: true },
 	},
 	{ timestamps: { createdAt: true, updatedAt: false } }

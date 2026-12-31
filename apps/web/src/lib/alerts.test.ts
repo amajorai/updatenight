@@ -4,6 +4,7 @@ import {
 	loadMyAlerts,
 	needsHomeScreen,
 	readMyAlerts,
+	serverKnowsBrowser,
 	shownPushStatus,
 	turnOnPush,
 } from "./alerts";
@@ -212,6 +213,33 @@ describe("shownPushStatus", () => {
 		expect(shownPushStatus("on", 0)).toBe("off");
 		expect(shownPushStatus("on", 1)).toBe("on");
 		expect(shownPushStatus("blocked", 0)).toBe("blocked");
+	});
+});
+
+describe("serverKnowsBrowser", () => {
+	const realFetch = globalThis.fetch;
+	afterEach(() => {
+		globalThis.fetch = realFetch;
+	});
+
+	it("is false only when the server says so", async () => {
+		const endpoint = "https://fcm.googleapis.com/fcm/send/abc";
+		const asked: [string, unknown][] = [];
+		let response = Response.json({ known: false });
+		globalThis.fetch = ((url: string, init: RequestInit) => {
+			asked.push([url, init.body]);
+			return Promise.resolve(response);
+		}) as unknown as typeof fetch;
+
+		expect(await serverKnowsBrowser(endpoint)).toBe(false);
+		// The endpoint is a secret address and stays out of the URL.
+		expect(asked[0]?.[0]).toEndWith("/api/alerts/push/subscriptions/check");
+		expect(asked[0]?.[1]).toBe(JSON.stringify({ endpoint }));
+
+		response = Response.json({ known: true });
+		expect(await serverKnowsBrowser(endpoint)).toBe(true);
+		response = new Response("{}", { status: 404 });
+		expect(await serverKnowsBrowser(endpoint)).toBe(true);
 	});
 });
 

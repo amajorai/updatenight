@@ -44,6 +44,7 @@ mock.module("./deliver.ts", () => ({
 		told.push(userId);
 		return Promise.resolve({ push: 1, telegram: false });
 	},
+	outcomeOf: () => "sent",
 }));
 
 const { alertNewDigests } = await import("./events.ts");

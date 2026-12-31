@@ -49,6 +49,32 @@ export async function acceptRequest(
 	return true;
 }
 
+/**
+ * Takes the unread mark off a conversation when this person can see no
+ * message of the other one from after `readAt`.
+ */
+async function settleUnread(
+	conversation: DirectConversationRecord,
+	userId: string,
+	readAt: Date | undefined
+): Promise<void> {
+	const { DirectConversation, DirectMessage } = await connectedDb();
+	const unread = await DirectMessage.exists({
+		$and: [
+			visibleTo(conversation, userId),
+			...(readAt ? [{ createdAt: { $gt: readAt } }] : []),
+			{ senderId: { $ne: userId } },
+		],
+	});
+	if (!unread) {
+		// Only while nothing arrived since the conversation was read above.
+		await DirectConversation.updateOne(
+			{ _id: conversation._id, lastMessageAt: conversation.lastMessageAt },
+			{ $pull: { unreadFor: userId } }
+		);
+	}
+}
+
 /** Remembers how far a person has read. The other person is never told. */
 export async function markRead(
 	conversation: DirectConversationRecord,
@@ -59,7 +85,7 @@ export async function markRead(
 	if (!message) {
 		return false;
 	}
-	const { DirectConversation, DirectMessage } = await connectedDb();
+	const { DirectConversation } = await connectedDb();
 	const field = `readAt.${userId}`;
 	await DirectConversation.updateOne(
 		{
@@ -71,20 +97,7 @@ export async function markRead(
 		},
 		{ $set: { [field]: message.createdAt } }
 	);
-	const newer = await DirectMessage.exists({
-		$and: [
-			visibleTo(conversation, userId),
-			{ createdAt: { $gt: message.createdAt } },
-			{ senderId: { $ne: userId } },
-		],
-	});
-	if (!newer) {
-		// Only while nothing arrived since the conversation was read above.
-		await DirectConversation.updateOne(
-			{ _id: conversation._id, lastMessageAt: conversation.lastMessageAt },
-			{ $pull: { unreadFor: userId } }
-		);
-	}
+	await settleUnread(conversation, userId, message.createdAt);
 	return true;
 }
 
@@ -150,6 +163,8 @@ export async function deleteMessage(
 			...(goneForThem ? [] : [{ deletedFor: otherId }]),
 		],
 	});
+	// It may have been the last unread one, and then nothing is left to read.
+	await settleUnread(conversation, userId, conversation.readAt?.[userId]);
 	return true;
 }
 

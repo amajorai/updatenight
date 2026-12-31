@@ -192,16 +192,23 @@ describe("polite fetch", () => {
 		);
 	});
 
-	it("skips a host whose robots.txt cannot be read", async () => {
+	it("skips a host whose robots.txt cannot be read, for now only", async () => {
 		const { network } = fakeNetwork({
+			"https://closed.dev/robots.txt": "User-agent: *\nDisallow: /\n",
 			"https://down.dev/robots.txt": new HttpError("http", 503),
 		});
 		const fetcher = createPoliteFetcher({
 			network,
 			throttle: createHostThrottle({ minIntervalMs: 1000, ...fakeClock() }),
 		});
-		await expect(fetcher.fetchPage("https://down.dev/")).rejects.toBeInstanceOf(
-			RobotsBlockedError
+		const blocked = (url: string) =>
+			fetcher.fetchPage(url).catch((error: unknown) => error);
+		const down = await blocked("https://down.dev/");
+		expect(down).toBeInstanceOf(RobotsBlockedError);
+		expect(down).toHaveProperty("temporary", true);
+		expect(await blocked("https://closed.dev/")).toHaveProperty(
+			"temporary",
+			false
 		);
 	});
 

@@ -4,8 +4,12 @@ import {
 	type WebPushConfig,
 	webPushConfig,
 } from "./config.ts";
-import type { AlertMessage } from "./messages.ts";
-import { type PhoneChannel, phoneChannel } from "./phone-deliver.ts";
+import type { AlertMessage, SendOutcome } from "./messages.ts";
+import {
+	type PhoneChannel,
+	phoneChannel,
+	type SendCount,
+} from "./phone-deliver.ts";
 import { wantsType } from "./prefs.ts";
 import {
 	type PushSender,
@@ -60,21 +64,46 @@ export const defaultDeliverDeps: DeliverDeps = {
 
 /** Which channels got the alert. */
 export interface DeliverResult {
+	/** Set when a channel that wants the alert could not be sent to. */
+	failed?: true;
 	/** How many phones; left out while phone alerts are off. */
 	phone?: number;
 	push: number;
 	telegram: boolean;
 }
 
+/** One channel that got through is enough: a second alert would be a repeat. */
+export function outcomeOf(result: DeliverResult): SendOutcome {
+	if (result.telegram || result.push > 0 || (result.phone ?? 0) > 0) {
+		return "sent";
+	}
+	return result.failed ? "failed" : "skipped";
+}
+
+function logFailure(what: string, error: unknown): void {
+	const name = error instanceof Error ? error.name : "error";
+	console.error(`[alerts] ${what} failed: ${name}`);
+}
+
+/** A channel that throws failed; the others keep their result. */
+async function guarded<T>(work: Promise<T>, whenFailed: T): Promise<T> {
+	try {
+		return await work;
+	} catch (error) {
+		logFailure("delivery", error);
+		return whenFailed;
+	}
+}
+
 async function toTelegram(
 	settings: AlertSettingsView,
 	message: AlertMessage,
 	deps: DeliverDeps
-): Promise<boolean> {
+): Promise<SendOutcome> {
 	const config = deps.telegram();
 	const chatId = settings.telegramChatId;
 	if (!(config && chatId && wantsType(settings.telegramTypes, message.type))) {
-		return false;
+		return "skipped";
 	}
 	const result = await deps.sendTelegram({
 		chatId,
@@ -83,8 +112,18 @@ async function toTelegram(
 	});
 	if (result === "blocked") {
 		await deps.unlinkChat(chatId);
+		return "skipped";
 	}
-	return result === "ok";
+	return result === "ok" ? "sent" : "failed";
+}
+
+/** The next alert drops a browser that could not be dropped now. */
+async function dropBrowser(endpoint: string, deps: DeliverDeps): Promise<void> {
+	try {
+		await deps.deletePushEndpoint(endpoint);
+	} catch (error) {
+		logFailure("browser clean-up", error);
+	}
 }
 
 async function toBrowsers(
@@ -92,10 +131,10 @@ async function toBrowsers(
 	settings: AlertSettingsView,
 	message: AlertMessage,
 	deps: DeliverDeps
-): Promise<number> {
+): Promise<SendCount> {
 	const config = deps.push();
 	if (!(config && wantsType(settings.pushTypes, message.type))) {
-		return 0;
+		return { failed: false, sent: 0 };
 	}
 	const subscriptions = await deps.pushSubscriptionsOf(userId);
 	const payload = pushPayload(message);
@@ -103,12 +142,15 @@ async function toBrowsers(
 		subscriptions.map(async (subscription) => {
 			const result = await deps.sendPush(subscription, payload, config);
 			if (result === "gone") {
-				await deps.deletePushEndpoint(subscription.endpoint);
+				await dropBrowser(subscription.endpoint, deps);
 			}
 			return result;
 		})
 	);
-	return results.filter((result) => result === "ok").length;
+	return {
+		failed: results.includes("failed"),
+		sent: results.filter((result) => result === "ok").length,
+	};
 }
 
 /**
@@ -130,14 +172,22 @@ export async function deliverAlert(
 		}
 		const settings = await deps.readSettings(userId);
 		const [telegram, push, phone] = await Promise.all([
-			toTelegram(settings, message, deps),
-			toBrowsers(userId, settings, message, deps),
+			guarded(toTelegram(settings, message, deps), "failed"),
+			guarded(toBrowsers(userId, settings, message, deps), {
+				failed: true,
+				sent: 0,
+			}),
 			phones?.send(userId, message),
 		]);
-		return { ...(phone === undefined ? {} : { phone }), push, telegram };
+		const failed = telegram === "failed" || push.failed || phone?.failed;
+		return {
+			...(failed ? { failed: true as const } : {}),
+			...(phone ? { phone: phone.sent } : {}),
+			push: push.sent,
+			telegram: telegram === "sent",
+		};
 	} catch (error) {
-		const name = error instanceof Error ? error.name : "error";
-		console.error(`[alerts] delivery failed: ${name}`);
-		return { push: 0, telegram: false };
+		logFailure("delivery", error);
+		return { failed: true, push: 0, telegram: false };
 	}
 }

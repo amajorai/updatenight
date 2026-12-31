@@ -1,4 +1,3 @@
-import type { AlertType } from "@updatenight/types/alerts";
 import { type PhoneDeviceInput, RECEIPTS_MAX } from "./phone.ts";
 import type { StoredTypes } from "./prefs.ts";
 
@@ -15,18 +14,6 @@ export async function readPhoneTypes(userId: string): Promise<StoredTypes> {
 		.select("phoneTypes")
 		.lean()) as { phoneTypes?: string[] | null } | null;
 	return doc?.phoneTypes;
-}
-
-export async function savePhoneTypes(
-	userId: string,
-	types: AlertType[]
-): Promise<void> {
-	const { AlertSettings } = await db();
-	await AlertSettings.updateOne(
-		{ userId },
-		{ $set: { phoneTypes: types }, $setOnInsert: { userId } },
-		{ upsert: true }
-	);
 }
 
 export async function countPhones(userId: string): Promise<number> {

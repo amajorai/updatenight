@@ -1,6 +1,6 @@
 import { connectedDb } from "../connected-db.ts";
 import { alertsOn, availableAlertTypes, jobMailsOn } from "./config.ts";
-import { deliverAlert } from "./deliver.ts";
+import { deliverAlert, outcomeOf } from "./deliver.ts";
 import { mailJob } from "./job-mail.ts";
 import {
 	type JobNoticeDeps,
@@ -11,14 +11,16 @@ import { membersWithAlerts } from "./store.ts";
 
 /**
  * The notices about new jobs (job-notices.ts) against the database. They run
- * right after a post and every few minutes from server.ts, so a restart in
- * the middle loses no job.
+ * right after a post and every few minutes from server.ts, so the next run
+ * goes on after a restart in the middle.
  */
 
 /** The code of a write that would make a second record with the same id. */
 const DUPLICATE_KEY = 11_000;
 /** Jobs of one run; the next run takes the rest. */
 const JOBS_PER_RUN = 100;
+/** Tries to send one notice: with a run every five minutes, about an hour. */
+export const NOTICE_TRIES = 12;
 
 function isDuplicate(error: unknown): boolean {
 	return (
@@ -29,18 +31,54 @@ function isDuplicate(error: unknown): boolean {
 	);
 }
 
-/** Writes the one record of a job and a member; false when it is there already. */
-async function claim(jobId: string, userId: string): Promise<boolean> {
+/**
+ * Writes the one record of a job and a member, or takes one that was given
+ * back; false when another run has it or the member was told.
+ */
+export async function claim(jobId: string, userId: string): Promise<boolean> {
 	const { JobNotice } = await connectedDb();
+	const _id = `${jobId}:${userId}`;
 	try {
-		await JobNotice.create({ _id: `${jobId}:${userId}`, jobId, userId });
+		await JobNotice.create({ _id, jobId, userId });
 		return true;
 	} catch (error) {
-		if (isDuplicate(error)) {
-			return false;
+		if (!isDuplicate(error)) {
+			throw error;
 		}
-		throw error;
 	}
+	const taken = await JobNotice.updateOne(
+		{ _id, sendAgain: true },
+		{ $unset: { sendAgain: "" } }
+	);
+	return taken.modifiedCount === 1;
+}
+
+/**
+ * Marks a failed notice for a later run; false after the last try. A second
+ * run that skipped this member may have finished the job meanwhile, so the
+ * job is opened again.
+ */
+export async function giveBack(
+	jobId: string,
+	userId: string
+): Promise<boolean> {
+	const { Job, JobNotice } = await connectedDb();
+	const given = await JobNotice.updateOne(
+		{
+			$or: [{ failedTries: null }, { failedTries: { $lt: NOTICE_TRIES - 1 } }],
+			_id: `${jobId}:${userId}`,
+		},
+		{ $inc: { failedTries: 1 }, $set: { sendAgain: true } }
+	);
+	if (given.modifiedCount !== 1) {
+		return false;
+	}
+	await Job.updateOne(
+		{ _id: jobId },
+		{ $unset: { noticesSentAt: "" } },
+		{ timestamps: false }
+	);
+	return true;
 }
 
 async function newJobs(since: Date, now: Date): Promise<NewJob[]> {
@@ -82,8 +120,10 @@ const defaultDeps: JobNoticeDeps = {
 		await (await import("../jobs-store.ts")).matchCandidate(userId),
 	channelsOn: () => alertsOn() && availableAlertTypes().includes("job"),
 	claim,
-	deliver: (userId, message) => deliverAlert(userId, message),
+	deliver: async (userId, message) =>
+		outcomeOf(await deliverAlert(userId, message)),
 	finish,
+	giveBack,
 	logFailure,
 	mail: (input) => mailJob(input),
 	mailsOn: () => jobMailsOn(),

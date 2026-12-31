@@ -1,6 +1,7 @@
 import type { sendJobAlert } from "@updatenight/email";
 import { emailAlertsConfig, jobMailsOn } from "./config.ts";
 import { type MailOneDeps, mailOne } from "./email.ts";
+import type { SendOutcome } from "./messages.ts";
 import { readAlertAccount, readEmailOff } from "./store.ts";
 
 /**
@@ -39,7 +40,7 @@ export interface JobMail {
 export function mailJob(
 	input: JobMail,
 	deps: JobMailDeps = defaultDeps
-): Promise<boolean> {
+): Promise<SendOutcome> {
 	return mailOne("job", input.ownerId, deps, (to, wayOut) =>
 		deps.sendJob(
 			{

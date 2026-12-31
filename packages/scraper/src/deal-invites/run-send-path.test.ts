@@ -26,6 +26,30 @@ import {
 	UseSendProvider,
 } from "./usesend-provider.ts";
 
+/** Lets the next writes to an email row fail, and records the waits. */
+function breakWrites(store: ReturnType<typeof storeWith>) {
+	const write = store.updateEmail.bind(store);
+	const waits: number[] = [];
+	let failures = 0;
+	store.updateEmail = (id, patch) => {
+		if (failures > 0) {
+			failures -= 1;
+			return Promise.reject(new Error("database away"));
+		}
+		return write(id, patch);
+	};
+	return {
+		fail(times: number) {
+			failures = times;
+		},
+		pause(ms: number) {
+			waits.push(ms);
+			return Promise.resolve();
+		},
+		waits,
+	};
+}
+
 describe("runDealInvites with the send path", () => {
 	it("refuses a provider that delivers when no gate or a closed gate is given", async () => {
 		const closed: (SendGate | undefined)[] = [
@@ -213,6 +237,36 @@ describe("runDealInvites with the send path", () => {
 		expect(requests.map((request) => request.body.to)).toEqual([
 			["hello@b.io"],
 		]);
+	});
+
+	it("writes a taken email down after the database failed for a moment", async () => {
+		const store = storeWith(consentedContact("a.io"));
+		const { fail, waits, pause } = breakWrites(store);
+		fail(2);
+		const { requests, providers } = liveProviders();
+		const result = await run(store, providers, { pause });
+		expect(result).toMatchObject({ failed: 0, sent: 1 });
+		expect(requests).toHaveLength(1);
+		expect(waits).toHaveLength(2);
+		expect(store.emails[0]).toMatchObject({
+			providerId: "us_msg_1",
+			status: "sent",
+		});
+		expect(store.contacts[0]?.invitedCampaignIds).toEqual([CAMPAIGN_ID]);
+	});
+
+	it("never mails a contact again when the database stays away after the send", async () => {
+		const store = storeWith(consentedContact("a.io"));
+		const { fail, pause } = breakWrites(store);
+		fail(Number.POSITIVE_INFINITY);
+		const { requests, providers } = liveProviders();
+		await expect(run(store, providers, { pause })).rejects.toThrow("us_msg_1");
+		expect(store.emails[0]?.status).toBe("queued");
+
+		fail(0);
+		const second = await run(store, providers);
+		expect(second.skipped["already invited"]).toBe(1);
+		expect(requests).toHaveLength(1);
 	});
 
 	it("keeps the daily cap and the bounce stop on the send path", async () => {

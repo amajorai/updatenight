@@ -7,7 +7,7 @@ import {
 	type NewJob,
 	noticeNewJobs,
 } from "./job-notices.ts";
-import type { AlertMessage } from "./messages.ts";
+import type { AlertMessage, SendOutcome } from "./messages.ts";
 
 const NOW = new Date("2026-12-30T10:00:00.000Z");
 const JOB: NewJob = {
@@ -62,16 +62,20 @@ function setup(overrides: Partial<JobNoticeDeps> = {}) {
 		},
 		deliver: (userId, message) => {
 			told.push({ message, userId });
-			return Promise.resolve();
+			return Promise.resolve("sent");
 		},
 		finish: (jobs) => {
 			finished.push(...jobs.map((job) => String(job._id)));
 			return Promise.resolve();
 		},
+		giveBack: mock<JobNoticeDeps["giveBack"]>((jobId, userId) => {
+			claims.delete(`${jobId}:${userId}`);
+			return Promise.resolve(true);
+		}),
 		logFailure: mock(() => undefined),
 		mail: (input) => {
 			mailed.push(input);
-			return Promise.resolve();
+			return Promise.resolve("sent");
 		},
 		mailsOn: () => false,
 		newJobs: mock(() => Promise.resolve([JOB])),
@@ -131,6 +135,54 @@ describe("the notices about a new job", () => {
 		await Promise.all([noticeNewJobs(deps, NOW), noticeNewJobs(deps, NOW)]);
 		await noticeNewJobs(deps, NOW);
 		expect(told).toHaveLength(1);
+	});
+
+	it("go out in the next run when the send failed", async () => {
+		const outcomes: SendOutcome[] = ["failed", "sent"];
+		const asked: string[] = [];
+		const deps = setup({
+			deliver: (userId) => {
+				asked.push(userId);
+				return Promise.resolve(outcomes.shift() ?? "sent");
+			},
+		});
+		await noticeNewJobs(deps, NOW);
+		expect(finished).toEqual([]);
+
+		await noticeNewJobs(deps, NOW);
+		expect(asked).toEqual(["ada", "ada"]);
+		expect(finished).toEqual([String(JOB._id)]);
+
+		await noticeNewJobs(deps, NOW);
+		expect(asked).toHaveLength(2);
+	});
+
+	it("are not sent again when one way got through or none is wanted", async () => {
+		for (const [alert, mail] of [
+			["failed", "sent"],
+			["sent", "failed"],
+			["skipped", "skipped"],
+		] satisfies [SendOutcome, SendOutcome][]) {
+			claims.clear();
+			finished = [];
+			const deps = setup({
+				deliver: async () => alert,
+				mail: async () => mail,
+				mailsOn: () => true,
+			});
+			await noticeNewJobs(deps, NOW);
+			expect(deps.giveBack).not.toHaveBeenCalled();
+			expect(finished).toHaveLength(1);
+		}
+	});
+
+	it("are given up after the last try, so the job does not stay open", async () => {
+		const deps = setup({
+			deliver: async () => "failed",
+			giveBack: async () => false,
+		});
+		await noticeNewJobs(deps, NOW);
+		expect(finished).toHaveLength(1);
 	});
 
 	it("claim nobody an alert cannot reach, so nothing is lost for them", async () => {

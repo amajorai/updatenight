@@ -38,6 +38,7 @@ import type {
 	DealInviteStore,
 	InviteCampaign,
 	InviteContact,
+	OutboundEmailPatch,
 } from "./store.ts";
 import {
 	type InviteLinks,
@@ -56,6 +57,8 @@ export interface DealInviteRunOptions {
 	kind: OutboundEmailKind;
 	links: InviteLinks;
 	now: Date;
+	/** Waits before a failed write is tried again; tests do not wait. */
+	pause?: (ms: number) => Promise<void>;
 	/**
 	 * One provider per route. Both must be dry runs unless the gate is open;
 	 * the cold one must be a dry run always.
@@ -95,6 +98,14 @@ export interface DealInviteRunResult {
 	 */
 	withdrawn: number;
 }
+
+/** The waits between the tries to write down an email that went out. */
+const WRITE_WAITS_MS = [500, 2000];
+
+const pauseFor = (ms: number) =>
+	new Promise<void>((resolve) => {
+		setTimeout(resolve, ms);
+	});
 
 function emptyResult(): DealInviteRunResult {
 	return {
@@ -189,6 +200,56 @@ async function recordFailure(
 	await store.updateEmail(id, { status: "failed", error: errorText(error) });
 }
 
+async function writeWithRetries(
+	write: () => Promise<void>,
+	pause: (ms: number) => Promise<void>
+): Promise<void> {
+	for (const ms of WRITE_WAITS_MS) {
+		try {
+			return await write();
+		} catch {
+			await pause(ms);
+		}
+	}
+	return await write();
+}
+
+/**
+ * Writes down an email the provider took. It is never marked "failed" from
+ * here on: "queued" and "sent" both count as invited, "failed" does not, and
+ * the contact would be mailed again. When the database stays away the run
+ * ends with both ids, so a person can complete the row.
+ */
+async function recordTaken(
+	{ now, pause = pauseFor, store }: DealInviteRunOptions,
+	taken: {
+		campaignId: string;
+		contactId: string;
+		delivers: boolean;
+		id: string;
+		providerId: string;
+	}
+): Promise<void> {
+	const { campaignId, contactId, delivers, id, providerId } = taken;
+	const patch: OutboundEmailPatch = delivers
+		? { providerId, sentAt: now, status: "sent" }
+		: { providerId };
+	try {
+		await writeWithRetries(() => store.updateEmail(id, patch), pause);
+		if (delivers) {
+			await writeWithRetries(
+				() => store.markInvited(contactId, campaignId, now),
+				pause
+			);
+		}
+	} catch (error) {
+		throw new Error(
+			`Email ${id} was taken as ${providerId} but not written down: ${errorText(error)}`,
+			{ cause: error }
+		);
+	}
+}
+
 export async function runDealInvites(
 	options: DealInviteRunOptions
 ): Promise<DealInviteRunResult> {
@@ -276,8 +337,9 @@ export async function runDealInvites(
 		});
 		result.planned++;
 		result.plannedByRoute[route]++;
+		let sent: Awaited<ReturnType<typeof sendRouted>>;
 		try {
-			const sent = await sendRouted(
+			sent = await sendRouted(
 				providers,
 				fresh,
 				{
@@ -293,23 +355,21 @@ export async function runDealInvites(
 				},
 				config
 			);
-			if (delivers) {
-				result.sent++;
-				await store.updateEmail(id, {
-					status: "sent",
-					sentAt: now,
-					providerId: sent.providerId,
-				});
-				await store.markInvited(fresh._id, campaign._id, now);
-			} else {
-				await store.updateEmail(id, { providerId: sent.providerId });
-			}
 		} catch (error) {
 			await recordFailure(store, result, id, error);
 			if (error instanceof NoAnswerError) {
 				break;
 			}
+			continue;
 		}
+		result.sent += delivers ? 1 : 0;
+		await recordTaken(options, {
+			campaignId: campaign._id,
+			contactId: fresh._id,
+			delivers,
+			id,
+			providerId: sent.providerId,
+		});
 	}
 	return result;
 }

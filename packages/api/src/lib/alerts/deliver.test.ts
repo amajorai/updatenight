@@ -1,6 +1,6 @@
 import { describe, expect, it, mock } from "bun:test";
 import type { TelegramAlertsConfig, WebPushConfig } from "./config.ts";
-import { type DeliverDeps, deliverAlert } from "./deliver.ts";
+import { type DeliverDeps, deliverAlert, outcomeOf } from "./deliver.ts";
 import { buildAlert } from "./messages.ts";
 import type { AlertSettingsView } from "./store.ts";
 
@@ -89,7 +89,7 @@ describe("deliverAlert", () => {
 	});
 
 	it("sends a banned member nothing on any channel", async () => {
-		const send = mock(async () => 1);
+		const send = mock(async () => ({ failed: false, sent: 1 }));
 		const deps = setup(
 			{},
 			{ isBanned: mock(async () => true), phone: { on: () => true, send } }
@@ -136,16 +136,43 @@ describe("deliverAlert", () => {
 		expect(deps.deletePushEndpoint).toHaveBeenCalledWith(SUBSCRIPTION.endpoint);
 	});
 
-	it("never throws", async () => {
+	it("never throws, and says that it failed", async () => {
 		const deps = setup(
 			{},
 			{
 				readSettings: mock(() => Promise.reject(new Error("db down"))),
 			}
 		);
-		expect(await deliverAlert("u1", REPLY, deps)).toEqual({
-			push: 0,
-			telegram: false,
-		});
+		const result = await deliverAlert("u1", REPLY, deps);
+		expect(result).toEqual({ failed: true, push: 0, telegram: false });
+		expect(outcomeOf(result)).toBe("failed");
+	});
+
+	it("keeps what got through when another channel breaks", async () => {
+		const deps = setup(
+			{},
+			{
+				pushSubscriptionsOf: mock(() => Promise.reject(new Error("db down"))),
+			}
+		);
+		const result = await deliverAlert("u1", REPLY, deps);
+		expect(result).toEqual({ failed: true, push: 0, telegram: true });
+		expect(outcomeOf(result)).toBe("sent");
+	});
+
+	it("tells a failed send from one that nobody wanted", async () => {
+		const failing = setup(
+			{},
+			{
+				sendPush: mock(async () => "failed" as const),
+				sendTelegram: mock(async () => "failed" as const),
+			}
+		);
+		expect(outcomeOf(await deliverAlert("u1", REPLY, failing))).toBe("failed");
+
+		const unwanted = setup({ pushTypes: [], telegramTypes: [] });
+		expect(outcomeOf(await deliverAlert("u1", REPLY, unwanted))).toBe(
+			"skipped"
+		);
 	});
 });

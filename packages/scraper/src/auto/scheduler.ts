@@ -2,8 +2,10 @@
  * Runs the automatic scrape from inside the API server. Every TICK_MS it
  * looks at when the last run started (in the database, so a restart or a
  * deploy does not reset the clock) and starts one when
- * AUTO_SCRAPE_INTERVAL_HOURS have passed. Off unless AUTO_SCRAPE_ENABLED is
- * true. A wrong setting is logged once and the scheduler stays off.
+ * AUTO_SCRAPE_INTERVAL_HOURS have passed. A run that failed or was cut off by
+ * a restart is tried again sooner (nextRunAt in src/job-life.ts). Off unless
+ * AUTO_SCRAPE_ENABLED is true. A wrong setting is logged once and the
+ * scheduler stays off.
  */
 import { errorMessage } from "../error-text.ts";
 import { type AutoSettings, loadAutoSettings } from "./config.ts";

@@ -54,6 +54,7 @@ function setup(
 		countPushDevices: mock(async () => 1),
 		deletePushSubscription: mock(async () => undefined),
 		email: () => null,
+		hasPushSubscription: mock(async () => true),
 		jobMails: () => false,
 		linkChat: mock(async () => null),
 		now: () => NOW,
@@ -268,10 +269,10 @@ describe("alert type toggles", () => {
 			send("PUT", { types: { follow: false, following: true } })
 		);
 		expect(res.status).toBe(200);
-		expect(deps.saveTypes).toHaveBeenCalledWith("ada", "push", [
-			"reply",
-			"following",
-		]);
+		expect(deps.saveTypes).toHaveBeenCalledWith("ada", "pushTypes", {
+			follow: false,
+			following: true,
+		});
 	});
 
 	it("refuses a bad body", async () => {
@@ -318,6 +319,29 @@ describe("browser subscriptions", () => {
 		);
 		expect(res.status).toBe(400);
 		expect(deps.savePushSubscription).not.toHaveBeenCalled();
+	});
+
+	it("says whether it knows this browser of the member", async () => {
+		const known = mock(async (userId: string) => userId === "ada");
+		const { app } = setup({ hasPushSubscription: known });
+		const check = (headers: typeof AS_ADA, body: unknown) =>
+			app.request(
+				"/alerts/push/subscriptions/check",
+				send("POST", body, headers)
+			);
+		const { endpoint } = subscription;
+		const mine = await check(AS_ADA, { endpoint });
+		expect(await mine.json()).toEqual({ known: true });
+		expect(known).toHaveBeenCalledWith("ada", endpoint);
+		const other = await check({ "x-test-user": "bob" }, { endpoint });
+		expect(await other.json()).toEqual({ known: false });
+		expect((await check(AS_ADA, {})).status).toBe(400);
+		const off = setup({ push: () => null });
+		const gone = await off.app.request(
+			"/alerts/push/subscriptions/check",
+			send("POST", { endpoint })
+		);
+		expect(gone.status).toBe(404);
 	});
 
 	it("removes one and is a 404 while push is off", async () => {
@@ -409,6 +433,22 @@ describe("POST /alerts/telegram/webhook", () => {
 		const { html } = sentReply(deps);
 		expect(html).toContain("expired");
 		expect(html).toContain('href="https://updatenight.com/account"');
+	});
+
+	it("answers at once while Telegram takes no reply", async () => {
+		const replies: AlertRouteDeps["sendTelegram"][] = [
+			() => new Promise(() => undefined),
+			() => Promise.reject(new Error("down")),
+		];
+		for (const sendTelegram of replies) {
+			const { app, deps } = setup({ sendTelegram });
+			const res = await app.request(
+				"/alerts/telegram/webhook",
+				update("/stop")
+			);
+			expect(res.status).toBe(200);
+			expect(deps.unlinkChat).toHaveBeenCalledWith("42");
+		}
 	});
 
 	it("stops alerts on /stop and ignores other messages", async () => {

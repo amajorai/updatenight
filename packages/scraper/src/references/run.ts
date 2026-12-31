@@ -16,7 +16,12 @@ import { runExtract } from "../bulk/extract.ts";
 import type { ShareKind } from "../bulk/shares.ts";
 import { runTriage } from "../bulk/triage.ts";
 import { errorMessage } from "../error-text.ts";
-import { claimJob, withSignOfLife } from "../job-life.ts";
+import {
+	claimJob,
+	nextRunAt,
+	RUN_CLOCK_FIELDS,
+	withSignOfLife,
+} from "../job-life.ts";
 import {
 	loadReferenceSettings,
 	MAX_REFERENCE_LIMIT,
@@ -257,9 +262,9 @@ export async function startReferenceImport(
 }
 
 /**
- * What a scheduler tick does: starts a run when the interval has passed since
- * the last scheduled one. A run by hand does not move the clock. Answers
- * whether it started; the run goes on after this answers.
+ * What a scheduler tick does: starts a run when the next one is due after the
+ * last scheduled one. A run by hand does not move the clock. Answers whether
+ * it started; the run goes on after this answers.
  */
 export async function runReferenceImportIfDue(
 	settings: ReferenceSettings,
@@ -276,11 +281,10 @@ export async function runReferenceImportIfDue(
 		"stats.trigger": "schedule",
 	})
 		.sort({ createdAt: -1 })
-		.select({ createdAt: 1 })
+		.select(RUN_CLOCK_FIELDS)
 		.lean();
-	const lastAt = last?.createdAt ? new Date(last.createdAt).getTime() : 0;
-	const due = lastAt + settings.intervalHours * 60 * 60 * 1000;
-	if (due > pipeline.now().getTime()) {
+	const now = pipeline.now();
+	if (nextRunAt(last, settings.intervalHours, now).getTime() > now.getTime()) {
 		return false;
 	}
 	try {

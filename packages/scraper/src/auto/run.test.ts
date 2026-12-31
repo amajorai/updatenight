@@ -3,7 +3,12 @@ import { fakeQuery } from "@updatenight/db/testing/fake-query";
 import type { Doc } from "@updatenight/db/testing/memory-mongo";
 import { OLD_JOB_MS, SILENT_JOB_MS } from "../job-life.ts";
 import { FakeClaimJobs } from "../testing/fake-claim-jobs.ts";
-import { AutoRunBusyError, type AutoRunDeps, startAutoScrape } from "./run.ts";
+import {
+	AutoRunBusyError,
+	type AutoRunDeps,
+	runAutoScrapeIfDue,
+	startAutoScrape,
+} from "./run.ts";
 
 const NOW = new Date("2026-12-30T12:00:00Z");
 const before = (ms: number) => new Date(NOW.getTime() - ms);
@@ -58,6 +63,50 @@ afterEach(async () => {
 	endRun();
 	await running;
 	running = undefined;
+});
+
+describe("the scheduler's look", () => {
+	const HOUR = 60 * 60_000;
+
+	/** Whether a look starts a run with a 6 hour interval. */
+	async function starts(last: Doc): Promise<boolean> {
+		const { deps, ScrapeJob } = setup(last);
+		const started = await runAutoScrapeIfDue(deps.settings, deps);
+		endRun();
+		while (ScrapeJob.docs.some((job) => started && job.status === "running")) {
+			await new Promise((resolve) => setTimeout(resolve, 0));
+		}
+		return started;
+	}
+
+	test("a run that ended well keeps the interval", async () => {
+		const status = "done";
+		expect(await starts({ createdAt: before(5 * HOUR), status })).toBe(false);
+		expect(await starts({ createdAt: before(6 * HOUR), status })).toBe(true);
+	});
+
+	test("a failed run is tried again after an hour", async () => {
+		const status = "failed";
+		expect(await starts({ createdAt: before(HOUR / 2), status })).toBe(false);
+		expect(await starts({ createdAt: before(2 * HOUR), status })).toBe(true);
+	});
+
+	test("so is a run that a restart cut off", async () => {
+		expect(
+			await starts({
+				aliveAt: before(SILENT_JOB_MS + 1),
+				claim: "auto",
+				createdAt: before(2 * HOUR),
+			})
+		).toBe(true);
+	});
+
+	test("a run that hit an AI limit waits until the limit ends", async () => {
+		const last = { createdAt: before(3 * HOUR), status: "failed" };
+		const later = new Date(NOW.getTime() + 60_000);
+		expect(await starts({ ...last, retryAt: later })).toBe(false);
+		expect(await starts({ ...last, retryAt: before(60_000) })).toBe(true);
+	});
 });
 
 describe("one automatic run at a time", () => {

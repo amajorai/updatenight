@@ -246,6 +246,7 @@ export function useConversation(initial: ConversationDetail) {
 			deletedMessages.set(messageId, "deleted");
 			forgetSent(id, messageId);
 			setShown(withoutDeleted);
+			refreshUnread().catch(() => undefined);
 		}
 	}
 

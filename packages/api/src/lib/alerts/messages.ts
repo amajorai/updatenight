@@ -2,6 +2,12 @@ import { randomUUID } from "node:crypto";
 import type { AlertType } from "@updatenight/types/alerts";
 
 /**
+ * What became of one message. "skipped" means there was nothing to send,
+ * for example because the member turned that kind off.
+ */
+export type SendOutcome = "failed" | "sent" | "skipped";
+
+/**
  * What happened, as the alert code gets it. Every text in it comes from a
  * member or an issue and is escaped or cut where it is sent, never here.
  */

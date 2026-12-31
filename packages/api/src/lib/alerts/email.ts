@@ -8,7 +8,7 @@ import type {
 	sendReplyAlert,
 } from "@updatenight/email";
 import { type EmailAlertsConfig, emailAlertsConfig } from "./config.ts";
-import { nameOf } from "./messages.ts";
+import { nameOf, type SendOutcome } from "./messages.ts";
 import { readAlertAccount, readEmailOff } from "./store.ts";
 
 /**
@@ -83,20 +83,22 @@ type SendOne = (
 	wayOut: AlertWayOut
 ) => ReturnType<typeof sendFollowAlert>;
 
-/** Checks the member and the setting, then sends. Answers whether it went out. */
+/** Checks the member and the setting, then sends. Never throws. */
 export async function mailOne(
 	kind: AlertTokenKind,
 	ownerId: string,
 	deps: MailOneDeps,
 	send: SendOne
-): Promise<boolean> {
+): Promise<SendOutcome> {
 	const config = deps.config();
 	if (!config) {
-		return false;
+		return "skipped";
 	}
-	const skipped = (reason: string) => {
+	const logReason = (reason: string) =>
 		deps.log(`[alerts] ${kind} mail not sent: ${reason}`);
-		return false;
+	const skipped = (reason: string): SendOutcome => {
+		logReason(reason);
+		return "skipped";
 	};
 	try {
 		const account = await deps.readAccount(ownerId);
@@ -116,14 +118,15 @@ export async function mailOne(
 			return skipped("turned off by the member");
 		}
 		const result = await send(account.email, wayOut);
-		return result.status === "sent" ? true : skipped(result.reason);
+		return result.status === "sent" ? "sent" : skipped(result.reason);
 	} catch (error) {
-		return skipped(error instanceof Error ? error.name : "error");
+		logReason(error instanceof Error ? error.name : "error");
+		return "failed";
 	}
 }
 
 /** Mails a member that somebody replied to their post. Never throws. */
-export function mailReply(
+export async function mailReply(
 	input: {
 		actorName: string;
 		ownerId: string;
@@ -133,7 +136,7 @@ export function mailReply(
 	},
 	deps: AlertMailDeps = defaultDeps
 ): Promise<boolean> {
-	return mailOne("reply", input.ownerId, deps, (to, wayOut) =>
+	const outcome = await mailOne("reply", input.ownerId, deps, (to, wayOut) =>
 		deps.sendReply(
 			{
 				postId: input.postId,
@@ -145,10 +148,11 @@ export function mailReply(
 			{ idempotencyKey: `reply:${input.postId}:${input.ownerId}` }
 		)
 	);
+	return outcome === "sent";
 }
 
 /** Mails a member that somebody follows them. Never throws. */
-export function mailFollow(
+export async function mailFollow(
 	input: {
 		/** Null for a follower without a public profile. */
 		actorHandle: string | null;
@@ -162,7 +166,7 @@ export function mailFollow(
 ): Promise<boolean> {
 	// One mail per follower and member a day, also across servers.
 	const day = deps.now().toISOString().slice(0, 10);
-	return mailOne("follow", input.ownerId, deps, (to, wayOut) =>
+	const outcome = await mailOne("follow", input.ownerId, deps, (to, wayOut) =>
 		deps.sendFollow(
 			{
 				followerHandle: input.actorHandle,
@@ -175,4 +179,5 @@ export function mailFollow(
 			{ idempotencyKey: `follow:${input.actorId}:${input.ownerId}:${day}` }
 		)
 	);
+	return outcome === "sent";
 }

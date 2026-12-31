@@ -77,6 +77,11 @@ export interface OutreachTargetData {
 }
 
 export interface OutreachTarget extends OutreachTargetData {
+	/** When useSend was first asked for the open send; null with none open. */
+	askedAt: Date | null;
+	/** The last day a check gave no answer, and on how many days so far. */
+	checkFailedAt: Date | null;
+	checkFailedDays: number;
 	createdAt: Date;
 	emailHash: string;
 	emailMasked: string;

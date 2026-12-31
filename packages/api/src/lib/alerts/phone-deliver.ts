@@ -63,28 +63,20 @@ function logFailure(what: string, error: unknown): void {
 	console.error(`[alerts] ${what} failed: ${name}`);
 }
 
-/**
- * Sends one alert to a member's phones that want this kind and answers how
- * many took it. Never throws, so the other channels keep their result.
- */
-export async function toPhones(
-	userId: string,
-	message: AlertMessage,
-	deps: PhoneDeps = defaultPhoneDeps
-): Promise<number> {
-	const config = deps.config();
-	if (!config) {
-		return 0;
-	}
+/** What several devices of one member answered. */
+export interface SendCount {
+	/** True when at least one of them could not be sent to. */
+	failed: boolean;
+	/** How many took the alert. */
+	sent: number;
+}
+
+/** Drops the dead phones and keeps the tickets of the others. */
+async function keepResults(
+	results: readonly PhoneSendResult[],
+	deps: PhoneDeps
+): Promise<void> {
 	try {
-		const tokens = await deps.tokensOf(userId);
-		if (tokens.length === 0) {
-			return 0;
-		}
-		if (!wantsType(await deps.typesOf(userId), message.type)) {
-			return 0;
-		}
-		const results = await deps.send(tokens, message, config);
 		await Promise.all(
 			results.map(async ({ status, ticketId, token }) => {
 				if (status === "gone") {
@@ -94,17 +86,50 @@ export async function toPhones(
 				}
 			})
 		);
-		return results.filter((result) => result.status === "ok").length;
+	} catch (error) {
+		// The alert is out, so this must not count as a failed send.
+		logFailure("phone clean-up", error);
+	}
+}
+
+/**
+ * Sends one alert to a member's phones that want this kind and answers how
+ * many took it. Never throws, so the other channels keep their result.
+ */
+export async function toPhones(
+	userId: string,
+	message: AlertMessage,
+	deps: PhoneDeps = defaultPhoneDeps
+): Promise<SendCount> {
+	const nothing = { failed: false, sent: 0 };
+	const config = deps.config();
+	if (!config) {
+		return nothing;
+	}
+	try {
+		const tokens = await deps.tokensOf(userId);
+		if (tokens.length === 0) {
+			return nothing;
+		}
+		if (!wantsType(await deps.typesOf(userId), message.type)) {
+			return nothing;
+		}
+		const results = await deps.send(tokens, message, config);
+		await keepResults(results, deps);
+		return {
+			failed: results.some((result) => result.status === "failed"),
+			sent: results.filter((result) => result.status === "ok").length,
+		};
 	} catch (error) {
 		logFailure("phone delivery", error);
-		return 0;
+		return { failed: true, sent: 0 };
 	}
 }
 
 /** The phone part of deliverAlert (deliver.ts). */
 export interface PhoneChannel {
 	on: () => boolean;
-	send: (userId: string, message: AlertMessage) => Promise<number>;
+	send: (userId: string, message: AlertMessage) => Promise<SendCount>;
 }
 
 export const phoneChannel: PhoneChannel = {

@@ -1,13 +1,15 @@
 import { describe, expect, it } from "bun:test";
+import { RobotsBlockedError } from "../bulk/deals-fetch.ts";
 import { PublicFetchError } from "../component-libraries-fetch.ts";
 import { pickCandidate } from "./candidate.ts";
+import { DAY_MS, HOUR_MS } from "./config.ts";
 import type { OutreachDirectory } from "./directory.ts";
 import { FIXED_NOW, newTarget, sendDeps } from "./memory-fixtures.ts";
 import { checkMx } from "./mx.ts";
 import type { SendDeps } from "./run-send.ts";
 
 const CATEGORY = "https://updatenight.example/libraries/developer-tools";
-const OLD_READING = new Date(FIXED_NOW.getTime() - 30 * 24 * 60 * 60 * 1000);
+const OLD_READING = new Date(FIXED_NOW.getTime() - 30 * DAY_MS);
 
 const directory = {
 	isListed: () => Promise.resolve(false),
@@ -87,12 +89,63 @@ describe("an outage while outreach picks the next email", () => {
 
 	it("keeps a project whose own page is down, not one that took it away", async () => {
 		const reset = Object.assign(new Error("reset"), { code: "ECONNRESET" });
-		for (const error of [http(503), http(429), reset]) {
+		const url = "https://one.dev/contact";
+		const robots = new RobotsBlockedError(url, "not readable", true);
+		for (const error of [http(503), http(429), reset, robots]) {
 			expect(await pickWhile(reading(error), { readAt: OLD_READING })).toEqual(
 				KEPT
 			);
 		}
-		const gone = await pickWhile(reading(http(404)), { readAt: OLD_READING });
-		expect(gone.statuses).toEqual(["rejected", "rejected"]);
+		for (const error of [http(404), new RobotsBlockedError(url, "no")]) {
+			const { statuses } = await pickWhile(reading(error), {
+				readAt: OLD_READING,
+			});
+			expect(statuses).toEqual(["rejected", "rejected"]);
+		}
+	});
+});
+
+describe("a project whose mail domain never answers", () => {
+	it("goes behind the others and leaves the queue after 5 days", async () => {
+		const { deps, memory } = sendDeps(
+			{},
+			{
+				directory,
+				mx: () =>
+					Promise.reject(Object.assign(new Error("x"), { code: "ESERVFAIL" })),
+			}
+		);
+		const { store } = memory;
+		await store.insertTarget(newTarget("hello@one.dev"));
+		const state = await store.getState();
+		const pick = (now: Date) =>
+			pickCandidate(deps, {
+				allows: (target) => target.domain === "one.dev",
+				followUpBefore: FIXED_NOW,
+				now,
+				state,
+			});
+		// Two looks on one day count once.
+		await pick(FIXED_NOW);
+		await pick(new Date(FIXED_NOW.getTime() + HOUR_MS));
+		await store.insertTarget(newTarget("hello@two.dev"));
+		const queue = await store.listQueued(10);
+		expect(queue.map((target) => target.domain)).toEqual([
+			"two.dev",
+			"one.dev",
+		]);
+
+		for (const days of [1, 2, 3]) {
+			await pick(new Date(FIXED_NOW.getTime() + days * DAY_MS));
+		}
+		expect(memory.targets[0]).toMatchObject({
+			checkFailedDays: 4,
+			status: "queued",
+		});
+		await pick(new Date(FIXED_NOW.getTime() + 4 * DAY_MS));
+		expect(memory.targets.map((target) => target.status)).toEqual([
+			"rejected",
+			"queued",
+		]);
 	});
 });

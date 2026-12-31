@@ -11,6 +11,7 @@ import {
 	currentPushSubscription,
 	pushSupported,
 	saveAlertTypes,
+	serverKnowsBrowser,
 	shownPushStatus,
 	thisBrowserNeedsHomeScreen,
 	turnOffPush,
@@ -64,8 +65,8 @@ export function BrowserAlerts({
 			setStatus("unsupported");
 			return;
 		}
-		currentPushSubscription().then((subscription) => {
-			if (subscription) {
+		currentPushSubscription().then(async (subscription) => {
+			if (subscription && (await serverKnowsBrowser(subscription.endpoint))) {
 				setStatus("on");
 				return;
 			}

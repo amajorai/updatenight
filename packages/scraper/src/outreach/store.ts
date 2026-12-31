@@ -27,7 +27,10 @@ export interface NewTarget extends OutreachTargetData {
 export type TargetPatch = Partial<
 	Pick<
 		OutreachTarget,
+		| "askedAt"
 		| "categoryUrl"
+		| "checkFailedAt"
+		| "checkFailedDays"
 		| "email"
 		| "emailReadAt"
 		| "emailSourceText"
@@ -143,6 +146,7 @@ export interface OutreachStore {
 		/** Target ids to leave out. */
 		except?: string[]
 	): Promise<OutreachTarget[]>;
+	/** Oldest first; those whose checks gave no answer go last. */
 	listQueued(limit: number): Promise<OutreachTarget[]>;
 	logEvent(
 		type: string,

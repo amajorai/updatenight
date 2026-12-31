@@ -51,15 +51,6 @@ export function readTypePatch(body: unknown): Partial<AlertTypeChoice> | null {
 	return patch;
 }
 
-/** The stored list after a change, in the settings order. */
-export function applyTypePatch(
-	stored: StoredTypes,
-	patch: Partial<AlertTypeChoice>
-): AlertType[] {
-	const choice = { ...typeChoice(stored), ...patch };
-	return ALERT_TYPES.filter((type) => choice[type]);
-}
-
 /**
  * The mails a member gets, from the stored list of kinds that are off. Job
  * mails are in it only while the server sends them.

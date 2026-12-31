@@ -3,6 +3,8 @@
  * queued first email. Each candidate passes every check again right
  * before sending; one that fails is stopped or rejected with its reason
  * (shown in the admin view), one that only has to wait is left queued.
+ * A target whose last send got no answer ends as sent instead: a rejected
+ * one may be added again and would get a second email.
  */
 import { emailDomain } from "./address.ts";
 import {
@@ -16,15 +18,16 @@ import {
 import type { SendDeps } from "./run-send.ts";
 import { segmentBlock } from "./segments.ts";
 import { type Rendered, renderFirst, renderFollowUp } from "./templates.ts";
+import { sgtDayKey } from "./time.ts";
 import type { OutreachState, OutreachTarget } from "./types.ts";
+import { countAsSent, sendIsTooOld } from "./unanswered.ts";
 
 const FOLLOW_UP_BATCH = 25;
 const QUEUE_BATCH = 50;
-/** Reasons a queued target waits rather than being rejected. */
-const WAIT_REASONS = new Set([
-	"domain contacted in the last 30 days",
-	MX_FAILED_REASON,
-]);
+/** A queued target waits for this rather than being rejected. */
+const COOLDOWN_REASON = "domain contacted in the last 30 days";
+/** Days a target may fail its checks before it leaves the queue. */
+const FAILED_DAYS_MAX = 5;
 
 /** Our own site does not answer: no candidate can be checked right now. */
 class SiteAwayError extends Error {}
@@ -81,11 +84,48 @@ async function factsReason(
 	return null;
 }
 
+/** Counts a send without an answer as sent. False when none is open. */
+async function endOpenSend(
+	deps: SendDeps,
+	target: OutreachTarget,
+	kind: Candidate["kind"]
+): Promise<boolean> {
+	const { askedAt } = target;
+	if (!askedAt) {
+		return false;
+	}
+	const render = kind === "first" ? renderFirst : renderFollowUp;
+	const rendered = render(target, { siteUrl: deps.config.publicSiteUrl });
+	await countAsSent(deps.store, { askedAt, kind, rendered, target });
+	return true;
+}
+
+/** The targets left after ending those whose open send is too old. */
+async function withoutOldSends(
+	deps: SendDeps,
+	targets: OutreachTarget[],
+	kind: Candidate["kind"],
+	now: Date
+): Promise<OutreachTarget[]> {
+	const left: OutreachTarget[] = [];
+	for (const target of targets) {
+		if (sendIsTooOld(target, now)) {
+			await endOpenSend(deps, target, kind);
+		} else {
+			left.push(target);
+		}
+	}
+	return left;
+}
+
 async function stopFollowUp(
 	deps: SendDeps,
 	target: OutreachTarget,
 	reason: string
 ): Promise<void> {
+	if (await endOpenSend(deps, target, "followup")) {
+		return;
+	}
 	await deps.store.updateTarget(target.id, {
 		status: "done",
 		rejectReason: reason,
@@ -101,6 +141,9 @@ async function rejectFirst(
 	target: OutreachTarget,
 	reason: string
 ): Promise<void> {
+	if (await endOpenSend(deps, target, "first")) {
+		return;
+	}
 	// A rejected address is kept only masked: it will not be emailed.
 	await deps.store.updateTarget(target.id, {
 		status: "rejected",
@@ -111,6 +154,44 @@ async function rejectFirst(
 		"first-skipped",
 		`${target.emailMasked}: ${reason}`
 	);
+}
+
+/**
+ * Puts a target that could not be checked behind the others. After a few
+ * days of that it is rejected, so it does not fill the queue for good.
+ */
+async function noteFailedCheck(
+	deps: SendDeps,
+	target: OutreachTarget,
+	reason: string,
+	now: Date
+): Promise<void> {
+	const { checkFailedAt, checkFailedDays } = target;
+	const counted =
+		checkFailedAt !== null && sgtDayKey(checkFailedAt) === sgtDayKey(now);
+	const days = counted ? checkFailedDays : checkFailedDays + 1;
+	if (days >= FAILED_DAYS_MAX) {
+		await rejectFirst(deps, target, `${reason} on ${days} days`);
+		return;
+	}
+	await deps.store.updateTarget(target.id, {
+		checkFailedAt: now,
+		checkFailedDays: days,
+	});
+}
+
+/** Handles a first email that may not go now: wait, try later or reject. */
+async function holdFirst(
+	deps: SendDeps,
+	target: OutreachTarget,
+	reason: string,
+	now: Date
+): Promise<void> {
+	if (reason === MX_FAILED_REASON) {
+		await noteFailedCheck(deps, target, reason, now);
+	} else if (reason !== COOLDOWN_REASON) {
+		await rejectFirst(deps, target, reason);
+	}
 }
 
 async function followUpCandidate(
@@ -160,11 +241,8 @@ async function firstCandidate(
 		excluded ??
 		(await mailDomainRejection(target.email, deps.mx)) ??
 		(await factsReason(deps, target));
-	if (reason && WAIT_REASONS.has(reason)) {
-		return null;
-	}
 	if (reason) {
-		await rejectFirst(deps, target, reason);
+		await holdFirst(deps, target, reason, options.now);
 		return null;
 	}
 	if (sourceIsStale(target.emailReadAt, options.now)) {
@@ -174,6 +252,7 @@ async function firstCandidate(
 			sourceUrl: target.emailSourceUrl,
 		});
 		if (!source.ok && source.later) {
+			await noteFailedCheck(deps, target, source.reason, options.now);
 			return null;
 		}
 		if (!source.ok) {
@@ -221,14 +300,16 @@ async function nextCandidate(
 		FOLLOW_UP_BATCH,
 		await deps.store.heldTargetIds()
 	);
-	for (const target of followUps.filter(sendable)) {
+	const due = await withoutOldSends(deps, followUps, "followup", options.now);
+	for (const target of due.filter(sendable)) {
 		const candidate = await followUpCandidate(deps, target, options);
 		if (candidate) {
 			return candidate;
 		}
 	}
 	const queued = await deps.store.listQueued(QUEUE_BATCH);
-	for (const target of queued.filter(sendable)) {
+	const waiting = await withoutOldSends(deps, queued, "first", options.now);
+	for (const target of waiting.filter(sendable)) {
 		const candidate = await firstCandidate(deps, target, options);
 		if (candidate) {
 			return candidate;

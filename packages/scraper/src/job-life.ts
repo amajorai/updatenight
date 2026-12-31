@@ -7,12 +7,18 @@
  */
 import { isDuplicateKeyError } from "@updatenight/db/duplicate-key";
 
+const HOUR_MS = 60 * 60 * 1000;
 /** How often a running job says that it is alive. */
 export const SIGN_OF_LIFE_MS = 60 * 1000;
 /** A job silent for this long stopped with its process. */
 export const SILENT_JOB_MS = 5 * 60 * 1000;
 /** The same for a job that never wrote a sign of life. */
-export const OLD_JOB_MS = 3 * 60 * 60 * 1000;
+export const OLD_JOB_MS = 3 * HOUR_MS;
+/**
+ * The wait between the start of a run that broke off and the next try. Long
+ * enough that a run that always fails does not start on every look.
+ */
+export const RETRY_RUN_MS = HOUR_MS;
 
 const OPEN_STATUSES: readonly string[] = ["queued", "running"];
 /** A job that ends between two looks is worth another try, not an error. */
@@ -39,6 +45,39 @@ export function isJobAlive(
 		return job.aliveAt.getTime() >= now.getTime() - SILENT_JOB_MS;
 	}
 	return (job.createdAt?.getTime() ?? 0) >= now.getTime() - OLD_JOB_MS;
+}
+
+/** The fields of a run that `nextRunAt` reads. */
+export const RUN_CLOCK_FIELDS = {
+	aliveAt: 1,
+	createdAt: 1,
+	retryAt: 1,
+	status: 1,
+} as const;
+
+/**
+ * When the run after `last` is due: `intervalHours` after its start. A run
+ * that failed or stopped with its process is tried again sooner, but not
+ * before the time an AI limit gave it (`retryAt`).
+ */
+export function nextRunAt(
+	last: (JobLife & { retryAt?: Date | null }) | null | undefined,
+	intervalHours: number,
+	now: Date
+): Date {
+	const startedAt = last?.createdAt?.getTime() ?? 0;
+	const regular = startedAt + intervalHours * HOUR_MS;
+	const brokeOff =
+		last?.status === "failed" ||
+		(OPEN_STATUSES.includes(last?.status ?? "") && !isJobAlive(last, now));
+	if (!brokeOff) {
+		return new Date(regular);
+	}
+	const again = Math.max(
+		startedAt + RETRY_RUN_MS,
+		last?.retryAt?.getTime() ?? 0
+	);
+	return new Date(Math.min(regular, again));
 }
 
 /** Marks the open jobs of `filter` that stopped with their process as failed. */

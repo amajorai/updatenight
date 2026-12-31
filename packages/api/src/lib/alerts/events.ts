@@ -1,7 +1,7 @@
 import type { ArchiveKind } from "@updatenight/types/newsletter";
 import { publicProfileOf } from "../../routes/community-visibility.ts";
 import { alertsOn, availableAlertTypes } from "./config.ts";
-import { deliverAlert } from "./deliver.ts";
+import { deliverAlert, outcomeOf } from "./deliver.ts";
 import { digestAudience, unalertedDigests } from "./digest-audience.ts";
 import { mailFollow, mailReply, mailsAlerts } from "./email.ts";
 import { type AlertMessage, buildAlert } from "./messages.ts";
@@ -42,9 +42,7 @@ async function deliverToMany(
 		const results = await Promise.all(
 			batch.map((userId) => deliverAlert(userId, message))
 		);
-		reached += results.filter(
-			(r) => r.telegram || r.push > 0 || (r.phone ?? 0) > 0
-		).length;
+		reached += results.filter((result) => outcomeOf(result) === "sent").length;
 	}
 	return reached;
 }

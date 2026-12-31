@@ -11,13 +11,9 @@ import {
 	deletePhone,
 	readPhoneTypes,
 	savePhone,
-	savePhoneTypes,
 } from "../lib/alerts/phone-store.ts";
-import {
-	applyTypePatch,
-	readTypePatch,
-	typeChoice,
-} from "../lib/alerts/prefs.ts";
+import { readTypePatch, typeChoice } from "../lib/alerts/prefs.ts";
+import { saveTypeChoice } from "../lib/alerts/type-store.ts";
 import { requireUserMiddleware } from "../middleware/guards.ts";
 import type { AppEnv } from "../types.ts";
 
@@ -28,7 +24,7 @@ export interface PhoneAlertRouteDeps {
 	kinds: typeof availableAlertTypes;
 	readTypes: typeof readPhoneTypes;
 	savePhone: typeof savePhone;
-	saveTypes: typeof savePhoneTypes;
+	saveTypes: typeof saveTypeChoice;
 }
 
 const defaultDeps: PhoneAlertRouteDeps = {
@@ -38,7 +34,7 @@ const defaultDeps: PhoneAlertRouteDeps = {
 	kinds: () => availableAlertTypes(),
 	readTypes: readPhoneTypes,
 	savePhone,
-	saveTypes: savePhoneTypes,
+	saveTypes: saveTypeChoice,
 };
 
 const NOT_FOUND = { error: "Not found" } as const;
@@ -93,8 +89,7 @@ export function createPhoneAlertRoutes(
 		if (!patch) {
 			return c.json(BAD_BODY, 400);
 		}
-		const stored = await deps.readTypes(user.id);
-		await deps.saveTypes(user.id, applyTypePatch(stored, patch));
+		await deps.saveTypes(user.id, "phoneTypes", patch);
 		return await answerMine(c, user.id);
 	});
 

@@ -53,6 +53,11 @@ const outreachTargetSchema = new Schema(
 		firstSentAt: { type: Date, default: null },
 		firstProviderId: { type: String, default: null },
 		followUpSentAt: { type: Date, default: null },
+		// When useSend was first asked for a send it has not answered yet.
+		askedAt: { type: Date, default: null },
+		// The days on which a check of a queued target gave no answer.
+		checkFailedAt: { type: Date, default: null },
+		checkFailedDays: { type: Number, default: 0 },
 	},
 	{ timestamps: true }
 );
