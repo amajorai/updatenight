@@ -33,6 +33,8 @@
 
 	const NETWORK_TIMEOUT_MS = 4000;
 	const CACHE_READ_TIMEOUT_MS = 1000;
+	/** Longer: without a network the stored copy of a page is all there is. */
+	const COPY_READ_TIMEOUT_MS = 3000;
 	const TRIM_INTERVAL_MS = 60_000;
 	const OFFLINE_REFRESH_MS = DAY_MS;
 	const OFFLINE_RETRY_MS = 60_000;
@@ -166,6 +168,7 @@
 		LIMITS,
 		NETWORK_TIMEOUT_MS,
 		CACHE_READ_TIMEOUT_MS,
+		COPY_READ_TIMEOUT_MS,
 		TRIM_INTERVAL_MS,
 		OFFLINE_REFRESH_MS,
 		OFFLINE_RETRY_MS,

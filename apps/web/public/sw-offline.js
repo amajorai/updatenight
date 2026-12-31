@@ -5,12 +5,14 @@
 (() => {
 	const {
 		CACHE_NAMES,
+		COPY_READ_TIMEOUT_MS,
 		OFFLINE_REFRESH_MS,
 		OFFLINE_RETRY_MS,
 		isFresh,
 		OFFLINE_KEY,
 		shared,
 		noop,
+		settleWithin,
 		cachedAtOf,
 		savePage,
 	} = self.__un;
@@ -82,8 +84,8 @@
 	}
 
 	async function offlineFallback() {
-		const cached = await readOfflineCopy();
-		return cached || builtInOfflineResponse();
+		const read = await settleWithin(readOfflineCopy(), COPY_READ_TIMEOUT_MS);
+		return read.value || builtInOfflineResponse();
 	}
 
 	Object.assign(self.__un, {

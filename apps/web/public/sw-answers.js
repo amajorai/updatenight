@@ -8,6 +8,7 @@
 		LIMITS,
 		NETWORK_TIMEOUT_MS,
 		CACHE_READ_TIMEOUT_MS,
+		COPY_READ_TIMEOUT_MS,
 		STATIC_TOUCH_AFTER_MS,
 		isStorableResponse,
 		pageKey,
@@ -32,39 +33,51 @@
 		offlineFallback,
 	} = self.__un;
 
+	/** Null when the storage fails or is slow: a page never hangs on it. */
+	async function soon(read, ms = CACHE_READ_TIMEOUT_MS) {
+		return (await settleWithin(read, ms)).value || null;
+	}
+
+	function isAnswer(result) {
+		return result.state === "ok" && result.value.response.status < 500;
+	}
+
 	/**
 	 * Network first. `network` resolves to { response, copy }. Falls back to the
 	 * cached copy when the network fails, answers 5xx or (with a limit) is slow.
 	 * Returns null when neither the network nor the cache has an answer.
 	 */
 	async function networkFirst(network, readFallback, timeoutMs) {
-		const first = timeoutMs
+		let result = timeoutMs
 			? await settleWithin(network, timeoutMs)
 			: await settle(network);
-		if (first.state === "ok" && first.value.response.status < 500) {
+		if (isAnswer(result)) {
 			noteNetwork(true);
-			return first.value.response;
+			return result.value.response;
 		}
-		if (first.state === "error") {
+		if (result.state === "error") {
 			noteNetwork(false);
 		}
-		const cached = await readFallback();
-		if (cached) {
-			return cached;
-		}
-		if (first.state === "ok") {
-			return first.value.response;
-		}
-		if (first.state === "timeout") {
-			// No copy of this URL: a slow answer is still better than no page.
-			const late = await settle(network);
-			if (late.state === "ok") {
-				noteNetwork(true);
-				return late.value.response;
+		const copy = soon(readFallback(), COPY_READ_TIMEOUT_MS);
+		if (result.state === "timeout") {
+			// The copy or the late answer, whichever is there first.
+			const late = settle(network);
+			const early = await Promise.race([
+				copy,
+				late.then((answer) => (isAnswer(answer) ? null : copy)),
+			]);
+			if (early) {
+				return early;
 			}
-			noteNetwork(false);
+			// No copy of this URL: a slow answer is still better than no page.
+			result = await late;
+			noteNetwork(result.state === "ok");
+			if (isAnswer(result)) {
+				return result.value.response;
+			}
 		}
-		return null;
+		const cached = await copy;
+		return cached || result.value?.response || null;
 	}
 
 	async function navigationResponse(event) {
@@ -181,11 +194,6 @@
 			throw new TypeError("offline");
 		}
 		return response;
-	}
-
-	/** Null when the storage fails or is slow: a page never hangs on it. */
-	async function soon(read) {
-		return (await settleWithin(read, CACHE_READ_TIMEOUT_MS)).value || null;
 	}
 
 	/** The network answer; without a network, a copy that came late will do. */
