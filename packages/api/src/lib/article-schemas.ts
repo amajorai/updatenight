@@ -34,7 +34,8 @@ export const articleIdSchema = z.object({
 
 /**
  * Which editor sends an article, and the version it started from (none for a
- * new one). Pages from before this leave both out, and are not checked.
+ * new one). `published` says that it changes an article that is out. Pages
+ * from before this leave them out, and are not checked.
  */
 export const articleOriginSchema = z.object({
 	base: z.string().max(40).optional(),
@@ -42,6 +43,7 @@ export const articleOriginSchema = z.object({
 		.string()
 		.regex(/^[a-f\d]{24}$/i)
 		.optional(),
+	published: z.literal("1").optional(),
 });
 
 const titleSchema = z.string().trim().max(ARTICLE_TITLE_MAX_LENGTH);

@@ -73,12 +73,22 @@ export function articlePublishApi(id: string): string {
 	return `/api/community/articles/${id}/publish`;
 }
 
-/** Which editor sends the words, and the version of the text it started from. */
+/**
+ * Which editor sends the words, the version of the text it started from, and
+ * whether it changes an article that is out.
+ */
 export function withOrigin(
 	path: string,
-	{ base, editor }: { base: string | null; editor: string }
+	{
+		base,
+		editor,
+		published = false,
+	}: { base: string | null; editor: string; published?: boolean }
 ): string {
 	const query = new URLSearchParams({ base: base ?? "", editor });
+	if (published) {
+		query.set("published", "1");
+	}
 	return `${path}?${query}`;
 }
 

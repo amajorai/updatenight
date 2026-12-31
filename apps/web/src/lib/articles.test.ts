@@ -108,6 +108,9 @@ describe("the same article open in two places", () => {
 		expect(withOrigin("/x", { base: null, editor: ID })).toBe(
 			`/x?base=&editor=${ID}`
 		);
+		expect(withOrigin("/x", { base: null, editor: ID, published: true })).toBe(
+			`/x?base=&editor=${ID}&published=1`
+		);
 		expect(versionOf({ ...article, version })).toBe(version);
 		expect(versionOf({ ...article, savedAt: version })).toBe(version);
 		expect(versionOf(article)).toBeNull();

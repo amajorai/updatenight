@@ -381,6 +381,10 @@ export async function publishArticle(
 	if (existing) {
 		return await updatePublished(userId, articleId, input, existing);
 	}
+	// Deleted since the editor opened it: changes never put it out again.
+	if (origin.published) {
+		return { outcome: "not_found" };
+	}
 	if (await takenByAnother(userId, articleId)) {
 		return { outcome: "not_found" };
 	}

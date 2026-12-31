@@ -348,12 +348,16 @@ export function useArticleDraft(article: ArticleForEditing) {
 		() =>
 			settle("publish", async () => {
 				const { outcome } = await apiPost<{ outcome: PublishOutcome }>(
-					withOrigin(articlePublishApi(id), { base: base.current, editor }),
+					withOrigin(articlePublishApi(id), {
+						base: base.current,
+						editor,
+						published,
+					}),
 					latest.current
 				);
 				return outcome;
 			}),
-		[editor, id, settle]
+		[editor, id, published, settle]
 	);
 
 	/** The writer's answer: the words here, or the newer ones. */

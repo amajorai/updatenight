@@ -434,6 +434,20 @@ describe("deleting an article", () => {
 		expect((await read(SECOND)).status).toBe(200);
 	});
 
+	it("does not put it out again from an editor that was still open", async () => {
+		const editor = "ee0000000000000000000001";
+		await publish(FIRST);
+		const { version } = (await edit(FIRST)).body.article;
+		await send("DELETE", `/posts/${FIRST}`);
+		const changes = await send(
+			"POST",
+			`/articles/${FIRST}/publish?editor=${editor}&base=${encodeURIComponent(version)}&published=1`,
+			{ ...TEXT, title: "Changed" }
+		);
+		expect(changes.status).toBe(404);
+		expect([...articles.rows, ...posts.rows]).toEqual([]);
+	});
+
 	it("leaves no text when changes are published at the same moment", async () => {
 		const changes = { ...TEXT, title: "Changed" };
 		const write = posts.updateOne;
