@@ -52,3 +52,53 @@ index 948d74cd535823c66f2e9646641998b4bda687cc..16e7da954285aabb12eed615451c99ed
      }
      return getImageEtag(imageBuffer);
  }
+diff --git a/dist/esm/client/components/render-tree.js b/dist/esm/client/components/render-tree.js
+index 8a08f4f16bd28e612836bbd551e34bd0cbb83ca1..d0a42d762695d52fc1cb4a33f499352cdf4b9680 100644
+--- a/dist/esm/client/components/render-tree.js
++++ b/dist/esm/client/components/render-tree.js
+@@ -741,8 +741,19 @@ restrictToShell) {
+             //
+             // Create a pending promise that we can later write to when the
+             // data arrives from the server.
+-            prefetchRsc = cachedRsc;
+             rsc = createDeferredRsc();
++            // Update Night patch (patches/next@16.4.5.patch): a link clicked
++            // while its prefetch was still on the way gave an empty page. The
++            // prefetch has no content for a page that is made per visit, and
++            // that `null` was drawn instead of loading.tsx. Such a segment now
++            // waits for the page itself, as it does when the prefetch is done.
++            if (segmentEntry !== null && segmentEntry.status === EntryStatus.Pending && cachedRsc) {
++                const dynamicRsc = rsc;
++                prefetchRsc = cachedRsc.then((early)=>early !== null ? early : dynamicRsc);
++                prefetchRsc.catch(()=>{});
++            } else {
++                prefetchRsc = cachedRsc;
++            }
+             varyParams = null;
+         } else {
+             // The data is fully cached.
+diff --git a/dist/client/components/render-tree.js b/dist/client/components/render-tree.js
+index 07356e5797bd9b43ead91802e5931289aae50f13..4689068c43913ae2e29eae3c0744cd29c3ac113e 100644
+--- a/dist/client/components/render-tree.js
++++ b/dist/client/components/render-tree.js
+@@ -762,8 +762,19 @@ restrictToShell) {
+             //
+             // Create a pending promise that we can later write to when the
+             // data arrives from the server.
+-            prefetchRsc = cachedRsc;
+             rsc = createDeferredRsc();
++            // Update Night patch (patches/next@16.4.5.patch): a link clicked
++            // while its prefetch was still on the way gave an empty page. The
++            // prefetch has no content for a page that is made per visit, and
++            // that `null` was drawn instead of loading.tsx. Such a segment now
++            // waits for the page itself, as it does when the prefetch is done.
++            if (segmentEntry !== null && segmentEntry.status === _cache.EntryStatus.Pending && cachedRsc) {
++                const dynamicRsc = rsc;
++                prefetchRsc = cachedRsc.then((early)=>early !== null ? early : dynamicRsc);
++                prefetchRsc.catch(()=>{});
++            } else {
++                prefetchRsc = cachedRsc;
++            }
+             varyParams = null;
+         } else {
+             // The data is fully cached.

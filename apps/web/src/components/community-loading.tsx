@@ -66,6 +66,19 @@ function SearchSample() {
 	);
 }
 
+/** The search of the projects: one row, and three on a phone. */
+function ProjectSearchSample() {
+	return (
+		<div className="mt-8 flex flex-col gap-2 sm:flex-row">
+			<div className="h-10 min-w-0 shrink-0 rounded-full bg-frame sm:flex-1" />
+			<div className="h-9 w-[149px] rounded-3xl bg-frame" />
+			<div className="inline-flex h-10 items-center justify-center rounded-full bg-frame px-4 text-[14px]">
+				Search
+			</div>
+		</div>
+	);
+}
+
 /** The heading over the cards of a list. */
 function ListTitleSample({ children }: { children: string }) {
 	return <p className={cn(SECTION_TITLE, "mt-10")}>{children}</p>;
@@ -233,10 +246,16 @@ export function ProjectsLoading() {
 			}
 			label="Loading the projects"
 		>
-			<SearchSample />
+			<ProjectSearchSample />
 			<PillsSample
 				className="mt-4 flex flex-wrap gap-1.5"
-				labels={["All work", "AI", "Developer tools", "Productivity"]}
+				labels={[
+					"All work",
+					"AI",
+					"Developer tools",
+					"Productivity",
+					"Open source",
+				]}
 			/>
 			<ListTitleSample>All projects</ListTitleSample>
 			<div className={cn(CARD_COLUMNS, "mt-4")}>

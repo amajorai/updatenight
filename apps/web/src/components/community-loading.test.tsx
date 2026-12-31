@@ -16,6 +16,7 @@ const {
 	StacksLoading,
 	TalentLoading,
 } = await import("./community-loading");
+const { DealsLoading } = await import("./deals/deals-loading");
 
 const PAGES = [
 	[LaunchesLoading, "Loading the launches", "Launches"],
@@ -23,9 +24,10 @@ const PAGES = [
 	[EventsLoading, "Loading the challenges", "Challenges"],
 	[ProjectsLoading, "Loading the projects", "Projects"],
 	[TalentLoading, "Loading the people", "People"],
+	[DealsLoading, "Loading the deals", "Deals"],
 ] as const;
 
-describe("the loading state of a community list", () => {
+describe("the loading state of a list", () => {
 	for (const [Page, label, title] of PAGES) {
 		test(`${label}: its heading, a labelled skeleton, its sample inert`, () => {
 			const html = renderToStaticMarkup(

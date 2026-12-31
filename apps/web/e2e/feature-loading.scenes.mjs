@@ -23,6 +23,7 @@ const PAGES = (site) => [
 	["events", "/events", "the challenges"],
 	["projects", "/projects", "the projects"],
 	["people", "/talent", "the people"],
+	["deals", "/deals", "the deals"],
 	["security", "/security", "the security incidents"],
 ];
 /** Parts that a page asks the API for after it is there. */
@@ -64,7 +65,7 @@ async function gate(page, fits) {
 			held += 1;
 			await opened;
 		}
-		await route.continue().catch(() => null);
+		await route.fallback().catch(() => null);
 	};
 	await page.route(`${WEB}/**`, handler);
 	return {
@@ -109,6 +110,16 @@ const held = (request) => {
 	return Boolean(headers.rsc) && !headers["next-router-prefetch"];
 };
 
+/** What the router asks for ahead of a click, after the shape of the page. */
+const ahead = (address) => (request) => {
+	const headers = request.headers();
+	return (
+		new URL(request.url()).pathname === address &&
+		Boolean(headers.rsc && headers["next-router-prefetch"]) &&
+		headers["next-router-segment-prefetch"] !== "/_tree"
+	);
+};
+
 /** Until the loading page shows; the page itself may be there at once. */
 async function firstBars(page, waiting) {
 	for (let tries = 0; tries < 40; tries++) {
@@ -151,7 +162,8 @@ async function look({ page, shot, view }, name, waiting) {
 	if (loading.wide > 1) {
 		wrong.push(`${name} is ${loading.wide}px too wide while it loads`);
 	}
-	return { bars: loading.bars.length, kept, wrong };
+	const empty = loading.bars.length === 0 && loading.heading === undefined;
+	return { bars: loading.bars.length, empty, kept, wrong };
 }
 
 /** Opens each page the way a link does and looks at what comes first. */
@@ -188,7 +200,61 @@ async function openEach(tools, pages) {
 	}
 }
 
+/**
+ * A click while the loading page is still on its way. Next drew an empty page
+ * then, until patches/next@16.4.5.patch. Now the loading page shows, or the
+ * old page stays until the new one is there.
+ */
+async function openEarly(tools, pages) {
+	const { open, page, quiet } = tools;
+	const wrong = [];
+	let tried = 0;
+	for (const [name, address] of pages) {
+		await open("/pricing");
+		await quiet();
+		const waiting = await gate(page, held);
+		const early = await gate(page, ahead(address));
+		await page.evaluate(
+			(to) => window.next.router.prefetch(to, { kind: "auto" }),
+			address
+		);
+		for (let tries = 0; tries < 40 && early.held() === 0; tries++) {
+			await page.waitForTimeout(50);
+		}
+		const caught = early.held() > 0;
+		await page.evaluate((to) => window.next.router.push(to), address);
+		await page.waitForTimeout(200);
+		await early.go();
+		await page.waitForTimeout(500);
+		await firstBars(page, waiting);
+		const found = await look(tools, `early-${name}`, waiting);
+		wrong.push(...found.wrong);
+		if (caught && found.kept > 0) {
+			tried += 1;
+			if (found.empty) {
+				wrong.push(`${name} is empty after an early click`);
+			}
+		}
+	}
+	if (tried === 0) {
+		wrong.push("no click came before its loading page");
+	}
+	if (wrong.length > 0) {
+		throw new Error(wrong.join("\n"));
+	}
+}
+
 export const scenes = [
+	{
+		context: NO_WORKER,
+		name: "early",
+		play: (tools) =>
+			openEarly(tools, [
+				["events", "/events"],
+				["projects", "/projects"],
+				["people", "/talent"],
+			]),
+	},
 	{
 		as: "ada",
 		context: NO_WORKER,

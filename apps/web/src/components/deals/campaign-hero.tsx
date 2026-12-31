@@ -316,10 +316,12 @@ function dealCountLine(count: number, more: boolean, country: string) {
 	if (count === 0) {
 		return <>No deals that work {place} yet</>;
 	}
-	const label = `${count.toLocaleString("en")}${more ? "+" : ""} ${count === 1 && !more ? "deal" : "deals"}`;
+	const one = count === 1 && !more;
+	const verb = one ? "works" : "work";
+	const label = `${count.toLocaleString("en")}${more ? "+" : ""} ${one ? "deal" : "deals"}`;
 	return (
 		<>
-			<span className="text-white">{label}</span> that work {place}
+			<span className="text-white">{label}</span> that {verb} {place}
 		</>
 	);
 }
