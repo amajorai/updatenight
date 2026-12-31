@@ -3,6 +3,8 @@ import {
 	canonicalizeUrl,
 	extractUrlsFromText,
 	keepableUrls,
+	linkFromAnswer,
+	repoLinkFromAnswer,
 	skipReasonForUrl,
 } from "./canonical-url.ts";
 
@@ -154,5 +156,42 @@ describe("keepableUrls", () => {
 				"https://x.com/a/status/1?s=46",
 			])
 		).toEqual(["https://example.com", "https://x.com/a/status/1"]);
+	});
+});
+
+describe("links in a model's answer", () => {
+	const REPO = "https://github.com/acme/ui";
+
+	test("a link with a note behind it is a guess and is not used", () => {
+		expect(linkFromAnswer(` ${REPO} `)).toBe(REPO);
+		expect(linkFromAnswer("https://acme.dev/a,b?x=1;2")).toBe(
+			"https://acme.dev/a,b?x=1;2"
+		);
+		expect(linkFromAnswer(`${REPO} (inferred from the name)`)).toBeUndefined();
+		expect(linkFromAnswer(`${REPO}, 1.0, null`)).toBeUndefined();
+		expect(linkFromAnswer(`${REPO}/${"0".repeat(1000)}`)).toBeUndefined();
+		expect(linkFromAnswer("not stated")).toBeUndefined();
+		expect(linkFromAnswer("")).toBeUndefined();
+		expect(linkFromAnswer(null)).toBeUndefined();
+	});
+
+	test("of several links the first one counts", () => {
+		expect(linkFromAnswer(`${REPO}, ${REPO}.git`)).toBe(REPO);
+		expect(linkFromAnswer(`${REPO},${REPO}.git`)).toBe(REPO);
+		expect(linkFromAnswer(`${REPO}, `)).toBe(REPO);
+	});
+
+	test("a GitHub link names a repository, not only its owner", () => {
+		expect(repoLinkFromAnswer(REPO)).toBe(REPO);
+		expect(repoLinkFromAnswer("https://github.com/acme")).toBeUndefined();
+		expect(repoLinkFromAnswer(`${REPO}${"-or".repeat(50)}`)).toBeUndefined();
+		expect(repoLinkFromAnswer("https://github.com/orgs/acme")).toBeUndefined();
+		expect(repoLinkFromAnswer(`${REPO}/releases/latest`)).toBe(REPO);
+		expect(repoLinkFromAnswer(`${REPO}/tree/main/skills/a`)).toBe(
+			`${REPO}/tree/main/skills/a`
+		);
+		expect(repoLinkFromAnswer("https://gitlab.com/acme")).toBe(
+			"https://gitlab.com/acme"
+		);
 	});
 });

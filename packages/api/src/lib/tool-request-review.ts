@@ -1,3 +1,7 @@
+import {
+	linkFromAnswer,
+	repoLinkFromAnswer,
+} from "@updatenight/types/canonical-url";
 import { normalizeTags } from "@updatenight/types/tags";
 import { normalizeCategories } from "@updatenight/types/taxonomy";
 import {
@@ -164,8 +168,8 @@ export function parseReview(
 		verdict = "unsure";
 	}
 	const name = cleanText(answer.name, NAME_MAX) || base.name;
-	const repoUrl = webLink(answer.repoUrl);
-	const docsUrl = webLink(answer.docsUrl);
+	const repoUrl = webLink(repoLinkFromAnswer(answer.repoUrl));
+	const docsUrl = webLink(linkFromAnswer(answer.docsUrl));
 	return {
 		verdict,
 		reason:
@@ -177,7 +181,8 @@ export function parseReview(
 			tagline: cleanText(answer.tagline, TAGLINE_MAX) || base.tagline,
 			description:
 				cleanText(answer.description, DESCRIPTION_MAX) || base.description,
-			homepageUrl: webLink(answer.homepageUrl) ?? base.homepageUrl,
+			homepageUrl:
+				webLink(linkFromAnswer(answer.homepageUrl)) ?? base.homepageUrl,
 			...(repoUrl ? { repoUrl } : {}),
 			...(docsUrl ? { docsUrl } : {}),
 			categories: normalizeCategories(strings(answer.categories)).categories,

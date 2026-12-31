@@ -1,6 +1,6 @@
 import { CATALOG_ENTRY_KINDS } from "@updatenight/types/entry";
 import { z } from "zod";
-import { canonicalizeUrl } from "./canonical-url.ts";
+import { canonicalizeUrl, repoLinkFromAnswer } from "./canonical-url.ts";
 import type { SourceContent } from "./content.ts";
 import { asWebsite } from "./covers-rules.ts";
 import type { PipelineDeps } from "./deps.ts";
@@ -133,7 +133,8 @@ export async function buildEntryFields(
 	const githubUrl = content.github
 		? (canonicalizeUrl(content.github.htmlUrl) ?? undefined)
 		: undefined;
-	const repoUrl = githubUrl ?? (await publicUrl(deps, answer.repoUrl));
+	const repoUrl =
+		githubUrl ?? (await publicUrl(deps, repoLinkFromAnswer(answer.repoUrl)));
 	// The homepage is the project's own website: the model's answer when it
 	// is a real site, else the repo's `homepage` field; the repo stays in
 	// repoUrl. Only without a website does the repo stand in as homepage.

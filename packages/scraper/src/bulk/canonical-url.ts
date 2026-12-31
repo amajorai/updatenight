@@ -4,6 +4,8 @@ export {
 	canonicalizeUrl,
 	extractUrlsFromText,
 	keepableUrls,
+	linkFromAnswer,
+	repoLinkFromAnswer,
 	type SkipReason,
 	skipReasonForUrl,
 } from "@updatenight/types/canonical-url";

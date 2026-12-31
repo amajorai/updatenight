@@ -64,6 +64,18 @@ describe("parseReview", () => {
 		expect(new Set(review.draft.tags).size).toBe(review.draft.tags.length);
 	});
 
+	it("drops a link with a note the model wrote behind it", () => {
+		const { draft } = parseReview(
+			{
+				homepageUrl: "https://vectors.example.test, https://example.test",
+				repoUrl: "https://github.com/acme/vectors (inferred from the name)",
+			},
+			{ candidates, request }
+		);
+		expect(draft.homepageUrl).toBe("https://vectors.example.test/");
+		expect(draft.repoUrl).toBeUndefined();
+	});
+
 	it("maps verdict words and falls back to unsure", () => {
 		const verdict = (word: unknown) =>
 			parseReview({ verdict: word }, { candidates, request }).verdict;

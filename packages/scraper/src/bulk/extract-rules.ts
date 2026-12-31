@@ -5,7 +5,7 @@ import {
 	type CatalogCategory,
 	normalizeCategories,
 } from "@updatenight/types/taxonomy";
-import { canonicalizeUrl } from "./canonical-url.ts";
+import { canonicalizeUrl, linkFromAnswer } from "./canonical-url.ts";
 import type { TriageKind } from "./triage-rules.ts";
 
 export const PUBLISH_CONFIDENCE = 0.7;
@@ -115,10 +115,8 @@ export function slugify(value: string): string {
 
 /** An http(s) URL in canonical form, or undefined. Public check is separate. */
 export function cleanModelUrl(value: string | undefined): string | undefined {
-	if (!value) {
-		return;
-	}
-	return canonicalizeUrl(value) ?? undefined;
+	const link = linkFromAnswer(value);
+	return link ? (canonicalizeUrl(link) ?? undefined) : undefined;
 }
 
 export interface EntryQualityInput {

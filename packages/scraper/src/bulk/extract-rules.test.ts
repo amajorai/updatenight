@@ -90,6 +90,7 @@ describe("model text clean up", () => {
 		expect(cleanModelUrl(undefined)).toBeUndefined();
 		expect(cleanModelUrl("")).toBeUndefined();
 		expect(cleanModelUrl("javascript:alert(1)")).toBeUndefined();
+		expect(cleanModelUrl("https://acme.dev (a guess)")).toBeUndefined();
 		expect(cleanModelUrl("http://www.Acme.dev/?utm_source=x")).toBe(
 			"https://acme.dev"
 		);

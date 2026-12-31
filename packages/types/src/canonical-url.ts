@@ -15,6 +15,13 @@ const MEDIA_EXTENSION_RE = /\.(png|jpe?g|gif|mp4|webp|mov|webm|avif|heic)$/i;
 const GITHUB_REPO_PATH_RE = /^\/([^/]+)\/([^/]+)(\/.*)?$/;
 const GITHUB_TREE_ROOT_RE = /^\/tree\/[^/]+$/;
 const GITHUB_README_RE = /^\/blob\/[^/]+\/readme(\.[a-z]+)?$/i;
+const HTTP_LINK_RE = /^https?:\/\//i;
+/** Between two links in one field: a space, or a comma that ends a link. */
+const LINK_BREAK_RE = /\s+|[,;](?=\s|$|https?:\/\/)/i;
+/** A longer "link" is a model that went on writing. */
+const MAX_ANSWER_LINK_LENGTH = 1000;
+/** GitHub's own limit for the name of a repository. */
+const MAX_REPO_NAME_LENGTH = 100;
 const YOUTUBE_ID_RE = /^\/([\w-]{6,})$/;
 
 const TWITTER_HOSTS = new Set([
@@ -50,6 +57,17 @@ const TRACKING_PARAMS = new Set([
 
 /** Query params that only carry share tracking on x.com. */
 const X_TRACKING_PARAMS = new Set(["s", "t"]);
+
+/** First path parts on github.com that are no owner of a repository. */
+const GITHUB_SITE_PATHS = new Set([
+	"apps",
+	"collections",
+	"features",
+	"marketplace",
+	"orgs",
+	"sponsors",
+	"topics",
+]);
 
 /** Hosts whose links are never catalog or news material. */
 const SKIPPED_HOSTS = [
@@ -174,6 +192,54 @@ export function canonicalizeUrl(input: string): string | null {
 	const port =
 		url.port && url.port !== "443" && url.port !== "80" ? `:${url.port}` : "";
 	return `https://${host}${port}${path}${search}`;
+}
+
+/**
+ * The link in a link field that a model filled in, or undefined. Models put
+ * notes behind a link ("https://github.com/a/b (inferred from the name)"),
+ * and `new URL` takes such a text as one long address. A link with a note is
+ * a guess and is not used; of several links the first one counts.
+ */
+export function linkFromAnswer(value: unknown): string | undefined {
+	if (typeof value !== "string") {
+		return;
+	}
+	const [first, ...rest] = value.split(LINK_BREAK_RE).filter(Boolean);
+	if (
+		!(first && HTTP_LINK_RE.test(first) && URL.canParse(first)) ||
+		first.length > MAX_ANSWER_LINK_LENGTH ||
+		rest.some((part) => !HTTP_LINK_RE.test(part))
+	) {
+		return;
+	}
+	return first;
+}
+
+/**
+ * The same for the source repository. A GitHub link must name a repository,
+ * not only its owner; a page of it, such as its releases, gives the
+ * repository. A folder or file in it stays as it is.
+ */
+export function repoLinkFromAnswer(value: unknown): string | undefined {
+	const link = linkFromAnswer(value);
+	if (!link) {
+		return;
+	}
+	const url = new URL(link);
+	if (url.hostname.replace(WWW_RE, "") !== "github.com") {
+		return link;
+	}
+	const [owner, repo, page] = url.pathname.split("/").filter(Boolean);
+	if (
+		!(owner && repo) ||
+		repo.length > MAX_REPO_NAME_LENGTH ||
+		GITHUB_SITE_PATHS.has(owner.toLowerCase())
+	) {
+		return;
+	}
+	return !page || page === "tree" || page === "blob"
+		? link
+		: `https://github.com/${owner}/${repo}`;
 }
 
 /** Why a canonical URL is not worth storing, or null when it should be kept. */

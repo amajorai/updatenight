@@ -1,4 +1,8 @@
 import type { EntryDraft } from "@updatenight/types";
+import {
+	linkFromAnswer,
+	repoLinkFromAnswer,
+} from "@updatenight/types/canonical-url";
 import { normalizeNewsTopics } from "@updatenight/types/tags";
 import { z } from "zod";
 import { aiModelId, CLAUDE_MODEL_ID, queryObject } from "./claude-query.ts";
@@ -32,6 +36,18 @@ export type {
 const EXTRACT_CONCURRENCY = 3;
 const EXTRACT_TIMEOUT_MS = 45_000;
 
+/** The links of an answer without the notes a model writes behind them. */
+function answerLinks(
+	answer: { docsUrl?: string; homepageUrl?: string; repoUrl?: string },
+	pageUrl: string
+) {
+	return {
+		docsUrl: linkFromAnswer(answer.docsUrl),
+		homepageUrl: linkFromAnswer(answer.homepageUrl) ?? pageUrl,
+		repoUrl: repoLinkFromAnswer(answer.repoUrl),
+	};
+}
+
 export async function extractEntryFromUrl(
 	url: string,
 	hint?: string,
@@ -48,6 +64,7 @@ export async function extractEntryFromUrl(
 				...hit,
 				data: {
 					...hit.data,
+					...answerLinks(hit.data, url),
 					...taxonomyFields(hit.data.categories ?? [], hit.data.tags ?? []),
 				},
 			};
@@ -73,8 +90,9 @@ export async function extractEntryFromUrl(
 		url
 	);
 
+	const links = answerLinks(object, url);
 	const images = await captureImages(
-		object.homepageUrl ?? url,
+		links.homepageUrl,
 		url,
 		rawHtml,
 		readmeMarkdown
@@ -87,6 +105,7 @@ export async function extractEntryFromUrl(
 	const result = {
 		data: {
 			...object,
+			...links,
 			...taxonomyFields(object.categories, object.tags),
 			slug,
 			source: { kind: "manual" },
@@ -118,17 +137,20 @@ async function buildCatalogResult(
 		.toLowerCase()
 		.replace(/[^a-z0-9]+/g, "-")
 		.replace(/^-|-$/g, "");
-	const homepageUrl = object.homepageUrl ?? url;
-	const images = await captureImages(homepageUrl, url, rawHtml, readmeMarkdown);
+	const links = answerLinks(object, url);
+	const images = await captureImages(
+		links.homepageUrl,
+		url,
+		rawHtml,
+		readmeMarkdown
+	);
 	const entry = {
 		kind: object.kind ?? "tool",
 		name,
 		slug,
 		tagline: object.tagline ?? "",
 		description: object.description ?? "",
-		homepageUrl,
-		repoUrl: object.repoUrl,
-		docsUrl: object.docsUrl,
+		...links,
 		installSnippet: object.installSnippet,
 		...taxonomyFields(object.categories ?? [], object.tags ?? []),
 		pricing: object.pricing ?? "unknown",
