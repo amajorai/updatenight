@@ -81,31 +81,37 @@ function looseRef(repoUrl: string): { owner: string; repo: string } {
 // biome-ignore lint/suspicious/noExplicitAny: lean mongoose rows
 type Row = any;
 
+interface GithubWatchUpdate {
+	$set: Record<string, unknown>;
+	$unset?: Record<string, "">;
+}
+
 /** A head check, or "invalid" when the repoUrl could not be parsed. */
 export type GithubWatchResult =
 	| GithubHeadResult
 	| { reason: string; status: "invalid" };
 
+/**
+ * Writes only the fields of this check: the star count sits on the same
+ * object and its own job may have written it since the row was read.
+ */
 export function githubWatchUpdate(
 	row: Row,
 	ref: { owner: string; repo: string },
 	result: GithubWatchResult,
 	now: Date
-): { changed: boolean; update: Record<string, unknown> } {
+): { changed: boolean; update: GithubWatchUpdate } {
 	const previous = row.github ?? {};
 	if (result.status !== "ok") {
 		return {
 			changed: false,
 			update: {
 				$set: {
-					github: {
-						...previous,
-						owner: previous.owner ?? ref.owner,
-						repo: previous.repo ?? ref.repo,
-						checkedAt: now,
-						status: result.status,
-						error: result.reason.slice(0, ERROR_LENGTH),
-					},
+					"github.owner": previous.owner ?? ref.owner,
+					"github.repo": previous.repo ?? ref.repo,
+					"github.checkedAt": now,
+					"github.status": result.status,
+					"github.error": result.reason.slice(0, ERROR_LENGTH),
 				},
 			},
 		};
@@ -113,44 +119,33 @@ export function githubWatchUpdate(
 	const changed = Boolean(
 		previous.headSha && result.sha && previous.headSha !== result.sha
 	);
-	const github: Record<string, unknown> = {
-		...previous,
-		owner: result.moved?.owner ?? ref.owner,
-		repo: result.moved?.repo ?? ref.repo,
-		checkedAt: now,
-		status: "ok",
+	return {
+		changed,
+		update: {
+			$set: {
+				"github.owner": result.moved?.owner ?? ref.owner,
+				"github.repo": result.moved?.repo ?? ref.repo,
+				"github.checkedAt": now,
+				"github.status": "ok",
+				...(result.sha ? { "github.headSha": result.sha } : {}),
+				...(result.defaultBranch
+					? { "github.defaultBranch": result.defaultBranch }
+					: {}),
+				...(changed ? { "github.changedAt": now } : {}),
+			},
+			$unset: { "github.error": "" },
+		},
 	};
-	github.error = undefined;
-	if (result.sha) {
-		github.headSha = result.sha;
-	}
-	if (result.defaultBranch) {
-		github.defaultBranch = result.defaultBranch;
-	}
-	if (changed) {
-		github.changedAt = now;
-	}
-	for (const key of Object.keys(github)) {
-		if (github[key] === undefined) {
-			delete github[key];
-		}
-	}
-	return { changed, update: { $set: { github } } };
 }
 
-/** The same check with the commit seen before, so the change is noticed again. */
-function withSeenHead(
-	update: Record<string, unknown>,
-	row: Row
-): Record<string, unknown> {
-	const { changedAt: _changedAt, ...github } = (
-		update.$set as { github: Record<string, unknown> }
-	).github;
-	const seen = {
-		headSha: row.github.headSha,
-		...(row.github.changedAt ? { changedAt: row.github.changedAt } : {}),
-	};
-	return { $set: { github: { ...github, ...seen } } };
+/** The same check without the new commit, so the change is noticed again. */
+function withoutNewHead(update: GithubWatchUpdate): GithubWatchUpdate {
+	const {
+		"github.changedAt": _changedAt,
+		"github.headSha": _headSha,
+		...fields
+	} = update.$set;
+	return { ...update, $set: fields };
 }
 
 /**
@@ -235,7 +230,7 @@ export async function runGithubWatch(
 					: undefined;
 			await Entry.updateOne(
 				{ _id: row._id },
-				onLibraryChanged ? withSeenHead(update, row) : update
+				onLibraryChanged ? withoutNewHead(update) : update
 			);
 			stats.checked++;
 			if (result.status === "ok") {

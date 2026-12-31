@@ -248,6 +248,36 @@ describe("GitHub watch runs", () => {
 	});
 });
 
+describe("the star count next to the checked commit", () => {
+	it("stays as its own job wrote it while the check ran", async () => {
+		const Entry = new FakeEntryModel([
+			{
+				_id: "tool",
+				kind: "tool",
+				slug: "acme-cli",
+				repoUrl: "https://github.com/acme/cli",
+				github: { headSha: SHA_A, stars: 10, error: "HTTP 500" },
+			},
+		]);
+		const git = fakeGit({ "acme/cli": SHA_B });
+		await runGithubWatch(Entry, {
+			delayMs: 0,
+			network: {
+				openPublicResponse: async (url, options) => {
+					await Entry.updateOne(
+						{ _id: "tool" },
+						{ $set: { "github.stars": 25 } }
+					);
+					return git.openPublicResponse(url, options);
+				},
+			},
+		});
+		const github = Entry.docs[0]?.github as Record<string, unknown>;
+		expect(github).toMatchObject({ headSha: SHA_B, stars: 25, status: "ok" });
+		expect("error" in github).toBe(false);
+	});
+});
+
 describe("a changed library whose components could not be read", () => {
 	const HOUR_MS = 60 * 60 * 1000;
 	const t0 = new Date("2026-11-29T00:00:00Z");
