@@ -74,6 +74,7 @@ export type LibraryErrorReason =
   | "unauthorized"
   | "limit"
   | "no-room"
+  | "too-long"
   | "server"
   | "invalid";
 
@@ -173,8 +174,14 @@ export interface SaveResult {
   added: boolean;
 }
 
+/** The longest address the API keeps (URL_MAX in packages/api/src/lib/library-items.ts). */
+const URL_MAX = 2048;
+
 /** POST /api/me/library/items : saves the page, or adds what is new to the save that is there. */
 export async function saveLibraryItem(input: SaveItemInput): Promise<SaveResult> {
+  if (input.url.length > URL_MAX) {
+    throw new LibraryApiError("too-long", 0, "The address is too long to save.");
+  }
   const res = await call("/api/me/library/items", {
     method: "POST",
     body: JSON.stringify(input),
@@ -249,6 +256,11 @@ export async function listFolders(): Promise<LibraryFolder[]> {
   }
 }
 
+/** Can the very same save go through the next time? */
+export function canSaveAgain(error: unknown): boolean {
+  return !(error instanceof LibraryApiError && (error.reason === "no-room" || error.reason === "too-long"));
+}
+
 /** Plain words for a failed save. */
 export function describeLibraryError(error: unknown): { title: string; detail: string } {
   if (!(error instanceof LibraryApiError)) {
@@ -273,6 +285,11 @@ export function describeLibraryError(error: unknown): { title: string; detail: s
       return { title: "Saved is full", detail: `${error.message} Nothing was saved.` };
     case "no-room":
       return { title: "Not all of it was added", detail: error.message };
+    case "too-long":
+      return {
+        title: "Could not save",
+        detail: "This address is too long. Saved keeps addresses of up to 2,048 characters. Nothing was saved.",
+      };
     case "invalid":
       return { title: "Could not save", detail: "The answer from Update Night was not a saved item. Nothing was saved." };
     default:

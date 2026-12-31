@@ -8,6 +8,7 @@ import {
 	PRO_FROM_PER_DAY,
 	type PricingTier,
 	planCta,
+	planCtaHref,
 	YEARLY_SAVING_PERCENT,
 } from "@updatenight/config/pricing-tiers";
 import type { Tier } from "@updatenight/types";
@@ -53,11 +54,11 @@ interface TierCtaButtonProps {
 	billing: "monthly" | "yearly";
 	checkoutLoading: string | null;
 	cta: PlanCta;
+	/** Where the button leads, or null when it starts the checkout. */
+	href: string | null;
 	loadingKey: string;
 	onCheckout: (tier: Tier, period: "monthly" | "yearly") => void;
-	signedIn: boolean;
 	tierKey: Tier;
-	tierName: string;
 }
 
 function TierCtaButton({
@@ -65,10 +66,9 @@ function TierCtaButton({
 	billing,
 	checkoutLoading,
 	cta,
+	href,
 	loadingKey,
-	signedIn,
 	tierKey,
-	tierName,
 	onCheckout,
 }: TierCtaButtonProps) {
 	if (cta.disabled) {
@@ -84,7 +84,7 @@ function TierCtaButton({
 			</Button>
 		);
 	}
-	if (signedIn && tierName !== "Free") {
+	if (href === null) {
 		return (
 			<Button
 				className="w-full justify-center"
@@ -105,7 +105,7 @@ function TierCtaButton({
 				size: "sm",
 				className: "w-full justify-center",
 			})}
-			href={tierName === "Free" ? "/login" : "/login?redirect=/pricing"}
+			href={href}
 		>
 			{cta.label}
 		</Link>
@@ -189,11 +189,10 @@ function TierCard({
 					billing={billing}
 					checkoutLoading={checkoutLoading}
 					cta={cta}
+					href={planCtaHref(tier, userTier, signedIn)}
 					loadingKey={loadingKey}
 					onCheckout={onCheckout}
-					signedIn={signedIn}
 					tierKey={tierKey}
-					tierName={tier.name}
 				/>
 			</CardFooter>
 		</Card>

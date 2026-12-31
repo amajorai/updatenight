@@ -186,13 +186,24 @@ toolRequests.use(
 
 toolRequests.route("/admin", toolRequestQueue);
 
+// "Reviewed" closes a request that waits. One that was approved or rejected
+// keeps its decision until an admin undoes it.
+const OPEN_STATUSES = ["pending", "reviewed"];
+
 // POST /tool-requests/admin/:id/reviewed
 toolRequests.post("/admin/:id/reviewed", async (c) => {
+	const id = c.req.param("id");
+	if (!entryIdSchema.safeParse(id).success) {
+		return c.json({ error: "Tool request not found" }, 404);
+	}
 	const { ToolRequest } = await import("@updatenight/db");
-	await ToolRequest.findByIdAndUpdate(c.req.param("id"), {
-		status: "reviewed",
-	});
-	return c.json({ ok: true });
+	const { matchedCount } = await ToolRequest.updateOne(
+		{ _id: id, status: { $in: OPEN_STATUSES } },
+		{ $set: { status: "reviewed" } }
+	);
+	return matchedCount > 0
+		? c.json({ ok: true })
+		: c.json({ error: "This request is not waiting any more." }, 409);
 });
 
 // POST /tool-requests/admin/bulk-reviewed
@@ -203,7 +214,7 @@ toolRequests.post(
 		const { ids } = c.req.valid("json");
 		const { ToolRequest } = await import("@updatenight/db");
 		await ToolRequest.updateMany(
-			{ _id: { $in: ids } },
+			{ _id: { $in: ids }, status: { $in: OPEN_STATUSES } },
 			{ $set: { status: "reviewed" } }
 		);
 		return c.json({ ok: true });

@@ -148,7 +148,11 @@ export function useAuth(): AuthState {
     setError(reason);
   }, []);
 
-  const signInAgain = useCallback(() => endSignIn("Your sign-in has ended. Sign in again."), [endSignIn]);
+  const signInAgain = useCallback(async () => {
+    // Nothing stored: the person signed out in another place, so the sign-in did not run out.
+    if (await getToken().catch(() => null)) await endSignIn("Your sign-in has ended. Sign in again.");
+    else setUserState(null);
+  }, [endSignIn]);
 
   const logout = useCallback(async () => {
     // What was typed belongs to the person who signs out.

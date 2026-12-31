@@ -155,6 +155,14 @@ describe("GET /security-advisories", () => {
 		expect(skips).toEqual([0]);
 	});
 
+	it("goes on after page 50 and never starts again at the first page", async () => {
+		const later = await get("?page=51");
+		expect(await later.json()).toMatchObject({ page: 51 });
+		const far = await get("?page=20000");
+		expect(await far.json()).toMatchObject({ page: 10_000 });
+		expect(skips).toEqual([1000, 199_980]);
+	});
+
 	it("searches the words as they are typed", async () => {
 		await get(`?q=${encodeURIComponent("a.c")}`);
 		expect(searches).toBe(1);

@@ -28,7 +28,10 @@ import {
 	countLabel,
 } from "@updatenight/ui/lib/admin/action-result";
 import { rowAt, selectedRowIds } from "@updatenight/ui/lib/admin/grid-rows";
-import { nextWaiting } from "@updatenight/ui/lib/admin/tool-requests";
+import {
+	nextWaiting,
+	waitingIds,
+} from "@updatenight/ui/lib/admin/tool-requests";
 import { CheckIcon, ExternalLinkIcon, ListChecksIcon } from "lucide-react";
 import { useState } from "react";
 
@@ -101,19 +104,25 @@ export function ToolRequestsView({
 		}
 	}
 
+	async function markSelectedReviewed() {
+		const ids = waitingIds(requests.rows, selectedIds);
+		if (ids.length === 0) {
+			notify.error("None of the selected requests is waiting for review.");
+			return;
+		}
+		await requests.write({
+			apply: withStatus(ids, "reviewed"),
+			failure: "Failed",
+			request: () => api.bulkMarkReviewed(ids),
+			success: `Marked ${ids.length} reviewed`,
+		});
+	}
+
 	const actions: AdminBulkAction[] = [
 		{
 			label: "Mark Reviewed",
 			variant: "secondary",
-			onClick: () =>
-				bulk.run(() =>
-					requests.write({
-						apply: withStatus(selectedIds, "reviewed"),
-						failure: "Failed",
-						request: () => api.bulkMarkReviewed(selectedIds),
-						success: `Marked ${selectedIds.length} reviewed`,
-					})
-				),
+			onClick: () => bulk.run(markSelectedReviewed),
 		},
 	];
 	const { bulkDelete } = api;

@@ -57,13 +57,17 @@
     "properties": {
       "error": {
         "type": "string",
-        "description": "Name of the error."
+        "description": "Always `internal_error`."
       },
       "message": {
         "type": "string"
+      },
+      "requestId": {
+        "type": ["string", "null"],
+        "description": "The id of the request, to name when you report the error."
       }
     },
-    "required": ["error", "message"]
+    "required": ["error", "message", "requestId"]
   },
   "SearchLimitError": {
     "type": "object",

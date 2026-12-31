@@ -8,6 +8,7 @@ import {
 	nextWaiting,
 	splitList,
 	verdictLabel,
+	waitingIds,
 } from "./tool-requests";
 
 const DRAFT = {
@@ -43,6 +44,17 @@ describe("admin tool request helpers", () => {
 		expect(aiCheckText(null)).toBe(
 			"The AI check has not run yet. It starts when a request comes in."
 		);
+	});
+
+	test("only chosen requests that wait can be marked reviewed", () => {
+		const rows = [
+			{ _id: "a", status: "pending" },
+			{ _id: "b", status: "approved" },
+			{ _id: "c", status: "rejected" },
+			{ _id: "d", status: "pending" },
+		];
+		expect(waitingIds(rows, ["a", "b", "c"])).toEqual(["a"]);
+		expect(waitingIds(rows, ["b", "c"])).toEqual([]);
 	});
 
 	test("lists are trimmed, kept once and capped", () => {

@@ -23,22 +23,32 @@ import {
 	leftOutMessage,
 	stackErrorMessage,
 	stackItemCount,
+	stacksWithout,
+	stacksWithUpdated,
 } from "@/src/lib/shared-stacks";
 import { useStackLink } from "./stack-link";
 
 /**
  * The stacks the signed-in person has shared, under their stack: each with
  * its link, and the ways to bring it up to date or take it down. Nothing is
- * drawn without a shared stack.
+ * drawn without a shared stack, unless the list could not be loaded.
  */
 export function SharedStacksSection({
 	className,
+	failed,
 	onChange,
+	onRetry,
 	selected,
 	stacks,
 }: {
 	className?: string;
-	onChange: (stacks: SharedStackSummary[]) => void;
+	/** True when the list could not be loaded. */
+	failed: boolean;
+	/** Changes the list as it is then: another change can have come first. */
+	onChange: (
+		change: (current: SharedStackSummary[]) => SharedStackSummary[]
+	) => void;
+	onRetry: () => void;
 	/** The selected stack items, which "Update from your stack" shares. */
 	selected: SharedStackItemInput[];
 	stacks: SharedStackSummary[];
@@ -47,10 +57,21 @@ export function SharedStacksSection({
 	const [busy, setBusy] = useState<string | null>(null);
 
 	if (stacks.length === 0) {
-		return null;
+		return failed ? (
+			<section aria-labelledby="shared-stacks-title" className={className}>
+				<h2 className={SECTION_TITLE} id="shared-stacks-title">
+					Shared from your stack
+				</h2>
+				<LoadFailed
+					message="We could not load your shared stacks."
+					onRetry={onRetry}
+				/>
+			</section>
+		) : null;
 	}
 
-	const without = (id: string) => stacks.filter((stack) => stack.id !== id);
+	const dropFromList = (id: string) =>
+		onChange((current) => stacksWithout(current, id));
 
 	async function update(stack: SharedStackSummary) {
 		const confirmed = await confirm({
@@ -67,13 +88,13 @@ export function SharedStacksSection({
 				`/api/stacks/${stack.id}`,
 				{ items: selected }
 			);
-			onChange([updated, ...without(stack.id)]);
+			onChange((current) => stacksWithUpdated(current, updated));
 			toast.success(
 				`Shared stack updated. ${leftOutMessage(selected.length, updated.itemCount)}`.trim()
 			);
 		} catch (error) {
 			if (isNotFoundError(error)) {
-				onChange(without(stack.id));
+				dropFromList(stack.id);
 			}
 			toast.error(stackErrorMessage(error, "Could not update the stack."));
 		} finally {
@@ -95,11 +116,11 @@ export function SharedStacksSection({
 		setBusy(stack.id);
 		try {
 			await apiDelete(`/api/stacks/${stack.id}`);
-			onChange(without(stack.id));
+			dropFromList(stack.id);
 			toast.success("Shared stack deleted.");
 		} catch (error) {
 			if (isNotFoundError(error)) {
-				onChange(without(stack.id));
+				dropFromList(stack.id);
 				return;
 			}
 			toast.error(stackErrorMessage(error, "Could not delete the stack."));
@@ -118,6 +139,12 @@ export function SharedStacksSection({
 					? "Pages you made from your stack. Select items above to update one with them."
 					: "Pages you made from your stack."}
 			</p>
+			{failed && (
+				<LoadFailed
+					message="We could not load your other shared stacks."
+					onRetry={onRetry}
+				/>
+			)}
 			<ul className="mt-4 flex flex-col gap-3">
 				{stacks.map((stack) => (
 					<li key={stack.id}>
@@ -133,6 +160,25 @@ export function SharedStacksSection({
 			</ul>
 			{dialog}
 		</section>
+	);
+}
+
+function LoadFailed({
+	message,
+	onRetry,
+}: {
+	message: string;
+	onRetry: () => void;
+}) {
+	return (
+		<div className="mt-2 flex flex-wrap items-center gap-x-4 gap-y-2">
+			<p className="text-[13px] text-foreground/60" role="status">
+				{message}
+			</p>
+			<button className={PANEL_ACTION} onClick={onRetry} type="button">
+				Try again
+			</button>
+		</div>
 	);
 }
 

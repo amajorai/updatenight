@@ -5,6 +5,7 @@ import {
 	openExternalUrl,
 	parseDeviceCodeResponse,
 	parseDeviceTokenResponse,
+	requestDeviceToken,
 	runDevicePoll,
 } from "./auth.ts";
 
@@ -146,6 +147,68 @@ describe("device authorization polling", () => {
 
 		expect(waits).toEqual([5_000, 5_000, 10_000]);
 		expect(savedTokens).toEqual(["access-token"]);
+	});
+
+	test("goes on after a poll without a usable answer", async () => {
+		const answers: (() => Response)[] = [
+			() => {
+				throw new TypeError("connection reset");
+			},
+			() => {
+				throw new DOMException("timed out", "TimeoutError");
+			},
+			() => new Response("<html>Bad gateway</html>", { status: 502 }),
+			() => Response.json({ message: "Too many requests" }, { status: 429 }),
+			() => new Response("<html>Sign in to the network</html>"),
+			() => Response.json({ access_token: "access-token" }),
+		];
+		let currentTime = 0;
+		const savedTokens: string[] = [];
+		await runDevicePoll({
+			expiresInSeconds: 600,
+			intervalSeconds: 5,
+			poll: () =>
+				requestDeviceToken("https://updatenight.com", "device", async () => {
+					const answer = answers.shift();
+					if (!answer) {
+						throw new Error("Missing fake answer");
+					}
+					return answer();
+				}),
+			saveToken: async (token) => {
+				savedTokens.push(token);
+			},
+			sleep: async (milliseconds) => {
+				currentTime += milliseconds;
+			},
+			now: () => currentTime,
+		});
+		expect(savedTokens).toEqual(["access-token"]);
+		expect(answers).toEqual([]);
+	});
+
+	test("still stops when the server refuses the code", async () => {
+		await expect(
+			requestDeviceToken("https://updatenight.com", "device", async () =>
+				Response.json({ error: "invalid_grant" }, { status: 400 }),
+			),
+		).rejects.toThrow("Device authorization failed: invalid_grant");
+	});
+
+	test("says that nothing answered when the code runs out", async () => {
+		let currentTime = 0;
+		await expect(
+			runDevicePoll({
+				expiresInSeconds: 30,
+				intervalSeconds: 5,
+				poll: async () => ({ status: "unreachable" }),
+				saveToken: async () => {},
+				sleep: async (milliseconds) => {
+					currentTime += milliseconds;
+				},
+				now: () => currentTime,
+			}),
+		).rejects.toThrow("Update Night did not answer");
 	});
 
 	test("does not poll past the device-code expiry", async () => {

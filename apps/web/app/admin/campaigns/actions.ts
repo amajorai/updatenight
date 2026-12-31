@@ -29,7 +29,7 @@ export async function fetchAdminCampaignsAction(): Promise<AdminCampaignRow[]> {
 function saveCampaign(
 	path: string,
 	method: "PATCH" | "POST",
-	data: CampaignInput,
+	data: Partial<CampaignInput>,
 	fallback: string
 ): Promise<CampaignResult> {
 	return runActionWith(
@@ -54,10 +54,14 @@ export async function createCampaignAction(
 	);
 }
 
+/** Saves the changed fields. A form nobody changed needs no request. */
 export async function updateCampaignAction(
 	id: string,
-	data: CampaignInput
+	data: Partial<CampaignInput>
 ): Promise<CampaignResult> {
+	if (Object.keys(data).length === 0) {
+		return { ok: true };
+	}
 	return await saveCampaign(
 		`/api/admin/campaigns/${encodeURIComponent(id)}`,
 		"PATCH",

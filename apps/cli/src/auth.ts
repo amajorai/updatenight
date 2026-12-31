@@ -26,6 +26,7 @@ export type DeviceTokenStatus =
 	| { readonly status: "authorized"; readonly token: string }
 	| { readonly status: "pending" }
 	| { readonly status: "slow-down" }
+	| { readonly status: "unreachable" }
 	| { readonly status: "expired" }
 	| { readonly status: "denied" };
 
@@ -91,6 +92,7 @@ export const runDevicePoll = async ({
 	now = Date.now,
 }: DevicePollOptions): Promise<void> => {
 	const deadline = now() + expiresInSeconds * 1000;
+	let answered = true;
 	let intervalMilliseconds = Math.max(5, intervalSeconds) * 1000;
 
 	while (now() < deadline) {
@@ -101,6 +103,7 @@ export const runDevicePoll = async ({
 		}
 
 		const result = await poll();
+		answered = result.status !== "unreachable";
 		switch (result.status) {
 			case "authorized":
 				await saveToken(result.token);
@@ -109,6 +112,7 @@ export const runDevicePoll = async ({
 				process.stdout.write(".");
 				break;
 			case "slow-down":
+			case "unreachable":
 				intervalMilliseconds += 5_000;
 				break;
 			case "expired":
@@ -118,7 +122,11 @@ export const runDevicePoll = async ({
 		}
 	}
 
-	throw new Error("Authorization timed out. Try un login again.");
+	throw new Error(
+		answered
+			? "Authorization timed out. Try un login again."
+			: "Authorization timed out: Update Night did not answer. Check your connection, then try un login again.",
+	);
 };
 
 const getDeviceCode = async (
@@ -203,22 +211,35 @@ export const openExternalUrl = (target: string): void => {
 	}).unref();
 };
 
-const requestDeviceToken = async (
+/**
+ * Asks once whether the code is approved. A request that gets no usable answer
+ * (no connection, a timeout, a server error, too many requests) says nothing
+ * about the code, so it is "unreachable" and the login goes on asking.
+ */
+export const requestDeviceToken = async (
 	baseUrl: string,
 	deviceCode: string,
 	fetcher: Fetcher,
 ): Promise<DeviceTokenStatus> => {
-	const response = await fetcher(new URL("/api/auth/device/token", baseUrl), {
-		method: "POST",
-		headers: { "content-type": "application/json" },
-		body: JSON.stringify({
-			grant_type: "urn:ietf:params:oauth:grant-type:device_code",
-			device_code: deviceCode,
-			client_id: CLIENT_ID,
-		}),
-		signal: AbortSignal.timeout(15_000),
-	});
-	const body: unknown = await response.json();
+	let body: unknown;
+	try {
+		const response = await fetcher(new URL("/api/auth/device/token", baseUrl), {
+			method: "POST",
+			headers: { "content-type": "application/json" },
+			body: JSON.stringify({
+				grant_type: "urn:ietf:params:oauth:grant-type:device_code",
+				device_code: deviceCode,
+				client_id: CLIENT_ID,
+			}),
+			signal: AbortSignal.timeout(15_000),
+		});
+		if (response.status === 429 || response.status >= 500) {
+			return { status: "unreachable" };
+		}
+		body = await response.json();
+	} catch {
+		return { status: "unreachable" };
+	}
 	return parseDeviceTokenResponse(body);
 };
 

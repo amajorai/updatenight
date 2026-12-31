@@ -1,4 +1,5 @@
 import { describe, expect, it } from "bun:test";
+import type { SharedStackSummary } from "@updatenight/types/stack";
 import { ApiError, OfflineError } from "./api-error";
 import {
 	type CatalogCartItem,
@@ -9,12 +10,17 @@ import {
 	addAllMessage,
 	defaultStackTitle,
 	groupStackItems,
+	isNoteOpen,
+	isPromptCopied,
 	leftOutMessage,
 	planAddAll,
 	sharedStackItemsFromCart,
+	stackDetailChanges,
 	stackErrorMessage,
 	stackItemCount,
 	stackShareText,
+	stacksWithout,
+	stacksWithUpdated,
 } from "./shared-stacks";
 
 const ID_A = "64a0000000000000000000a1";
@@ -234,5 +240,66 @@ describe("stackErrorMessage", () => {
 		expect(stackErrorMessage(new Error("boom"), "Could not share.")).toBe(
 			"Could not share."
 		);
+	});
+});
+
+describe("stackDetailChanges", () => {
+	const shown = { description: "For the web", listed: true, title: "My stack" };
+
+	it("sends only what was changed in the form", () => {
+		expect(stackDetailChanges(shown, { ...shown, title: "New" })).toEqual({
+			title: "New",
+		});
+		expect(stackDetailChanges(shown, { ...shown, listed: false })).toEqual({
+			listed: false,
+		});
+		expect(stackDetailChanges(shown, { ...shown, description: "" })).toEqual({
+			description: "",
+		});
+	});
+
+	it("sends nothing when nothing was changed", () => {
+		expect(stackDetailChanges(shown, shown)).toBeNull();
+		expect(
+			stackDetailChanges(shown, { ...shown, title: " My stack " })
+		).toBeNull();
+	});
+});
+
+describe("isNoteOpen", () => {
+	it("shows a note with text until the person closes it", () => {
+		expect(isNoteOpen(undefined, "Use v2")).toBe(true);
+		expect(isNoteOpen(undefined, "")).toBe(false);
+		expect(isNoteOpen(false, "Use v2")).toBe(false);
+	});
+
+	it("stays open while its text is replaced", () => {
+		expect(isNoteOpen(true, "")).toBe(true);
+	});
+});
+
+describe("isPromptCopied", () => {
+	it("is true only for the prompt that was copied", () => {
+		expect(isPromptCopied(null, "")).toBe(false);
+		expect(isPromptCopied("Use Bun", "Use Bun")).toBe(true);
+		expect(isPromptCopied("Use Bun", "Use Bun and Astro")).toBe(false);
+	});
+});
+
+describe("the owner's list of shared stacks", () => {
+	const stack = (id: string, title = id) =>
+		({ id, title }) as SharedStackSummary;
+	const titles = (stacks: SharedStackSummary[]) =>
+		stacks.map(({ title }) => title);
+
+	it("puts an updated stack first", () => {
+		expect(
+			titles(stacksWithUpdated([stack("a"), stack("b")], stack("b", "New")))
+		).toEqual(["New", "a"]);
+	});
+
+	it("does not bring back a stack deleted during its update", () => {
+		const left = stacksWithout([stack("a"), stack("b")], "b");
+		expect(titles(stacksWithUpdated(left, stack("b", "New")))).toEqual(["a"]);
 	});
 });

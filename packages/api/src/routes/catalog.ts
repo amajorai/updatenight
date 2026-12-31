@@ -175,17 +175,8 @@ export function buildOfflineIndex(
 		chars += JSON.stringify(item).length + 1;
 		return chars <= maxChars;
 	};
-	for (const doc of entryDocs) {
-		const entry = compactEntry(doc);
-		if (!entry) {
-			continue;
-		}
-		if (index.entries.length >= OFFLINE_INDEX_MAX_ENTRIES || !fits(entry)) {
-			index.truncated = true;
-			break;
-		}
-		index.entries.push(entry);
-	}
+	// The news goes first: it is a small, fixed number of items. After the
+	// entries it would find no room once they fill the answer.
 	for (const doc of newsDocs) {
 		const item = compactNews(doc);
 		if (!item) {
@@ -196,6 +187,17 @@ export function buildOfflineIndex(
 			break;
 		}
 		index.news.push(item);
+	}
+	for (const doc of entryDocs) {
+		const entry = compactEntry(doc);
+		if (!entry) {
+			continue;
+		}
+		if (index.entries.length >= OFFLINE_INDEX_MAX_ENTRIES || !fits(entry)) {
+			index.truncated = true;
+			break;
+		}
+		index.entries.push(entry);
 	}
 	return index;
 }

@@ -3,6 +3,7 @@ import {
 	SHARED_STACK_MAX_PER_OWNER,
 	SHARED_STACK_TITLE_MAX,
 	type SharedStackItemInput,
+	type SharedStackSummary,
 } from "@updatenight/types/stack";
 import { ApiError, OfflineError } from "./api-error";
 import {
@@ -32,6 +33,66 @@ export function sharedStackItemsFromCart(
 		}
 	}
 	return shared;
+}
+
+/**
+ * Whether the note of an item shows. `chosen` is what the person last did with
+ * it, opening, closing or writing; until then a note with text shows.
+ */
+export function isNoteOpen(chosen: boolean | undefined, text: string): boolean {
+	return chosen ?? text !== "";
+}
+
+/** Whether the prompt on the page is the one that was copied last. */
+export function isPromptCopied(copied: string | null, prompt: string): boolean {
+	return copied !== null && copied === prompt;
+}
+
+/** What the Edit form of a shared stack can change. */
+export interface StackDetails {
+	description: string;
+	listed: boolean;
+	title: string;
+}
+
+/**
+ * What to send for an edited stack: only what was changed in the form. The
+ * page can be older than a change made elsewhere, and sending all of it would
+ * undo that one. Null when nothing was changed.
+ */
+export function stackDetailChanges(
+	shown: StackDetails,
+	edited: StackDetails
+): Partial<StackDetails> | null {
+	const changes: Partial<StackDetails> = {
+		...(edited.title.trim() === shown.title ? {} : { title: edited.title }),
+		...(edited.description.trim() === shown.description
+			? {}
+			: { description: edited.description }),
+		...(edited.listed === shown.listed ? {} : { listed: edited.listed }),
+	};
+	return Object.keys(changes).length > 0 ? changes : null;
+}
+
+/** The owner's list without one stack, for example a deleted one. */
+export function stacksWithout(
+	stacks: readonly SharedStackSummary[],
+	id: string
+): SharedStackSummary[] {
+	return stacks.filter((stack) => stack.id !== id);
+}
+
+/**
+ * The owner's list after an update of one stack, which is first then. A stack
+ * that was deleted while the update was on its way stays away.
+ */
+export function stacksWithUpdated(
+	stacks: readonly SharedStackSummary[],
+	updated: SharedStackSummary
+): SharedStackSummary[] {
+	return stacks.some((stack) => stack.id === updated.id)
+		? [updated, ...stacksWithout(stacks, updated.id)]
+		: [...stacks];
 }
 
 /** The title a new shared stack starts with: "Ada's stack", or "My stack". */

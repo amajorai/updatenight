@@ -7,7 +7,7 @@ import { lookupUrls } from "./api";
 import { normalizeCatalogUrl } from "./catalog";
 import { isOwnSite } from "./config";
 import { isDismissed, isPublicPage, type PageCardEntry } from "./page-card";
-import { findDirectoryEntry } from "./save-flow";
+import { askDirectory } from "./save-flow";
 import { getSettings } from "./settings";
 import type { Browser } from "wxt/browser";
 
@@ -30,9 +30,14 @@ function cacheLookup(key: string, entry: PageCardEntry | null) {
 async function lookupPage(url: string, canonicalUrl: string | null): Promise<PageCardEntry | null> {
   const key = `${url} ${canonicalUrl ?? ""}`;
   if (lookupCache.has(key)) return lookupCache.get(key) ?? null;
-  const entry = (await findDirectoryEntry({ url, canonicalUrl })) as PageCardEntry | null;
-  cacheLookup(key, entry);
-  return entry;
+  try {
+    const entry = (await askDirectory({ url, canonicalUrl })) as PageCardEntry | null;
+    cacheLookup(key, entry);
+    return entry;
+  } catch {
+    // No answer is not "not listed": the next visit asks again.
+    return null;
+  }
 }
 
 export async function setListedBadge(tabId: number, listed: boolean) {

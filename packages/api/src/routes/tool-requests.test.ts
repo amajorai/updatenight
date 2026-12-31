@@ -15,6 +15,7 @@ import {
 	scheduleReview,
 	stubs,
 	toolRequests,
+	updateRequest,
 	updateRequests,
 } from "./tool-requests.fixtures.ts";
 
@@ -149,7 +150,22 @@ describe("tool request workflows", () => {
 
 		expect(accepted.status).toBe(200);
 		expect(updateRequests).toHaveBeenCalledWith(
-			{ _id: { $in: ["request-1", "request-2"] } },
+			{
+				_id: { $in: ["request-1", "request-2"] },
+				// An approved or rejected request keeps its decision.
+				status: { $in: ["pending", "reviewed"] },
+			},
+			{ $set: { status: "reviewed" } }
+		);
+
+		// The same for one request: when none was waiting, it says so.
+		const decided = await toolRequests.request(
+			`/admin/${REQUEST_ID}/reviewed`,
+			{ method: "POST" }
+		);
+		expect(decided.status).toBe(409);
+		expect(updateRequest).toHaveBeenCalledWith(
+			{ _id: REQUEST_ID, status: { $in: ["pending", "reviewed"] } },
 			{ $set: { status: "reviewed" } }
 		);
 	});

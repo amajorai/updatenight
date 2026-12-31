@@ -1,5 +1,7 @@
 use super::ENTRY_KINDS;
 
+const SEARCH_TEXT_MAX: usize = 500;
+
 pub(super) fn bounded_limit(value: Option<u32>, default: u32) -> String {
     value.unwrap_or(default).clamp(1, 200).to_string()
 }
@@ -14,6 +16,12 @@ pub(super) fn bounded_days(value: Option<u32>) -> String {
 
 pub(super) fn is_entry_reference(kind: &str, slug: &str) -> bool {
     ENTRY_KINDS.contains(&kind) && is_safe_slug(slug)
+}
+
+/// The search text the API takes: 1 to 500 characters, counted as UTF-16 units
+/// like the API does. Bytes would refuse Chinese text at 167 characters.
+pub(super) fn is_search_text(value: &str) -> bool {
+    !value.trim().is_empty() && value.encode_utf16().count() <= SEARCH_TEXT_MAX
 }
 
 pub(super) fn is_safe_slug(value: &str) -> bool {

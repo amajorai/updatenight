@@ -1,8 +1,10 @@
 "use server";
 
 import {
+	ADMIN_DEALS_PAGE_SIZE,
 	type AdminMerchantContactRow,
 	adminErrorMessage,
+	nextDealsPage,
 	optOutContactPatch,
 	unwrapItem,
 	unwrapList,
@@ -15,21 +17,29 @@ import {
 import { serverFetch } from "@/src/lib/server-api";
 
 /**
- * The merchant contacts, read only. The contract does not list an admin
- * route for them yet; this uses GET /api/admin/merchant-contacts behind the
- * same admin guard and reports `available: false` when the call fails, so
- * the page can say so instead of showing an empty list as if it were real.
+ * Every merchant contact. The API serves at most 200 a page, so this follows
+ * its total page by page. Reports `available: false` when a page fails, so
+ * the page can say so instead of showing part of the list as if it were all.
  */
 export async function fetchMerchantContactsAction(): Promise<{
 	available: boolean;
 	contacts: AdminMerchantContactRow[];
 }> {
+	// By id: a contact added meanwhile moves a row to the next page again.
+	const contacts = new Map<string, AdminMerchantContactRow>();
+	let page: number | null = 1;
 	try {
-		const response = await serverFetch<unknown>("/api/admin/merchant-contacts");
-		return {
-			available: true,
-			contacts: unwrapList<AdminMerchantContactRow>(response, "contacts"),
-		};
+		while (page !== null) {
+			const response: unknown = await serverFetch<unknown>(
+				`/api/admin/merchant-contacts?page=${page}&limit=${ADMIN_DEALS_PAGE_SIZE}`
+			);
+			const rows = unwrapList<AdminMerchantContactRow>(response, "contacts");
+			for (const row of rows) {
+				contacts.set(row._id, row);
+			}
+			page = nextDealsPage(response, page, rows.length);
+		}
+		return { available: true, contacts: [...contacts.values()] };
 	} catch {
 		return { available: false, contacts: [] };
 	}

@@ -29,6 +29,7 @@ import {
 	type CampaignFormValues,
 	type CampaignInput,
 	campaignToForm,
+	changedCampaignPatch,
 	DEAL_KIND_OPTIONS,
 	type DealStatusCounts,
 	dealFiltersToQuery,
@@ -73,7 +74,7 @@ interface CampaignEditorProps {
 	/** The campaign being edited, null for a new one. */
 	editing: AdminCampaignRow | null;
 	onCancel: () => void;
-	onSubmit: (input: CampaignInput) => Promise<void>;
+	onSubmit: (input: CampaignInput, values: CampaignFormValues) => Promise<void>;
 	saving: boolean;
 }
 
@@ -115,7 +116,7 @@ function CampaignEditor({
 			return;
 		}
 		setErrors({});
-		await onSubmit(result.value);
+		await onSubmit(result.value, values);
 	}
 
 	function describedBy(field: CampaignField): string | undefined {
@@ -332,12 +333,18 @@ export function AdminCampaignsClient({
 		setError(null);
 	}
 
-	async function submitCampaign(input: CampaignInput) {
+	async function submitCampaign(
+		input: CampaignInput,
+		values: CampaignFormValues
+	) {
 		setSaving(true);
 		setError(null);
 		try {
 			const response = editing
-				? await guarded.updateCampaignAction(editing._id, input)
+				? await guarded.updateCampaignAction(
+						editing._id,
+						changedCampaignPatch(editing, values, input)
+					)
 				: await guarded.createCampaignAction(input);
 			if (!response.ok) {
 				setError(response.error ?? "Could not save the campaign.");

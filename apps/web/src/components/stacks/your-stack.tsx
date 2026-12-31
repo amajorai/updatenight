@@ -37,7 +37,11 @@ import {
 	MAX_CART_INSTRUCTIONS_LENGTH,
 	MAX_CART_ITEM_INSTRUCTIONS_LENGTH,
 } from "@/src/lib/catalog-cart";
-import { sharedStackItemsFromCart } from "@/src/lib/shared-stacks";
+import {
+	isNoteOpen,
+	isPromptCopied,
+	sharedStackItemsFromCart,
+} from "@/src/lib/shared-stacks";
 import { SITE_URL } from "@/src/lib/site";
 import { STACKS_GUIDE_PATH, STACKS_PATH } from "@/src/lib/stack-redirects";
 
@@ -66,9 +70,13 @@ export function YourStack() {
 		setProjectInstructions,
 		setProjectInstructionsEnabled,
 	} = useCatalogCart();
-	const [notesOpen, setNotesOpen] = useState<Set<string>>(() => new Set());
+	// The notes opened or closed by hand; the others show when they have text.
+	const [notesOpen, setNotesOpen] = useState<ReadonlyMap<string, boolean>>(
+		() => new Map()
+	);
 	const [previewOpen, setPreviewOpen] = useState(false);
-	const [copied, setCopied] = useState(false);
+	// The prompt on the clipboard, so a changed one is not called copied.
+	const [copiedPrompt, setCopiedPrompt] = useState<string | null>(null);
 	const [copyError, setCopyError] = useState(false);
 	const [siteUrl, setSiteUrl] = useState(SITE_URL);
 	const shared = useSharedStacks();
@@ -86,11 +94,11 @@ export function YourStack() {
 	useEffect(() => setSiteUrl(window.location.origin), []);
 
 	async function copyPrompt() {
-		setCopied(false);
+		setCopiedPrompt(null);
 		setCopyError(false);
 		try {
 			await navigator.clipboard.writeText(prompt);
-			setCopied(true);
+			setCopiedPrompt(prompt);
 		} catch {
 			setCopyError(true);
 			setPreviewOpen(true);
@@ -102,16 +110,10 @@ export function YourStack() {
 		setPreviewOpen(true);
 	}
 
-	function toggleNote(id: string) {
-		setNotesOpen((current) => {
-			const next = new Set(current);
-			if (next.has(id)) {
-				next.delete(id);
-			} else {
-				next.add(id);
-			}
-			return next;
-		});
+	function setNoteOpen(id: string, open: boolean) {
+		setNotesOpen((current) =>
+			current.get(id) === open ? current : new Map(current).set(id, open)
+		);
 	}
 
 	const shareProps = {
@@ -125,6 +127,7 @@ export function YourStack() {
 		ready: shared.ready,
 		signedIn: shared.signedIn,
 	};
+	const copied = isPromptCopied(copiedPrompt, prompt);
 	const copyLabel = copied ? "Copied" : "Copy prompt";
 	const copyIcon = copied ? (
 		<Check aria-hidden="true" className="size-4" />
@@ -194,22 +197,30 @@ export function YourStack() {
 								</div>
 
 								<ul className="flex flex-col gap-3">
-									{items.map((item) => (
-										<li key={item.id}>
-											<StackItemRow
-												item={item}
-												noteOpen={notesOpen.has(item.id)}
-												onNoteChange={(value) =>
-													setItemInstructions(item.id, value)
-												}
-												onNoteToggle={() => toggleNote(item.id)}
-												onRemove={() => removeItem(item.id)}
-												onSelectedChange={(selected) =>
-													setItemSelected(item.id, selected)
-												}
-											/>
-										</li>
-									))}
+									{items.map((item) => {
+										const noteOpen = isNoteOpen(
+											notesOpen.get(item.id),
+											item.instructions
+										);
+										return (
+											<li key={item.id}>
+												<StackItemRow
+													item={item}
+													noteOpen={noteOpen}
+													onNoteChange={(value) => {
+														// The box stays while its text is replaced.
+														setNoteOpen(item.id, true);
+														setItemInstructions(item.id, value);
+													}}
+													onNoteToggle={() => setNoteOpen(item.id, !noteOpen)}
+													onRemove={() => removeItem(item.id)}
+													onSelectedChange={(selected) =>
+														setItemSelected(item.id, selected)
+													}
+												/>
+											</li>
+										);
+									})}
 								</ul>
 
 								<div className="mt-4 px-1">
@@ -276,7 +287,9 @@ export function YourStack() {
 
 					<SharedStacksSection
 						className="mt-12"
+						failed={shared.failed}
 						onChange={shared.setStacks}
+						onRetry={shared.retry}
 						selected={shareItems}
 						stacks={shared.stacks}
 					/>
@@ -412,8 +425,6 @@ function StackItemRow({
 	onRemove: () => void;
 	onSelectedChange: (selected: boolean) => void;
 }) {
-	const showNote = noteOpen || Boolean(item.instructions);
-
 	return (
 		<article className="relative rounded-2xl bg-frame p-4 transition-colors hover:bg-frame-hover">
 			<div className="flex items-start gap-3 pr-8">
@@ -442,19 +453,19 @@ function StackItemRow({
 						</p>
 					)}
 					<button
-						aria-expanded={showNote}
+						aria-expanded={noteOpen}
 						className={cn(QUIET_LINK, "mt-2 text-[12.5px]")}
 						onClick={onNoteToggle}
 						type="button"
 					>
-						{showNote ? (
+						{noteOpen ? (
 							<Minus aria-hidden="true" className="size-3" />
 						) : (
 							<Plus aria-hidden="true" className="size-3" />
 						)}
 						Note for your agent
 					</button>
-					{showNote && (
+					{noteOpen && (
 						<Textarea
 							aria-label={`Note for your agent about ${item.name}`}
 							className="mt-2 min-h-20 rounded-xl bg-background text-sm"

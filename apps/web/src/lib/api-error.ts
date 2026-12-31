@@ -26,6 +26,9 @@ export class ApiError extends Error {
 	}
 }
 
+// What the API calls a fault of its own. It is a code, not words for a page.
+const SERVER_FAULT = "internal_error";
+
 /** The `error` text of an API error answer, if it has one. */
 export function apiErrorText(error: unknown): string | null {
 	if (!(error instanceof ApiError)) {
@@ -35,7 +38,9 @@ export function apiErrorText(error: unknown): string | null {
 		return error.message;
 	}
 	const text = (error.body as { error?: unknown } | null | undefined)?.error;
-	return typeof text === "string" && text ? text : null;
+	return typeof text === "string" && text && text !== SERVER_FAULT
+		? text
+		: null;
 }
 
 /**

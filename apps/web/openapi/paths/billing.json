@@ -230,15 +230,27 @@
           "$ref": "#/components/responses/UntrustedOrigin"
         },
         "409": {
-          "description": "All 500 Lifetime spots are taken.",
+          "description": "The account already has this plan or one that includes it, or all 500 Lifetime spots are taken.",
           "content": {
             "application/json": {
               "schema": {
                 "$ref": "#/components/schemas/ReasonError"
               },
-              "example": {
-                "error": "Founding Lifetime is sold out.",
-                "reason": "sold_out"
+              "examples": {
+                "alreadyActive": {
+                  "summary": "The account already has the plan",
+                  "value": {
+                    "error": "Your account already has a paid plan. You can manage it on your account page.",
+                    "reason": "already_active"
+                  }
+                },
+                "soldOut": {
+                  "summary": "No Lifetime spot is left",
+                  "value": {
+                    "error": "Founding Lifetime is sold out.",
+                    "reason": "sold_out"
+                  }
+                }
               }
             }
           }

@@ -80,19 +80,20 @@ function lookupCandidates(meta: Pick<PageMeta, "url" | "canonicalUrl">): string[
   return Array.from(out).slice(0, 30);
 }
 
-/** The public directory entry whose homepage is this page, if any. Never throws. */
+/** The public directory entry whose homepage is this page, if any. Throws when the directory did not answer. */
+export async function askDirectory(meta: Pick<PageMeta, "url" | "canonicalUrl">): Promise<DirectoryMatch | null> {
+  const urls = lookupCandidates(meta);
+  if (urls.length === 0) return null;
+  const res = await lookupUrls(urls);
+  const items = (res.items ?? []) as DirectoryMatch[];
+  return items.find((item) => item && item._id && item.name) ?? null;
+}
+
+/** The same for a save, which goes on without an entry. Never throws. */
 export async function findDirectoryEntry(
   meta: Pick<PageMeta, "url" | "canonicalUrl">
 ): Promise<DirectoryMatch | null> {
-  const urls = lookupCandidates(meta);
-  if (urls.length === 0) return null;
-  try {
-    const res = await lookupUrls(urls);
-    const items = (res.items ?? []) as DirectoryMatch[];
-    return items.find((item) => item && item._id && item.name) ?? null;
-  } catch {
-    return null;
-  }
+  return await askDirectory(meta).catch(() => null);
 }
 
 export interface SaveDraft {

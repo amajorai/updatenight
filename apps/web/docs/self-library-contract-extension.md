@@ -22,6 +22,8 @@ The extension does not pretend a call worked:
 - 402 and 429 show "Saved is full" with the server's `error` text;
 - any other non-2xx, a network failure or a body without an item shows "Could
   not save";
+- an address over 2,048 characters, the most the API keeps, is not sent: the
+  extension says it is too long and offers no Retry;
 - with `navigator.onLine === false` no request is sent and the offline state
   shows.
 
@@ -178,6 +180,11 @@ Read from the page (by the content script, or `browser.scripting` with
 first, then `/favicon.ico`), `og:site_name`, `og:type`,
 `article:published_time`, keywords, and the selection. Only http and https
 pages can be saved; the browser's web stores cannot.
+
+A site can change pages without a page load and leave the head of the first
+page in place. When the declared address is still the one that was loaded, the
+canonical address, title, description, picture and keywords are left out and
+the tab's title is used.
 
 Type, first rule that matches:
 1. video: YouTube, youtu.be, Vimeo, Loom, Twitch, Wistia, or `og:type` video.

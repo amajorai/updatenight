@@ -9,6 +9,7 @@ import {
 	useMemo,
 	useState,
 } from "react";
+import { usePageRestored } from "@/src/hooks/use-page-restored";
 import {
 	CATALOG_CART_STORAGE_KEY,
 	type CatalogCartState,
@@ -18,9 +19,8 @@ import {
 	MAX_CART_ITEM_INSTRUCTIONS_LENGTH,
 	MAX_CATALOG_CART_ITEMS,
 	type NewCatalogCartItem,
-	parseCatalogCartState,
-	serializeCatalogCartState,
 } from "@/src/lib/catalog-cart";
+import { createCatalogCartStore } from "@/src/lib/catalog-cart-store";
 
 interface CatalogCartContextValue extends CatalogCartState {
 	addItem: (item: NewCatalogCartItem) => void;
@@ -37,93 +37,92 @@ interface CatalogCartContextValue extends CatalogCartState {
 const CatalogCartContext = createContext<CatalogCartContextValue | null>(null);
 
 export function CatalogCartProvider({ children }: { children: ReactNode }) {
+	const [store] = useState(() => createCatalogCartStore(() => localStorage));
 	const [cart, setCart] = useState<CatalogCartState>(EMPTY_CATALOG_CART);
 	const [hydrated, setHydrated] = useState(false);
 
+	const showStored = useCallback(() => setCart(store.read()), [store]);
+	usePageRestored(showStored);
+
 	useEffect(() => {
-		try {
-			setCart(
-				parseCatalogCartState(localStorage.getItem(CATALOG_CART_STORAGE_KEY))
-			);
-		} catch {
-			setCart(EMPTY_CATALOG_CART);
-		}
+		showStored();
 		setHydrated(true);
 
+		// Another tab changed the stack (no key: it cleared the storage).
 		function handleStorage(event: StorageEvent) {
-			if (event.key === CATALOG_CART_STORAGE_KEY) {
-				setCart(parseCatalogCartState(event.newValue));
+			if (event.key === null || event.key === CATALOG_CART_STORAGE_KEY) {
+				showStored();
 			}
 		}
 
 		window.addEventListener("storage", handleStorage);
 		return () => window.removeEventListener("storage", handleStorage);
-	}, []);
+	}, [showStored]);
 
-	useEffect(() => {
-		if (!hydrated) {
-			return;
-		}
-		try {
-			localStorage.setItem(
-				CATALOG_CART_STORAGE_KEY,
-				serializeCatalogCartState(cart)
-			);
-		} catch {
-			// The cart remains usable for this page session if storage is unavailable.
-		}
-	}, [cart, hydrated]);
+	const change = useCallback(
+		(edit: (current: CatalogCartState) => CatalogCartState) =>
+			setCart(store.change(edit)),
+		[store]
+	);
 
-	const addItem = useCallback((item: NewCatalogCartItem) => {
-		setCart((current) => {
-			if (
-				current.items.some((existing) => existing.id === item.id) ||
-				current.items.length >= MAX_CATALOG_CART_ITEMS
-			) {
-				return current;
-			}
+	const addItem = useCallback(
+		(item: NewCatalogCartItem) => {
+			change((current) => {
+				if (
+					current.items.some((existing) => existing.id === item.id) ||
+					current.items.length >= MAX_CATALOG_CART_ITEMS
+				) {
+					return current;
+				}
 
-			return {
+				return {
+					...current,
+					items: [...current.items, createCatalogCartItem(item)],
+				};
+			});
+		},
+		[change]
+	);
+
+	const removeItem = useCallback(
+		(id: string) => {
+			change((current) => ({
 				...current,
-				items: [...current.items, createCatalogCartItem(item)],
-			};
-		});
-	}, []);
-
-	const removeItem = useCallback((id: string) => {
-		setCart((current) => ({
-			...current,
-			items: current.items.filter((item) => item.id !== id),
-		}));
-	}, []);
+				items: current.items.filter((item) => item.id !== id),
+			}));
+		},
+		[change]
+	);
 
 	const clearCart = useCallback(() => {
-		setCart({
-			items: [],
-			projectInstructions: "",
-			projectInstructionsEnabled: false,
-		});
-	}, []);
+		change(() => EMPTY_CATALOG_CART);
+	}, [change]);
 
-	const setItemSelected = useCallback((id: string, selected: boolean) => {
-		setCart((current) => ({
-			...current,
-			items: current.items.map((item) =>
-				item.id === id ? { ...item, selected } : item
-			),
-		}));
-	}, []);
+	const setItemSelected = useCallback(
+		(id: string, selected: boolean) => {
+			change((current) => ({
+				...current,
+				items: current.items.map((item) =>
+					item.id === id ? { ...item, selected } : item
+				),
+			}));
+		},
+		[change]
+	);
 
-	const selectAll = useCallback((selected: boolean) => {
-		setCart((current) => ({
-			...current,
-			items: current.items.map((item) => ({ ...item, selected })),
-		}));
-	}, []);
+	const selectAll = useCallback(
+		(selected: boolean) => {
+			change((current) => ({
+				...current,
+				items: current.items.map((item) => ({ ...item, selected })),
+			}));
+		},
+		[change]
+	);
 
 	const setItemInstructions = useCallback(
 		(id: string, instructions: string) => {
-			setCart((current) => ({
+			change((current) => ({
 				...current,
 				items: current.items.map((item) =>
 					item.id === id
@@ -138,19 +137,31 @@ export function CatalogCartProvider({ children }: { children: ReactNode }) {
 				),
 			}));
 		},
-		[]
+		[change]
 	);
 
-	const setProjectInstructions = useCallback((instructions: string) => {
-		setCart((current) => ({
-			...current,
-			projectInstructions: instructions.slice(0, MAX_CART_INSTRUCTIONS_LENGTH),
-		}));
-	}, []);
+	const setProjectInstructions = useCallback(
+		(instructions: string) => {
+			change((current) => ({
+				...current,
+				projectInstructions: instructions.slice(
+					0,
+					MAX_CART_INSTRUCTIONS_LENGTH
+				),
+			}));
+		},
+		[change]
+	);
 
-	const setProjectInstructionsEnabled = useCallback((enabled: boolean) => {
-		setCart((current) => ({ ...current, projectInstructionsEnabled: enabled }));
-	}, []);
+	const setProjectInstructionsEnabled = useCallback(
+		(enabled: boolean) => {
+			change((current) => ({
+				...current,
+				projectInstructionsEnabled: enabled,
+			}));
+		},
+		[change]
+	);
 
 	const value = useMemo(
 		() => ({

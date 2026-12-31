@@ -221,6 +221,16 @@ describe("size limits", () => {
 		expect(JSON.stringify(index).length).toBeLessThanOrEqual(1500);
 	});
 
+	it("keeps the news when the entries fill the answer", () => {
+		const docs = Array.from({ length: 50 }, (_, i) =>
+			entryDoc({ _id: `id-${i}`, slug: `slug-${i}` })
+		);
+		const index = buildOfflineIndex(docs, [newsDoc()], 0, 1500);
+		expect(index.truncated).toBe(true);
+		expect(index.news).toHaveLength(1);
+		expect(index.entries.length).toBeGreaterThan(0);
+	});
+
 	it("stops at the number of entries and of news items", () => {
 		const entries = Array.from(
 			{ length: OFFLINE_INDEX_MAX_ENTRIES + 1 },

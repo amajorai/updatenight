@@ -3,12 +3,17 @@ mod config;
 mod security;
 mod tools;
 
+use std::time::Duration;
+
 use rmcp::{transport::stdio, ServiceExt};
 use tools::UpdateNightMcp;
 
+/// No request may wait forever: a connection can go silent without closing.
+const REQUEST_TIMEOUT: Duration = Duration::from_secs(30);
+
 #[tokio::main]
 async fn main() -> anyhow::Result<()> {
-    let client = reqwest::Client::new();
+    let client = auth::http_client(REQUEST_TIMEOUT)?;
     let url = security::http_url(&auth::api_base())?;
     anyhow::ensure!(
         url.path() == "/" && url.query().is_none() && url.fragment().is_none(),

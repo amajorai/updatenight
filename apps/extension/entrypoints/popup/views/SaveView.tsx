@@ -7,6 +7,7 @@ import {
   useRef,
   useState,
 } from "react";
+import { closesPopup } from "@/lib/activate-key";
 import { sampleColour } from "@/lib/colour";
 import { dropDraft, getDraft, keepDraft } from "@/lib/draft-store";
 import { isPublicPage } from "@/lib/page-card";
@@ -22,7 +23,6 @@ import {
 } from "@/lib/save-flow";
 import {
   deleteLibraryItem,
-  describeLibraryError,
   getLastFolder,
   LibraryApiError,
   type LibraryFolder,
@@ -36,6 +36,7 @@ import { addTags } from "@/lib/tags";
 import { getCatalogEntryUrl } from "@/lib/catalog";
 import { Icon } from "../Icon";
 import { Cover, EntryLogo, isTyping, resolveTargetTab } from "./save-parts";
+import { SaveAlert } from "./SaveAlert";
 import { SaveDone } from "./SaveDone";
 import { TagEditor } from "./TagEditor";
 
@@ -161,7 +162,8 @@ export function SaveView({ onSuggest, onSignedOut }: SaveViewProps) {
       else titleRef.current?.focus({ preventScroll: true });
     }
     if (phase.name === "saved" || phase.name === "already") primaryRef.current?.focus();
-    if (phase.name === "error" || phase.name === "offline") retryRef.current?.focus();
+    // An error that Retry cannot help has no Retry: Save has the focus then.
+    if (phase.name === "error" || phase.name === "offline") (retryRef.current ?? saveRef.current)?.focus();
   }, [phase.name, notice]);
 
   useEffect(() => {
@@ -178,8 +180,7 @@ export function SaveView({ onSuggest, onSignedOut }: SaveViewProps) {
   // Esc closes the popup (a field with typed tag text clears that first).
   useEffect(() => {
     const onKey = (event: globalThis.KeyboardEvent) => {
-      if (event.key !== "Escape" || event.defaultPrevented) return;
-      if ((event.target as HTMLElement | null)?.tagName === "SELECT") return;
+      if (!closesPopup(event)) return;
       event.preventDefault();
       window.close();
     };
@@ -314,9 +315,6 @@ export function SaveView({ onSuggest, onSignedOut }: SaveViewProps) {
   }
 
   const saving = phase.name === "saving";
-  const failure = phase.name === "error" ? describeLibraryError(phase.error) : null;
-  const signedOut =
-    phase.name === "error" && phase.error instanceof LibraryApiError && phase.error.reason === "unauthorized";
   const suggestions = suggestTags(meta, draft.tags);
 
   return (
@@ -458,24 +456,14 @@ export function SaveView({ onSuggest, onSignedOut }: SaveViewProps) {
         </fieldset>
       </div>
 
-      {(failure || phase.name === "offline") && (
-        <div className={`sv-alert ${failure && !signedOut ? "is-error" : ""}`} role="alert">
-          <Icon name={phase.name === "offline" ? "wifiOff" : "alert"} size={16} />
-          <div className="sv-alert-text">
-            <p className="sv-alert-title">
-              {failure ? failure.title : offlineTries > 0 ? "Still offline" : "You are offline"}
-            </p>
-            <p>
-              {failure
-                ? failure.detail
-                : "Nothing is saved until you are back online. Your edits stay here."}
-            </p>
-          </div>
-          <button ref={retryRef} type="button" className="btn-secondary btn-small" onClick={signedOut ? onSignedOut : retry}>
-            {!signedOut && <Icon name="retry" size={13} />}
-            {signedOut ? "Sign in" : "Retry"}
-          </button>
-        </div>
+      {(phase.name === "error" || phase.name === "offline") && (
+        <SaveAlert
+          error={phase.name === "error" ? phase.error : null}
+          stillOffline={offlineTries > 0}
+          retryRef={retryRef}
+          onRetry={retry}
+          onSignIn={onSignedOut}
+        />
       )}
 
       <div className="sv-footer">

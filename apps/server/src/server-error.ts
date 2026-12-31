@@ -58,9 +58,9 @@ export function serverErrorRecord(
 }
 
 /**
- * The server's onError: an HTTPException answers as it was thrown; anything
- * else is logged in full and answered with a plain 500 that names the
- * request id.
+ * The server's onError: an HTTPException answers with its own response, or
+ * with its status and its message as JSON when it has none; anything else is
+ * logged in full and answered with a plain 500 that names the request id.
  */
 export function handleServerError(
 	error: Error,
@@ -68,7 +68,11 @@ export function handleServerError(
 	write: LogWriter = (line) => console.error(line)
 ): Response {
 	if (error instanceof HTTPException) {
-		return error.getResponse();
+		// The validator throws one for a body that is not valid JSON. Without
+		// this its answer would be plain text, unlike every other error.
+		return error.res
+			? error.getResponse()
+			: c.json({ error: error.message || "Request failed" }, error.status);
 	}
 	const record = serverErrorRecord(error, c);
 	write(JSON.stringify(record));

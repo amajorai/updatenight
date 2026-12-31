@@ -110,16 +110,41 @@ async function writeAtomically(path: string, content: string): Promise<void> {
 	}
 }
 
+/**
+ * The real path of the selected directory, made when it is not there yet. A
+ * dry run changes nothing on disk, so it only names a missing directory.
+ */
+async function openInstallDirectory(
+	directory: string,
+	dryRun: boolean,
+): Promise<string> {
+	const requested = resolve(directory);
+	if (!dryRun) {
+		await mkdir(requested, { recursive: true });
+	}
+	let real: string;
+	try {
+		real = await realpath(requested);
+	} catch (error) {
+		if (dryRun && missingFile(error)) {
+			return requested;
+		}
+		throw error;
+	}
+	await assertDirectoryIsSafe(requested);
+	return real;
+}
+
 export async function writeInstallFileBundle(
 	bundleInput: unknown,
 	directory: string,
 	options: { force?: boolean; dryRun?: boolean } = {},
 ): Promise<InstallFilesResult> {
 	const bundle: InstallFileBundle = parseCatalogStoreInstallFiles(bundleInput);
-	const requestedDirectory = resolve(directory);
-	await mkdir(requestedDirectory, { recursive: true });
-	const realDirectory = await realpath(requestedDirectory);
-	await assertDirectoryIsSafe(requestedDirectory);
+	const realDirectory = await openInstallDirectory(
+		directory,
+		options.dryRun === true,
+	);
 	const preparedFiles = bundle.files.map((file) => {
 		const absolutePath = resolve(realDirectory, file.path);
 		const pathFromRoot = relative(realDirectory, absolutePath);

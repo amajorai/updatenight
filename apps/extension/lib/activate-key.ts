@@ -1,3 +1,21 @@
+interface EscapePress {
+	defaultPrevented: boolean;
+	isComposing: boolean;
+	key: string;
+	keyCode: number;
+	target: unknown;
+}
+
+/**
+ * Escape that closes the popup. Not the one that closes the word list of an
+ * input method (Chinese, Japanese, Korean) or an open select.
+ */
+export function closesPopup(event: EscapePress): boolean {
+	if (event.key !== "Escape" || event.defaultPrevented) return false;
+	if (event.isComposing || event.keyCode === 229) return false;
+	return (event.target as { tagName?: string } | null)?.tagName !== "SELECT";
+}
+
 interface KeyPress {
 	currentTarget: unknown;
 	key: string;

@@ -65,7 +65,12 @@ describe("admin API mutation workflows", () => {
 
 		const listedUsers = await callAdmin("admin", "/users", "GET");
 		expect(listedUsers.status).toBe(200);
-		expect(await responseDocuments(listedUsers)).toHaveLength(3);
+		const listed = await responseDocuments(listedUsers);
+		expect(listed).toHaveLength(3);
+		// The page names an account by `id` in every action.
+		expect(listed.map((user) => user.id)).toEqual(
+			listed.map((user) => user._id)
+		);
 
 		const firstUser = state.users.find((user) => user._id === "user-1");
 		const secondUser = state.users.find((user) => user._id === "user-2");
@@ -140,6 +145,21 @@ describe("admin API mutation workflows", () => {
 		expect(
 			state.sponsorships.find((item) => item._id === "sponsor-one")?.status
 		).toBe("active");
+		expect(
+			state.sponsorships.find((item) => item._id === "sponsor-two")?.status
+		).toBe("pending");
+
+		// Nobody paid for the second one, so it has no end and can not run.
+		const unpaid = await callAdmin(
+			"admin",
+			"/sponsorships/bulk-approve",
+			"POST",
+			{ ids: ["sponsor-one", "sponsor-two"] }
+		);
+		expect(unpaid.status).toBe(409);
+		expect((await responseDocument(unpaid)).error).toContain(
+			"1 of 2 sponsorships have no paid time left"
+		);
 		expect(
 			state.sponsorships.find((item) => item._id === "sponsor-two")?.status
 		).toBe("pending");

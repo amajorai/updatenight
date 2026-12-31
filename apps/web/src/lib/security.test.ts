@@ -40,7 +40,8 @@ describe("the filters in the address", () => {
 	test("a wrong page is the first page, a far one the last", () => {
 		expect(parseSecurityFilters({ page: "-2" }).page).toBe(1);
 		expect(parseSecurityFilters({ page: "x" }).page).toBe(1);
-		expect(parseSecurityFilters({ page: "999" }).page).toBe(50);
+		expect(parseSecurityFilters({ page: "999" }).page).toBe(999);
+		expect(parseSecurityFilters({ page: "99999" }).page).toBe(10_000);
 	});
 
 	test("a filtered list and its address say the same", () => {
@@ -81,10 +82,11 @@ describe("the filters in the address", () => {
 });
 
 describe("the list", () => {
-	test("has at least one page and at most 50", () => {
+	test("has at least one page and as many as the API answers", () => {
 		expect(securityPages(0, 20)).toBe(1);
 		expect(securityPages(41, 20)).toBe(3);
-		expect(securityPages(100_000, 20)).toBe(50);
+		expect(securityPages(1020, 20)).toBe(51);
+		expect(securityPages(1_000_000, 20)).toBe(10_000);
 	});
 
 	test("says which versions are affected and fixed", () => {

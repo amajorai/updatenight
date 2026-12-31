@@ -26,6 +26,7 @@ import type { NewCatalogCartItem } from "@/src/lib/catalog-cart";
 import {
 	addAllMessage,
 	planAddAll,
+	stackDetailChanges,
 	stackErrorMessage,
 } from "@/src/lib/shared-stacks";
 import { YOUR_STACK_PATH } from "@/src/lib/stack-redirects";
@@ -190,14 +191,22 @@ function EditStackDialog({
 		if (saving || !title.trim()) {
 			return;
 		}
+		const changes = stackDetailChanges(
+			{
+				description: savedDescription,
+				listed: savedListed,
+				title: savedTitle,
+			},
+			{ description, listed, title }
+		);
+		if (!changes) {
+			onOpenChange(false);
+			return;
+		}
 		setSaving(true);
 		setError("");
 		try {
-			await apiPatch<SharedStackSummary>(`/api/stacks/${id}`, {
-				description,
-				listed,
-				title,
-			});
+			await apiPatch<SharedStackSummary>(`/api/stacks/${id}`, changes);
 			toast.success("Shared stack updated.");
 			onSaved();
 		} catch (caught) {

@@ -107,6 +107,7 @@ The response contains a Polar checkout URL:
 | `400` | `{ "error": "..." }` | Any other `tier` or `period`. Studio, Team and the Project Pack are no longer sold. |
 | `401` | `{ "error": "..." }` | No session. |
 | `409` | `{ "error": "Founding Lifetime is sold out.", "reason": "sold_out" }` | All 500 Lifetime spots are taken. |
+| `409` | `{ "error": "Your account already has a paid plan. ...", "reason": "already_active" }` | The account already has this plan, or one that includes it. Lifetime can still be bought with a running Pro plan. |
 | `502` | `{ "error": "Checkout failed" }` | Polar did not start the checkout. Try again. |
 | `503` | `{ "error": "Checkout is not configured for this plan.", "reason": "not_configured" }` | The server has no product or no Polar token for this plan. |
 

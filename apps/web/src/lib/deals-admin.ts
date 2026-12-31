@@ -15,6 +15,7 @@ export {
 	type CampaignFormValues,
 	type CampaignInput,
 	campaignToForm,
+	changedCampaignPatch,
 	countDealsByCampaign,
 	type DealStatusCounts,
 	EMPTY_CAMPAIGN_FORM,

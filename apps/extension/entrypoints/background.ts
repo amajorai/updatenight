@@ -23,6 +23,7 @@ import {
   type ToastActionMessage,
 } from "@/lib/save-messages";
 import {
+  canSaveAgain,
   deleteLibraryItem,
   describeLibraryError,
   getLastFolder,
@@ -192,8 +193,8 @@ async function runSave(requestId: string, pending: PendingSave) {
     }
     const words = describeLibraryError(error);
     const offline = error instanceof LibraryApiError && error.reason === "offline";
-    // The page is saved, and the same words will not fit the next time either.
-    const canRetry = !(error instanceof LibraryApiError && error.reason === "no-room");
+    // Words or an address that do not fit will not fit the next time either.
+    const canRetry = canSaveAgain(error);
     if (!canRetry) void dropPendingSave(requestId);
     await notify(tabId, { ...base, phase: offline ? "offline" : "error", detail: words.detail, canRetry });
   }

@@ -1,4 +1,5 @@
-import { escapeCatalogText, normalizeCatalogUrl } from "@/lib/catalog";
+import { normalizeCatalogUrl } from "@/lib/catalog";
+import { attachLinkHint } from "@/lib/link-hint";
 import { isPublicPage, PAGE_CARD_LOOKUP, type PageLookupAnswer } from "@/lib/page-card";
 import { removePageCard, showPageCard } from "@/lib/page-card-view";
 import { readPageMeta } from "@/lib/page-meta";
@@ -172,50 +173,7 @@ function attachTooltips(urlToAnchors: Map<string, HTMLAnchorElement[]>) {
     for (const a of anchors) {
       if (a.dataset.unTooltip) continue;
       a.dataset.unTooltip = "1";
-      attachLinkTooltip(a, entry);
+      attachLinkHint(a, entry);
     }
   }
-}
-
-function attachLinkTooltip(a: HTMLAnchorElement, entry: CatalogEntry) {
-  let tooltip: HTMLDivElement | null = null;
-
-  a.addEventListener("mouseenter", () => {
-    const dark = window.matchMedia("(prefers-color-scheme: dark)").matches;
-    const muted = dark ? "#a1a1a1" : "#737373";
-    tooltip = document.createElement("div");
-    tooltip.innerHTML = `
-      <div style="font-size:11px;font-weight:500;color:${muted};margin-bottom:2px;">On Update Night</div>
-      <div style="font-size:13px;font-weight:600;">${escapeCatalogText(entry.name)}</div>
-      <div style="font-size:12px;color:${muted};margin-top:2px;">${escapeCatalogText(entry.tagline ?? "")}</div>
-    `;
-    Object.assign(tooltip.style, {
-      position: "fixed",
-      zIndex: "2147483647",
-      background: dark ? "#262626" : "#ffffff",
-      color: dark ? "#fafafa" : "#171717",
-      border: `1px solid ${dark ? "rgba(255,255,255,0.1)" : "#e5e5e5"}`,
-      borderRadius: "12px",
-      padding: "10px 12px",
-      boxShadow: "0 10px 30px -6px rgba(0,0,0,0.18), 0 2px 6px rgba(0,0,0,0.08)",
-      font: "13px/1.4 ui-sans-serif, system-ui, sans-serif",
-      textAlign: "left",
-      maxWidth: "280px",
-      pointerEvents: "none",
-    });
-
-    document.body.appendChild(tooltip);
-
-    const rect = a.getBoundingClientRect();
-    const tw = tooltip.offsetWidth;
-    let left = rect.left + rect.width / 2 - tw / 2;
-    left = Math.max(8, Math.min(left, window.innerWidth - tw - 8));
-    tooltip.style.left = `${left}px`;
-    tooltip.style.top = `${rect.bottom + 6}px`;
-  });
-
-  a.addEventListener("mouseleave", () => {
-    tooltip?.remove();
-    tooltip = null;
-  });
 }

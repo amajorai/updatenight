@@ -25,8 +25,9 @@ import {
 	NativeSelectOption,
 } from "@updatenight/ui/components/native-select";
 import { Check } from "lucide-react";
-import { useState } from "react";
+import { useCallback, useState } from "react";
 import { toast } from "sonner";
+import { usePageRestored } from "@/src/hooks/use-page-restored";
 import { apiBase } from "@/src/lib/api-base";
 import {
 	refusedText,
@@ -46,6 +47,9 @@ export function AdvertiseClient({ slots }: AdvertiseClientProps) {
 	const [kind, setKind] = useState<SponsorKind>(() =>
 		firstOpenKind(slots?.starter)
 	);
+
+	// Back from the checkout can show this page as it was left, still busy.
+	usePageRestored(useCallback(() => setLoading(null), []));
 
 	async function handleCheckout(plan: SponsorPlan) {
 		setLoading(plan.slot);

@@ -1,6 +1,7 @@
 import { zValidator } from "@hono/zod-validator";
 import {
 	ADVISORY_ECOSYSTEMS,
+	ADVISORY_MAX_PAGE,
 	ADVISORY_SEVERITIES,
 	type AdvisoryEntry,
 	type AdvisoryPackage,
@@ -42,7 +43,15 @@ const listQuery = z.object({
 		.optional()
 		.catch(undefined),
 	q: z.string().trim().max(100).optional().catch(undefined),
-	page: z.coerce.number().int().min(1).max(50).catch(1).default(1),
+	// A page after the last one is an empty page, never the first page again:
+	// a caller that reads until a page is empty must come to an end.
+	page: z.coerce
+		.number()
+		.int()
+		.min(1)
+		.transform((page) => Math.min(page, ADVISORY_MAX_PAGE))
+		.catch(1)
+		.default(1),
 });
 
 export type AdvisoryListQuery = z.infer<typeof listQuery>;

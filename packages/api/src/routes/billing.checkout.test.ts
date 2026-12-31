@@ -1,4 +1,4 @@
-import { describe, expect, it, mock } from "bun:test";
+import { afterEach, describe, expect, it, mock } from "bun:test";
 import { Hono } from "hono";
 import type { AppEnv } from "../types.ts";
 
@@ -13,6 +13,9 @@ const createCheckout = mock(
 class CheckoutNotConfiguredError extends Error {}
 class CheckoutNotAvailableError extends Error {}
 const countLifetimeSubscriptions = mock(async () => 123);
+const DAY_MS = 86_400_000;
+/** What the database holds for the buyer. Each test that sets it clears it. */
+let storedPlan: Record<string, unknown> | null = null;
 
 mock.module("@updatenight/payments", () => ({
 	CheckoutNotAvailableError,
@@ -25,7 +28,7 @@ mock.module("@updatenight/payments", () => ({
 mock.module("@updatenight/db", () => ({
 	Subscription: {
 		countDocuments: countLifetimeSubscriptions,
-		findOne: () => ({ lean: async () => null }),
+		findOne: () => ({ lean: async () => storedPlan }),
 	},
 }));
 mock.module("../lib/quota.ts", () => ({
@@ -249,5 +252,67 @@ describe("subscription checkout", () => {
 		expect(response.status).toBe(200);
 		expect(createCheckout).toHaveBeenCalledTimes(1);
 		expect(createCheckout).toHaveBeenCalledWith("user-1", "pro", "monthly");
+	});
+});
+
+describe("checkout of a plan the account already has", () => {
+	const later = new Date(Date.now() + 10 * DAY_MS);
+	const earlier = new Date(Date.now() - DAY_MS);
+
+	function buy(tier: string) {
+		createCheckout.mockClear();
+		return authenticatedBillingApi.request("/checkout", {
+			method: "POST",
+			headers: { "Content-Type": "application/json" },
+			body: JSON.stringify({ tier }),
+		});
+	}
+
+	afterEach(() => {
+		storedPlan = null;
+	});
+
+	it("starts no second purchase of a plan that runs", async () => {
+		const held = [
+			["lifetime", { tier: "lifetime", status: "active" }],
+			["pro", { tier: "lifetime", status: "active" }],
+			["pro", { tier: "pro", status: "active", currentPeriodEnd: later }],
+			["pro", { tier: "studio", status: "active", currentPeriodEnd: later }],
+			["pro", { tier: "pro", status: "past_due", currentPeriodEnd: later }],
+		] as const;
+		for (const [tier, plan] of held) {
+			storedPlan = plan;
+			const response = await buy(tier);
+
+			expect(response.status).toBe(409);
+			expect(await response.json()).toEqual({
+				error:
+					"Your account already has a paid plan. You can manage it on your account page.",
+				reason: "already_active",
+			});
+			expect(createCheckout).not.toHaveBeenCalled();
+		}
+	});
+
+	it("still sells Lifetime to a member with Pro", async () => {
+		storedPlan = { tier: "pro", status: "active", currentPeriodEnd: later };
+		const response = await buy("lifetime");
+
+		expect(response.status).toBe(200);
+		expect(createCheckout).toHaveBeenCalledWith("user-1", "lifetime", "yearly");
+	});
+
+	it("sells Pro again after the old plan ended", async () => {
+		const ended = [
+			{ tier: "pro", status: "active", currentPeriodEnd: earlier },
+			{ tier: "pro", status: "canceled", currentPeriodEnd: earlier },
+		];
+		for (const plan of ended) {
+			storedPlan = plan;
+			const response = await buy("pro");
+
+			expect(response.status).toBe(200);
+			expect(createCheckout).toHaveBeenCalledWith("user-1", "pro", "yearly");
+		}
 	});
 });

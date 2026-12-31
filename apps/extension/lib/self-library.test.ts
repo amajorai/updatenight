@@ -11,6 +11,7 @@ const getToken = mock(async () => token);
 mock.module("./storage", () => ({ getToken }));
 
 const {
+  canSaveAgain,
   deleteLibraryItem,
   describeLibraryError,
   describeLoadError,
@@ -175,6 +176,17 @@ describe("saving a page", () => {
 
     answer(200, { item, created: false, added: false, notAdded: ["image"] });
     expect(describeLibraryError(await failure(() => saveLibraryItem(input))).detail).toContain("another picture");
+  });
+
+  it("says that an address is too long, and offers no Retry that can never work", async () => {
+    answer(400, { error: "Bad request" });
+    const url = `https://example.com/?q=${"a".repeat(2048)}`;
+    const error = await failure(() => saveLibraryItem(buildSaveInput({ ...meta, url }, draftFromMeta(meta, null), "popup")));
+    expect(error.reason).toBe("too-long");
+    expect(describeLibraryError(error).detail).toContain("too long");
+    expect(canSaveAgain(error)).toBe(false);
+    expect(canSaveAgain(new LibraryApiError("network", 0, "x"))).toBe(true);
+    expect(calls).toHaveLength(0);
   });
 
   it("goes on with a save and an undo when the popup closes", async () => {

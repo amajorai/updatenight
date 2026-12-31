@@ -24,6 +24,9 @@ export const ADVISORY_ECOSYSTEMS = [
 	"other",
 ] as const;
 
+/** The last page of the public list. A page after it is read as this one. */
+export const ADVISORY_MAX_PAGE = 10_000;
+
 export type AdvisorySeverity = (typeof ADVISORY_SEVERITIES)[number];
 export type AdvisoryEcosystem = (typeof ADVISORY_ECOSYSTEMS)[number];
 

@@ -283,7 +283,12 @@ export function addSeedRows(): void {
 		{ userId: "user-2", token: "session-three", label: "Other user" }
 	);
 	state.sponsorships.push(
-		{ _id: "sponsor-one", companyName: "First Sponsor", status: "pending" },
+		{
+			_id: "sponsor-one",
+			companyName: "First Sponsor",
+			endsAt: new Date("2999-01-01T00:00:00.000Z"),
+			status: "pending",
+		},
 		{ _id: "sponsor-two", companyName: "Second Sponsor", status: "pending" },
 		{
 			_id: "sponsor-entry-one",

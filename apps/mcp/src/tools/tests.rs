@@ -1,5 +1,5 @@
 use super::responses::{paginated_news_response, search_ui_response};
-use super::validation::{is_safe_handle, is_safe_slug};
+use super::validation::{is_safe_handle, is_safe_slug, is_search_text};
 use fixture::start_api_fixture;
 use rmcp::{
     model::{CallToolRequestParams, CallToolResult},
@@ -67,6 +67,16 @@ fn rejects_path_like_entry_slugs() {
     assert!(!is_safe_slug("../secrets"));
     assert!(!is_safe_slug("two--dashes"));
     assert!(!is_safe_slug("Uppercase"));
+}
+
+#[test]
+fn counts_search_text_in_characters_like_the_api() {
+    assert!(is_search_text("button"));
+    assert!(is_search_text(&"a".repeat(500)));
+    assert!(is_search_text(&"\u{6309}".repeat(500)));
+    assert!(!is_search_text(&"a".repeat(501)));
+    assert!(!is_search_text(&"\u{6309}".repeat(501)));
+    assert!(!is_search_text("  "));
 }
 
 #[test]

@@ -60,6 +60,8 @@ A request that does not match the schema gets `400` with the validation issues i
 }
 ```
 
+A JSON body that cannot be parsed gets `400` with `{ "error": "Malformed JSON in request body" }`.
+
 Common HTTP status codes:
 
 | Status | Meaning |

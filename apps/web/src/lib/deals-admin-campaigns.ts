@@ -1,6 +1,10 @@
 /** Campaign form and deal counts per campaign of the deals admin helpers. */
 import type { CampaignStatus, DealKind, DealStatus } from "@updatenight/types";
 import {
+	changedKeys,
+	pickFields,
+} from "@updatenight/ui/lib/admin/changed-fields";
+import {
 	type AdminCampaignRow,
 	type AdminDealRow,
 	DEAL_KIND_OPTIONS,
@@ -263,6 +267,20 @@ export function validateCampaignForm(
 			status: values.status,
 		},
 	};
+}
+
+/**
+ * What to save of an edited campaign: only the fields the admin changed in
+ * the form, so a form that was open for a while does not put back the status
+ * the calendar job set or what another admin saved. `input` is the checked
+ * request body of `values`.
+ */
+export function changedCampaignPatch(
+	campaign: AdminCampaignRow,
+	values: CampaignFormValues,
+	input: CampaignInput
+): Partial<CampaignInput> {
+	return pickFields(input, changedKeys(campaignToForm(campaign), values));
 }
 
 // ---------------------------------------------------------------------------

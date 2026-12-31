@@ -63,6 +63,14 @@ describe("problemText", () => {
 		expect(problemText(new ApiError(429, path), words)).toContain("later");
 	});
 
+	it("does not show the code of a fault in the API", () => {
+		const fault = new ApiError(500, path, {
+			error: "internal_error",
+			message: "Something went wrong. Try again.",
+		});
+		expect(problemText(fault, words)).toBe(words);
+	});
+
 	it("passes on what the API said", () => {
 		const error = new ApiError(400, path, { error: "No such project." });
 		expect(problemText(error, words)).toBe("No such project.");

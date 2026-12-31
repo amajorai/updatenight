@@ -25,6 +25,14 @@ async function syncSponsoredEntriesOf(ids: string[]): Promise<void> {
 	}
 }
 
+/** Why some of the chosen placements were not started again. */
+function notApproved(count: number, chosen: number): string {
+	const why = "A placement starts on its own when the sponsor pays.";
+	return chosen === 1
+		? `This sponsorship has no paid time left, so it was not approved. ${why}`
+		: `${count} of ${chosen} sponsorships have no paid time left and were not approved. ${why}`;
+}
+
 const admin = new Hono<AppEnv>();
 
 admin.get("/sponsorships", async (c) => {
@@ -40,13 +48,25 @@ admin.post(
 	zValidator("json", z.object({ ids: z.array(z.string()) })),
 	async (c) => {
 		const { Sponsorship } = await import("@updatenight/db");
-		const { ids } = c.req.valid("json");
-		await Sponsorship.updateMany(
-			{ _id: { $in: ids } },
-			{ $set: { status: "active" }, $unset: { stoppedByAdmin: "" } }
-		);
-		await syncSponsoredEntriesOf(ids);
-		return c.json({ ok: true });
+		const ids = [...new Set(c.req.valid("json").ids)];
+		// Only what is paid until a later day can run: a checkout nobody paid
+		// has no end, and an ended placement shows nowhere.
+		const paid = (await Sponsorship.find(
+			{ _id: { $in: ids }, endsAt: { $gt: new Date() } },
+			{ _id: 1 }
+		).lean()) as { _id: unknown }[];
+		const paidIds = paid.map((row) => String(row._id));
+		if (paidIds.length > 0) {
+			await Sponsorship.updateMany(
+				{ _id: { $in: paidIds } },
+				{ $set: { status: "active" }, $unset: { stoppedByAdmin: "" } }
+			);
+			await syncSponsoredEntriesOf(paidIds);
+		}
+		const left = ids.length - paidIds.length;
+		return left > 0
+			? c.json({ error: notApproved(left, ids.length) }, 409)
+			: c.json({ ok: true });
 	}
 );
 

@@ -6,6 +6,7 @@ import {
 	foundingLifetimeSeats,
 	LIFETIME_SOLD_OUT,
 } from "../lib/lifetime-seats.ts";
+import { holdsPlanAlready, PLAN_ALREADY_ACTIVE } from "../lib/plan-held.ts";
 import { noteBillingEvent } from "../lib/pro-discord/server.ts";
 import {
 	getOrCreatePersonalOrg,
@@ -140,6 +141,10 @@ billing.post(
 			createCheckout,
 		} = await import("@updatenight/payments");
 		try {
+			// The page can be older than the plan: nobody pays for a plan twice.
+			if (await holdsPlanAlready(user.id, body.tier)) {
+				return c.json(PLAN_ALREADY_ACTIVE, 409);
+			}
 			// The founding seats are counted on the server, not only shown.
 			if (
 				body.tier === "lifetime" &&

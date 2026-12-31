@@ -215,6 +215,21 @@ describe("merchant contact actions", () => {
 		});
 	});
 
+	it("reads every page of contacts, each contact once", async () => {
+		answers = [
+			{ value: { contacts: dealRows(200), total: 249, page: 1, limit: 200 } },
+			{
+				value: { contacts: dealRows(50, 199), total: 249, page: 2, limit: 200 },
+			},
+		];
+		const { contacts: rows } = await contacts.fetchMerchantContactsAction();
+		expect(rows).toHaveLength(249);
+		expect(api.paths()).toEqual([
+			"/api/admin/merchant-contacts?page=1&limit=200",
+			"/api/admin/merchant-contacts?page=2&limit=200",
+		]);
+	});
+
 	it("reads contacts bare or wrapped", async () => {
 		answers = [
 			{ value: { contacts: [{ _id: "m1" }] } },

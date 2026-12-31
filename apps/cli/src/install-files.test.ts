@@ -1,5 +1,5 @@
 import { afterEach, describe, expect, it } from "bun:test";
-import { mkdir, mkdtemp, readFile, writeFile } from "node:fs/promises";
+import { lstat, mkdir, mkdtemp, readFile, writeFile } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { removeTempFolder } from "@updatenight/config/testing/temp-folder";
@@ -92,6 +92,21 @@ describe("install file writer", () => {
 		await expect(
 			readFile(join(directory, "src/planned.ts"), "utf8"),
 		).rejects.toThrow();
+	});
+
+	it("a dry run does not make the selected directory", async () => {
+		const parent = await createDirectory();
+		const directory = join(parent, "new", "app");
+		const result = await writeInstallFileBundle(
+			{ files: [{ content: "planned", path: "src/planned.ts" }] },
+			directory,
+			{ dryRun: true },
+		);
+		expect(result.directory).toBe(directory);
+		expect(result.files).toEqual([
+			{ path: "src/planned.ts", status: "written" },
+		]);
+		await expect(lstat(join(parent, "new"))).rejects.toThrow("ENOENT");
 	});
 
 	it("replaces a regular existing file only when force is enabled", async () => {

@@ -1,5 +1,6 @@
 import {
 	ADVISORY_ECOSYSTEMS,
+	ADVISORY_MAX_PAGE,
 	ADVISORY_SEVERITIES,
 	ADVISORY_SEVERITY_LABELS,
 	type AdvisoryEcosystem,
@@ -17,7 +18,6 @@ import {
 export const SECURITY_PATH = "/security";
 /** The longest search text, as the API reads it. */
 export const SECURITY_QUERY_MAX = 100;
-const MAX_PAGE = 50;
 const ENTRY_MAX = 220;
 
 export interface SecurityFilters {
@@ -52,13 +52,16 @@ function oneOf<T extends string>(
 export function parseSecurityFilters(
 	params: SecuritySearchParams
 ): SecurityFilters {
-	const page = Number(text(params.page, 4));
+	const page = Number(text(params.page, 5));
 	const entry = text(params.entry, ENTRY_MAX);
 	return {
 		affected: text(params.affected, 1) === "1",
 		ecosystem: oneOf(ADVISORY_ECOSYSTEMS, text(params.ecosystem, 20)),
 		entry: parseAdvisoryEntry(entry) ? entry : null,
-		page: Number.isInteger(page) && page > 1 ? Math.min(page, MAX_PAGE) : 1,
+		page:
+			Number.isInteger(page) && page > 1
+				? Math.min(page, ADVISORY_MAX_PAGE)
+				: 1,
 		q: text(params.q, SECURITY_QUERY_MAX),
 		severity: oneOf(ADVISORY_SEVERITIES, text(params.severity, 20)),
 	};
@@ -103,7 +106,7 @@ export function hasSecurityFilters(filters: SecurityFilters): boolean {
 
 /** How many pages a list of this many has, as far as the API goes. */
 export function securityPages(total: number, limit: number): number {
-	return Math.min(MAX_PAGE, Math.max(1, Math.ceil(total / limit)));
+	return Math.min(ADVISORY_MAX_PAGE, Math.max(1, Math.ceil(total / limit)));
 }
 
 type EntryAdvisory = Pick<

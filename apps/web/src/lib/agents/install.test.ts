@@ -1,5 +1,5 @@
 import { describe, expect, it } from "bun:test";
-import { type InstallVia, installOption } from "./install";
+import { type InstallVia, installOption, lacksWindows } from "./install";
 import {
 	AGENT_SLUGS,
 	AGENTS,
@@ -137,6 +137,28 @@ describe("the agents of the directory", () => {
 			agentInstallOptions(slug).map((option) => option.text)
 		);
 		expect(new Set(commands).size).toBe(commands.length);
+	});
+
+	it("offer Gemini CLI through npm only: Homebrew switched its formula off", () => {
+		expect(
+			agentInstallOptions("gemini-cli").map((option) => option.text)
+		).toEqual(["npm install -g @google/gemini-cli"]);
+	});
+
+	it("have the Windows command of each maker that publishes one", () => {
+		for (const [slug, address] of [
+			["hermes-agent", "hermesagent.com/install.ps1"],
+			["junie", "junie.jetbrains.com/install.ps1"],
+			["openclaw", "openclaw.ai/install.ps1"],
+			["openfang", "openfang.sh/install.ps1"],
+			["pi", "pi.dev/install.ps1"],
+		] as const) {
+			const options = agentInstallOptions(slug);
+			expect(options.map((option) => option.text)).toContain(
+				`irm https://${address} | iex`
+			);
+			expect([slug, lacksWindows(options)]).toEqual([slug, false]);
+		}
 	});
 
 	it("leave out unknown entries and names every object has", () => {

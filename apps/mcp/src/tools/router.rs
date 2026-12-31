@@ -12,6 +12,7 @@ use rmcp::{
 use super::responses::{paginated_news_response, search_ui_response};
 use super::validation::{
     bounded_days, bounded_limit, bounded_offset, is_entry_reference, is_safe_handle, is_safe_slug,
+    is_search_text,
 };
 use super::{
     GetEntryFilesParams, GetEntryParams, ListByCategoryParams, ListNewsParams, SearchParams,
@@ -25,7 +26,7 @@ impl UpdateNightMcp {
         description = "Search the Update Night catalog for AI dev tools, skills, and MCP servers. Supports kind, category, pricing, component library, and pagination filters."
     )]
     async fn search(&self, Parameters(params): Parameters<SearchParams>) -> String {
-        if params.q.trim().is_empty() || params.q.len() > 500 {
+        if !is_search_text(&params.q) {
             return "Error: search text must contain between 1 and 500 characters".to_string();
         }
         if let Some(kind) = params.kind.as_deref() {

@@ -338,13 +338,21 @@ describe("admin server actions", () => {
 		});
 	});
 
-	it("says in the words of the API why an account is not deleted", async () => {
+	it("says in the words of the API why an account is not changed", async () => {
 		const { ApiError } = await import("../../src/lib/api-error");
 		const reason = "A payment for the plan is overdue.";
 		api.reset(() => new ApiError(409, "/api/admin/users/x", { error: reason }));
 		const kept = { error: reason, ok: false };
 		expect(await users.removeUserAction("user-2")).toEqual(kept);
 		expect(await users.bulkDeleteUsersAction(["user-2"])).toEqual(kept);
+		expect(await users.setRoleAction("user-2", "admin")).toEqual(kept);
+		expect(await users.banUserAction("user-2")).toEqual(kept);
+		expect(await users.bulkUnbanUsersAction(["user-2"])).toEqual(kept);
+
+		// 0 days would be a ban without an end: nothing is sent.
+		api.reset();
+		expect((await users.banUserAction("user-2", "spam", 0)).ok).toBe(false);
+		expect(api.calls).toHaveLength(0);
 
 		api.reset(() => "not an error");
 		expect(await users.removeUserAction("user-2")).toEqual({ ok: true });

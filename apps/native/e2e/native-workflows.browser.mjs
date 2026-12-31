@@ -174,7 +174,7 @@ describe("native app browser workflows", () => {
 
 			await search.fill("vector index");
 			await search.press("Enter");
-			await page.getByText(seedPost.body, { exact: true }).waitFor();
+			await lastExactText(page, seedPost.body).waitFor();
 			assert.ok(requested(fixture, "/api/community/quick-search"));
 
 			await search.fill("catalog");

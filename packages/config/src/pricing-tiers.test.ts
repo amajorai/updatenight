@@ -17,6 +17,7 @@ import {
 	PRO_FROM_PER_DAY,
 	type PricingTier,
 	planCta,
+	planCtaHref,
 	YEARLY_SAVING_PERCENT,
 } from "./pricing-tiers.ts";
 
@@ -179,6 +180,33 @@ describe("plan card buttons", () => {
 				label: "Downgrade",
 				disabled: false,
 			});
+		}
+	});
+
+	test("Lifetime has no way down to Free", () => {
+		expect(planCta(free, "lifetime")).toEqual({
+			label: "Included",
+			disabled: true,
+		});
+	});
+
+	test("visitors sign in first, and come back for Pro", () => {
+		expect(planCtaHref(free, null, false)).toBe("/login");
+		expect(planCtaHref(pro, null, false)).toBe("/login?redirect=/pricing");
+	});
+
+	test("a downgrade leads to the account page, never to a checkout", () => {
+		expect(planCta(free, "pro").label).toBe("Downgrade");
+		expect(planCtaHref(free, "pro", true)).toBe("/account");
+		for (const legacy of ["studio", "team"]) {
+			expect(planCtaHref(free, legacy, true)).toBe("/account");
+			expect(planCtaHref(pro, legacy, true)).toBe("/account");
+		}
+	});
+
+	test("Pro starts a checkout for a member without a paid plan", () => {
+		for (const tier of ["free", "enterprise", null]) {
+			expect(planCtaHref(pro, tier, true)).toBeNull();
 		}
 	});
 

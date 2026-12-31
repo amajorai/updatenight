@@ -120,7 +120,15 @@ Tokens are stored as JSON files on disk. The exact location depends on your plat
   </Tab>
 </Tabs>
 
-The config file contains a single field:
+Each file contains a single field. The CLI calls it `token`:
+
+```json
+{
+  "token": "eyJ..."
+}
+```
+
+The MCP server calls it `access_token`:
 
 ```json
 {

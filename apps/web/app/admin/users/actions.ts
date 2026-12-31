@@ -20,6 +20,9 @@ interface UserRow {
 	username?: string;
 }
 
+// The longest ban with an end that the API takes: ten years.
+const BAN_DAYS_MAX = 3650;
+
 interface SessionRow {
 	createdAt: string;
 	expiresAt: string;
@@ -43,56 +46,61 @@ export async function createUserAction(
 	password: string,
 	name: string,
 	role: string
-): Promise<{ ok: boolean }> {
-	await serverFetch("/api/admin/users", {
-		method: "POST",
-		headers: { "Content-Type": "application/json" },
-		body: JSON.stringify({ email, password, name, role }),
-	});
-	return { ok: true };
+): Promise<ActionResult> {
+	return await runAction("Failed to create user", () =>
+		sendJson("/api/admin/users", "POST", { email, password, name, role })
+	);
 }
 
 export async function setRoleAction(
 	userId: string,
 	role: string
-): Promise<{ ok: boolean }> {
-	await serverFetch(`/api/admin/users/${userId}/role`, {
-		method: "PATCH",
-		headers: { "Content-Type": "application/json" },
-		body: JSON.stringify({ role }),
-	});
-	return { ok: true };
+): Promise<ActionResult> {
+	return await runAction("Failed to update role", () =>
+		sendJson(`/api/admin/users/${userId}/role`, "PATCH", { role })
+	);
 }
 
 export async function banUserAction(
 	userId: string,
 	reason?: string,
 	expiresInDays?: number
-): Promise<{ ok: boolean }> {
-	await serverFetch(`/api/admin/users/${userId}/ban`, {
-		method: "POST",
-		headers: { "Content-Type": "application/json" },
-		body: JSON.stringify({ reason, expiresInDays }),
-	});
-	return { ok: true };
+): Promise<ActionResult> {
+	if (
+		expiresInDays !== undefined &&
+		!(
+			Number.isInteger(expiresInDays) &&
+			expiresInDays >= 1 &&
+			expiresInDays <= BAN_DAYS_MAX
+		)
+	) {
+		return {
+			ok: false,
+			error: `Enter whole days from 1 to ${BAN_DAYS_MAX}, or leave it empty for a ban without an end.`,
+		};
+	}
+	return await runAction("Failed to ban user", () =>
+		sendJson(`/api/admin/users/${userId}/ban`, "POST", {
+			reason,
+			expiresInDays,
+		})
+	);
 }
 
-export async function unbanUserAction(
-	userId: string
-): Promise<{ ok: boolean }> {
-	await serverFetch(`/api/admin/users/${userId}/unban`, {
-		method: "POST",
-	});
-	return { ok: true };
+export async function unbanUserAction(userId: string): Promise<ActionResult> {
+	return await runAction("Failed to unban user", () =>
+		serverFetch(`/api/admin/users/${userId}/unban`, { method: "POST" })
+	);
 }
 
 export async function revokeAllSessionsAction(
 	userId: string
-): Promise<{ ok: boolean }> {
-	await serverFetch(`/api/admin/users/${userId}/revoke-sessions`, {
-		method: "POST",
-	});
-	return { ok: true };
+): Promise<ActionResult> {
+	return await runAction("Failed to revoke sessions", () =>
+		serverFetch(`/api/admin/users/${userId}/revoke-sessions`, {
+			method: "POST",
+		})
+	);
 }
 
 /** Takes every two-step method off an account; the API keeps the reason. */
@@ -129,12 +137,13 @@ export async function listSessionsAction(
 
 export async function revokeSessionAction(
 	sessionToken: string
-): Promise<{ ok: boolean }> {
-	// backend only uses :sessionId, :id is unused, so pass sessionToken for both
-	await serverFetch(`/api/admin/users/_/sessions/${sessionToken}`, {
-		method: "DELETE",
-	});
-	return { ok: true };
+): Promise<ActionResult> {
+	// The API finds the session by its token; it does not read the user id.
+	return await runAction("Failed to revoke session", () =>
+		serverFetch(`/api/admin/users/_/sessions/${sessionToken}`, {
+			method: "DELETE",
+		})
+	);
 }
 
 export async function bulkDeleteUsersAction(
@@ -147,18 +156,8 @@ export async function bulkDeleteUsersAction(
 
 export async function bulkUnbanUsersAction(
 	ids: string[]
-): Promise<{ ok: boolean; error?: string }> {
-	try {
-		await serverFetch("/api/admin/users/bulk-unban", {
-			method: "POST",
-			headers: { "Content-Type": "application/json" },
-			body: JSON.stringify({ ids }),
-		});
-		return { ok: true };
-	} catch (err) {
-		return {
-			ok: false,
-			error: err instanceof Error ? err.message : "Bulk unban failed",
-		};
-	}
+): Promise<ActionResult> {
+	return await runAction("Bulk unban failed", () =>
+		sendJson("/api/admin/users/bulk-unban", "POST", { ids })
+	);
 }

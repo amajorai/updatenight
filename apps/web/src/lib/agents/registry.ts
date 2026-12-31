@@ -26,10 +26,8 @@ export const AGENTS: Record<string, readonly InstallMethod[]> = {
 		["cask", "codex"],
 		["npm", "@openai/codex"],
 	],
-	"gemini-cli": [
-		["npm", "@google/gemini-cli"],
-		["brew", "gemini-cli"],
-	],
+	// Homebrew switched its formula off in December 2026.
+	"gemini-cli": [["npm", "@google/gemini-cli"]],
 	"opencode-qjlq0q": [
 		["bash", "opencode.ai/v2/install"],
 		["brew", "anomalyco/tap/opencode-v2"],
@@ -76,7 +74,10 @@ export const AGENTS: Record<string, readonly InstallMethod[]> = {
 		["cask", "block-goose", "Desktop app, Homebrew on macOS"],
 	],
 	"auggie-cli": [["npm", "@augmentcode/auggie"]],
-	junie: [["bash", "junie.jetbrains.com/install.sh"]],
+	junie: [
+		["bash", "junie.jetbrains.com/install.sh"],
+		["powershell", "junie.jetbrains.com/install.ps1"],
+	],
 	"open-interpreter": [
 		["sh", "www.openinterpreter.com/install"],
 		["powershell", "www.openinterpreter.com/install.ps1"],
@@ -115,7 +116,10 @@ export const AGENTS: Record<string, readonly InstallMethod[]> = {
 		["cask", "zed"],
 		["winget", "ZedIndustries.Zed"],
 	],
-	openclaw: [["bash", "openclaw.ai/install.sh"]],
+	openclaw: [
+		["bash", "openclaw.ai/install.sh"],
+		["powershell", "openclaw.ai/install.ps1"],
+	],
 	nanobot: [
 		["sh", "raw.githubusercontent.com/HKUDS/nanobot/main/scripts/install.sh"],
 		[
@@ -135,8 +139,14 @@ export const AGENTS: Record<string, readonly InstallMethod[]> = {
 		["powershell", "raw.githubusercontent.com/ryuhq/ryu/main/install.ps1"],
 	],
 	janus: [["npm", "@janus-sh/janus"]],
-	pi: [["sh", "pi.dev/install.sh"]],
-	"hermes-agent": [["bash", "hermesagent.com/install.sh"]],
+	pi: [
+		["sh", "pi.dev/install.sh"],
+		["powershell", "pi.dev/install.ps1"],
+	],
+	"hermes-agent": [
+		["bash", "hermesagent.com/install.sh"],
+		["powershell", "hermesagent.com/install.ps1"],
+	],
 	"letta-code": [["npm", "@letta-ai/letta-code"]],
 	omo: [
 		["bash", "get.omo.dev/install.sh"],
@@ -144,7 +154,10 @@ export const AGENTS: Record<string, readonly InstallMethod[]> = {
 	],
 	"openclaude-kkxiib": [["npm", "@twigpine/openclaude"]],
 	aster: [["sh", "withaster.dev/install"]],
-	openfang: [["sh", "openfang.sh/install"]],
+	openfang: [
+		["sh", "openfang.sh/install"],
+		["powershell", "openfang.sh/install.ps1"],
+	],
 	"agent-zero": [
 		["bash", "bash.agent-zero.ai"],
 		["powershell", "ps.agent-zero.ai"],

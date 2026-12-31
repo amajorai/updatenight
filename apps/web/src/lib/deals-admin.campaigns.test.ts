@@ -2,6 +2,7 @@ import { describe, expect, it } from "bun:test";
 import { campaignForm, campaignRow, deal } from "./deals-admin.fixtures.ts";
 import {
 	campaignToForm,
+	changedCampaignPatch,
 	countDealsByCampaign,
 	slugify,
 	validateCampaignForm,
@@ -177,6 +178,25 @@ describe("campaign form", () => {
 		expect(emptied.ok && emptied.value.description).toBe("");
 		const same = validateCampaignForm(form, row);
 		expect(same.ok && same.value.description).toBe("The yearly sale.");
+	});
+
+	it("saves only what was changed in the form", () => {
+		const form = campaignToForm(singaporeRow);
+		function patchOf(changes: Partial<typeof form>) {
+			const values = { ...form, ...changes };
+			const result = validateCampaignForm(values, singaporeRow);
+			return (
+				result.ok && changedCampaignPatch(singaporeRow, values, result.value)
+			);
+		}
+		// The status stays out: the calendar job may have moved it meanwhile.
+		expect(patchOf({})).toEqual({});
+		expect(patchOf({ description: "New words" })).toEqual({
+			description: "New words",
+		});
+		expect(patchOf({ endsAt: "2026-12-13" })).toEqual({
+			endsAt: "2026-12-13T23:59:59.999Z",
+		});
 	});
 
 	it("makes slugs from names", () => {

@@ -4,7 +4,10 @@ import {
 	processNewsById,
 	resetMocks,
 } from "./admin-mutations-route-check.harness.ts";
-import { authOperations } from "./admin-mutations-route-check.models.ts";
+import {
+	authApi,
+	authOperations,
+} from "./admin-mutations-route-check.models.ts";
 import {
 	ID_BRAND_ONE,
 	ID_BRAND_TWO,
@@ -247,11 +250,30 @@ describe("admin API mutation workflows", () => {
 		expect(forbidden.status).toBe(403);
 		expect(authOperations).toHaveLength(0);
 
-		const invalidBan = await callAdmin("admin", "/users/user-1/ban", "POST", {
-			expiresInDays: "seven",
-		});
-		expect(invalidBan.status).toBe(400);
+		// 0 days must not become a ban without an end.
+		for (const expiresInDays of ["seven", 0, -1, 1.5]) {
+			const invalidBan = await callAdmin("admin", "/users/user-1/ban", "POST", {
+				expiresInDays,
+			});
+			expect(invalidBan.status).toBe(400);
+		}
 		expect(authOperations).toHaveLength(0);
+
+		// What the auth library refuses is answered in its own words.
+		authApi.banUser.mockImplementationOnce(() =>
+			Promise.reject(
+				Object.assign(new Error("You cannot ban yourself"), {
+					name: "APIError",
+					statusCode: 400,
+				})
+			)
+		);
+		const ownBan = await callAdmin("admin", "/users/user-1/ban", "POST", {});
+		expect(ownBan.status).toBe(400);
+		expect(await responseDocument(ownBan)).toEqual({
+			error: "You cannot ban yourself",
+		});
+		expect(state.audit).toHaveLength(0);
 
 		for (const [id, role] of [
 			["user-1", "nope"],

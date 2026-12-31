@@ -151,6 +151,16 @@ export function draftProblem(form: DraftForm): string | null {
 	return null;
 }
 
+/** The chosen requests that still wait; the others keep their decision. */
+export function waitingIds(
+	rows: readonly { _id: string; status: string }[],
+	chosen: readonly string[]
+): string[] {
+	return rows
+		.filter((row) => row.status === "pending" && chosen.includes(row._id))
+		.map((row) => row._id);
+}
+
 /** The request the queue offers next: the first waiting one after `afterId`. */
 export function nextWaiting<T extends { _id: string; status: string }>(
 	rows: readonly T[],

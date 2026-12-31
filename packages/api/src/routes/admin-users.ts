@@ -5,6 +5,7 @@ import { zValidator } from "@hono/zod-validator";
 import { auth } from "@updatenight/auth";
 import { Hono } from "hono";
 import { z } from "zod";
+import { authRefusal } from "../lib/auth-refusal.ts";
 import type { AppEnv } from "../types.ts";
 import { literal } from "./admin-deals-shared.ts";
 
@@ -12,7 +13,19 @@ import { literal } from "./admin-deals-shared.ts";
 // an account with any other role is shut out of everything a role opens.
 const assignableRole = z.enum(["user", "editor", "admin"]);
 
+// Ten years. For longer, leave the days out: that ban has no end.
+const BAN_DAYS_MAX = 3650;
+
 const admin = new Hono<AppEnv>();
+
+// The auth library throws when it refuses something. The page shows its words.
+admin.onError((error, c) => {
+	const refusal = authRefusal(error);
+	if (refusal) {
+		return c.json({ error: refusal.error }, refusal.status);
+	}
+	throw error;
+});
 
 admin.get("/users", async (c) => {
 	// Users are managed by Better-Auth in the users collection
@@ -20,12 +33,13 @@ admin.get("/users", async (c) => {
 	const { User } = await import("@updatenight/db");
 	const q = c.req.query("q");
 	const filter = q ? { email: { $regex: literal(q), $options: "i" } } : {};
-	const users = await User.find(filter)
+	const users = (await User.find(filter)
 		.select("-password")
 		.sort({ createdAt: -1 })
 		.limit(100)
-		.lean();
-	return c.json(users);
+		.lean()) as unknown as { _id: unknown }[];
+	// The page names an account by `id` in every action.
+	return c.json(users.map((user) => ({ ...user, id: String(user._id) })));
 });
 
 admin.post(
@@ -105,7 +119,8 @@ admin.post(
 		"json",
 		z.object({
 			reason: z.string().optional(),
-			expiresInDays: z.number().optional(),
+			// Left out for a ban without an end.
+			expiresInDays: z.number().int().min(1).max(BAN_DAYS_MAX).optional(),
 		})
 	),
 	async (c) => {

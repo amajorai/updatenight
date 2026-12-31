@@ -1,5 +1,6 @@
 import { describe, expect, test } from "bun:test";
 import { Hono } from "hono";
+import { HTTPException } from "hono/http-exception";
 import { requestId } from "./log-context.ts";
 import { handleServerError, loggedUserId } from "./server-error.ts";
 import { SERVER_COMMIT, SERVER_VERSION } from "./version.ts";
@@ -30,6 +31,16 @@ function app(lines: string[], context: Record<string, unknown> = {}) {
 	server.get("/posts/:id", () => {
 		throw new TypeError("cannot read x of undefined, user a@b.test");
 	});
+	server.get("/malformed", () => {
+		throw new HTTPException(400, {
+			message: "Malformed JSON in request body",
+		});
+	});
+	server.get("/own-answer", () => {
+		throw new HTTPException(401, {
+			res: new Response("mine", { status: 401 }),
+		});
+	});
 	return { errors, server };
 }
 
@@ -46,6 +57,25 @@ describe("handleServerError", () => {
 			message: "Something went wrong. Try again.",
 			requestId: "trace-test-01",
 		});
+	});
+
+	test("answers an HTTPException as JSON with its own status, unlogged", async () => {
+		const lines: string[] = [];
+		const { server } = app(lines);
+		const response = await server.request("/malformed");
+		expect(response.status).toBe(400);
+		expect(response.headers.get("content-type")).toContain("application/json");
+		expect(await response.json()).toEqual({
+			error: "Malformed JSON in request body",
+		});
+		expect(lines).toEqual([]);
+	});
+
+	test("keeps the response an HTTPException brings", async () => {
+		const { server } = app([]);
+		const response = await server.request("/own-answer");
+		expect(response.status).toBe(401);
+		expect(await response.text()).toBe("mine");
 	});
 
 	test("writes one JSON line with route, user id, build and stack, no email", async () => {

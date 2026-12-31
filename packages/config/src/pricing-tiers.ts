@@ -115,6 +115,10 @@ const PLAN_RANK: Record<PlanTier, number> = {
 	team: 3,
 };
 
+function rankOf(userTier: string | null): number {
+	return isPlanTier(userTier) ? PLAN_RANK[userTier] : PLAN_RANK.free;
+}
+
 export interface PlanCta {
 	disabled: boolean;
 	label: string;
@@ -123,7 +127,8 @@ export interface PlanCta {
 /**
  * The button label of a plan card. `userTier` is the plan of the signed-in
  * visitor, or null when nobody is signed in. An unknown plan name ranks as
- * Free, the same rule the quotas follow.
+ * Free, the same rule the quotas follow. Lifetime never ends, so there is no
+ * way down from it.
  */
 export function planCta(
 	tier: Pick<PricingTier, "cta" | "key">,
@@ -133,14 +138,37 @@ export function planCta(
 		return { label: tier.cta, disabled: false };
 	}
 	const cardRank = PLAN_RANK[tier.key];
-	const userRank = isPlanTier(userTier) ? PLAN_RANK[userTier] : PLAN_RANK.free;
+	const userRank = rankOf(userTier);
 	if (cardRank === userRank) {
 		return { label: "Current plan", disabled: true };
 	}
 	if (cardRank > userRank) {
 		return { label: "Upgrade", disabled: false };
 	}
+	if (userTier === "lifetime") {
+		return { label: "Included", disabled: true };
+	}
 	return { label: "Downgrade", disabled: false };
+}
+
+/**
+ * Where the button of a plan card leads, or null when it starts a checkout.
+ * A visitor signs in first. A member who goes down to a smaller plan does that
+ * on the account page, where the subscription is managed: a checkout would
+ * start a second one.
+ */
+export function planCtaHref(
+	tier: Pick<PricingTier, "key">,
+	userTier: string | null,
+	signedIn: boolean
+): string | null {
+	if (!signedIn) {
+		return tier.key === "free" ? "/login" : "/login?redirect=/pricing";
+	}
+	if (tier.key === "free" || rankOf(userTier) > PLAN_RANK[tier.key]) {
+		return "/account";
+	}
+	return null;
 }
 
 export interface PricingFaqItem {

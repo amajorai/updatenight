@@ -79,7 +79,30 @@ export function readPageMeta(): PageMeta {
   const here = new URL(location.href);
   here.hash = "";
 
-  const canonical = abs(doc.querySelector('link[rel="canonical"]')?.getAttribute("href"));
+  // A site that goes to another page without a page load can leave the head of
+  // the first page in place (YouTube does). Those words, that picture and that
+  // address are not this page's.
+  const loadedAs = abs(performance.getEntriesByType("navigation")[0]?.name);
+  const barePath = (url: URL) => (url.pathname.endsWith("/") ? url.pathname.slice(0, -1) : url.pathname);
+  const isFirstPage = (declared: string | null): boolean => {
+    if (!declared || !loadedAs) return false;
+    const said = new URL(declared);
+    const first = new URL(loadedAs);
+    if (barePath(said) !== barePath(first)) return false;
+    if (barePath(said) !== barePath(here)) return true;
+    // The same path: a page such as /watch?v=1 is told apart by its query.
+    return Array.from(said.searchParams).some(
+      ([name, value]) => first.searchParams.get(name) === value && here.searchParams.get(name) !== value
+    );
+  };
+
+  const declaredCanonical = abs(doc.querySelector('link[rel="canonical"]')?.getAttribute("href"));
+  const canonical = isFirstPage(declaredCanonical) ? null : declaredCanonical;
+  const declaredTitle = meta("og:title", "twitter:title");
+  // A title that is also the tab's title now was updated with the page.
+  const titleIsCurrent = declaredTitle !== null && doc.title.includes(declaredTitle);
+  const headIsOld = !titleIsCurrent && isFirstPage(abs(meta("og:url")) ?? declaredCanonical);
+  const pageMeta = (...names: string[]): string | null => (headIsOld ? null : meta(...names));
 
   // Favicon: the biggest declared icon, an apple-touch-icon first.
   let favicon: string | null = null;
@@ -104,9 +127,11 @@ export function readPageMeta(): PageMeta {
       if (word && word.length <= 32 && !keywords.includes(word)) keywords.push(word);
     }
   };
-  pushWords(metaAll("article:tag"));
-  pushWords(metaAll("video:tag"));
-  pushWords((meta("keywords") ?? "").split(","));
+  if (!headIsOld) {
+    pushWords(metaAll("article:tag"));
+    pushWords(metaAll("video:tag"));
+  }
+  pushWords((pageMeta("keywords") ?? "").split(","));
   // GitHub topics
   pushWords(
     Array.from(doc.querySelectorAll("a.topic-tag, a[data-octo-click='topic_click']")).map(
@@ -119,18 +144,18 @@ export function readPageMeta(): PageMeta {
   return {
     url: here.href,
     canonicalUrl: canonical,
-    title: (meta("og:title", "twitter:title") ?? doc.title ?? "").trim().slice(0, 300),
-    description: (meta("og:description", "description", "twitter:description") ?? "")
+    title: (pageMeta("og:title", "twitter:title") ?? doc.title ?? "").trim().slice(0, 300),
+    description: (pageMeta("og:description", "description", "twitter:description") ?? "")
       .trim()
       .slice(0, 600),
-    cover: abs(meta("og:image:secure_url", "og:image", "twitter:image", "twitter:image:src", "image")),
+    cover: abs(pageMeta("og:image:secure_url", "og:image", "twitter:image", "twitter:image:src", "image")),
     favicon,
     siteName: meta("og:site_name", "application-name"),
-    ogType: meta("og:type"),
-    publishedTime: meta("article:published_time", "datePublished", "date"),
+    ogType: pageMeta("og:type"),
+    publishedTime: pageMeta("article:published_time", "datePublished", "date"),
     keywords: keywords.slice(0, 12),
     articleLike:
-      Boolean(doc.querySelector("article")) || Boolean(meta("article:published_time", "article:section")),
+      Boolean(doc.querySelector("article")) || Boolean(pageMeta("article:published_time", "article:section")),
     selection,
   };
 }
