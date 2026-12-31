@@ -179,6 +179,28 @@ describe("search text", () => {
 		expect(searchQuery("x".repeat(300))?.length).toBe(200);
 	});
 
+	test("cuts before an emoji, never through it", () => {
+		const letters = "x".repeat(199);
+		expect(searchQuery(`${letters}😀`)).toBe(letters);
+		expect(searchPageHref(searchQuery(`${letters}😀`) ?? "")).toBe(
+			`/search?q=${letters}`
+		);
+		// An emoji made of several, and a flag, go as a whole too.
+		const fewer = "x".repeat(195);
+		expect(searchQuery(`${fewer}👨‍👩‍👧‍👦`)).toBe(fewer);
+		expect(searchQuery(`${"x".repeat(198)}🇸🇬`)).toBe("x".repeat(198));
+	});
+
+	test("keeps an emoji that just fits", () => {
+		const fits = `${"x".repeat(198)}😀`;
+		expect(searchQuery(fits)).toBe(fits);
+		expect(searchQuery(`${fits}more`)).toBe(fits);
+	});
+
+	test("still cuts a text that is one endless character", () => {
+		expect(searchQuery(`e${"\u0301".repeat(300)}`)).toHaveLength(200);
+	});
+
 	test("links to the full search page", () => {
 		expect(searchPageHref(" bun & node ")).toBe("/search?q=bun%20%26%20node");
 	});
@@ -215,6 +237,14 @@ describe("switching tabs", () => {
 		expect(
 			carryText({ ...NOTHING, from: "ai", question: words, to: "search" })
 		).toEqual({ ...KEPT, query, question: words });
+	});
+
+	test("a long text is cut before an emoji", () => {
+		const letters = "x".repeat(199);
+		const long = `${letters}😀`;
+		expect(
+			carryText({ ...NOTHING, from: "post", postText: long, to: "search" })
+		).toEqual({ ...KEPT, query: letters });
 	});
 
 	test("an empty tab carries nothing", () => {

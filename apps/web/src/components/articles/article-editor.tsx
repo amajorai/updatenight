@@ -27,6 +27,7 @@ import {
 	tooLong,
 } from "@/src/lib/articles";
 import { leavePost } from "@/src/lib/leave-post";
+import { isSearchShortcut } from "@/src/lib/search-shortcut";
 import { ArticleBody } from "./article-body";
 import { ArticleEditorBar } from "./article-editor-bar";
 import { ArticleCover } from "./article-image";
@@ -291,7 +292,11 @@ export function ArticleEditor({ article }: { article: ArticleForEditing }) {
 			k: inText && (() => open("link")),
 			s: () => draft.save(),
 		};
-		const run = keys[event.key.toLowerCase()];
+		// The same rule as the search has, so that it never opens over the link.
+		const key = isSearchShortcut(event.nativeEvent)
+			? "k"
+			: event.key.toLowerCase();
+		const run = keys[key];
 		if (run) {
 			event.preventDefault();
 			run();

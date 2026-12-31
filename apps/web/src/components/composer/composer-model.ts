@@ -220,9 +220,35 @@ export function isTypingTarget(target: KeyTarget | null): boolean {
 export const SEARCH_MIN_LENGTH = 2;
 export const SEARCH_MAX_LENGTH = 200;
 
+/** The first half of an emoji whose second half was cut off. */
+const HALF_CHARACTER = /[\uD800-\uDBFF]$/;
+
+/** Where the visible character at this place starts. An emoji can be long. */
+function characterStart(text: string, at: number): number | undefined {
+	// Older browsers have no Segmenter.
+	if (typeof Intl.Segmenter !== "function") {
+		return;
+	}
+	const letters = new Intl.Segmenter(undefined, { granularity: "grapheme" });
+	return letters.segment(text).containing(at)?.index;
+}
+
+/**
+ * The text on one line, no longer than a search takes. An emoji at the cut
+ * goes as a whole: half of one cannot be put in an address.
+ */
+function searchLine(text: string): string {
+	const line = text.trim().replace(/\s+/g, " ");
+	if (line.length <= SEARCH_MAX_LENGTH) {
+		return line;
+	}
+	const end = characterStart(line, SEARCH_MAX_LENGTH) || SEARCH_MAX_LENGTH;
+	return line.slice(0, end).replace(HALF_CHARACTER, "");
+}
+
 /** The query as it is sent, or null while it is too short to search. */
 export function searchQuery(text: string): string | null {
-	const q = text.trim().replace(/\s+/g, " ").slice(0, SEARCH_MAX_LENGTH);
+	const q = searchLine(text);
 	return q.length >= SEARCH_MIN_LENGTH ? q : null;
 }
 
@@ -292,8 +318,7 @@ export function carryText({
 		return kept;
 	}
 	if (to === "search") {
-		const line = words.replace(/\s+/g, " ").slice(0, SEARCH_MAX_LENGTH);
-		return { ...kept, query: line };
+		return { ...kept, query: searchLine(words) };
 	}
 	if (to === "ai") {
 		return question.trim() ? kept : { ...kept, question: words };

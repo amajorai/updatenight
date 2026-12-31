@@ -62,7 +62,11 @@ export default function Header() {
 
 	useEffect(() => {
 		function onKeyDown(e: KeyboardEvent) {
-			if (e.key === "k" && (e.metaKey || e.ctrlKey)) {
+			if (
+				!e.defaultPrevented &&
+				e.key.toLowerCase() === "k" &&
+				(e.metaKey || e.ctrlKey)
+			) {
 				e.preventDefault();
 				setSearchOpen((prev) => !prev);
 			}

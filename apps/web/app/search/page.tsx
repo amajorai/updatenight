@@ -9,10 +9,14 @@ import {
 } from "@/src/lib/catalog-entry";
 import { SEARCH_LIMIT } from "@/src/lib/search-count";
 import { NO_INDEX } from "@/src/lib/site";
+import { apiErrorText } from "@/src/lib/sponsor-checkout";
 import { type SearchParams, searchFromAddress } from "./address";
 import { searchRequestHeaders } from "./request-headers";
 import { SearchClient } from "./search-client";
 import type { SearchEntry } from "./types";
+
+const HTTP_TOO_MANY = 429;
+const LIMIT_REACHED = "The search limit is reached. Try again later.";
 
 interface ApiSearchItem {
 	brand?: EntryMaker | null;
@@ -51,6 +55,8 @@ interface SearchResult {
 	/** The search was not done: this is not "no results". */
 	failed?: boolean;
 	items: SearchEntry[];
+	/** Why it was not done, in the words of the API, when a limit is reached. */
+	limit?: string;
 	query: string;
 }
 
@@ -94,7 +100,11 @@ async function doSearch(
 		);
 
 		if (!res.ok) {
-			return { items: [], blurred: false, failed: true, query: q };
+			const limit =
+				res.status === HTTP_TOO_MANY
+					? await apiErrorText(res, LIMIT_REACHED)
+					: undefined;
+			return { items: [], blurred: false, failed: true, limit, query: q };
 		}
 
 		const json = (await res.json()) as ApiSearchResponse;
@@ -149,7 +159,7 @@ export default async function SearchPage({
 }) {
 	const { q, kind } = searchFromAddress(await searchParams);
 
-	const { items, blurred, failed, query } = await doSearch(
+	const { items, blurred, failed, limit, query } = await doSearch(
 		q,
 		kind,
 		await headers()
@@ -161,6 +171,7 @@ export default async function SearchPage({
 			initialFailed={failed}
 			initialItems={items}
 			initialKind={kind}
+			initialLimit={limit}
 			initialQuery={query}
 		/>
 	);

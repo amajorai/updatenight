@@ -27,6 +27,21 @@ export interface SearchDialogProps {
 }
 
 /**
+ * Escape closes the search, but not while a Japanese, Chinese or Korean word
+ * is being built (229): there it cancels the word.
+ */
+export function closesSearch(event: {
+	key: string;
+	keyCode: number;
+	nativeEvent: { isComposing: boolean };
+}): boolean {
+	return (
+		event.key === "Escape" &&
+		!(event.nativeEvent.isComposing || event.keyCode === 229)
+	);
+}
+
+/**
  * Quick search box over the page (header search button and keyboard
  * shortcut). On phones it is the bottom drawer, with the box at its top.
  */
@@ -56,7 +71,7 @@ export function SearchDialog({
 	}, [open]);
 
 	function handleKeyDown(e: KeyboardEvent<HTMLInputElement>) {
-		if (e.key === "Escape") {
+		if (closesSearch(e)) {
 			onOpenChange(false);
 		}
 	}

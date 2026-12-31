@@ -5,6 +5,7 @@ import { usePathname } from "next/navigation";
 import { useEffect, useState } from "react";
 import { HOME_HREF } from "@/src/lib/nav";
 import { OPEN_SEARCH_EVENT } from "@/src/lib/search-events";
+import { listenForSearchShortcut } from "@/src/lib/search-shortcut";
 import { AgentOnboardingDialog } from "./agent-onboarding/agent-onboarding-dialog";
 import { OfflineIndicator } from "./offline/offline-indicator";
 import { SearchDialog } from "./search-dialog";
@@ -25,19 +26,15 @@ export default function Header() {
 	const [searchOpen, setSearchOpen] = useState(false);
 
 	useEffect(() => {
-		function onKeyDown(e: KeyboardEvent) {
-			if (e.key === "k" && (e.metaKey || e.ctrlKey)) {
-				e.preventDefault();
-				setSearchOpen((prev) => !prev);
-			}
-		}
 		function onOpenSearch() {
 			setSearchOpen(true);
 		}
-		document.addEventListener("keydown", onKeyDown);
+		const stopShortcut = listenForSearchShortcut(document, () =>
+			setSearchOpen((prev) => !prev)
+		);
 		window.addEventListener(OPEN_SEARCH_EVENT, onOpenSearch);
 		return () => {
-			document.removeEventListener("keydown", onKeyDown);
+			stopShortcut();
 			window.removeEventListener(OPEN_SEARCH_EVENT, onOpenSearch);
 		};
 	}, []);

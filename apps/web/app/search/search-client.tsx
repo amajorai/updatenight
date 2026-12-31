@@ -23,6 +23,8 @@ interface SearchClientProps {
 	initialItems: SearchEntry[];
 	/** The one kind that was searched, when the address names one. */
 	initialKind?: string;
+	/** What to tell the visitor when the search failed at a limit. */
+	initialLimit?: string;
 	initialQuery: string;
 }
 
@@ -30,12 +32,14 @@ function renderResults({
 	blurred,
 	failed,
 	items,
+	limit,
 	query,
 	onUpgrade,
 }: {
 	blurred: boolean;
 	failed: boolean;
 	items: SearchEntry[];
+	limit?: string;
 	query: string;
 	onUpgrade: () => void;
 }) {
@@ -45,8 +49,10 @@ function renderResults({
 	if (failed) {
 		return (
 			<ErrorState
-				description="We could not search right now. Try again in a moment."
-				title="The search did not work"
+				description={
+					limit ?? "We could not search right now. Try again in a moment."
+				}
+				title={limit ? "Too many searches" : "The search did not work"}
 			/>
 		);
 	}
@@ -76,6 +82,7 @@ export function SearchClient({
 	initialBlurred,
 	initialFailed = false,
 	initialKind,
+	initialLimit,
 	initialQuery,
 }: SearchClientProps) {
 	const router = useRouter();
@@ -150,6 +157,7 @@ export function SearchClient({
 					blurred: initialBlurred,
 					failed: initialFailed,
 					items: initialItems,
+					limit: initialLimit,
 					query: initialQuery,
 					onUpgrade: () => router.push("/pricing"),
 				})
