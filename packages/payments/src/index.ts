@@ -1,4 +1,7 @@
-import { validateEvent } from "@polar-sh/sdk/webhooks";
+import {
+	validateEvent,
+	WebhookVerificationError,
+} from "@polar-sh/sdk/webhooks";
 import { handleFastTrackPaid, isFastTrackOrder } from "./fast-track.ts";
 import { applyKeyedOrder } from "./keyed-orders.ts";
 import {
@@ -55,12 +58,23 @@ export {
 export { getSeasonalOffer, type SeasonalOffer } from "./seasonal-discounts.ts";
 export { expireSponsorships, syncSponsoredEntry } from "./sponsored-entries.ts";
 
+/**
+ * Throws when Polar did not sign the body. A signed event that the SDK cannot
+ * read passes: `handleWebhook` checks it again and fails before it writes, so
+ * the caller can log it as a failed event and not as a wrong signature.
+ */
 export function validatePolarWebhook(
 	body: string,
 	headers: Record<string, string>,
 	secret: string
 ): void {
-	validateEvent(body, headers, secret);
+	try {
+		validateEvent(body, headers, secret);
+	} catch (error) {
+		if (error instanceof WebhookVerificationError) {
+			throw error;
+		}
+	}
 }
 
 export async function getSubscription(userId: string) {

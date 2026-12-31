@@ -345,16 +345,34 @@ describe("validatePolarWebhook", () => {
 		).not.toThrow();
 	});
 
-	it("gets past the signature for a signed body and fails only on the unknown event", () => {
+	it("passes a signed event it cannot read, which then fails before any write", async () => {
+		for (const signed of [
+			JSON.stringify({ type: "unknown.event" }),
+			JSON.stringify({
+				type: "subscription.updated",
+				timestamp: date,
+				data: { ...data, status: "a-new-status" },
+			}),
+			"not json",
+		]) {
+			expect(() =>
+				validatePolarWebhook(signed, signatureHeaders({ signed }), secret)
+			).not.toThrow();
+			await expect(handleWebhook(delivery({ signed }))).rejects.toThrow();
+		}
+
+		expect(writes).toHaveLength(0);
+	});
+
+	it("rejects an event it cannot read when the signature is wrong or missing", () => {
 		const unknown = JSON.stringify({ type: "unknown.event" });
 
 		expect(() =>
-			validatePolarWebhook(
-				unknown,
-				signatureHeaders({ signed: unknown }),
-				secret
-			)
-		).toThrow("Failed to parse event");
+			validatePolarWebhook(unknown, signatureHeaders(), secret)
+		).toThrow("No matching signature found");
+		expect(() => validatePolarWebhook(unknown, {}, secret)).toThrow(
+			"Missing required headers"
+		);
 	});
 
 	it("rejects a signature that does not match", () => {
