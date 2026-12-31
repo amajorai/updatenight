@@ -1,8 +1,8 @@
 /**
  * Makes the issue of a period: picks, words and links, stored as a draft
  * (or as skipped when the period held too little). One issue per kind and
- * day; an issue that exists is left alone, except a draft that is asked
- * to be made again.
+ * day; an issue that exists is left alone, except a draft or a skipped one
+ * that is asked to be made again.
  */
 import { DAILY_DIGEST_SOLD } from "@updatenight/config/newsletter";
 import { NewsletterIssue } from "@updatenight/db";
@@ -35,6 +35,8 @@ export interface BuildIssueInput {
 	period: IssuePeriod;
 	/** Rebuild the content of an existing draft of the period in place. */
 	replaceDraft?: boolean;
+	/** Look again at a period that was skipped, in place. */
+	replaceSkipped?: boolean;
 	settings: NewsletterSettings;
 }
 
@@ -67,8 +69,8 @@ export interface IssueStore {
 		kind: NewsletterKind,
 		periodKey: string
 	): Promise<{ id: string; status: IssueStatus } | null>;
-	/** Writes over an issue that is still a draft; false when it no longer is. */
-	replaceDraft(id: string, doc: IssueDoc): Promise<boolean>;
+	/** Writes over an issue that still has status `from`; false when not. */
+	replace(id: string, from: IssueStatus, doc: IssueDoc): Promise<boolean>;
 }
 
 export interface BuildIssueDeps {
@@ -107,7 +109,7 @@ export const mongoIssueStore: IssueStore = {
 		});
 		return String(created._id);
 	},
-	async replaceDraft(id, doc) {
+	async replace(id, from, doc) {
 		const {
 			writerModel,
 			kind: _kind,
@@ -116,7 +118,7 @@ export const mongoIssueStore: IssueStore = {
 			...rest
 		} = doc;
 		const result = await NewsletterIssue.updateOne(
-			{ _id: id, status: "draft" },
+			{ _id: id, status: from },
 			{
 				$set: { ...rest, ...(writerModel ? { writerModel } : {}) },
 				// Words made again by the writer are no longer an admin's edit.
@@ -219,15 +221,22 @@ async function writeFor(
 	});
 }
 
-/** Makes (or with replaceDraft makes again) the issue of a period. */
+/** Whether the caller asked to write over an issue with this status. */
+function mayReplace(input: BuildIssueInput, status: IssueStatus): boolean {
+	return (
+		(input.replaceDraft === true && status === "draft") ||
+		(input.replaceSkipped === true && status === "skipped")
+	);
+}
+
+/** Makes (or when asked makes again) the issue of a period. */
 export async function buildIssue(
 	input: BuildIssueInput,
 	deps: BuildIssueDeps = defaultBuildDeps
 ): Promise<BuildIssueResult> {
 	const { period, settings } = input;
 	const existing = await deps.store.find(period.kind, period.periodKey);
-	const rebuild = input.replaceDraft === true && existing?.status === "draft";
-	if (existing && !rebuild) {
+	if (existing && !mayReplace(input, existing.status)) {
 		return { issueId: existing.id, status: "exists" };
 	}
 	const candidates = await deps.select(period, settings, input.now);
@@ -252,7 +261,11 @@ export async function buildIssue(
 	};
 	const status = empty ? "empty" : "made";
 	if (existing) {
-		const replaced = await deps.store.replaceDraft(existing.id, doc);
+		const replaced = await deps.store.replace(
+			existing.id,
+			existing.status,
+			doc
+		);
 		return { issueId: existing.id, status: replaced ? status : "exists" };
 	}
 	try {

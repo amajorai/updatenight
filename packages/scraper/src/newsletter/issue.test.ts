@@ -74,9 +74,9 @@ class MemoryIssues implements IssueStore {
 		return Promise.resolve(id);
 	}
 
-	replaceDraft(id: string, doc: IssueDoc) {
+	replace(id: string, from: IssueStatus, doc: IssueDoc) {
 		const row = this.rows.find(
-			(item) => item.id === id && item.status === "draft"
+			(item) => item.id === id && item.status === from
 		);
 		if (!row) {
 			return Promise.resolve(false);
@@ -183,6 +183,35 @@ describe("buildIssue", () => {
 		);
 		expect(result.status).toBe("exists");
 		expect(store.rows[0]?.doc.content).toBeUndefined();
+	});
+
+	it("makes a skipped issue a draft with replaceSkipped, and only then", async () => {
+		const store = new MemoryIssues();
+		store.rows.push(existing("skipped"));
+		const input = { now: NOW, period: PERIOD, settings: SETTINGS };
+		const left = await buildIssue(
+			{ ...input, replaceDraft: true },
+			deps(store)
+		);
+		expect(left.status).toBe("exists");
+		expect(store.rows[0]?.status).toBe("skipped");
+		const result = await buildIssue(
+			{ ...input, replaceSkipped: true },
+			deps(store)
+		);
+		expect(result).toEqual({ issueId: "old-1", status: "made" });
+		expect(store.rows).toHaveLength(1);
+		expect(store.rows[0]?.status).toBe("draft");
+	});
+
+	it("leaves a draft alone with replaceSkipped", async () => {
+		const store = new MemoryIssues();
+		store.rows.push(existing("draft"));
+		const result = await buildIssue(
+			{ now: NOW, period: PERIOD, settings: SETTINGS, replaceSkipped: true },
+			deps(store)
+		);
+		expect(result.status).toBe("exists");
 	});
 
 	it("stores a quiet period as skipped without asking the model", async () => {

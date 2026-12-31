@@ -73,6 +73,32 @@ describe("teamAlerter", () => {
 		]);
 	});
 
+	it("tries again on the next tick when the send failed", async () => {
+		let at = 0;
+		let down = true;
+		const sent: string[] = [];
+		const alert = teamAlerter({
+			log: () => undefined,
+			now: () => at,
+			send: (notice) => {
+				if (down) {
+					return Promise.reject(new Error("useSend down"));
+				}
+				sent.push(notice.subject);
+				return Promise.resolve();
+			},
+		});
+		alert("Newsletter tick failed", "db");
+		await flush();
+		down = false;
+		at += 5 * 60 * 1000;
+		alert("Newsletter tick failed", "db");
+		await flush();
+		alert("Newsletter tick failed", "db");
+		await flush();
+		expect(sent).toEqual(["[Update Night] Newsletter tick failed"]);
+	});
+
 	it("logs a failed send instead of throwing", async () => {
 		const lines: string[] = [];
 		const alert = teamAlerter({

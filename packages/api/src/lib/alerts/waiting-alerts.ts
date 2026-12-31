@@ -56,7 +56,7 @@ export function alertAboutPost(
 }
 
 /** Who wrote the post this reply answers; null for any other post. */
-async function answeredBy(post: WaitingPost) {
+async function answeredBy(post: Pick<WaitingPost, "replyToId" | "type">) {
 	if (post.type !== "reply") {
 		return null;
 	}
@@ -84,9 +84,11 @@ async function readByTheCheck(postIds: string[]): Promise<Set<string>> {
 
 /**
  * Sends the alerts that waited long enough and drops those of a post that is
- * held or deleted, or whose author went private meanwhile. Each post is taken with one atomic update that also reads
- * whether it still shows, so two servers never send an alert twice. Answers
- * how many posts it alerted about.
+ * held or deleted, or whose author went private meanwhile. Each post is taken
+ * with one atomic update that also reads whether it still shows, so two
+ * servers never send an alert twice. What the alert needs is read before that,
+ * so a failed read costs no alert: the post keeps waiting for the next turn.
+ * Answers how many posts it alerted about.
  */
 export async function sendWaitingAlerts(
 	now: Date = new Date(),
@@ -96,8 +98,10 @@ export async function sendWaitingAlerts(
 	const waiting = await CommunityPost.find({ alertsWaitSince: { $lte: now } })
 		.sort({ alertsWaitSince: 1 })
 		.limit(POSTS_PER_TURN)
-		.select("alertsWaitSince")
-		.lean<Pick<WaitingPost, "_id" | "alertsWaitSince">[]>();
+		.select("alertsWaitSince replyToId type")
+		.lean<
+			Pick<WaitingPost, "_id" | "alertsWaitSince" | "replyToId" | "type">[]
+		>();
 	if (waiting.length === 0) {
 		return 0;
 	}
@@ -110,33 +114,53 @@ export async function sendWaitingAlerts(
 			(alertsWaitSince?.getTime() ?? 0) <= longAgo
 	);
 	let sent = 0;
-	for (const { _id } of ready) {
-		// Without a new `updatedAt`: the post itself did not change.
-		const post = await CommunityPost.findOneAndUpdate(
-			{ _id, alertsWaitSince: { $lte: now } },
-			{ $unset: { alertsWaitSince: 1 } },
-			{ timestamps: false }
-		).lean<WaitingPost | null>();
-		if (
-			!post ||
-			post.status !== "published" ||
-			post.deletedAt ||
-			isPrivateTo(post)
-		) {
-			continue;
+	for (const post of ready) {
+		try {
+			sent += (await sendAlertOf(post, now)) ? 1 : 0;
+		} catch (error) {
+			// The posts after it do not wait for this one.
+			logFailure(error);
 		}
-		alertAboutPost(
-			{
-				actorId: post.authorId,
-				actorName: post.authorName,
-				postId: post._id.toString(),
-				text: plainPostText(post.body),
-			},
-			await answeredBy(post)
-		);
-		sent += 1;
 	}
 	return sent;
+}
+
+/** Takes one waiting post and alerts about it; false when it no longer shows. */
+async function sendAlertOf(
+	waiting: Pick<WaitingPost, "_id" | "replyToId" | "type">,
+	now: Date
+): Promise<boolean> {
+	const { CommunityPost } = await import("@updatenight/db");
+	const reply = await answeredBy(waiting);
+	// Without a new `updatedAt`: the post itself did not change.
+	const post = await CommunityPost.findOneAndUpdate(
+		{ _id: waiting._id, alertsWaitSince: { $lte: now } },
+		{ $unset: { alertsWaitSince: 1 } },
+		{ timestamps: false }
+	).lean<WaitingPost | null>();
+	if (
+		!post ||
+		post.status !== "published" ||
+		post.deletedAt ||
+		isPrivateTo(post)
+	) {
+		return false;
+	}
+	alertAboutPost(
+		{
+			actorId: post.authorId,
+			actorName: post.authorName,
+			postId: post._id.toString(),
+			text: plainPostText(post.body),
+		},
+		reply
+	);
+	return true;
+}
+
+function logFailure(error: unknown): void {
+	const name = error instanceof Error ? error.name : "error";
+	console.error(`[alerts] waiting alerts failed: ${name}`);
 }
 
 /**
@@ -154,8 +178,7 @@ export function startWaitingAlerts(): void {
 			await connectedDb();
 			await sendWaitingAlerts();
 		} catch (error) {
-			const name = error instanceof Error ? error.name : "error";
-			console.error(`[alerts] waiting alerts failed: ${name}`);
+			logFailure(error);
 		} finally {
 			busy = false;
 		}

@@ -12,7 +12,7 @@ import { membersWithAlerts } from "./store.ts";
  * follower are also mailed (email.ts), with or without Telegram and push.
  */
 
-/** How many members one post or digest alerts at most. */
+/** How many members one post alerts at most. */
 const FAN_OUT_MAX = 2000;
 const FAN_OUT_BATCH = 20;
 /** One follow alert per follower and member a day, so a follow, unfollow, follow loop does not repeat it. */
@@ -185,39 +185,104 @@ export function fireAlert(work: Promise<void>): void {
 }
 
 const DIGEST_LOOKBACK_MS = 24 * 60 * 60 * 1000;
+/**
+ * How long a server holds an issue without a new batch. Shorter than the
+ * time between two looks, so the next look goes on after a stop.
+ */
+const DIGEST_LOCK_MS = 4 * 60 * 1000;
+
+type Clock = () => Date;
+
+interface DigestIssue {
+	_id: unknown;
+	alertsDoneUpTo?: string;
+	content?: { subject?: string };
+	slug: string;
+}
+
+function digestLock(clock: Clock): Date {
+	return new Date(clock().getTime() + DIGEST_LOCK_MS);
+}
+
+/**
+ * Alerts the members that were not told about this issue yet. Each batch is
+ * noted on the issue before it goes out: nobody is told twice, and a restart
+ * costs at most the batch that was going out.
+ */
+async function alertDigest(
+	issue: DigestIssue,
+	firstLock: Date,
+	clock: Clock
+): Promise<void> {
+	const { NewsletterIssue } = await import("@updatenight/db");
+	const doneUpTo = issue.alertsDoneUpTo ?? "";
+	const members = (await membersWithAlerts())
+		.filter((userId) => userId > doneUpTo)
+		.sort();
+	const message = buildAlert({
+		slug: issue.slug,
+		subject: issue.content?.subject ?? "",
+		type: "digest",
+	});
+	let lock = firstLock;
+	for (let start = 0; start < members.length; start += FAN_OUT_BATCH) {
+		const batch = members.slice(start, start + FAN_OUT_BATCH);
+		const nextLock = digestLock(clock);
+		const { matchedCount } = await NewsletterIssue.updateOne(
+			{ _id: issue._id, alertsLockUntil: lock },
+			{ $set: { alertsDoneUpTo: batch.at(-1), alertsLockUntil: nextLock } }
+		);
+		if (matchedCount === 0) {
+			// Another server took the issue over.
+			return;
+		}
+		lock = nextLock;
+		await Promise.all(batch.map((userId) => deliverAlert(userId, message)));
+	}
+	await NewsletterIssue.updateOne(
+		{ _id: issue._id, alertsLockUntil: lock },
+		{
+			$set: { alertsSentAt: clock() },
+			$unset: { alertsDoneUpTo: 1, alertsLockUntil: 1 },
+		}
+	);
+}
 
 /**
  * Alerts every member with a channel about issues sent in the last day that
- * no alert went out for yet. Each issue is claimed with one atomic update,
- * so two servers never alert it twice. Answers how many issues it took.
+ * not everybody was told about yet. Each issue is taken with one atomic
+ * update, so two servers never alert it twice. Answers how many it took.
  */
-export async function alertNewDigests(now: Date = new Date()): Promise<number> {
+export async function alertNewDigests(
+	clock: Clock = () => new Date()
+): Promise<number> {
 	if (!enabled("digest")) {
 		return 0;
 	}
 	const { NewsletterIssue } = await import("@updatenight/db");
 	let taken = 0;
 	for (;;) {
+		const now = clock();
+		const lock = digestLock(clock);
 		const issue = (await NewsletterIssue.findOneAndUpdate(
 			{
+				$or: [
+					{ alertsLockUntil: { $exists: false } },
+					{ alertsLockUntil: { $lte: now } },
+				],
 				alertsSentAt: { $exists: false },
 				sentAt: { $gte: new Date(now.getTime() - DIGEST_LOOKBACK_MS) },
 				status: "sent",
 			},
-			{ $set: { alertsSentAt: now } },
+			{ $set: { alertsLockUntil: lock } },
 			{ sort: { sentAt: 1 } }
 		)
-			.select("slug content.subject")
-			.lean()) as { content?: { subject?: string }; slug: string } | null;
+			.select("alertsDoneUpTo slug content.subject")
+			.lean()) as DigestIssue | null;
 		if (!issue) {
 			return taken;
 		}
 		taken += 1;
-		const message = buildAlert({
-			slug: issue.slug,
-			subject: issue.content?.subject ?? "",
-			type: "digest",
-		});
-		await deliverToMany(await membersWithAlerts(), message);
+		await alertDigest(issue, lock, clock);
 	}
 }

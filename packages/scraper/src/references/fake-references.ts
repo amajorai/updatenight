@@ -27,6 +27,7 @@ const RANGES: Record<string, (a: unknown, b: unknown) => boolean> = {
 	$gt: (a, b) => sortValue(a) > sortValue(b),
 	$gte: (a, b) => sortValue(a) >= sortValue(b),
 	$lt: (a, b) => sortValue(a) < sortValue(b),
+	$nin: (a, b) => !(b as unknown[]).includes(a),
 };
 
 /** `matches` of the fake store, and one range operator per field. */
@@ -34,6 +35,9 @@ function inRange(doc: Doc, filter: Doc): boolean {
 	return Object.entries(filter).every(([key, condition]) => {
 		if (key === "$and") {
 			return (condition as Doc[]).every((sub) => inRange(doc, sub));
+		}
+		if (key === "$or") {
+			return (condition as Doc[]).some((sub) => inRange(doc, sub));
 		}
 		const [op, operand] = Object.entries(condition ?? {})[0] ?? [];
 		const range = op ? RANGES[op] : undefined;
@@ -71,6 +75,9 @@ class FakeRunJobs extends FakeJobs {
 	private apply(doc: Doc, update: UpdateSpec): void {
 		for (const [path, value] of Object.entries(update.$set ?? {})) {
 			setDotted(doc, path, value);
+		}
+		for (const path of Object.keys(update.$unset ?? {})) {
+			Reflect.deleteProperty(doc, path);
 		}
 		for (const [path, value] of Object.entries(update.$push ?? {})) {
 			doc[path] = [...((doc[path] as unknown[]) ?? []), value];

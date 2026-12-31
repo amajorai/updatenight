@@ -110,6 +110,8 @@ export function tickKinds(
 export interface TickIssue {
 	id: string;
 	status: IssueStatus;
+	/** When the issue was last written. */
+	updatedAt?: Date;
 }
 
 export interface TickDeps {
@@ -145,6 +147,24 @@ export interface TickReport {
 	started: string[];
 }
 
+/**
+ * Whether the period was skipped for too few picks before its send was due.
+ * What came in since may fill it, so it is looked at once more. That look
+ * writes the issue again, which moves `updatedAt` past the send time.
+ */
+function skippedTooEarly(
+	issue: TickIssue,
+	period: IssuePeriod,
+	now: Date
+): boolean {
+	return (
+		issue.status === "skipped" &&
+		issue.updatedAt !== undefined &&
+		issue.updatedAt < period.scheduledAt &&
+		period.scheduledAt <= now
+	);
+}
+
 /** Makes the issue of a period when it has none; answers it as stored. */
 async function draftOf(
 	period: IssuePeriod,
@@ -153,10 +173,15 @@ async function draftOf(
 	report: TickReport
 ): Promise<TickIssue | null> {
 	const found = await deps.findIssue(period.kind, period.periodKey);
-	if (found) {
+	const again = found !== null && skippedTooEarly(found, period, input.now);
+	if (found && !again) {
 		return found;
 	}
-	const built = await deps.build({ ...input, period });
+	const built = await deps.build({
+		...input,
+		period,
+		...(again ? { replaceSkipped: true } : {}),
+	});
 	if (built.status === "made") {
 		report.made.push(period.slug);
 	} else if (built.status === "empty") {
@@ -241,7 +266,23 @@ async function tickNext(kind: NewsletterKind, tick: KindTick): Promise<void> {
 	}
 }
 
-/** One look at the clock. The caller holds the lease. */
+/** Runs one step. A failure is kept, so the steps after it still run. */
+async function attempt(
+	failures: string[],
+	step: string,
+	work: () => Promise<void>
+): Promise<void> {
+	try {
+		await work();
+	} catch (error) {
+		failures.push(`${step}: ${errorText(error, 150)}`);
+	}
+}
+
+/**
+ * One look at the clock. The caller holds the lease. A step that fails does
+ * not stop the others; the tick throws at the end, so the team hears of it.
+ */
 export async function runNewsletterTick(
 	now: Date,
 	env: Env,
@@ -267,25 +308,35 @@ export async function runNewsletterTick(
 		sendOpen: sendBlockers(env).length === 0,
 	};
 	const kinds = deps.kinds ?? tickKinds(DAILY_DIGEST_SOLD, forYouEnabled(env));
+	const failures: string[] = [];
 	if (read.settings.enabled) {
 		for (const kind of kinds) {
-			await tickDue(kind, tick);
-			await tickNext(kind, tick);
+			await attempt(failures, `${kind} due`, () => tickDue(kind, tick));
+			await attempt(failures, `${kind} next`, () => tickNext(kind, tick));
 		}
 	}
 	if (tick.sendOpen) {
-		report.resumed = await deps.resume();
-		report.importConfirmations = await deps.confirmImports();
+		await attempt(failures, "resume", async () => {
+			report.resumed = await deps.resume();
+		});
+		await attempt(failures, "import confirmations", async () => {
+			report.importConfirmations = await deps.confirmImports();
+		});
 	}
 	if (read.settings.enabled) {
 		const blockers = sendBlockers(env);
 		for (const kind of kinds) {
-			await checkOverdue(kind, tick, blockers);
+			await attempt(failures, `${kind} overdue check`, () =>
+				checkOverdue(kind, tick, blockers)
+			);
 		}
 	}
 	const summary = tickSummary(report);
 	if (summary) {
 		deps.log(summary);
+	}
+	if (failures.length > 0) {
+		throw new Error(failures.join("; "));
 	}
 	return report;
 }

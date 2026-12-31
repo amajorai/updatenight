@@ -117,6 +117,10 @@ const newsletterIssueSchema = new Schema(
 		sentAt: { type: Date },
 		// When the alerts about this issue went out (packages/api/src/lib/alerts).
 		alertsSentAt: { type: Date },
+		// While they go out: the last member told (members are told in the order
+		// of their ids), and until when the server that tells them holds the issue.
+		alertsDoneUpTo: { type: String },
+		alertsLockUntil: { type: Date },
 		haltReason: { type: String },
 		// The admin that edited the words, when one did.
 		editedBy: { type: String },

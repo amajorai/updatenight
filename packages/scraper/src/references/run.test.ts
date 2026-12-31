@@ -2,6 +2,7 @@ import { describe, expect, test } from "bun:test";
 import {
 	type Doc,
 	FakeLimitError,
+	FIXED_NOW,
 	okPage,
 	payloadOf,
 } from "../bulk/fake-store.ts";
@@ -314,6 +315,34 @@ describe("starting a reference import", () => {
 		expect(fake.jobs.get("dead").status).toBe("failed");
 		fake.jobs.docs.delete("live");
 		expect((await run(fake)).status).toBe("done");
+	});
+
+	test("a run that a restart cut off blocks for minutes, not hours", async () => {
+		const fake = fakeReferences();
+		const running = { sourceKind: "reference", status: "running" };
+		const silent = new Date(FIXED_NOW.getTime() - 6 * 60 * 1000);
+		fake.jobs.seed("cut-off", {
+			...running,
+			aliveAt: silent,
+			createdAt: hoursAgo(1),
+		});
+		const job = await run(fake);
+		expect(job).toMatchObject({ claim: "reference", status: "done" });
+		expect(fake.jobs.get("cut-off").status).toBe("failed");
+	});
+
+	test("a long run that still works is not closed", async () => {
+		const fake = fakeReferences();
+		fake.jobs.seed("long", {
+			aliveAt: FIXED_NOW,
+			createdAt: hoursAgo(4),
+			sourceKind: "reference",
+			status: "running",
+		});
+		await expect(
+			startReferenceImport("hand", {}, fake.deps)
+		).rejects.toMatchObject({ jobId: "long" });
+		expect(fake.jobs.get("long").status).toBe("running");
 	});
 
 	test("the scheduler starts a run only when the interval has passed", async () => {

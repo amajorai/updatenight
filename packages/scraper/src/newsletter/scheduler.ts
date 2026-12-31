@@ -41,9 +41,11 @@ async function findIssue(
 	periodKey: string
 ): Promise<TickIssue | null> {
 	const row = await NewsletterIssue.findOne({ kind, periodKey })
-		.select("_id status")
-		.lean<{ _id: unknown; status: IssueStatus } | null>();
-	return row ? { id: String(row._id), status: row.status } : null;
+		.select("_id status updatedAt")
+		.lean<{ _id: unknown; status: IssueStatus; updatedAt?: Date } | null>();
+	return row
+		? { id: String(row._id), status: row.status, updatedAt: row.updatedAt }
+		: null;
 }
 
 /** The lease collection of the database, as the lease functions call it. */

@@ -16,6 +16,7 @@ import { runExtract } from "../bulk/extract.ts";
 import type { ShareKind } from "../bulk/shares.ts";
 import { runTriage } from "../bulk/triage.ts";
 import { errorMessage } from "../error-text.ts";
+import { claimJob, withSignOfLife } from "../job-life.ts";
 import {
 	loadReferenceSettings,
 	MAX_REFERENCE_LIMIT,
@@ -30,8 +31,6 @@ import { closeArticles, dropWithdrawn, queueLinks } from "./queue.ts";
 
 export const REFERENCE_SOURCE_KIND = "reference";
 const KINDS: readonly ShareKind[] = ["reference"];
-/** A run still marked running after this long died with its process. */
-const STALE_RUN_MS = 3 * 60 * 60 * 1000;
 /** Parallel AI calls of a run; small, the server serves visitors too. */
 const AI_CONCURRENCY = 4;
 
@@ -179,43 +178,30 @@ async function finishJob(
 	);
 }
 
-/** Marks runs left running by a stopped process as failed; answers the live one. */
-async function liveRun(pipeline: PipelineDeps): Promise<string | null> {
-	const { ScrapeJob } = pipeline.models;
-	const unfinished = { sourceKind: REFERENCE_SOURCE_KIND, status: "running" };
-	await ScrapeJob.updateMany(
-		{
-			...unfinished,
-			createdAt: { $lt: new Date(pipeline.now().getTime() - STALE_RUN_MS) },
-		},
-		{
-			$set: { completedAt: pipeline.now(), status: "failed" },
-			$push: { errors: "Stopped without finishing (the process ended)" },
-		}
-	);
-	const live = await ScrapeJob.findOne(unfinished).select({ _id: 1 }).lean();
-	return live ? String(live._id) : null;
-}
-
+/** The job of a new run; one of another server that still works blocks it. */
 async function createJob(
 	pipeline: PipelineDeps,
 	trigger: ReferenceTrigger
 ): Promise<string> {
 	await pipeline.connect();
-	const live = await liveRun(pipeline);
-	if (live) {
-		throw new ReferenceImportBusyError(live);
+	const { jobId, started } = await claimJob(
+		pipeline.models.ScrapeJob,
+		REFERENCE_SOURCE_KIND,
+		{
+			status: "running",
+			sourceKind: REFERENCE_SOURCE_KIND,
+			stage: REFERENCE_SOURCE_KIND,
+			inputSize: 0,
+			extractedCount: 0,
+			errors: [],
+			stats: { trigger },
+		},
+		{ now: pipeline.now, same: { sourceKind: REFERENCE_SOURCE_KIND } }
+	);
+	if (!started) {
+		throw new ReferenceImportBusyError(jobId);
 	}
-	const job = await pipeline.models.ScrapeJob.create({
-		status: "running",
-		sourceKind: REFERENCE_SOURCE_KIND,
-		stage: REFERENCE_SOURCE_KIND,
-		inputSize: 0,
-		extractedCount: 0,
-		errors: [],
-		stats: { trigger },
-	});
-	return String(job._id);
+	return jobId;
 }
 
 /**
@@ -245,7 +231,9 @@ export async function startReferenceImport(
 		const { pipeline } = deps;
 		const jobId = await createJob(pipeline, trigger);
 		pipeline.log(`reference import ${jobId} started (${trigger})`);
-		const done = runSteps(deps, jobId, options)
+		const done = withSignOfLife(pipeline.models.ScrapeJob, jobId, () =>
+			runSteps(deps, jobId, options)
+		)
 			.then(
 				() => finishJob(pipeline, jobId, null),
 				(error: unknown) => {

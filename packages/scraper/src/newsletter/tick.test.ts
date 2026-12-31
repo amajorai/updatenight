@@ -186,6 +186,67 @@ describe("runNewsletterTick", () => {
 	});
 });
 
+describe("a step of the tick that fails", () => {
+	it("does not stop the other kinds, the running sends or the late alert", async () => {
+		const { deps, built, resumes, confirmRuns } = fakeDeps();
+		const { build } = deps;
+		const alerts: string[] = [];
+		deps.alert = (subject) => alerts.push(subject);
+		deps.kinds = ["weekly", "daily"];
+		deps.build = (input) =>
+			input.period.kind === "weekly"
+				? Promise.reject(new Error("picks not readable"))
+				: build(input);
+		await expect(runNewsletterTick(sgt(19, 30), SENDING, deps)).rejects.toThrow(
+			"weekly due: picks not readable"
+		);
+		expect(built).toContain("daily-2026-12-05");
+		expect(resumes()).toBe(1);
+		expect(confirmRuns()).toBe(1);
+		expect(alerts).toEqual(["Newsletter weekly-2026-12-05 is overdue"]);
+	});
+
+	it("does not keep the import confirmations back", async () => {
+		const { deps, confirmRuns } = fakeDeps();
+		deps.resume = () => Promise.reject(new Error("provider down"));
+		await expect(runNewsletterTick(sgt(10, 5), SENDING, deps)).rejects.toThrow(
+			"resume: provider down"
+		);
+		expect(confirmRuns()).toBe(1);
+	});
+});
+
+describe("a period skipped for too few picks", () => {
+	const skipped = (updatedAt: Date) =>
+		fakeDeps({
+			"weekly:2026-12-05": { id: "quiet", status: "skipped", updatedAt },
+		});
+
+	it("is looked at again once its send is due", async () => {
+		const { deps, started } = skipped(sgt(-14));
+		const { build } = deps;
+		const inputs: BuildIssueInput[] = [];
+		deps.build = (input) => {
+			inputs.push(input);
+			return build(input);
+		};
+		deps.kinds = ["weekly"];
+		await runNewsletterTick(sgt(9, 55), SENDING, deps);
+		expect(inputs).toEqual([]);
+		await runNewsletterTick(sgt(10, 5), SENDING, deps);
+		expect(inputs).toMatchObject([{ replaceSkipped: true }]);
+		expect(started).toEqual(["id-weekly-2026-12-05"]);
+	});
+
+	it("stays skipped when that look found too little too", async () => {
+		const { deps, built, started } = skipped(sgt(10, 5));
+		deps.kinds = ["weekly"];
+		await runNewsletterTick(sgt(10, 10), SENDING, deps);
+		expect(built).toEqual([]);
+		expect(started).toEqual([]);
+	});
+});
+
 describe("startTickTimer", () => {
 	function timers() {
 		const set: number[] = [];

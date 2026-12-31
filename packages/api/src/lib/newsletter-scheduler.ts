@@ -6,7 +6,7 @@
  * the database acts on a tick, so two replicas never send twice.
  *
  * Failures reach the team: a failed tick or an overdue send emails the team
- * inbox (sendTeamNotice, on useSend), at most once per REPEAT_MS for the
+ * inbox (sendTeamNotice, on useSend), at most once per ALERT_REPEAT_MS for the
  * same subject. A production server whose public newsletter pages are on
  * but whose schedule is off says so at start, in the log and to the team:
  * that is how the weekly of 19 Dec 2026 was missed without a word (#276).
@@ -19,7 +19,10 @@ export const ALERT_REPEAT_MS = 6 * 60 * 60 * 1000;
 
 const NEWSLETTER_LOG = (line: string) => console.info(`[newsletter] ${line}`);
 
-/** Sends team alerts, each subject at most once per ALERT_REPEAT_MS. */
+/**
+ * Sends team alerts, each subject at most once per ALERT_REPEAT_MS. One that
+ * could not be sent does not count, so the next tick tries again.
+ */
 export function teamAlerter(deps: {
 	log: (line: string) => void;
 	now?: () => number;
@@ -38,6 +41,9 @@ export function teamAlerter(deps: {
 			.send({ subject: `[Update Night] ${subject}`, text })
 			.then(() => deps.log(`team alert sent: ${subject}`))
 			.catch((error: unknown) => {
+				if (last.get(subject) === at) {
+					last.delete(subject);
+				}
 				const message = error instanceof Error ? error.message : String(error);
 				deps.log(`team alert NOT sent (${subject}): ${message.slice(0, 200)}`);
 			});

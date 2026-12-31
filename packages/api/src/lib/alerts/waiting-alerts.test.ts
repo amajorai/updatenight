@@ -13,9 +13,19 @@ const MINUTE_MS = 60_000;
 const posts: Doc[] = [];
 const checks: Doc[] = [];
 const sent: Doc[] = [];
+let parentUnreadable = false;
+
+const CommunityPost = memoryModel(posts);
+const { findById } = CommunityPost;
+CommunityPost.findById = (id) => {
+	if (parentUnreadable) {
+		throw new Error("database away");
+	}
+	return findById(id);
+};
 
 mock.module("@updatenight/db", () => ({
-	CommunityPost: memoryModel(posts),
+	CommunityPost,
 	PostCheck: memoryModel(checks),
 }));
 mock.module("./events.ts", () => ({
@@ -48,6 +58,7 @@ const checked = (postId: string, result: string) =>
 beforeEach(() => {
 	checks.length = 0;
 	sent.length = 0;
+	parentUnreadable = false;
 	posts.splice(
 		0,
 		posts.length,
@@ -83,6 +94,22 @@ describe("the alerts about a new post", () => {
 		expect(sent).toMatchObject([
 			{ kind: "reply", parentAuthorId: "ivo", postId: REPLY_ID, text: "Nice" },
 		]);
+	});
+
+	it("wait for the next turn when a read fails, and hold up no other", async () => {
+		find(REPLY_ID).alertsWaitSince = ago(2 * MINUTE_MS);
+		checked(REPLY_ID, "ok");
+		checked(POST_ID, "ok");
+		parentUnreadable = true;
+		expect(await sendWaitingAlerts(NOW, true)).toBe(1);
+		expect(sent).toMatchObject([{ kind: "post", postId: POST_ID }]);
+		parentUnreadable = false;
+		expect(await sendWaitingAlerts(NOW, true)).toBe(1);
+		expect(sent[1]).toMatchObject({
+			kind: "reply",
+			parentAuthorId: "ivo",
+			postId: REPLY_ID,
+		});
 	});
 
 	it("never go out for a post that is held or deleted", async () => {
