@@ -75,6 +75,19 @@ export async function upsertChunks(params: {
 	}
 }
 
+/** Takes entries out of the search index: all vectors of every model. */
+export async function deleteEntryChunks(
+	entryIds: readonly string[]
+): Promise<void> {
+	if (entryIds.length === 0) {
+		return;
+	}
+	await connectPg().query(
+		"DELETE FROM entry_chunks WHERE entry_id = ANY($1::text[])",
+		[entryIds]
+	);
+}
+
 /** @deprecated Use upsertChunks instead */
 export async function upsertEmbedding(params: {
 	entryId: string;

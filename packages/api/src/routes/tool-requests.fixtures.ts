@@ -111,6 +111,7 @@ const createAudit = mock((value: Record<string, unknown>) => {
 export const findUsers = mock((_filter: Record<string, unknown>) =>
 	fakeQuery(() => stubs.users)
 );
+export const indexPublishedEntry = mock((_id: string) => Promise.resolve());
 export const scheduleReview = mock((_id: string) => undefined);
 export const reviewNow = mock((_id: string) => Promise.resolve("done"));
 export class CheckoutNotConfiguredError extends Error {}
@@ -162,6 +163,7 @@ mock.module("@updatenight/db", () => ({
 	User: { find: findUsers },
 	View: { collection: { createIndex: budget.createIndex } },
 }));
+mock.module("../lib/entry-index.ts", () => ({ indexPublishedEntry }));
 mock.module("../lib/tool-request-review-run.ts", () => ({
 	reviewNow,
 	scheduleReview,
@@ -204,6 +206,7 @@ export function resetToolRequestFixtures() {
 		updateEntry,
 		createAudit,
 		findUsers,
+		indexPublishedEntry,
 		scheduleReview,
 		reviewNow,
 	]) {

@@ -5,6 +5,7 @@ import {
 	createEntry,
 	createRequest,
 	findUsers,
+	indexPublishedEntry,
 	jsonBody,
 	resetToolRequestFixtures,
 	restoreToolRequestFixtures,
@@ -143,6 +144,10 @@ describe("admin queue decisions", () => {
 			status: "published",
 			source: { kind: "manual", ref: `tool-request:${ID}` },
 		});
+		// It can be found in search at once, not after the next nightly job.
+		expect(indexPublishedEntry.mock.calls).toEqual([
+			["64b7f0c2a1d3e4f5a6b7c8e0"],
+		]);
 		expect(audits).toEqual([
 			{
 				actorId: ADMIN_ID,
@@ -190,6 +195,7 @@ describe("admin queue decisions", () => {
 
 		expect(response.status).toBe(409);
 		expect(createEntry).not.toHaveBeenCalled();
+		expect(indexPublishedEntry).not.toHaveBeenCalled();
 		expect(audits).toEqual([]);
 	});
 

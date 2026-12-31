@@ -1,5 +1,7 @@
 import { afterEach, beforeEach, describe, expect, it } from "bun:test";
 import { ANON_QUOTAS } from "@updatenight/config";
+import { fakeQuery } from "@updatenight/db/testing/fake-query";
+import { withLoggedErrors } from "../../test-fixtures/logged-errors.ts";
 import {
 	expectAllPass,
 	expectLimitAnswer,
@@ -17,6 +19,7 @@ import {
 	findCalls,
 	getUserTier,
 	providerCall,
+	type Row,
 	resetSearchFixtures,
 	restoreSearchFixtures,
 	type SearchAnswer,
@@ -24,6 +27,9 @@ import {
 	stubs,
 	visitorSearch,
 } from "./search.fixtures.ts";
+
+/** The typed name, in any case, and nothing around it. */
+const APACHE_KAFKA = /^apache KAFKA$/i;
 
 beforeEach(resetSearchFixtures);
 afterEach(restoreSearchFixtures);
@@ -41,7 +47,8 @@ describe("semantic search response contract", () => {
 		});
 		expect(semanticSearch).toHaveBeenCalledWith("pixel art", {
 			kind: undefined,
-			limit: 10,
+			// More than the answer holds: removed entries take no place in it.
+			limit: 30,
 			beforeUncachedEmbedding: undefined,
 		});
 	});
@@ -130,12 +137,134 @@ describe("semantic search response contract", () => {
 		expect(data.items).toHaveLength(1);
 	});
 
+	it("fills the places of removed entries with matches further down", async () => {
+		const live = [1, 2].map((n) => ({
+			...entry,
+			_id: { toString: () => `live-${n}` },
+		}));
+		stubs.resultEntries = live;
+		semanticSearch.mockResolvedValueOnce([
+			{ entryId: "archived-1", score: 0.99 },
+			{ entryId: "archived-2", score: 0.98 },
+			{ entryId: "live-1", score: 0.9 },
+			{ entryId: "live-2", score: 0.8 },
+		]);
+		const response = await accountSearch({ q: "pixel art", limit: 2 });
+		const data = (await response.json()) as SearchAnswer;
+
+		expect(data.items.map((item) => item.entryId)).toEqual([
+			"live-1",
+			"live-2",
+		]);
+		expect(semanticSearch).toHaveBeenCalledTimes(1);
+	});
+
+	it("asks the index once more when removed entries took nearly all places", async () => {
+		const removed = [1, 2, 3].map((n) => ({
+			entryId: `archived-${n}`,
+			score: 0.99,
+		}));
+		semanticSearch.mockResolvedValueOnce(removed);
+		semanticSearch.mockResolvedValueOnce([
+			...removed,
+			{ entryId: "entry-1", score: 0.7 },
+		]);
+		stubs.resultEntries = [];
+		find.mockImplementationOnce(() => fakeQuery([] as Row[]));
+		find.mockImplementationOnce(() => fakeQuery([] as Row[]));
+		find.mockImplementationOnce(() => fakeQuery([entry] as Row[]));
+		const response = await accountSearch({ q: "pixel art", limit: 1 });
+		const data = (await response.json()) as SearchAnswer;
+
+		expect(semanticSearch.mock.calls.map(([, options]) => options)).toEqual([
+			expect.objectContaining({ limit: 3 }),
+			expect.objectContaining({ limit: 15 }),
+		]);
+		expect(data.items).toEqual([
+			expect.objectContaining({ entryId: "entry-1", score: 0.7 }),
+		]);
+	});
+
 	it("rejects a result limit outside the supported range", async () => {
 		const response = await accountSearch({ q: "pixel art", limit: 0 });
 
 		expect(response.status).toBe(400);
 		expect(getUserTier).not.toHaveBeenCalled();
 		expect(semanticSearch).not.toHaveBeenCalled();
+	});
+});
+
+describe("an entry with exactly the searched name", () => {
+	const named = {
+		...entry,
+		_id: { toString: () => "kafka" },
+		name: "Apache Kafka",
+	};
+
+	it("comes first although the index does not know it", async () => {
+		stubs.textRows = [named];
+		const response = await visitorSearch("203.0.113.7", " apache  KAFKA ", {
+			kind: "tool",
+		});
+		const data = (await response.json()) as SearchAnswer;
+
+		expect(data.mode).toBe("semantic");
+		expect(data.items.map((item) => item.entryId)).toEqual([
+			"kafka",
+			"entry-1",
+		]);
+		const lookup = findCalls.find((call) => "$text" in call.filter);
+		expect(lookup?.filter).toEqual({
+			$text: { $search: "apache kafka" },
+			kind: "tool",
+			name: APACHE_KAFKA,
+			status: "published",
+		});
+		expect(lookup?.limit).toBe(24);
+	});
+
+	it("is found when the index finds nothing at all", async () => {
+		stubs.textRows = [named];
+		semanticSearch.mockResolvedValueOnce([]);
+		const data = (await (
+			await visitorSearch("203.0.113.7", "Apache Kafka")
+		).json()) as SearchAnswer;
+
+		expect(data.items.map((item) => item.entryId)).toEqual(["kafka"]);
+	});
+
+	it("is listed once when the index knows it too, within the limit", async () => {
+		stubs.textRows = [named];
+		stubs.resultEntries = [entry, named];
+		semanticSearch.mockResolvedValueOnce([
+			{ entryId: "entry-1", score: 0.95 },
+			{ entryId: "kafka", score: 0.9 },
+		]);
+		const both = (await (
+			await accountSearch({ q: "Apache Kafka", limit: 2 })
+		).json()) as SearchAnswer;
+		expect(both.items.map((item) => item.entryId)).toEqual([
+			"kafka",
+			"entry-1",
+		]);
+
+		const one = (await (
+			await accountSearch({ q: "Apache Kafka", limit: 1 })
+		).json()) as SearchAnswer;
+		expect(one.items.map((item) => item.entryId)).toEqual(["kafka"]);
+	});
+
+	it("is left out when its lookup fails, and the search still answers", async () => {
+		stubs.textFailure = new Error("text index required");
+		const { result, lines } = await withLoggedErrors(() =>
+			visitorSearch("203.0.113.7", "Apache Kafka")
+		);
+		const data = (await result.json()) as SearchAnswer;
+
+		expect(result.status).toBe(200);
+		expect(data.items.map((item) => item.entryId)).toEqual(["entry-1"]);
+		expect(lines).toHaveLength(1);
+		expect(lines[0]).not.toContain("Kafka");
 	});
 });
 

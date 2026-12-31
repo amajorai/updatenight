@@ -6,6 +6,7 @@ import type {
 import { Hono } from "hono";
 import { z } from "zod";
 import { connectedDb } from "../lib/connected-db.ts";
+import { indexPublishedEntry } from "../lib/entry-index.ts";
 import { notifyEntriesPublished } from "../lib/indexnow-publish.ts";
 import { entryIdSchema } from "../lib/public-writes.ts";
 import {
@@ -299,6 +300,9 @@ queue.post("/:id/approve", zValidator("json", approveInput), async (c) => {
 	});
 	notifyEntriesPublished([entry.entryId]).catch(() => {
 		/* fire-and-forget, off unless INDEXNOW_ENABLED */
+	});
+	indexPublishedEntry(entry.entryId).catch(() => {
+		/* fire-and-forget, a failure is logged there */
 	});
 	return c.json({ ok: true, entry });
 });

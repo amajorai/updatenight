@@ -235,6 +235,7 @@ export { Waitlist } from "./models/waitlist.model.ts";
 export {
 	bootstrapPg,
 	connectPg,
+	deleteEntryChunks,
 	embeddedEntryIds,
 	getCachedQueryEmbedding,
 	hasEntryVectors,

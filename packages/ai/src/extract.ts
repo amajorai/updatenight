@@ -225,6 +225,29 @@ export async function classifyAndExtractUrl(
 	return newsResult;
 }
 
+type IndexedEntry = Parameters<typeof import("./embed.ts").embedEntry>[0];
+
+/** Puts an entry into the search index. A failure is logged, never thrown. */
+async function indexEntry(entry: IndexedEntry): Promise<void> {
+	try {
+		const { embedEntry } = await import("./embed.ts");
+		await embedEntry(entry);
+	} catch (embedErr) {
+		// embedding failure is non-fatal, but must be visible for diagnosis
+		const msg = embedErr instanceof Error ? embedErr.message : String(embedErr);
+		console.error(`[ai] embedEntry ${entry._id} failed:`, msg);
+	}
+}
+
+/** Without the AI step a public entry is still found by what it says now. */
+async function indexUnprocessed(
+	entry: IndexedEntry & { status?: string }
+): Promise<void> {
+	if (entry.status === "published") {
+		await indexEntry(entry);
+	}
+}
+
 export async function processEntryById(
 	entryId: string
 ): Promise<{ ok: boolean; error?: string }> {
@@ -268,22 +291,12 @@ export async function processEntryById(
 
 		await Entry.findByIdAndUpdate(entryId, { $set: merged });
 
-		const { embedEntry } = await import("./embed.ts");
-		await embedEntry({
-			_id: entryId,
-			kind: entry.kind,
-			...merged,
-		}).catch((embedErr) => {
-			// embedding failure is non-fatal, but must be visible for diagnosis
-			const msg =
-				embedErr instanceof Error ? embedErr.message : String(embedErr);
-			console.error(`[ai] embedEntry ${entryId} failed:`, msg);
-		});
-
+		await indexEntry({ _id: entryId, kind: entry.kind, ...merged });
 		return { ok: true };
 	} catch (err) {
 		const error = err instanceof Error ? err.message : String(err);
 		console.error(`[ai] processEntryById ${entryId} failed:`, error);
+		await indexUnprocessed({ ...entry, _id: entryId });
 		return { ok: false, error };
 	}
 }

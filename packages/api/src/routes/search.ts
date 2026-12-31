@@ -6,7 +6,12 @@ import { Hono } from "hono";
 import { z } from "zod";
 import { connectedDb } from "../lib/connected-db.ts";
 import { withEntryBrands } from "../lib/entry-brands.ts";
-import { runKeywordSearch, TEXT_SCORE } from "../lib/keyword-search.ts";
+import {
+	planKeywordSearch,
+	runKeywordSearch,
+	sameText,
+	TEXT_SCORE,
+} from "../lib/keyword-search.ts";
 import {
 	admitAnonymousSearch,
 	admitKeywordSearch,
@@ -70,9 +75,12 @@ function githubStars(github: unknown): { stars: number } | undefined {
 	return typeof stars === "number" ? { stars } : undefined;
 }
 
+const idOf = (entry: EntryRow) =>
+	(entry._id as { toString(): string }).toString();
+
 // One item of the answer, the same in both modes.
 function toItem(entry: EntryRow, score: number): EntryRow {
-	const id = (entry._id as { toString(): string }).toString();
+	const id = idOf(entry);
 	return {
 		_id: id,
 		entryId: id,
@@ -140,6 +148,89 @@ async function chargeSemanticSearch(
 	return null;
 }
 
+type EntryModel = typeof import("@updatenight/db").Entry;
+
+// The index still knows entries that were archived or merged. It is asked for
+// more entries than the answer holds, so that those take no place in it.
+const INDEX_MARGIN = 3;
+// Asked once more with this one when the first answer held too many of them.
+const WIDE_INDEX_MARGIN = 15;
+
+// Only published entries are ever returned, to visitors and accounts.
+function publishedFilter(body: SearchBody): Record<string, unknown> {
+	return body.kind
+		? { status: "published", kind: body.kind }
+		: { status: "published" };
+}
+
+/** The published entries among the ids the index named, in that order. */
+async function publishedEntries(
+	Entry: EntryModel,
+	body: SearchBody,
+	ids: string[]
+): Promise<EntryRow[]> {
+	if (ids.length === 0) {
+		return [];
+	}
+	const rows = (await Entry.find(
+		{ _id: { $in: ids }, ...publishedFilter(body) },
+		LIST_FIELDS
+	).lean()) as EntryRow[];
+	const byId = new Map(rows.map((row) => [idOf(row), row]));
+	return ids.flatMap((id) => byId.get(id) ?? []);
+}
+
+/**
+ * The published entries whose name is the query, in any case. The index may
+ * not know them yet. The text index finds the candidates; a failure only
+ * leaves these entries out.
+ */
+async function entriesNamed(
+	Entry: EntryModel,
+	body: SearchBody
+): Promise<EntryRow[]> {
+	const plan = planKeywordSearch(body.q);
+	if (!plan) {
+		return [];
+	}
+	try {
+		return (await Entry.find(
+			{
+				...publishedFilter(body),
+				$text: { $search: plan.textSearch },
+				name: sameText(plan.query),
+			},
+			LIST_FIELDS
+		)
+			.sort({ _id: 1 })
+			.limit(body.limit)
+			.lean()) as EntryRow[];
+	} catch (error) {
+		logSearchFailure("name lookup failed, left out", error, body.q);
+		return [];
+	}
+}
+
+/** Entries with the searched name first, then the others, each one once. */
+function rankedItems(
+	named: EntryRow[],
+	found: EntryRow[],
+	scores: Map<string, number>,
+	limit: number
+): EntryRow[] {
+	const scoreOf = (entry: EntryRow) => scores.get(idOf(entry)) ?? 0;
+	const items = new Map<string, EntryRow>();
+	for (const entry of named.toSorted((a, b) => scoreOf(b) - scoreOf(a))) {
+		items.set(idOf(entry), toItem(entry, 1));
+	}
+	for (const entry of found) {
+		if (!items.has(idOf(entry))) {
+			items.set(idOf(entry), toItem(entry, scoreOf(entry)));
+		}
+	}
+	return [...items.values()].slice(0, limit);
+}
+
 // Search by meaning. Returns null when the semantic call failed, so that the
 // caller answers by keywords instead.
 async function semanticAnswer(
@@ -153,16 +244,25 @@ async function semanticAnswer(
 	]);
 	await connectMongo();
 
-	let searchResults: Awaited<ReturnType<typeof semanticSearch>>;
-	try {
-		searchResults = await semanticSearch(body.q, {
+	const askIndex = (limit: number) =>
+		semanticSearch(body.q, {
 			kind: body.kind,
-			limit: body.limit,
+			limit,
 			// Visitors share one daily budget of provider calls. It is
 			// charged only when the query is not in the cache, right
 			// before the call. Accounts are bounded by their own limit.
 			beforeUncachedEmbedding: user ? undefined : reserveAnonymousEmbedding,
 		});
+	const load = (results: Awaited<ReturnType<typeof askIndex>>) =>
+		publishedEntries(
+			Entry,
+			body,
+			results.map((result) => result.entryId)
+		);
+
+	let results: Awaited<ReturnType<typeof askIndex>>;
+	try {
+		results = await askIndex(body.limit * INDEX_MARGIN);
 	} catch (error) {
 		if (error instanceof SearchLimitError) {
 			return searchLimited(c, error.reason, error.retryAfterSeconds);
@@ -176,32 +276,34 @@ async function semanticAnswer(
 		return null;
 	}
 
-	if (searchResults.length === 0) {
-		return answer(c, [], body.q, "semantic");
-	}
-
-	const entryIds = searchResults.map((r) => r.entryId);
-	const filter: Record<string, unknown> = {
-		_id: { $in: entryIds },
-		// Only published entries are ever returned, to visitors and accounts.
-		status: "published",
-	};
-	if (body.kind) {
-		filter.kind = body.kind;
-	}
-	const entries = (await Entry.find(filter, LIST_FIELDS).lean()) as EntryRow[];
-	const entryMap = new Map(
-		entries.map((e) => [(e._id as { toString(): string }).toString(), e])
-	);
-
-	const items: EntryRow[] = [];
-	for (const result of searchResults) {
-		const entry = entryMap.get(result.entryId);
-		if (entry && items.length < body.limit) {
-			items.push(toItem(entry, result.score));
+	const [firstFound, named] = await Promise.all([
+		load(results),
+		entriesNamed(Entry, body),
+	]);
+	let found = firstFound;
+	if (
+		found.length < body.limit &&
+		results.length >= body.limit * INDEX_MARGIN
+	) {
+		try {
+			// The query is in the cache by now: no provider call.
+			const wider = await askIndex(body.limit * WIDE_INDEX_MARGIN);
+			found = await load(wider);
+			results = wider;
+		} catch (error) {
+			logSearchFailure("wider search failed, answer is short", error, body.q);
 		}
 	}
-	return answer(c, items, body.q, "semantic");
+
+	const scores = new Map(
+		results.map((result) => [result.entryId, result.score])
+	);
+	return answer(
+		c,
+		rankedItems(named, found, scores, body.limit),
+		body.q,
+		"semantic"
+	);
 }
 
 // Search by keywords on the text index. It calls no provider and is charged
@@ -211,11 +313,7 @@ async function keywordAnswer(
 	body: SearchBody
 ): Promise<Response> {
 	const { Entry } = await connectedDb();
-	// Only published entries are ever returned, to visitors and accounts.
-	const base: Record<string, unknown> = { status: "published" };
-	if (body.kind) {
-		base.kind = body.kind;
-	}
+	const base = publishedFilter(body);
 	const { items } = await runKeywordSearch<EntryRow>(
 		body.q,
 		{
