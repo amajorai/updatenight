@@ -1,6 +1,7 @@
 "use client";
 
 import { githubAvatarUrl } from "@updatenight/ui/components/entry-card-media";
+import { EntryLogoImage } from "@updatenight/ui/components/entry-logo-image";
 import { UserAvatar } from "@updatenight/ui/components/user-avatar";
 import { VerifiedMark } from "@updatenight/ui/components/verified-badge";
 import { cn } from "@updatenight/ui/lib/utils";
@@ -109,24 +110,22 @@ function TopPicture({ className, src }: { className?: string; src: string }) {
 /** A picture from another site, square or round. */
 function Picture({
 	className,
+	fallback,
 	src,
 }: {
 	className?: string;
+	/** Shown when there is no picture, or its file does not load. */
+	fallback: ReactNode;
 	src?: string | null;
 }) {
-	if (!src) {
-		return null;
-	}
-	return (
-		// biome-ignore lint/performance/noImgElement: logos and story pictures come from many hosts
-		<img
-			alt=""
+	return src ? (
+		<EntryLogoImage
 			className={cn("bg-white object-cover", className)}
-			height={56}
-			loading="lazy"
+			fallback={fallback}
 			src={src}
-			width={56}
 		/>
+	) : (
+		fallback
 	);
 }
 
@@ -267,13 +266,15 @@ function PublisherBody({ path }: { path: string }) {
 	return (
 		<Shell>
 			<div className="flex items-start justify-between gap-3">
-				{brand.logo ? (
-					<Picture className="size-14 rounded-[14px]" src={brand.logo} />
-				) : (
-					<span className="grid size-14 place-items-center rounded-[14px] bg-frame font-semibold text-[20px] text-foreground/60">
-						{brand.name.charAt(0).toUpperCase()}
-					</span>
-				)}
+				<Picture
+					className="size-14 rounded-[14px]"
+					fallback={
+						<span className="grid size-14 place-items-center rounded-[14px] bg-frame font-semibold text-[20px] text-foreground/60">
+							{brand.name.charAt(0).toUpperCase()}
+						</span>
+					}
+					src={brand.logo}
+				/>
 				<div className="flex items-center gap-1.5">
 					<FollowToggle
 						kind="publisher"
@@ -355,13 +356,15 @@ function EntryBody({ path }: { path: string }) {
 			)}
 			<Shell>
 				<div className="flex items-start justify-between gap-3">
-					{logo ? (
-						<Picture className="size-12 rounded-[12px]" src={logo} />
-					) : (
-						<span className="grid size-12 place-items-center rounded-[12px] bg-frame font-semibold text-[18px] text-foreground/60">
-							{entry.name.charAt(0).toUpperCase()}
-						</span>
-					)}
+					<Picture
+						className="size-12 rounded-[12px]"
+						fallback={
+							<span className="grid size-12 place-items-center rounded-[12px] bg-frame font-semibold text-[18px] text-foreground/60">
+								{entry.name.charAt(0).toUpperCase()}
+							</span>
+						}
+						src={logo}
+					/>
 					<Link className={OPEN} href={entryHref(entry as never)}>
 						Open
 					</Link>
@@ -421,11 +424,11 @@ function NewsBody({ path }: { path: string }) {
 			{src && <TopPicture src={src} />}
 			<Shell>
 				<p className="flex min-w-0 items-center gap-2 text-[13px] text-foreground/60">
-					{outletPicture ? (
-						<Picture className="size-5 rounded-[5px]" src={outletPicture} />
-					) : (
-						<Newspaper aria-hidden="true" className="size-4" />
-					)}
+					<Picture
+						className="size-5 rounded-[5px]"
+						fallback={<Newspaper aria-hidden="true" className="size-4" />}
+						src={outletPicture}
+					/>
 					<span className="truncate font-medium text-foreground/80">
 						{outletName(story)}
 					</span>

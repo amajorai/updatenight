@@ -1,4 +1,5 @@
 import type { LaunchDayGroup, LaunchItem } from "@updatenight/types/launches";
+import { EntryLogoImage } from "@updatenight/ui/components/entry-logo-image";
 import { cn } from "@updatenight/ui/lib/utils";
 import Link from "next/link";
 import { AVATAR, RULED } from "@/src/components/gallery/gallery-classes";
@@ -11,20 +12,19 @@ export type VotingState = "closed" | "open" | "waiting";
 
 function LaunchIcon({ item }: { item: LaunchItem }) {
 	const icon = sourceIconUrl(item.project.demoUrl ?? "", 128);
-	return icon ? (
-		// biome-ignore lint/performance/noImgElement: small site icon from another host
-		<img
-			alt=""
-			className="size-11 shrink-0 rounded-[22%] bg-background object-cover ring-1 ring-black/5"
-			height={44}
-			loading="lazy"
-			src={icon}
-			width={44}
-		/>
-	) : (
+	const letter = (
 		<span aria-hidden="true" className={cn(AVATAR, "size-11 text-[15px]")}>
 			{item.project.title.slice(0, 1).toUpperCase()}
 		</span>
+	);
+	return icon ? (
+		<EntryLogoImage
+			className="size-11 shrink-0 rounded-[22%] bg-background object-cover ring-1 ring-black/5"
+			fallback={letter}
+			src={icon}
+		/>
+	) : (
+		letter
 	);
 }
 

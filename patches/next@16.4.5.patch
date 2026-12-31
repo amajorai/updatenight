@@ -102,3 +102,113 @@ index 07356e5797bd9b43ead91802e5931289aae50f13..4689068c43913ae2e29eae3c0744cd29
              varyParams = null;
          } else {
              // The data is fully cached.
+diff --git a/dist/esm/server/image-optimizer.js b/dist/esm/server/image-optimizer.js
+index 8e9784f5dd90bb8b5c1a8824723d594dbf87934b..811c398c80dbda37e7cddeeb4223796893978773 100644
+--- a/dist/esm/server/image-optimizer.js
++++ b/dist/esm/server/image-optimizer.js
+@@ -566,7 +566,41 @@ function decodeResponseBody(res, href) {
+     ], ()=>{});
+     return decoders[decoders.length - 1];
+ }
++// Update Night patch (patches/next@16.4.5.patch): only pictures that load are
++// cached, so one that is gone (404, 410) or refused (401, 403) was asked for
++// again on every view and at every size. Its answer is now remembered.
++const HOUR_MS = 3600000;
++const DEAD_IMAGE_MS = {
++    401: 6 * HOUR_MS,
++    403: 6 * HOUR_MS,
++    404: 24 * HOUR_MS,
++    410: 24 * HOUR_MS
++};
++const MAX_DEAD_IMAGES = 1000;
++const deadImages = new Map();
+ export async function fetchExternalImage(href, dangerouslyAllowLocalIP, maximumResponseBody, count = 3) {
++    const dead = deadImages.get(href);
++    if (dead && Date.now() < dead.until) {
++        throw new ImageError(dead.statusCode, '"url" parameter is valid but upstream response is invalid');
++    }
++    try {
++        return await requestExternalImage(href, dangerouslyAllowLocalIP, maximumResponseBody, count);
++    } catch (err) {
++        const keepMs = err instanceof ImageError && DEAD_IMAGE_MS[err.statusCode];
++        if (keepMs) {
++            deadImages.delete(href);
++            if (deadImages.size >= MAX_DEAD_IMAGES) {
++                deadImages.delete(deadImages.keys().next().value);
++            }
++            deadImages.set(href, {
++                statusCode: err.statusCode,
++                until: Date.now() + keepMs
++            });
++        }
++        throw err;
++    }
++}
++async function requestExternalImage(href, dangerouslyAllowLocalIP, maximumResponseBody, count) {
+     const url = new URL(href);
+     // `URL.hostname` keeps the brackets around an IPv6 literal, the socket does not
+     const hostname = url.hostname.replace(/^\[|\]$/g, '');
+@@ -624,7 +658,7 @@ export async function fetchExternalImage(href, dangerouslyAllowLocalIP, maximumR
+             throw new ImageError(508, '"url" parameter is valid but upstream response is invalid');
+         }
+         const redirect = new URL(locationHeader, href).href;
+-        return fetchExternalImage(redirect, dangerouslyAllowLocalIP, maximumResponseBody, count - 1);
++        return requestExternalImage(redirect, dangerouslyAllowLocalIP, maximumResponseBody, count - 1);
+     }
+     if (statusCode < 200 || statusCode > 299) {
+         res.destroy();
+diff --git a/dist/server/image-optimizer.js b/dist/server/image-optimizer.js
+index 64a567edb27010733751ce087d7d43b64ad24c7f..54042e5eeab512a372c9facba3a4630dda8b378f 100644
+--- a/dist/server/image-optimizer.js
++++ b/dist/server/image-optimizer.js
+@@ -643,7 +643,41 @@ function decodeResponseBody(res, href) {
+     ], ()=>{});
+     return decoders[decoders.length - 1];
+ }
++// Update Night patch (patches/next@16.4.5.patch): only pictures that load are
++// cached, so one that is gone (404, 410) or refused (401, 403) was asked for
++// again on every view and at every size. Its answer is now remembered.
++const HOUR_MS = 3600000;
++const DEAD_IMAGE_MS = {
++    401: 6 * HOUR_MS,
++    403: 6 * HOUR_MS,
++    404: 24 * HOUR_MS,
++    410: 24 * HOUR_MS
++};
++const MAX_DEAD_IMAGES = 1000;
++const deadImages = new Map();
+ async function fetchExternalImage(href, dangerouslyAllowLocalIP, maximumResponseBody, count = 3) {
++    const dead = deadImages.get(href);
++    if (dead && Date.now() < dead.until) {
++        throw new _imageerror.ImageError(dead.statusCode, '"url" parameter is valid but upstream response is invalid');
++    }
++    try {
++        return await requestExternalImage(href, dangerouslyAllowLocalIP, maximumResponseBody, count);
++    } catch (err) {
++        const keepMs = err instanceof _imageerror.ImageError && DEAD_IMAGE_MS[err.statusCode];
++        if (keepMs) {
++            deadImages.delete(href);
++            if (deadImages.size >= MAX_DEAD_IMAGES) {
++                deadImages.delete(deadImages.keys().next().value);
++            }
++            deadImages.set(href, {
++                statusCode: err.statusCode,
++                until: Date.now() + keepMs
++            });
++        }
++        throw err;
++    }
++}
++async function requestExternalImage(href, dangerouslyAllowLocalIP, maximumResponseBody, count) {
+     const url = new URL(href);
+     // `URL.hostname` keeps the brackets around an IPv6 literal, the socket does not
+     const hostname = url.hostname.replace(/^\[|\]$/g, '');
+@@ -701,7 +735,7 @@ async function fetchExternalImage(href, dangerouslyAllowLocalIP, maximumResponse
+             throw new _imageerror.ImageError(508, '"url" parameter is valid but upstream response is invalid');
+         }
+         const redirect = new URL(locationHeader, href).href;
+-        return fetchExternalImage(redirect, dangerouslyAllowLocalIP, maximumResponseBody, count - 1);
++        return requestExternalImage(redirect, dangerouslyAllowLocalIP, maximumResponseBody, count - 1);
+     }
+     if (statusCode < 200 || statusCode > 299) {
+         res.destroy();

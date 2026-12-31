@@ -7,6 +7,7 @@ import type {
 	QuickSearchReply,
 	QuickSearchResult,
 } from "@updatenight/types";
+import { EntryLogoImage } from "@updatenight/ui/components/entry-logo-image";
 import { UserAvatar } from "@updatenight/ui/components/user-avatar";
 import { cn } from "@updatenight/ui/lib/utils";
 import { CornerDownLeft, Star } from "lucide-react";
@@ -117,24 +118,24 @@ function ProjectRow({
 	project: QuickSearchProject;
 	q: string;
 }) {
+	const letter = (
+		<span
+			aria-hidden="true"
+			className="inline-flex size-7 shrink-0 items-center justify-center rounded-lg bg-muted font-medium text-[13px] text-foreground/60"
+		>
+			{project.name.slice(0, 1).toUpperCase()}
+		</span>
+	);
 	return (
 		<>
 			{project.logo ? (
-				// biome-ignore lint/performance/noImgElement: a 28px logo from many hosts
-				// biome-ignore lint/correctness/useImageSize: sized by the class
-				<img
-					alt=""
+				<EntryLogoImage
 					className="size-7 shrink-0 rounded-lg object-cover"
-					loading="lazy"
+					fallback={letter}
 					src={project.logo}
 				/>
 			) : (
-				<span
-					aria-hidden="true"
-					className="inline-flex size-7 shrink-0 items-center justify-center rounded-lg bg-muted font-medium text-[13px] text-foreground/60"
-				>
-					{project.name.slice(0, 1).toUpperCase()}
-				</span>
+				letter
 			)}
 			<span className="min-w-0 truncate text-foreground/80">
 				<Highlighted q={q} text={project.name} />

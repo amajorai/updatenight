@@ -1,6 +1,7 @@
 "use client";
 
 import { WORLDWIDE } from "@updatenight/types/deals";
+import { EntryLogoImage } from "@updatenight/ui/components/entry-logo-image";
 import { useTimeZone } from "@updatenight/ui/components/time-zone";
 import { cn } from "@updatenight/ui/lib/utils";
 import { ArrowUpRight, BadgeCheck, Check, Copy } from "lucide-react";
@@ -27,22 +28,7 @@ function Logo({
 }) {
 	const frame =
 		"grid size-10 shrink-0 place-items-center overflow-hidden rounded-[10px] ring-1 ring-foreground/8";
-	if (logo) {
-		return (
-			<span className={cn(frame, "bg-white")}>
-				{/* biome-ignore lint/performance/noImgElement: merchant logos come from many hosts */}
-				<img
-					alt=""
-					className="size-full object-cover"
-					height={40}
-					loading="lazy"
-					src={logo}
-					width={40}
-				/>
-			</span>
-		);
-	}
-	return (
+	const letter = (
 		<span
 			aria-hidden="true"
 			className={cn(frame, "un-monogram font-semibold text-[17px]")}
@@ -50,6 +36,15 @@ function Logo({
 		>
 			{name.charAt(0).toUpperCase()}
 		</span>
+	);
+	return logo ? (
+		<EntryLogoImage
+			className={cn(frame, "bg-white object-cover")}
+			fallback={letter}
+			src={logo}
+		/>
+	) : (
+		letter
 	);
 }
 

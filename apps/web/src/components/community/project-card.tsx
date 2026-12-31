@@ -5,6 +5,7 @@ import {
 	MediaPill,
 	RepoTile,
 } from "@updatenight/ui/components/entry-card-media";
+import { EntryLogoImage } from "@updatenight/ui/components/entry-logo-image";
 import { VerifiedMark } from "@updatenight/ui/components/verified-badge";
 import { cn } from "@updatenight/ui/lib/utils";
 import { Code2, Globe2 } from "lucide-react";
@@ -50,14 +51,10 @@ function SiteTile({ project }: { project: ShowcaseProject }) {
 	return (
 		<div className="flex size-full flex-col items-center justify-center gap-3 bg-frame px-6 text-center">
 			{icon && (
-				// biome-ignore lint/performance/noImgElement: small site icon from another host
-				<img
-					alt=""
+				<EntryLogoImage
 					className="size-12 rounded-[22%] bg-background object-cover ring-1 ring-black/5"
-					height={48}
-					loading="lazy"
+					fallback={null}
 					src={icon}
-					width={48}
 				/>
 			)}
 			<span className="line-clamp-2 max-w-full break-words font-display text-2xl text-frame-ink/80 leading-tight">

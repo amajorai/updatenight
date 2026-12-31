@@ -1,3 +1,4 @@
+import { EntryLogoImage } from "@updatenight/ui/components/entry-logo-image";
 import { cn } from "@updatenight/ui/lib/utils";
 import { ArrowUpRight, Plus } from "lucide-react";
 import type { CSSProperties } from "react";
@@ -38,13 +39,10 @@ function Banner({ deal }: { deal: DealView }) {
 			<div className="relative flex items-center gap-2.5">
 				<span className="grid size-9 place-items-center overflow-hidden rounded-[10px] bg-white font-semibold text-[15px] text-black">
 					{merchant.logo ? (
-						// biome-ignore lint/performance/noImgElement: merchant logos come from many hosts
-						<img
-							alt=""
+						<EntryLogoImage
 							className="size-full object-cover"
-							height={36}
+							fallback={merchant.name.charAt(0).toUpperCase()}
 							src={merchant.logo}
-							width={36}
 						/>
 					) : (
 						merchant.name.charAt(0).toUpperCase()

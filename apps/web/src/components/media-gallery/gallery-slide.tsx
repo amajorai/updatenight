@@ -8,6 +8,7 @@ import {
 	type ViewerHandle,
 	ViewerTrigger,
 } from "@/src/components/media-lightbox/media-lightbox";
+import { useFailedPictures } from "@/src/components/use-failed-pictures";
 import {
 	embedName,
 	embedOf,
@@ -94,14 +95,16 @@ function PictureSlide({
 
 /** The still of a video, over its whole box. */
 function Still({ eager, piece }: { eager: boolean; piece: StackMedia }) {
-	return piece.poster ? (
+	const { usable, watch } = useFailedPictures();
+	const poster = usable(piece.poster);
+	return poster ? (
 		// biome-ignore lint/performance/noImgElement lint/correctness/useImageSize: a small still, some from the video provider's own image host, sized by its box
 		<img
 			alt={piece.alt}
 			className="absolute inset-0 size-full object-cover"
 			decoding="async"
 			loading={eager ? "eager" : "lazy"}
-			src={piece.poster}
+			{...watch(poster)}
 		/>
 	) : null;
 }

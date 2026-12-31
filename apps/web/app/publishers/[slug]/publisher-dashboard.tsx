@@ -4,6 +4,7 @@ import { Button } from "@updatenight/ui/components/button";
 import { Checkbox } from "@updatenight/ui/components/checkbox";
 import { useConfirm } from "@updatenight/ui/components/confirm-dialog";
 import { EmptyState } from "@updatenight/ui/components/empty";
+import { EntryLogoImage } from "@updatenight/ui/components/entry-logo-image";
 import { Input } from "@updatenight/ui/components/input";
 import { Label } from "@updatenight/ui/components/label";
 import { useEffect, useState } from "react";
@@ -210,13 +211,10 @@ export function PublisherDashboard({ orgId }: PublisherDashboardProps) {
 					{tools.map((tool) => (
 						<div className="flex items-center gap-3 px-4 py-3" key={tool._id}>
 							{tool.ogImage && (
-								<img
-									alt=""
-									aria-hidden="true"
+								<EntryLogoImage
 									className="size-9 shrink-0 rounded-[10px] object-cover ring-1 ring-black/[0.06] dark:ring-white/[0.08]"
-									height={32}
+									fallback={null}
 									src={tool.ogImage}
-									width={32}
 								/>
 							)}
 							<div className="min-w-0 flex-1">
