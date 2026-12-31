@@ -19,6 +19,15 @@ describe("pagePreview", () => {
 		});
 	});
 
+	it("decodes hex and decimal codes", () => {
+		expect(
+			pagePreview(
+				URL_OF_PAGE,
+				'<meta property="og:title" content="Ada&#x27;s &#38; Ben&#39;s">'
+			).ogTitle
+		).toBe("Ada's & Ben's");
+	});
+
 	it("falls back to the title tag, and to nothing", () => {
 		expect(
 			pagePreview(URL_OF_PAGE, "İ<title lang=en> Plain </title>").ogTitle

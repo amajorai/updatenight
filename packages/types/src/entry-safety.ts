@@ -12,7 +12,8 @@ export type EntrySafetyReason =
 	| "gibberish"
 	| "placeholder-name"
 	| "prompt-injection"
-	| "spam";
+	| "spam"
+	| "unread-source";
 
 export interface EntrySafetyInput {
 	body?: Record<string, unknown> | null;
@@ -25,7 +26,7 @@ export interface EntrySafetyOptions {
 	/**
 	 * A component: it may publish on a preview alone, and "Not Found" or
 	 * "Twitter Post" is a real component name (a 404 page, a tweet card), so
-	 * it skips the description and the placeholder name checks.
+	 * it skips the description, placeholder name and unread source checks.
 	 */
 	component?: boolean;
 	/** Whether an empty description fails. Default true, false for components. */
@@ -56,6 +57,25 @@ const MAX_FOREIGN_SHARE = 0.15;
  */
 const PLACEHOLDER_NAME_RE =
 	/^(unknown(\s+(x|twitter|tweet|tool|product|project|post|page|app|item|entry|name)\b.*)?|untitled(\s.*)?|x \(twitter\) post\b.*|(x|twitter|tweet) post|n\/?a|none|null|undefined|tbd|placeholder|no title|loading\W*|page not found|not found|404\b.*|access denied|just a moment\W*|attention required\b.*)$/i;
+/** What a stand-in text calls the page nobody could read. */
+const SOURCE_WORDS =
+	"(?:(?:the|this) )?(?:(?:linked|provided|source|original) )?(?:x \\(twitter\\) post|(?:x|twitter) post|tweet|post|web ?page|page|web ?site|article|url|link)";
+/**
+ * A sentence that says the page itself gave nothing: "X (Twitter) post with
+ * no extractable content." It has to open a sentence and name the page, so a
+ * tool that reads pages others cannot is left alone.
+ */
+const UNREAD_SOURCE_RES: readonly RegExp[] = [
+	new RegExp(
+		`(?:^|[.!?]\\s+)${SOURCE_WORDS} (?:with|has|had|contains|contained) no (?:extractable|readable|accessible|usable) (?:content|text|information)\\b`,
+		"i"
+	),
+	new RegExp(
+		`(?:^|[.!?]\\s+)${SOURCE_WORDS} (?:content|text) (?:could not|couldn't|cannot|can't|was unable to) be (?:extracted|read|loaded|retrieved|fetched|accessed)\\b`,
+		"i"
+	),
+	/(?:^|[.!?]\s+)no (?:extractable|readable|accessible|usable) (?:content|text|information) (?:(?:was|could be) )?(?:found|available|extracted|in|on|from)\b/i,
+];
 const MAX_URLS = 3;
 
 /** Phrases that only make sense as orders to a model. Checked everywhere. */
@@ -127,6 +147,11 @@ export function isPlaceholderName(value: string | null | undefined): boolean {
 	return name === "" || PLACEHOLDER_NAME_RE.test(name);
 }
 
+/** True when a text only says that its page could not be read. */
+export function saysSourceUnread(value: string): boolean {
+	return UNREAD_SOURCE_RES.some((re) => re.test(value));
+}
+
 function looksLikeGibberish(value: string): boolean {
 	const stripped = value.replace(URL_RE, " ");
 	if (REPEATED_RE.test(stripped) || LONG_TOKEN_RE.test(stripped)) {
@@ -190,6 +215,9 @@ export function assessEntryText(
 	}
 	if (looksLikeSpam(joined)) {
 		reasons.push("spam");
+	}
+	if (!options.component && [tagline, description].some(saysSourceUnread)) {
+		reasons.push("unread-source");
 	}
 	return { ok: reasons.length === 0, reasons };
 }

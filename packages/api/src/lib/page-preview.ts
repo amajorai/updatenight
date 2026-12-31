@@ -1,3 +1,4 @@
+import { decodeEntities } from "@updatenight/scraper/page-text";
 import { previewMetadata } from "./preview.ts";
 
 /**
@@ -10,23 +11,6 @@ const MAX_TAGS = 400;
 const CAPITALS = /[A-Z]+/g;
 const META_NAME = /\b(?:property|name)\s{0,5}=\s{0,5}["']([^"']{1,80})["']/i;
 const META_CONTENT = /\bcontent\s{0,5}=\s{0,5}(?:"([^"]*)"|'([^']*)')/i;
-
-const HTML_ENTITIES: Record<string, string> = {
-	"&amp;": "&",
-	"&apos;": "'",
-	"&#39;": "'",
-	"&gt;": ">",
-	"&lt;": "<",
-	"&quot;": '"',
-};
-const HTML_ENTITY_PATTERN = /&(amp|apos|#39|gt|lt|quot);/gi;
-
-function decodeHtmlEntities(value: string): string {
-	return value.replace(
-		HTML_ENTITY_PATTERN,
-		(entity) => HTML_ENTITIES[entity.toLowerCase()] ?? entity
-	);
-}
 
 /** ASCII letters only, so every index stays the same as in the page. */
 function lowercase(html: string): string {
@@ -69,7 +53,7 @@ function titleTag(html: string): string | null {
 export function pagePreview(url: string, html: string) {
 	const meta = metaTags(html);
 	const text = (value: string | null | undefined) =>
-		value ? decodeHtmlEntities(value) : null;
+		value ? decodeEntities(value) : null;
 	// Entities are decoded first, so the bounded metadata normalizer validates
 	// the same values the client will receive.
 	return previewMetadata(url, {

@@ -7,6 +7,7 @@ import {
 	type ComponentDemoId,
 	type ComponentPreview,
 } from "@updatenight/types/entry";
+import { decodeEntities } from "./bulk/page-text.ts";
 import type { ComponentLibraryNetwork } from "./component-libraries-fetch.ts";
 
 export const MAX_COMPONENTS_PER_LIBRARY = 400;
@@ -39,15 +40,6 @@ export interface ComponentPageMetadata {
 	video?: string;
 }
 
-function decodeHtml(value: string): string {
-	return value
-		.replace(/&quot;/gi, '"')
-		.replace(/&#39;|&apos;/gi, "'")
-		.replace(/&lt;/gi, "<")
-		.replace(/&gt;/gi, ">")
-		.replace(/&amp;/gi, "&");
-}
-
 function getAttribute(tag: string, name: string): string | undefined {
 	const escapedName = name.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
 	const match = new RegExp(
@@ -55,7 +47,7 @@ function getAttribute(tag: string, name: string): string | undefined {
 		"i"
 	).exec(tag);
 	const value = match?.[1] ?? match?.[2] ?? match?.[3];
-	return value ? decodeHtml(value.trim()) : undefined;
+	return value ? decodeEntities(value.trim()) : undefined;
 }
 
 function extractTagText(html: string, tagName: string): string | undefined {
@@ -69,7 +61,7 @@ function extractTagText(html: string, tagName: string): string | undefined {
 		.replace(/<[^<>]+>/g, " ")
 		.replace(/\s+/g, " ")
 		.trim();
-	return text ? decodeHtml(text) : undefined;
+	return text ? decodeEntities(text) : undefined;
 }
 
 function extractMeta(html: string, key: string): string | undefined {
@@ -239,7 +231,7 @@ function parseComponentAnchor(
 	url.search = "";
 	url.hash = "";
 	return {
-		name: decodeHtml(innerText) || titleFromSlug(slug),
+		name: decodeEntities(innerText).trim() || titleFromSlug(slug),
 		slug,
 		url: url.href,
 	};

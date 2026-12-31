@@ -16,6 +16,9 @@
     "./outreach/*": {
       "default": "./src/outreach/*.ts"
     },
+    "./page-text": {
+      "default": "./src/bulk/page-text.ts"
+    },
     "./skills": {
       "default": "./src/skills/index.ts"
     },

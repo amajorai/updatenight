@@ -3,6 +3,7 @@ import {
 	assertPublicHttpsUrl,
 	type ComponentPageMetadata,
 	chooseComponentPreview,
+	extractPageMetadata,
 	parseComponentLibraryIndex,
 	pinnedLookup,
 } from "./component-libraries.ts";
@@ -35,6 +36,33 @@ describe("component library scrape helpers", () => {
 				url: "https://ui.example.com/docs/components/accordion",
 			},
 		]);
+	});
+
+	it("decodes hex, decimal and named codes in every text it reads", () => {
+		const page = extractPageMetadata(
+			`<h1>Agent&#x27;s &#8220;card&#8221;</h1>
+			<meta property="og:description" content="Vercel&#x27;s icons &amp; Ben&#39;s &#X2F; more">`,
+			"https://ui.example.com/docs/components/agent"
+		);
+		expect(page.title).toBe("Agent's \u201ccard\u201d");
+		expect(page.description).toBe("Vercel's icons & Ben's / more");
+
+		const index = parseComponentLibraryIndex(
+			"https://ui.example.com/docs/components",
+			'<a href="/docs/components/menu">Bob&#x27;s Menu</a>'
+		);
+		expect(index.components.map((component) => component.name)).toEqual([
+			"Bob's Menu",
+		]);
+	});
+
+	it("decodes a text only once", () => {
+		expect(
+			extractPageMetadata(
+				'<meta name="description" content="Writes &amp;#x27; for you">',
+				"https://ui.example.com/docs/components/escape"
+			).description
+		).toBe("Writes &#x27; for you");
 	});
 
 	it("rejects a root URL as a component index", () => {

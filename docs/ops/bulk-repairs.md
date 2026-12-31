@@ -144,3 +144,23 @@ bun run bulk store-pictures --limit 200 --write
 
 A tool without an app is looked at again each time, so give the next part
 `--skip` with the number of tools passed that got no app.
+
+## Component texts with `&#x27;` in them (#679)
+
+The component reader did not know hex codes, so 83 components of 18 libraries
+were stored with `&#x27;` for an apostrophe (counted on 31 Dec 2026). Reading a
+library again replaces the texts. It uses no AI. It also does all else the
+normal sync does: a component that its library no longer has becomes a draft.
+
+```sh
+for library in shadcn-io smoothui chakra-ui aceternity-ui ui-sdk opensource-ui \
+  21st ariakit ariakit-keh3qf libraries-dev cursify-4aqydu heroui heroui-native \
+  radix-primitives player-style skiper-ui reui ui-layouts; do
+  bun run bulk components --library "$library"
+done
+# What is left: total should be 0
+curl -s 'https://api.updatenight.com/api/entries?kind=component&limit=100&q=x27'
+```
+
+This command has no report-only form: it writes at once. A component written by
+hand or by AI keeps its text and has to be edited in the admin pages.

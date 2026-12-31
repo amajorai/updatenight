@@ -5,6 +5,7 @@ import {
 	foreignLetterShare,
 	hasPromptInjection,
 	isPlaceholderName,
+	saysSourceUnread,
 } from "./entry-safety.ts";
 
 const GOOD = {
@@ -75,6 +76,49 @@ describe("isPlaceholderName", () => {
 		for (const name of ["Unkey", "Unknown Worlds", "Home Assistant", "Zen"]) {
 			expect(isPlaceholderName(name)).toBe(false);
 		}
+	});
+});
+
+describe("saysSourceUnread", () => {
+	const STAND_INS = [
+		"X (Twitter) post with no extractable content.",
+		"X (Twitter) post content could not be extracted from the provided page.",
+		"The linked page has no readable text.",
+		"A coding tool. The page content couldn't be loaded.",
+		"No extractable content was found on the page.",
+	];
+
+	test("holds back an entry with a real name and a stand-in text", () => {
+		for (const text of STAND_INS) {
+			expect(saysSourceUnread(text)).toBe(true);
+			expect(assessEntryText({ ...GOOD, tagline: text }).reasons).toEqual([
+				"unread-source",
+			]);
+			expect(assessEntryText({ ...GOOD, description: text }).reasons).toEqual([
+				"unread-source",
+			]);
+		}
+	});
+
+	test("leaves tools that deal with unreadable pages alone", () => {
+		for (const text of [
+			"Reads pages whose content could not be extracted by other crawlers.",
+			"Turns a PDF with no readable text into clean markdown with OCR.",
+			"Shows a friendly message when a page could not be loaded.",
+			"Post content to X, LinkedIn and Bluesky from one place.",
+			"No accounts, no tracking. Page content stays on your device.",
+		]) {
+			expect(saysSourceUnread(text)).toBe(false);
+		}
+	});
+
+	test("a component may show such a message", () => {
+		expect(
+			assessEntryText(
+				{ name: "Error State", tagline: "Page content could not be loaded." },
+				{ component: true }
+			).ok
+		).toBe(true);
 	});
 });
 
