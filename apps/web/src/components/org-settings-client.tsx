@@ -100,6 +100,7 @@ export function OrgSettingsClient() {
 	const params = useParams<{ slug: string }>();
 	const slug = params.slug;
 	const { data: session, isPending } = authClient.useSession();
+	const userId = session?.user.id;
 	const [org, setOrg] = useState<FullOrg | null>(null);
 	const [pages, setPages] = useState<OrgPublisherPage[]>([]);
 	const [loading, setLoading] = useState(true);
@@ -119,12 +120,16 @@ export function OrgSettingsClient() {
 		} else {
 			url.searchParams.set("tab", value);
 		}
-		window.history.replaceState(window.history.state, "", url);
+		// Without a state of its own: Next takes a call with its state for one of
+		// its own, and the page would never hear of the new address.
+		window.history.replaceState(null, "", url);
 	};
 
 	// biome-ignore lint/correctness/useExhaustiveDependencies: `attempt` loads the publisher again after a failure
 	useEffect(() => {
-		if (!session) {
+		// By the person, not the session: it is read again when the window comes
+		// back or somebody leaves the team, and the page must stay as it is.
+		if (!userId) {
 			return;
 		}
 		setLoading(true);
@@ -143,7 +148,7 @@ export function OrgSettingsClient() {
 			})
 			.catch(() => setProblem("failed"))
 			.finally(() => setLoading(false));
-	}, [attempt, session, slug]);
+	}, [attempt, slug, userId]);
 
 	if (isPending && !session) {
 		return <OrgSettingsSkeleton />;
