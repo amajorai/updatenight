@@ -177,7 +177,7 @@ async function publishedEntries(
 		LIST_FIELDS
 	).lean()) as EntryRow[];
 	const byId = new Map(rows.map((row) => [idOf(row), row]));
-	return ids.flatMap((id) => byId.get(id) ?? []);
+	return ids.map((id) => byId.get(id)).filter((row) => row !== undefined);
 }
 
 /**
