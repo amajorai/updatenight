@@ -1,3 +1,4 @@
+import type { CommunityPostRecord } from "@updatenight/db";
 import { isObjectId } from "@updatenight/db/object-id";
 import { countUpTheThread } from "./thread-counts.ts";
 
@@ -6,11 +7,9 @@ import { countUpTheThread } from "./thread-counts.ts";
  * reply counts above it follow. Doing either twice changes nothing.
  */
 
-interface ShownPost {
-	deletedAt?: Date | null;
-	replyCount?: number;
-	replyToId?: string | null;
-}
+type ShownPost = Partial<
+	Pick<CommunityPostRecord, "deletedAt" | "replyCount" | "replyToId" | "target">
+>;
 
 async function changeStatus(
 	id: string,
@@ -26,16 +25,13 @@ async function changeStatus(
 		{ ...match, _id: id, status: from },
 		{ $set: { status: to } }
 	)
-		.select("deletedAt replyCount replyToId")
+		.select("deletedAt replyCount replyToId target")
 		.lean<ShownPost | null>();
-	if (post?.replyToId) {
+	if (post?.replyToId || post?.target) {
 		// The replies under it leave the thread and come back with it. One its
 		// author deleted is off the counts already.
 		const counted = (post.deletedAt ? 0 : 1) + (post.replyCount ?? 0);
-		await countUpTheThread(
-			post.replyToId,
-			to === "published" ? counted : -counted
-		);
+		await countUpTheThread(post, to === "published" ? counted : -counted);
 	}
 	return Boolean(post);
 }

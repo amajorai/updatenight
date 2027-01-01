@@ -261,8 +261,8 @@ async function writeCommunityPost(
 		await removeEmptyMarks(place.parentId);
 		throw new PostWriteError("not_found", "Post not found.");
 	}
-	await countUpTheThread(place?.parentId, 1);
 	const saved = post.toObject() as CommunityPostRecord;
+	await countUpTheThread(saved, 1);
 	const id = saved._id.toString();
 	if (!wait.alertsWaitSince) {
 		// The alerts go out after the answer; they never fail the post.
@@ -448,10 +448,10 @@ async function markDeleted(userId: string, postId: string) {
 				},
 			}
 		)
-			.select("_id article replyToId status")
+			.select("_id article replyToId status target")
 			.lean<Pick<
 				CommunityPostRecord,
-				"_id" | "article" | "replyToId" | "status"
+				"_id" | "article" | "replyToId" | "status" | "target"
 			> | null>();
 		if (post) {
 			return { ...post, hadPhotos };
@@ -485,7 +485,7 @@ export async function deleteOwnPost(
 	// A hidden reply was already taken off its parent's count. The counts go
 	// first: the posts above stay while this row hangs from them.
 	if (post.status === "published") {
-		await countUpTheThread(post.replyToId, -1);
+		await countUpTheThread(post, -1);
 	}
 	if (!(await CommunityPost.exists({ replyToId: postId }))) {
 		await CommunityPost.deleteOne({ _id: postId });

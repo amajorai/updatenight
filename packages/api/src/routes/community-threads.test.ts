@@ -19,6 +19,9 @@ mock.module("@updatenight/db", () => store.database);
 
 const { community } = await import("./community.ts");
 const { hidePost, showPost } = await import("../lib/post-visibility.ts");
+const { countsKeeper, keptCounts } = await import(
+	"../lib/live-counts-cache.ts"
+);
 
 type Viewer = AppEnv["Variables"]["user"];
 const session = { viewer: null as Viewer };
@@ -216,6 +219,22 @@ describe("a reply to a news story or a tool", () => {
 		expect(await counted()).toBe(2);
 		Object.assign(stored(deleted) ?? {}, { deletedAt: new Date() });
 		expect(await counted()).toBe(1);
+	});
+
+	it("drops the kept count when a reply is hidden, shown, answered or deleted", async () => {
+		const key = `news:${NEWS_ID}`;
+		const target = { itemId: NEWS_ID, itemType: "news" };
+		const reply = await post({ body: "Spam", target });
+		for (const change of [
+			() => post({ body: "An answer", replyToId: reply }),
+			() => hidePost(reply),
+			() => showPost(reply),
+			() => send("DELETE", `/posts/${reply}`),
+		]) {
+			countsKeeper()([[key, { likeCount: 0, replyCount: 9 }]]);
+			await change();
+			expect(keptCounts(key)).toBeUndefined();
+		}
 	});
 
 	it("names the entry's page and refuses an item that is not published", async () => {
