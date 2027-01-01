@@ -56,8 +56,8 @@ const TYPE_COLORS: Record<ReportTargetType, string> = {
 	reply: "bg-violet-500/15 text-violet-700 dark:text-violet-400",
 	news: "bg-amber-500/15 text-amber-800 dark:text-amber-400",
 	entry: "bg-emerald-500/15 text-emerald-800 dark:text-emerald-400",
-	message: "bg-cyan-500/15 text-cyan-700 dark:text-cyan-400",
-	todo: "bg-rose-500/15 text-rose-700 dark:text-rose-400",
+	message: "bg-cyan-500/15 text-cyan-800 dark:text-cyan-400",
+	todo: "bg-rose-500/15 text-rose-800 dark:text-rose-400",
 };
 
 /** The reason in the words the person who reported it chose. */
