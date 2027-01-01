@@ -1,5 +1,6 @@
 import { tagPath } from "@updatenight/types/tags";
 import Link from "next/link";
+import type { ReactNode } from "react";
 import { CatalogEntryCard } from "@/src/components/catalog-entry-card";
 import {
 	pillClass,
@@ -13,13 +14,21 @@ import { toEntry } from "@/src/lib/directory-entries";
 import { type TagPageData, tagCounts } from "@/src/lib/tag-page";
 
 /** Everything that carries one tag: the tools first, then the news. */
-export function TagPageView({ data }: { data: TagPageData }) {
+export function TagPageView({
+	data,
+	follow,
+}: {
+	data: TagPageData;
+	/** The Follow button of the tag. */
+	follow?: ReactNode;
+}) {
 	const { entries, page, pages, stories, tag } = data;
 	const pageHref = (to: number) =>
 		to > 1 ? `${tagPath(tag)}?page=${to}` : tagPath(tag);
 	return (
 		<div className={`${PAGE_FRAME} ${PAGE_TOP} pb-20`}>
 			<PageHeader
+				actions={follow}
 				className="mb-8 pt-8 sm:pt-10"
 				subtitle={`${tagCounts(data)} with this tag, newest first.`}
 				title={<span className="break-words">{`#${tag}`}</span>}

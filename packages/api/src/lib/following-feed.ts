@@ -1,115 +1,27 @@
-import type { CommunityPostRecord } from "@updatenight/db";
-import { publicPost } from "../routes/community-public-shapes.ts";
-import { LISTED } from "../routes/community-visibility.ts";
-import { topRepliesOf } from "./community-reply-groups.ts";
-import { THREAD_STARTS } from "./community-threads.ts";
-import { connectedDb } from "./connected-db.ts";
-import { entryBrandsOf, withEntryBrandsFrom } from "./entry-brands.ts";
-import { FEED_ENTRY_FIELDS } from "./entry-list-query.ts";
+import type { FollowingRowKind } from "@updatenight/types";
+import { topicsOf } from "./follow-topics.ts";
+import {
+	afterCursor,
+	asItems,
+	byNewest,
+	cursorText,
+	endOf,
+	type FollowingCursor,
+	type FollowingItem,
+	type PlacedRow,
+	readRows,
+} from "./following-rows.ts";
+import { topicFinder, topicRows } from "./following-topics.ts";
 import { followedTargets } from "./follows.ts";
-import { NEWS_LIST_FIELDS } from "./news-list.ts";
-import { withOutlets } from "./news-outlets.ts";
 import { notReported } from "./reported-posts.ts";
 
 /**
- * Following: the posts of the people a person follows and the entries and
- * news of the publishers they follow, newest first. A page ends at a cursor,
- * the last row it gave, so rows that arrive or go between two pages never
- * repeat a row or skip one.
+ * Following: the posts of the people a person follows, the entries and news
+ * of the publishers they follow, and what comes out under the topics they
+ * follow (following-topics.ts), newest first. A page ends at a cursor, the
+ * last row it gave, so rows that arrive or go between two pages never repeat
+ * a row or skip one.
  */
-
-type Row = Record<string, unknown> & { _id: unknown };
-/** A row that may name its maker or outlet, so the brand helpers accept it. */
-type Linked = Row & { brandId?: unknown };
-type Filter = Record<string, unknown>;
-
-/** The kinds of row, in the order they stand in at the same moment. */
-const KINDS = ["post", "entry", "news"] as const;
-type Kind = (typeof KINDS)[number];
-
-/** When a row of each kind came out. */
-const DATE_FIELD = {
-	entry: "publishedAt",
-	news: "postedAt",
-	post: "createdAt",
-} as const satisfies Record<Kind, string>;
-
-/** The last row of a page: the next page starts right after it. */
-export interface FollowingCursor {
-	at: Date;
-	id: string;
-	kind: Kind;
-}
-
-const CURSOR = /^(\d{1,15})-(post|entry|news)-([0-9a-f]{24})$/;
-
-export function cursorText({ at, id, kind }: FollowingCursor): string {
-	return `${at.getTime()}-${kind}-${id}`;
-}
-
-/** The cursor of an address, or null when it is not one. */
-export function readCursor(text: string): FollowingCursor | null {
-	const match = CURSOR.exec(text);
-	if (!match) {
-		return null;
-	}
-	const [, time, kind, id] = match;
-	return { at: new Date(Number(time)), id: id ?? "", kind: kind as Kind };
-}
-
-/** The rows of a kind that stand after the cursor. */
-function afterCursor(kind: Kind, cursor: FollowingCursor | null): Filter {
-	const field = DATE_FIELD[kind];
-	if (!cursor) {
-		// An entry that never came out has no date to stand at.
-		return { [field]: { $ne: null } };
-	}
-	const { at, id } = cursor;
-	const step = KINDS.indexOf(kind) - KINDS.indexOf(cursor.kind);
-	if (step === 0) {
-		return {
-			$or: [{ [field]: { $lt: at } }, { [field]: at, _id: { $lt: id } }],
-		};
-	}
-	return { [field]: step > 0 ? { $lte: at } : { $lt: at } };
-}
-
-interface Dated {
-	at: Date;
-	id: string;
-	kind: Kind;
-	row: Row;
-}
-
-/** Newest first; at the same moment by kind, then the newest id. */
-export function byNewest(
-	a: Pick<Dated, "at" | "id" | "kind">,
-	b: Pick<Dated, "at" | "id" | "kind">
-): number {
-	const time = b.at.getTime() - a.at.getTime();
-	if (time !== 0) {
-		return time;
-	}
-	const kind = KINDS.indexOf(a.kind) - KINDS.indexOf(b.kind);
-	if (kind !== 0) {
-		return kind;
-	}
-	if (a.id === b.id) {
-		return 0;
-	}
-	return a.id < b.id ? 1 : -1;
-}
-
-const dated = (kind: Kind, rows: Row[]): Dated[] =>
-	rows.map((row) => ({
-		at: new Date(row[DATE_FIELD[kind]] as Date | string),
-		id: String(row._id),
-		kind,
-		row,
-	}));
-
-const newest = (kind: Kind) =>
-	({ [DATE_FIELD[kind]]: -1, _id: -1 }) as Record<string, -1>;
 
 interface FollowingInput {
 	cursor: FollowingCursor | null;
@@ -120,117 +32,126 @@ interface FollowingInput {
 }
 
 /**
- * One row past the limit of each kind, which is enough to fill the page and
- * to know if another one follows.
+ * The rows of people and publishers: one past the limit of each kind, which
+ * is enough to fill the page and to know if another one follows.
  */
-async function nextRows(
+async function directRows(
 	{ cursor, hidden, limit }: FollowingInput,
 	people: string[],
 	publishers: string[]
-): Promise<Dated[]> {
-	const { CommunityPost, Entry, News } = await connectedDb();
-	const [posts, entries, stories] = await Promise.all([
+): Promise<PlacedRow[]> {
+	const ofPublishers = (kind: FollowingRowKind) =>
+		publishers.length > 0
+			? readRows(
+					kind,
+					{ ...afterCursor(kind, cursor), brandId: { $in: publishers } },
+					limit + 1
+				)
+			: [];
+	const rows = await Promise.all([
 		people.length > 0
-			? (CommunityPost.find({
-					...LISTED,
-					...THREAD_STARTS,
-					...notReported(hidden),
-					...afterCursor("post", cursor),
-					authorId: { $in: people },
-				})
-					.sort(newest("post"))
-					.limit(limit + 1)
-					.lean() as unknown as Promise<Row[]>)
+			? readRows(
+					"post",
+					{
+						...notReported(hidden),
+						...afterCursor("post", cursor),
+						authorId: { $in: people },
+					},
+					limit + 1
+				)
 			: [],
-		publishers.length > 0
-			? (Entry.find({
-					...afterCursor("entry", cursor),
-					brandId: { $in: publishers },
-					kind: { $ne: "component" },
-					status: "published",
-				})
-					.sort(newest("entry"))
-					.limit(limit + 1)
-					.select(`${FEED_ENTRY_FIELDS} publishedAt`)
-					.lean() as unknown as Promise<Row[]>)
-			: [],
-		publishers.length > 0
-			? (News.find({
-					...afterCursor("news", cursor),
-					brandId: { $in: publishers },
-					status: "published",
-				})
-					.sort(newest("news"))
-					.limit(limit + 1)
-					.select(`${NEWS_LIST_FIELDS} brandId`)
-					.lean() as unknown as Promise<Row[]>)
-			: [],
+		ofPublishers("entry"),
+		ofPublishers("news"),
 	]);
-	return [
-		...dated("post", posts),
-		...dated("entry", entries),
-		...dated("news", stories),
-	].toSorted(byNewest);
+	return rows.flat();
 }
 
-export type FollowingItem =
-	| { entry: Row; kind: "entry" }
-	| { kind: "news"; story: Row }
-	| {
-			kind: "post";
-			post: ReturnType<typeof publicPost> & {
-				topReply: ReturnType<typeof publicPost> | null;
-			};
-	  };
-
-/** The rows of a page as the other feeds answer them. */
-async function asItems(
-	page: Dated[],
-	{ hidden, userId }: FollowingInput
-): Promise<FollowingItem[]> {
-	const rowsOf = (kind: Kind) =>
-		page.filter((item) => item.kind === kind).map((item) => item.row);
-	const posts = rowsOf("post") as unknown as CommunityPostRecord[];
-	const entries = rowsOf("entry") as Linked[];
-	const [brands, stories, tops] = await Promise.all([
-		entryBrandsOf(entries),
-		withOutlets(rowsOf("news") as Linked[]),
-		topRepliesOf(posts, hidden, userId),
-	]);
-	const items = new Map<string, FollowingItem>();
-	for (const post of posts) {
-		const id = post._id.toString();
-		items.set(id, {
-			kind: "post",
-			post: { ...publicPost(post, userId), topReply: tops.get(id) ?? null },
-		});
-	}
-	for (const entry of withEntryBrandsFrom(entries, brands)) {
-		items.set(String(entry._id), { entry: entry as Row, kind: "entry" });
-	}
-	for (const story of stories as Row[]) {
-		items.set(String(story._id), { kind: "news", story });
-	}
-	return page.flatMap((row) => items.get(row.id) ?? []);
+/** Single topic rows were read with their names only: the page needs all. */
+async function wholeRows(page: PlacedRow[]): Promise<PlacedRow[]> {
+	const light = page.filter((row) => row.light);
+	const idsOf = (kind: FollowingRowKind) =>
+		light.filter((row) => row.kind === kind).map((row) => row.id);
+	const kinds = [...new Set(light.map((row) => row.kind))];
+	const read = await Promise.all(
+		kinds.map((kind) => {
+			const ids = idsOf(kind);
+			return readRows(kind, { _id: { $in: ids } }, ids.length);
+		})
+	);
+	const whole = new Map(read.flat().map((row) => [row.id, row.row]));
+	return page.flatMap((row) => {
+		const full = row.light ? whole.get(row.id) : row.row;
+		return full ? [{ ...row, row: full }] : [];
+	});
 }
 
 /** One page of Following for a signed-in person. */
 export async function followingPage(input: FollowingInput): Promise<{
-	/** How many people and publishers they follow. */
+	/** How many people, publishers and topics they follow. */
 	following: number;
 	items: FollowingItem[];
 	/** The cursor of the next page, null at the end. */
 	next: string | null;
 }> {
-	const follows = await followedTargets(input.userId);
+	const { cursor, hidden, limit, userId } = input;
+	const follows = await followedTargets(userId);
 	const ids = (kind: string) =>
 		follows.filter((f) => f.targetKind === kind).map((f) => f.targetId);
-	const rows = await nextRows(input, ids("person"), ids("publisher"));
-	const page = rows.slice(0, input.limit);
-	const last = page.at(-1);
+	const people = ids("person");
+	const publishers = ids("publisher");
+	const topics = topicsOf(follows);
+	const asOf = cursor?.asOf ?? new Date();
+	const [direct, topical] = await Promise.all([
+		directRows(input, people, publishers),
+		topics.length > 0
+			? topicRows(
+					{ hidden, people, publishers, topics, userId },
+					{ asOf, cursor, limit }
+				)
+			: { horizon: null, rows: [] },
+	]);
+	const topicFor = topicFinder(topics);
+	const { horizon } = topical;
+	const rows = [
+		...direct
+			// Past the horizon a topic row could still be missing before it.
+			.filter((row) => !horizon || row.at >= horizon)
+			.map((row) => ({ ...row, from: topicFor(row.kind, row.row) })),
+		...topical.rows,
+	].toSorted(byNewest);
+	const page = rows.slice(0, limit);
+	const more = rows.length > page.length ? page.at(-1) : undefined;
+	const end = more ?? (horizon ? endOf(horizon) : null);
 	return {
 		following: follows.length,
-		items: await asItems(page, input),
-		next: last && rows.length > page.length ? cursorText(last) : null,
+		items: await asItems(await wholeRows(page), input),
+		next: end
+			? cursorText({
+					...(topics.length > 0 ? { asOf } : {}),
+					at: end.at,
+					id: end.id,
+					kind: end.kind,
+				})
+			: null,
 	};
+}
+
+/** The rows of a group, in the order of its ids. What is gone is left out. */
+export async function followingGroup({
+	hidden,
+	ids,
+	kind,
+	userId,
+}: {
+	hidden: string[];
+	ids: string[];
+	kind: FollowingRowKind;
+	userId: string;
+}): Promise<FollowingItem[]> {
+	const asked = ids.filter((id) => !hidden.includes(id));
+	const rows = await readRows(kind, { _id: { $in: asked } }, asked.length);
+	return await asItems(
+		rows.toSorted((a, b) => asked.indexOf(a.id) - asked.indexOf(b.id)),
+		{ hidden, userId }
+	);
 }

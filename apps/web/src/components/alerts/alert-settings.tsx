@@ -12,11 +12,11 @@ import { TelegramAlerts } from "./telegram-alerts";
 
 /**
  * The "Alerts" section of the account page: replies, new followers, new
- * posts of people you follow and new digests, sent to Telegram or shown by
- * this browser, and mails about replies and new followers. The page leaves it
- * out while the server has every channel off. The first answer comes from the server render; null means it could
- * not be read there, so this browser asks once more before it shows
- * anything. A 404 (alerts off) keeps the section out; any other failure
+ * posts of people you follow, daily summaries of topics you follow and new
+ * digests, sent to Telegram or shown by this browser, and mails about replies
+ * and new followers. The page leaves it out while the server has every channel
+ * off. The first answer comes from the server render; null means it could not
+ * be read there, so this browser asks once more before it shows anything. A 404 (alerts off) keeps the section out; any other failure
  * offers a retry.
  */
 export function AlertSettings({ initial }: { initial: MyAlerts | null }) {

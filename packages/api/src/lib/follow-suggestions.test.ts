@@ -44,21 +44,34 @@ describe("rankTargets", () => {
 });
 
 describe("takeTurns", () => {
-	it("mixes the two lists and fills up from the longer one", () => {
-		expect(takeTurns(["p1"], ["b1", "b2", "b3"], 6)).toEqual([
+	it("mixes the lists and fills up from the longer one", () => {
+		expect(takeTurns([["p1"], ["b1", "b2", "b3"]], 6)).toEqual([
 			"p1",
 			"b1",
 			"b2",
 			"b3",
 		]);
-		expect(takeTurns(["p1", "p2"], ["b1", "b2"], 3)).toEqual([
+		expect(
+			takeTurns(
+				[
+					["p1", "p2"],
+					["b1", "b2"],
+				],
+				3
+			)
+		).toEqual(["p1", "b1", "p2"]);
+	});
+
+	it("gives a third list its turn", () => {
+		expect(takeTurns([["p1", "p2"], ["b1"], ["t1", "t2"]], 4)).toEqual([
 			"p1",
 			"b1",
+			"t1",
 			"p2",
 		]);
 	});
 
 	it("is empty with nothing to suggest", () => {
-		expect(takeTurns([], [], 6)).toEqual([]);
+		expect(takeTurns([[], []], 6)).toEqual([]);
 	});
 });

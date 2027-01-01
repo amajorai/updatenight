@@ -16,6 +16,7 @@ const ALL_ON = {
 	job: true,
 	reaction: true,
 	reply: true,
+	topic: true,
 };
 const TELEGRAM = {
 	bot: "UpdateNightBot",
@@ -67,6 +68,17 @@ describe("readMyAlerts", () => {
 		expect(readMyAlerts(value)).toEqual(value);
 	});
 
+	it("reads a kind the API does not know yet as on", () => {
+		const { topic: _, ...older } = ALL_ON;
+		const value = {
+			email: null,
+			push: { ...PUSH, types: older },
+			telegram: null,
+			types: ["reply"],
+		};
+		expect(readMyAlerts(value)?.push?.types).toEqual(ALL_ON);
+	});
+
 	it("refuses an answer in another shape", () => {
 		expect(readMyAlerts(null)).toBeNull();
 		expect(readMyAlerts({ push: null, telegram: null, types: [] })).toBeNull();
@@ -81,7 +93,7 @@ describe("readMyAlerts", () => {
 		expect(
 			readMyAlerts({
 				push: null,
-				telegram: { ...TELEGRAM, types: { reply: true } },
+				telegram: { ...TELEGRAM, types: { reply: "yes" } },
 				types: [],
 			})
 		).toBeNull();

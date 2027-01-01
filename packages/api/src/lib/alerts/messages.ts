@@ -1,4 +1,5 @@
 import { randomUUID } from "node:crypto";
+import { type FollowTopicRef, followTopicPath } from "@updatenight/types";
 import type { AlertType } from "@updatenight/types/alerts";
 
 /**
@@ -51,6 +52,15 @@ export type AlertEvent =
 			reasons: string[];
 			slug: string;
 			title: string;
+	  }
+	| {
+			type: "topic";
+			/** How many things came out. */
+			count: number;
+			/** YYYY-MM-DD */
+			day: string;
+			/** The topics the member gets a summary of. */
+			topics: FollowTopicRef[];
 	  }
 	| {
 			type: "digest";
@@ -139,6 +149,19 @@ export function buildAlert(event: AlertEvent): AlertMessage {
 				tag: `job-${event.slug}`,
 				title: "A new job fits you",
 				type: "job",
+			};
+		}
+		case "topic": {
+			const [first, ...others] = event.topics;
+			const only = others.length === 0 ? first : undefined;
+			return {
+				body: only
+					? "See what came out in the last day."
+					: snippet(event.topics.map((topic) => topic.name).join(", ")),
+				path: only ? followTopicPath(only.kind, only.key) : "/?sort=following",
+				tag: `topics-${event.day}`,
+				title: `${event.count} new in ${only?.name ?? "your topics"}`,
+				type: "topic",
 			};
 		}
 		default: {

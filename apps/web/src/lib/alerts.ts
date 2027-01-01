@@ -28,7 +28,8 @@ function readChoice(value: unknown): AlertTypeChoice | null {
 	}
 	const choice = {} as AlertTypeChoice;
 	for (const type of ALERT_TYPES) {
-		const on = value[type];
+		// An API from before this kind sends nothing for it: on, its default.
+		const on = value[type] ?? true;
 		if (typeof on !== "boolean") {
 			return null;
 		}

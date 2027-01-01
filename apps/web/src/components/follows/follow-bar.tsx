@@ -1,6 +1,10 @@
 "use client";
 
-import type { FollowState, FollowTargetKind } from "@updatenight/types";
+import {
+	type FollowState,
+	type FollowTargetKind,
+	isFollowTopicKind,
+} from "@updatenight/types";
 import { cn } from "@updatenight/ui/lib/utils";
 import { BarChart3, Check, Plus } from "lucide-react";
 import Link from "next/link";
@@ -27,9 +31,22 @@ import {
 } from "@/src/lib/follows";
 import { withVia } from "@/src/lib/post-via";
 import { useViewer } from "@/src/lib/use-viewer";
+import { TopicDaily } from "./topic-daily";
 
 const COUNT_LINK =
 	"text-foreground/60 tabular-nums underline-offset-4 outline-none transition-colors hover:text-foreground hover:underline focus-visible:underline";
+
+/** Where signing in leads back to. A category has several pages. */
+function returnPath(kind: FollowTargetKind, targetKey: string): string {
+	return isFollowTopicKind(kind)
+		? `${window.location.pathname}${window.location.search}`
+		: followPagePath(kind, targetKey);
+}
+
+const failureText = (error: unknown) =>
+	error instanceof ApiError && error.status === 429
+		? "Too many follows for now. Try again in a while."
+		: "Could not change the follow. Try again.";
 
 /**
  * One follow, for every Follow button: its state as the viewer sees it, and
@@ -52,7 +69,7 @@ export function useFollow({
 	/** After the server has saved a press. */
 	onSaved?: () => void;
 	signedInHint: boolean;
-	/** The handle of a person, the slug of a publisher. */
+	/** The handle of a person, the slug of a publisher, or a topic's key. */
 	targetKey: string;
 }) {
 	const router = useRouter();
@@ -89,7 +106,7 @@ export function useFollow({
 		if (!state || busy) {
 			return;
 		}
-		const returnTo = followPagePath(kind, targetKey);
+		const returnTo = returnPath(kind, targetKey);
 		if (!signedIn) {
 			router.push(loginHref(returnTo));
 			return;
@@ -114,11 +131,7 @@ export function useFollow({
 				router.push(loginHref(returnTo));
 				return;
 			}
-			toast.error(
-				error instanceof ApiError && error.status === 429
-					? "Too many follows for now. Try again in a while."
-					: "Could not change the follow. Try again."
-			);
+			toast.error(failureText(error));
 		} finally {
 			setBusy(false);
 		}
@@ -128,14 +141,15 @@ export function useFollow({
 }
 
 /** Back to a list of follows shows it as it is now. */
-function forgetLists() {
+export function forgetLists() {
 	forgetKeptPagesAction().catch(() => undefined);
 }
 
 /**
- * The Follow button of a person's or publisher's page with its follower
- * (and, for a person, following) counts. A visitor is sent to sign in. The
- * owner sees a Stats link in place of the button.
+ * The Follow button of the page of a person, a publisher or a topic with its
+ * follower (and, for a person, following) counts. A visitor is sent to sign
+ * in. The owner sees a Stats link in place of the button, and the follower of
+ * a topic the switch for its daily summary.
  */
 export function FollowBar({
 	className,
@@ -149,7 +163,7 @@ export function FollowBar({
 	initial: FollowState | null;
 	kind: FollowTargetKind;
 	signedInHint: boolean;
-	/** The handle of a person, the slug of a publisher. */
+	/** The handle of a person, the slug of a publisher, or a topic's key. */
 	targetKey: string;
 }) {
 	const { busy, state, toggle } = useFollow({
@@ -160,8 +174,17 @@ export function FollowBar({
 		targetKey,
 	});
 
+	const topic = isFollowTopicKind(kind) ? kind : null;
 	if (!state) {
-		return null;
+		// The page of a topic is made without the state: keep the place.
+		return topic ? (
+			<span
+				aria-hidden="true"
+				className={cn(PRIMARY_ACTION, "invisible", className)}
+			>
+				Follow
+			</span>
+		) : null;
 	}
 
 	return (
@@ -195,10 +218,15 @@ export function FollowBar({
 			{/* A count shows once it is above zero. */}
 			{(state.followers > 0 || (state.following ?? 0) > 0) && (
 				<p className="flex flex-wrap items-center gap-x-3 gap-y-1 text-[14px]">
-					{state.followers > 0 && (
+					{state.followers > 0 && !topic && (
 						<Link className={COUNT_LINK} href={followersPath(kind, targetKey)}>
 							{followersLabel(state.followers)}
 						</Link>
+					)}
+					{state.followers > 0 && topic && (
+						<span className="text-foreground/60 tabular-nums">
+							{followersLabel(state.followers)}
+						</span>
 					)}
 					{(state.following ?? 0) > 0 && (
 						<Link className={COUNT_LINK} href={followingPath(targetKey)}>
@@ -206,6 +234,16 @@ export function FollowBar({
 						</Link>
 					)}
 				</p>
+			)}
+			{topic && state.followed && state.daily !== undefined && (
+				<TopicDaily
+					initial={state.daily}
+					// A later read from the server wins over the first one.
+					key={String(state.daily)}
+					kind={topic}
+					onSaved={forgetLists}
+					targetKey={targetKey}
+				/>
 			)}
 		</div>
 	);

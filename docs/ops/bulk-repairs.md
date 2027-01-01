@@ -159,8 +159,11 @@ after. Keep that output: two spellings that became one tag cannot be told
 apart later, so the log is the only way to put a row back. Use the code of the
 commit that is live, so the site and the stored tags agree on the main form.
 
+The same run moves the people who follow an old spelling to the main form, all
+of them and whatever the limit. Who followed both keeps one follow.
+
 **Undo.** Reads the kept output, counts, and with `--write` puts the old tags
-back. A row that was edited since is left alone.
+back. A row that was edited since is left alone. Follows stay on the main form.
 
 ```sh
 bun run bulk normalize-tags --undo normalize-tags.log

@@ -4,9 +4,16 @@ import {
 	type FollowState,
 	type FollowStatsRange,
 	type FollowTargetKind,
+	isFollowTopicKind,
 } from "@updatenight/types";
 import { type Context, Hono } from "hono";
 import { alertNewFollower, fireAlert } from "../lib/alerts/events.ts";
+import {
+	dailyTopics,
+	isTopicKey,
+	setTopicDaily,
+	topicDaily,
+} from "../lib/follow-topics.ts";
 import {
 	countFollowers,
 	countFollowing,
@@ -33,6 +40,8 @@ export interface FollowRouteDeps {
 	alertFollower?: typeof alertNewFollower;
 	countFollowers: typeof countFollowers;
 	countFollowing: typeof countFollowing;
+	/** The topics a person gets daily summaries of. */
+	dailyTopics?: typeof dailyTopics;
 	findPost: typeof findStatsPost;
 	findTarget: typeof findFollowTarget;
 	follow: typeof followTarget;
@@ -47,6 +56,9 @@ export interface FollowRouteDeps {
 	overBudget: (userId: string) => Promise<boolean>;
 	/** The user's own profile, public or not; null when they have none. */
 	selfPerson: typeof findOwnPerson;
+	setTopicDaily?: typeof setTopicDaily;
+	/** Whether a follower gets a daily summary of a topic. */
+	topicDaily?: typeof topicDaily;
 	unfollow: typeof unfollowTarget;
 }
 
@@ -54,6 +66,7 @@ const defaultDeps: FollowRouteDeps = {
 	alertFollower: alertNewFollower,
 	countFollowers,
 	countFollowing,
+	dailyTopics,
 	findPost: findStatsPost,
 	findTarget: findFollowTarget,
 	follow: followTarget,
@@ -69,6 +82,8 @@ const defaultDeps: FollowRouteDeps = {
 	loadStats: loadFollowStats,
 	overBudget: (userId) => overWriteBudget("follow", userId),
 	selfPerson: findOwnPerson,
+	setTopicDaily,
+	topicDaily,
 	unfollow: unfollowTarget,
 };
 
@@ -90,7 +105,7 @@ export function listPage(value: string | undefined): number {
 }
 
 /**
- * Follows of people and publishers.
+ * Follows of people, publishers and topics (tags and categories).
  *
  * - GET /follows/:kind/:key: follower and following counts, and whether the
  *   viewer follows it or owns it. Public.
@@ -98,7 +113,9 @@ export function listPage(value: string | undefined): number {
  *   in, never your own profile or your team's publisher, on a write budget.
  *   `?via=` on a PUT names the post that led to the follow.
  * - GET /follows/:kind/:key/followers and /follows/person/:key/following:
- *   the lists, a page at a time. Public.
+ *   the lists, a page at a time. Public. A topic has only a count.
+ * - PUT and DELETE /follows/:kind/:key/daily: the daily summary of a topic
+ *   the viewer follows. Off until it is turned on.
  * - GET /follow-stats/person and /follow-stats/publisher/:slug: followers
  *   and page views per day, for the profile's owner and the publisher's team.
  * - GET /follow-stats/post/:id: the views per day of one post, for its
@@ -115,7 +132,13 @@ export function createFollowRoutes(deps: FollowRouteDeps = defaultDeps) {
 	}
 
 	async function resolve(kind: string, key: string) {
-		if (!(isKind(kind) && shareSlugSchema.safeParse(key).success)) {
+		if (!isKind(kind)) {
+			return null;
+		}
+		const known = isFollowTopicKind(kind)
+			? isTopicKey(key)
+			: shareSlugSchema.safeParse(key).success;
+		if (!known) {
 			return null;
 		}
 		return await deps.findTarget(kind, key);
@@ -131,7 +154,17 @@ export function createFollowRoutes(deps: FollowRouteDeps = defaultDeps) {
 			userId ? deps.isFollowing(target, userId) : false,
 			userId ? owns(target, userId) : false,
 		]);
-		return { followed, followers, following, own };
+		const daily =
+			followed && userId && isFollowTopicKind(target.kind)
+				? await deps.topicDaily?.(target, userId)
+				: undefined;
+		return {
+			...(daily === undefined ? {} : { daily }),
+			followed,
+			followers,
+			following,
+			own,
+		};
 	}
 
 	routes.get("/follow-stats/person", async (c) => {
@@ -187,7 +220,7 @@ export function createFollowRoutes(deps: FollowRouteDeps = defaultDeps) {
 
 	routes.get("/follows/:kind/:key/followers", async (c) => {
 		const target = await resolve(c.req.param("kind"), c.req.param("key"));
-		if (!target) {
+		if (!target || isFollowTopicKind(target.kind)) {
 			return c.json({ error: "Not found" }, 404);
 		}
 		return c.json(
@@ -200,9 +233,24 @@ export function createFollowRoutes(deps: FollowRouteDeps = defaultDeps) {
 		if (!target) {
 			return c.json({ error: "Not found" }, 404);
 		}
-		return c.json(
-			await deps.listFollowing(target, listPage(c.req.query("page")))
+		const list = await deps.listFollowing(
+			target,
+			listPage(c.req.query("page"))
 		);
+		const user = c.get("user");
+		if (!(list.topics && user && user.id === target.ownerUserId)) {
+			return c.json(list);
+		}
+		// The summaries are the reader's own business: only on their own list.
+		const daily = await deps.dailyTopics?.(user.id);
+		c.header("Cache-Control", "private, no-store");
+		return c.json({
+			...list,
+			topics: list.topics.map((topic) => ({
+				...topic,
+				...(daily ? { daily: daily.has(`${topic.kind}:${topic.key}`) } : {}),
+			})),
+		});
 	});
 
 	routes.get("/follows/:kind/:key", async (c) => {
@@ -278,6 +326,35 @@ export function createFollowRoutes(deps: FollowRouteDeps = defaultDeps) {
 	};
 	routes.put("/follows/:kind/:key", requireUserMiddleware(), change(true));
 	routes.delete("/follows/:kind/:key", requireUserMiddleware(), change(false));
+
+	const changeDaily = (on: boolean) => async (c: Context<AppEnv>) => {
+		const user = c.get("user");
+		if (!user) {
+			return c.json({ error: "Unauthorized" }, 401);
+		}
+		const { kind = "", key = "" } = c.req.param() as Record<string, string>;
+		const target = isFollowTopicKind(kind) ? await resolve(kind, key) : null;
+		if (!target) {
+			return c.json({ error: "Not found" }, 404);
+		}
+		if (await deps.overBudget(user.id)) {
+			return c.json(TOO_MANY_WRITES, 429);
+		}
+		if (!(await deps.setTopicDaily?.(target, user.id, on))) {
+			return c.json({ error: "Follow this topic first." }, 409);
+		}
+		return c.json(await state(target, user.id));
+	};
+	routes.put(
+		"/follows/:kind/:key/daily",
+		requireUserMiddleware(),
+		changeDaily(true)
+	);
+	routes.delete(
+		"/follows/:kind/:key/daily",
+		requireUserMiddleware(),
+		changeDaily(false)
+	);
 
 	return routes;
 }

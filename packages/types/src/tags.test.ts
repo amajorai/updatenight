@@ -6,6 +6,7 @@ import {
 	normalizeTags,
 	tagKey,
 	tagPath,
+	tagSpellings,
 	toTag,
 } from "./tags.ts";
 
@@ -152,6 +153,17 @@ test("tagKey joins spellings that look alike", () => {
 	expect(tagKey("status-lines")).toBe(tagKey("statusline"));
 	expect(tagKey("libraries")).toBe(tagKey("library"));
 	expect(tagKey("java")).not.toBe(tagKey("javascript"));
+});
+
+test("tagSpellings lists what people write for a tag, and nothing else", () => {
+	const spellings = tagSpellings("ai-agents");
+	for (const spelling of ["ai-agents", "ai agents", "aiagent", "agents"]) {
+		expect(spellings).toContain(spelling);
+	}
+	expect(spellings.every((one) => canonicalTag(one) === "ai-agents")).toBe(
+		true
+	);
+	expect(tagSpellings("redis")).toEqual(["redis"]);
 });
 
 test("a tag has its own short address", () => {

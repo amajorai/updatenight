@@ -1,6 +1,6 @@
 "use client";
 
-import type { FollowSuggestion } from "@updatenight/types";
+import type { FollowSuggestion, FollowTargetKind } from "@updatenight/types";
 import { EmptyState } from "@updatenight/ui/components/empty";
 import { EntryLogoTile } from "@updatenight/ui/components/entry-card-media";
 import { UserPlus } from "lucide-react";
@@ -17,12 +17,20 @@ import { FeedSkeleton } from "./feed-live/feed-skeleton";
 
 const SUGGESTIONS_PATH = "/api/feed/following/suggestions";
 
+const TOPIC_LINE: Partial<Record<FollowTargetKind, string>> = {
+	category: "Category",
+	tag: "Topic",
+};
+
 /** The line under a name: what they do, else how many follow them. */
 export function suggestionLine(item: FollowSuggestion): string {
 	if (item.summary) {
 		return item.summary;
 	}
-	return item.followers > 0 ? followersLabel(item.followers) : `@${item.key}`;
+	if (item.followers > 0) {
+		return followersLabel(item.followers);
+	}
+	return TOPIC_LINE[item.kind] ?? `@${item.key}`;
 }
 
 function SuggestionRow({
@@ -74,8 +82,8 @@ function SuggestionRow({
 }
 
 /**
- * Following with no rows: people and publishers to follow, from who is
- * followed and active on Update Night, and a button to the feed once one is.
+ * Following with no rows: people, publishers and topics to follow, from what
+ * is followed and active on Update Night, and a button to the feed once one is.
  */
 export function FollowingStart({
 	busy,
@@ -87,7 +95,7 @@ export function FollowingStart({
 	busy: boolean;
 	/** The last read of the feed failed. */
 	failed: boolean;
-	/** How many people and publishers the reader follows already. */
+	/** How many people, publishers and topics the reader follows already. */
 	following: number;
 	onShow: () => void;
 }) {
@@ -127,7 +135,7 @@ export function FollowingStart({
 	}, []);
 
 	if (items === null) {
-		return <FeedSkeleton label="Loading whom to follow" rows={4} />;
+		return <FeedSkeleton label="Loading what to follow" rows={4} />;
 	}
 	const none = following === 0 && picked.size === 0;
 	return (
@@ -153,12 +161,14 @@ export function FollowingStart({
 				className="border-0 bg-frame"
 				description={
 					following === 0
-						? "Their posts, tools and news show here, newest first."
-						: "Who you follow has no posts, tools or news yet."
+						? "New posts, tools and news from them show here, newest first."
+						: "What you follow has no posts, tools or news yet."
 				}
 				icon={<UserPlus aria-hidden="true" className="size-5" />}
 				title={
-					following === 0 ? "Follow people and publishers" : "Nothing here yet"
+					following === 0
+						? "Follow people, publishers and topics"
+						: "Nothing here yet"
 				}
 			/>
 			{failed && (
@@ -170,7 +180,7 @@ export function FollowingStart({
 				</p>
 			)}
 			{items.length > 0 && (
-				<ul aria-label="Whom to follow" className="space-y-2">
+				<ul aria-label="What to follow" className="space-y-2">
 					{items.map((item) => (
 						<SuggestionRow
 							item={item}

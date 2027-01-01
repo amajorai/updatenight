@@ -1,6 +1,7 @@
 import { canonicalNewsTopic, tagPath } from "@updatenight/types/tags";
 import type { Metadata } from "next";
 import { notFound, permanentRedirect, redirect } from "next/navigation";
+import { FollowBar } from "@/src/components/follows/follow-bar";
 import { TagPageView } from "@/src/components/tags/tag-page-view";
 import {
 	buildListMetadata,
@@ -48,7 +49,20 @@ export default async function TagPage({ params, searchParams }: Props) {
 	}
 	const data = await fetchTagPage(tag, listPageNumber(await searchParams));
 	if (data) {
-		return <TagPageView data={data} />;
+		return (
+			<TagPageView
+				data={data}
+				follow={
+					<FollowBar
+						initial={null}
+						key={tag}
+						kind="tag"
+						signedInHint
+						targetKey={tag}
+					/>
+				}
+			/>
+		);
 	}
 	// On no tool, but a word of the news: "policy" there is "ai-policy". Not
 	// permanent, because a tool may get the tag later.

@@ -245,10 +245,12 @@ export async function runStandaloneCommand(
 	if (command === "normalize-tags") {
 		// Stored tags and topics into their main form (bulk/normalize-tags.ts).
 		const options = parseNormalizeTagsArgs(rest);
-		const { connectMongo, Entry, News } = await import("@updatenight/db");
+		const { connectMongo, Entry, Follow, News } = await import(
+			"@updatenight/db"
+		);
 		await connectMongo();
 		await runNormalizeTagsCommand(
-			{ log: (line) => console.log(line), models: { Entry, News } },
+			{ log: (line) => console.log(line), models: { Entry, Follow, News } },
 			options
 		);
 		return 0;

@@ -347,6 +347,37 @@ export function canonicalTag(value: string): string {
 	return MAIN_BY_KEY.get(tagKey(tag)) ?? tag;
 }
 
+/** One word more or less: "agents" and "agent", "category" and "categories". */
+function wordForms(tag: string): string[] {
+	const one = singular(tag);
+	const forms = [tag, one, `${one}s`, `${one}es`];
+	return one.endsWith("y") ? [...forms, `${one.slice(0, -1)}ies`] : forms;
+}
+
+/**
+ * The spellings of a tag that people write, all lower-case: itself, its
+ * other names, one and many, with spaces or as one word. For a search where
+ * the words were stored as typed, such as the tags of a post; what it finds
+ * is checked again with `canonicalTag`.
+ */
+export function tagSpellings(tag: string): string[] {
+	const names = [
+		tag,
+		...Object.keys(ALIASES).filter((name) => ALIASES[name] === tag),
+	];
+	const spellings = names
+		.flatMap(wordForms)
+		.flatMap((name) => [
+			name,
+			name.replaceAll("-", " "),
+			name.replaceAll("-", ""),
+			name.replaceAll("-", "_"),
+		]);
+	return [...new Set(spellings)].filter(
+		(spelling) => canonicalTag(spelling) === tag
+	);
+}
+
 /** The main form of a news topic: a tag, with the words of the news on top. */
 export function canonicalNewsTopic(value: string): string {
 	const tag = canonicalTag(value);

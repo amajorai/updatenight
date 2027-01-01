@@ -1,7 +1,7 @@
 "use client";
 
 import { apiGet } from "@/src/lib/api";
-import { type ApiMixedItem, toMixedItems } from "./mixed-rows";
+import { type ApiMixedItem, toMixedItems } from "./mixed-items";
 import { PagedFeed } from "./paged-feed";
 import { type PagedRows, usePagedFeed } from "./use-paged-feed";
 

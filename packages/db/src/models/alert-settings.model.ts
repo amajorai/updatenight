@@ -9,7 +9,9 @@ const { Schema } = mongoose;
  * says the bot was blocked. Only the SHA-256 hash of a start code is kept.
  * A types list that is unset means every kind is on. Email keeps the kinds
  * that are turned off instead, so one atomic update can add a kind from a
- * link in a mail; unset means none is off.
+ * link in a mail; unset means none is off. The topicSummary fields keep the
+ * daily summary of followed topics to one a day: the day that was taken, and
+ * how often and when to try again after a failure.
  */
 const alertSettingsSchema = new Schema(
 	{
@@ -23,6 +25,9 @@ const alertSettingsSchema = new Schema(
 		pushTypes: { type: [String], default: undefined },
 		emailOff: { type: [String], default: undefined },
 		phoneTypes: { type: [String], default: undefined },
+		topicSummaryDay: { type: String },
+		topicSummaryTries: { type: Number },
+		topicSummaryAgain: { type: Date },
 	},
 	{ timestamps: true }
 );

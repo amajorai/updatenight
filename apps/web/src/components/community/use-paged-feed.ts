@@ -5,7 +5,7 @@ import { appendNew } from "@/src/lib/feed-mix";
 import { keepFeedPart } from "@/src/lib/feed-spot";
 import { nearsEnd, scrollArea, viewTopOf } from "@/src/lib/scroll-area";
 import type { FeedStatus } from "./feed-live/feed-rows";
-import { type MixedItem, mixedKey } from "./mixed-rows";
+import { type MixedItem, mixedKey } from "./mixed-items";
 
 const PRELOAD_MARGIN = "1200px 0px";
 

@@ -8,6 +8,7 @@ import {
 	PANEL_HOVER,
 	pillClass,
 	QUIET_LINK,
+	SECTION_TITLE,
 } from "@/src/components/gallery/gallery-classes";
 import { ListPlace } from "@/src/components/list-place";
 import { PageHeader } from "@/src/components/page-header";
@@ -19,6 +20,7 @@ import {
 	hiddenFollowersNote,
 	listPages,
 } from "@/src/lib/follows";
+import { FollowTopicList } from "./follow-topic-list";
 
 export type FollowListTab = "followers" | "following";
 
@@ -29,7 +31,7 @@ function emptyText(tab: FollowListTab, name: string) {
 				title: "No followers yet",
 			}
 		: {
-				description: `People and publishers ${name} follows show up here.`,
+				description: `People, publishers and topics ${name} follows show up here.`,
 				title: "Not following anyone yet",
 			};
 }
@@ -57,6 +59,7 @@ export function FollowListView({
 	const pages = listPages(list);
 	const note = tab === "followers" ? hiddenFollowersNote(list.hidden) : null;
 	const empty = emptyText(tab, list.name);
+	const topics = list.topics ?? [];
 	// The list got shorter than the page of the address.
 	const past = list.items.length === 0 && list.page > 1 && list.total > 0;
 	const pageHref = (page: number) => (page > 1 ? `${base}?page=${page}` : base);
@@ -101,7 +104,18 @@ export function FollowListView({
 					title="Nothing on this page"
 				/>
 			)}
-			{!past && list.items.length === 0 && !note && (
+			{topics.length > 0 && (
+				<section aria-labelledby="follow-topics" className="mb-8">
+					<h2 className={`${SECTION_TITLE} mb-3`} id="follow-topics">
+						Topics
+					</h2>
+					<FollowTopicList handle={targetKey} topics={topics} />
+				</section>
+			)}
+			{topics.length > 0 && list.items.length > 0 && (
+				<h2 className={`${SECTION_TITLE} mb-3`}>People and publishers</h2>
+			)}
+			{!past && list.items.length === 0 && topics.length === 0 && !note && (
 				<EmptyState
 					actionHref={followPagePath(kind, targetKey)}
 					actionLabel={`Back to ${list.name}`}

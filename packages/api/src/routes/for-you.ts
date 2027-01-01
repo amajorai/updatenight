@@ -1,11 +1,13 @@
 import { zValidator } from "@hono/zod-validator";
 import { isDuplicateKeyError } from "@updatenight/db/duplicate-key";
 import { isObjectId } from "@updatenight/db/object-id";
+import { FOLLOWING_GROUP_MAX, FOLLOWING_ROW_KINDS } from "@updatenight/types";
 import { Hono } from "hono";
 import { z } from "zod";
 import { connectedDb } from "../lib/connected-db.ts";
 import { followSuggestions } from "../lib/follow-suggestions.ts";
-import { followingPage, readCursor } from "../lib/following-feed.ts";
+import { followingGroup, followingPage } from "../lib/following-feed.ts";
+import { readCursor } from "../lib/following-rows.ts";
 import { forYouPage, type SignalRef } from "../lib/for-you-data.ts";
 import { reportedPostIds } from "../lib/reported-posts.ts";
 import {
@@ -174,7 +176,7 @@ feed.get(
 	}
 );
 
-/** Following: what the people and publishers a person follows put out. */
+/** Following: what comes from the people, publishers and topics they follow. */
 feed.get(
 	"/following",
 	zValidator(
@@ -210,7 +212,37 @@ feed.get(
 	}
 );
 
-/** Whom to follow, for a Following tab with nothing in it yet. */
+/** The rows of one group of Following, once the reader opens it. */
+feed.get(
+	"/following/group",
+	zValidator(
+		"query",
+		z.object({
+			ids: z
+				.string()
+				.transform((value) => value.split(","))
+				.pipe(z.array(objectId).min(1).max(FOLLOWING_GROUP_MAX)),
+			kind: z.enum(FOLLOWING_ROW_KINDS),
+		})
+	),
+	async (c) => {
+		const user = c.get("user");
+		if (!user) {
+			return c.json({ error: "Unauthorized" }, 401);
+		}
+		const { ids, kind } = c.req.valid("query");
+		return c.json({
+			items: await followingGroup({
+				hidden: await reportedPostIds(user.id),
+				ids,
+				kind,
+				userId: user.id,
+			}),
+		});
+	}
+);
+
+/** What to follow, for a Following tab with nothing in it yet. */
 feed.get("/following/suggestions", async (c) => {
 	const user = c.get("user");
 	if (!user) {

@@ -1,11 +1,17 @@
-import type {
-	FollowListResult,
-	FollowState,
-	FollowTargetKind,
+import {
+	type FollowListResult,
+	type FollowState,
+	type FollowTargetKind,
+	type FollowTopicKind,
+	followTopicPath,
+	isFollowTopicKind,
 } from "@updatenight/types";
 
-/** The page of a person (by handle) or a publisher (by slug). */
+/** The page of a person (by handle), a publisher (by slug) or a topic. */
 export function followPagePath(kind: FollowTargetKind, key: string): string {
+	if (isFollowTopicKind(kind)) {
+		return followTopicPath(kind, key);
+	}
 	const base = kind === "person" ? "/people" : "/publishers";
 	return `${base}/${encodeURIComponent(key)}`;
 }
@@ -57,9 +63,14 @@ export function statsRangeHref(basePath: string, days: number): string {
 	return days === 30 ? basePath : `${basePath}?days=${days}`;
 }
 
-/** The API path of a person's or publisher's follows. */
+/** The API path of the follows of a person, a publisher or a topic. */
 export function followApiPath(kind: FollowTargetKind, key: string): string {
 	return `/api/follows/${kind}/${encodeURIComponent(key)}`;
+}
+
+/** The API path of the daily summary of a followed topic. */
+export function followDailyPath(kind: FollowTopicKind, key: string): string {
+	return `${followApiPath(kind, key)}/daily`;
 }
 
 const number = new Intl.NumberFormat("en-US");
@@ -77,7 +88,8 @@ export function followingLabel(count: number): string {
 /**
  * The state the Follow button shows at once, before the server answers:
  * followed or not, with the follower count moved by one. A press that does
- * not change anything leaves the state as it is.
+ * not change anything leaves the state as it is. The daily summary of a topic
+ * goes with the follow, and the server says if a new one can have it.
  */
 export function optimisticFollow(
 	state: FollowState,
@@ -86,8 +98,9 @@ export function optimisticFollow(
 	if (state.followed === followed) {
 		return state;
 	}
+	const { daily: _, ...rest } = state;
 	return {
-		...state,
+		...rest,
 		followed,
 		followers: Math.max(0, state.followers + (followed ? 1 : -1)),
 	};

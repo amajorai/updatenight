@@ -30,7 +30,25 @@ describe("follow indexes", () => {
 		).toMatchObject({ unique: true });
 	});
 
-	it("only takes people and publishers", () => {
+	it("finds who gets daily summaries", () => {
+		expect(indexOf(Follow, { dailySince: 1 })).toHaveProperty(
+			"partialFilterExpression"
+		);
+	});
+
+	it("takes people, publishers, tags and categories", () => {
+		for (const targetKind of ["person", "publisher", "tag", "category"]) {
+			const follow = new Follow({
+				followerId: "u1",
+				targetId: "t1",
+				targetKind,
+			});
+			expect(follow.validateSync()).toBeUndefined();
+			expect(follow.dailySince).toBeUndefined();
+		}
+	});
+
+	it("takes nothing else", () => {
 		const follow = new Follow({
 			followerId: "u1",
 			targetId: "t1",

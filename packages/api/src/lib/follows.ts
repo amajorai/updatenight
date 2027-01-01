@@ -1,11 +1,12 @@
 import { isDuplicateKeyError } from "@updatenight/db/duplicate-key";
-import type {
-	FollowListItem,
-	FollowListResult,
-	FollowStats,
-	FollowStatsRange,
-	FollowStatsTopItem,
-	FollowTargetKind,
+import {
+	type FollowListItem,
+	type FollowListResult,
+	type FollowStats,
+	type FollowStatsRange,
+	type FollowStatsTopItem,
+	type FollowTargetKind,
+	isFollowTopicKind,
 } from "@updatenight/types";
 import { connectedDb } from "./connected-db.ts";
 import {
@@ -14,6 +15,11 @@ import {
 	followChanges,
 	followStatsDays,
 } from "./follow-series.ts";
+import {
+	findTopicTarget,
+	type StoredFollow,
+	topicItems,
+} from "./follow-topics.ts";
 import {
 	firstViewDay,
 	STATS_KINDS,
@@ -25,23 +31,24 @@ import {
 } from "./view-stats.ts";
 
 /**
- * Follows of people and publishers, and the stats their owners see. A person
- * is followed by their profile's user id, a publisher by its brand id. Views
+ * Follows of people, publishers and topics (follow-topics.ts), and the stats
+ * owners see. A person is followed by their profile's user id, a publisher by
+ * its brand id, and a topic by its key. Views
  * come from the page view counters of the admin Stats page (view-stats.ts):
  * the views of a person's posts, and of a publisher's entries and stories.
  */
 
-/** A person or publisher that exists and may be followed. */
+/** A person, publisher or topic that exists and may be followed. */
 export interface FollowTarget {
-	/** The brand id of a publisher; null for a person. */
+	/** The brand id of a publisher; null for the others. */
 	brandId: unknown;
-	/** The handle of a person, the slug of a publisher. */
+	/** The handle of a person, a slug, or a tag. */
 	key: string;
 	kind: FollowTargetKind;
 	name: string;
 	/** The team that claimed a publisher; its members own it. */
 	orgId: string | null;
-	/** The user whose profile this is; null for a publisher. */
+	/** The user whose profile this is; null for the others. */
 	ownerUserId: string | null;
 	targetId: string;
 }
@@ -92,13 +99,16 @@ async function findPerson(handle: string): Promise<FollowTarget | null> {
 	return profile ? personTarget(profile) : null;
 }
 
-/** A public person by handle, or a publisher by slug; null when none. */
+/** A public person by handle, a publisher by slug or a topic, or null. */
 export async function findFollowTarget(
 	kind: FollowTargetKind,
 	key: string
 ): Promise<FollowTarget | null> {
 	if (kind === "person") {
 		return await findPerson(key.toLowerCase());
+	}
+	if (isFollowTopicKind(kind)) {
+		return await findTopicTarget(kind, key);
 	}
 	const { Brand } = await connectedDb();
 	const brand = (await Brand.findOne({ slug: key })
@@ -153,6 +163,10 @@ async function bumpDay(
 	field: "follows" | "unfollows",
 	now: Date
 ) {
+	if (isFollowTopicKind(target.kind)) {
+		// Nobody owns a topic, so nobody reads its stats.
+		return;
+	}
 	const { FollowDay } = await connectedDb();
 	const filter = { ...targetFilter(target), day: statsDayOf(now.getTime()) };
 	const update = { $inc: { [field]: 1 } };
@@ -283,18 +297,16 @@ export async function followedTargets(userId: string) {
 		.sort({ createdAt: -1, _id: -1 })
 		.limit(FOLLOWING_CAP)
 		.select("targetKind targetId createdAt")
-		.lean()) as unknown as {
-		createdAt: Date;
-		targetId: string;
-		targetKind: FollowTargetKind;
-	}[];
+		.lean()) as unknown as StoredFollow[];
 }
 
 /**
- * The people and publishers a user follows that still have a public page,
- * newest first.
+ * What a user follows that still has a public page, newest first: people and
+ * publishers in `items`, topics apart.
  */
-export async function followedBy(userId: string): Promise<FollowListItem[]> {
+async function followedBy(
+	userId: string
+): Promise<{ items: FollowListItem[]; topics: FollowListItem[] }> {
 	const { Brand, BuilderProfile } = await connectedDb();
 	const follows = await followedTargets(userId);
 	const ids = (kind: FollowTargetKind) =>
@@ -309,7 +321,7 @@ export async function followedBy(userId: string): Promise<FollowListItem[]> {
 	]);
 	const people = new Map(profiles.map((p) => [p.userId, p]));
 	const publishers = new Map(brands.map((b) => [String(b._id), b]));
-	return follows.flatMap((follow): FollowListItem[] => {
+	const items = follows.flatMap((follow): FollowListItem[] => {
 		const since = new Date(follow.createdAt).toISOString();
 		if (follow.targetKind === "person") {
 			const person = people.get(follow.targetId);
@@ -339,14 +351,19 @@ export async function followedBy(userId: string): Promise<FollowListItem[]> {
 				]
 			: [];
 	});
+	return { items, topics: topicItems(follows) };
 }
 
-/** One page of what a person follows. */
+const NOTHING = { items: [], topics: [] };
+
+/** One page of what a person follows; the first one has the topics too. */
 export async function listFollowing(
 	target: FollowTarget,
 	page = 1
 ): Promise<FollowListResult> {
-	const all = target.ownerUserId ? await followedBy(target.ownerUserId) : [];
+	const { items: all, topics } = target.ownerUserId
+		? await followedBy(target.ownerUserId)
+		: NOTHING;
 	const at = pageOf(page);
 	return {
 		hidden: 0,
@@ -355,13 +372,17 @@ export async function listFollowing(
 		limit: FOLLOW_PAGE_SIZE,
 		name: target.name,
 		page: at,
+		...(at === 1 && topics.length > 0 ? { topics } : {}),
 		total: all.length,
 	};
 }
 
-/** How many people and publishers a person follows, as their list counts. */
+/** How much a person follows, as their list shows it. */
 export async function countFollowing(target: FollowTarget): Promise<number> {
-	return target.ownerUserId ? (await followedBy(target.ownerUserId)).length : 0;
+	const { items, topics } = target.ownerUserId
+		? await followedBy(target.ownerUserId)
+		: NOTHING;
+	return items.length + topics.length;
 }
 
 /**

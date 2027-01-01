@@ -45,6 +45,7 @@ const ALL_ON = {
 	job: true,
 	reaction: true,
 	reply: true,
+	topic: true,
 };
 
 function setup(
@@ -143,6 +144,7 @@ describe("GET /alerts/me", () => {
 					job: false,
 					reaction: false,
 					reply: true,
+					topic: false,
 				},
 			},
 			types: ["reply", "follow", "following"],

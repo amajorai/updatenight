@@ -6,6 +6,7 @@ import {
 import { cn } from "@updatenight/ui/lib/utils";
 import { ArrowRight, ChevronRight } from "lucide-react";
 import Link from "next/link";
+import type { ReactNode } from "react";
 import { CatalogEntryCard } from "@/src/components/catalog-entry-card";
 import { ChipRow } from "@/src/components/directory/chip-row";
 import {
@@ -173,7 +174,14 @@ function countLine(shown: number, total: number, noun: string): string {
 		: `${all} ${noun}`;
 }
 
-export function CategoryLandingView({ data }: { data: CategoryLandingData }) {
+export function CategoryLandingView({
+	data,
+	follow,
+}: {
+	data: CategoryLandingData;
+	/** The Follow button of the category. */
+	follow?: ReactNode;
+}) {
 	const labels = LANDING_LABELS[data.kind];
 	const listPath = kindListingPath(data.kind);
 	const directoryPath = categoryHref(data.kind, data.category.name);
@@ -187,10 +195,13 @@ export function CategoryLandingView({ data }: { data: CategoryLandingData }) {
 			))}
 			<PageHeader
 				actions={
-					<Link className={SECONDARY_ACTION} href={directoryPath}>
-						Search and sort
-						<ArrowRight aria-hidden="true" className="size-4" />
-					</Link>
+					<>
+						{follow}
+						<Link className={SECONDARY_ACTION} href={directoryPath}>
+							Search and sort
+							<ArrowRight aria-hidden="true" className="size-4" />
+						</Link>
+					</>
 				}
 				breadcrumbs={
 					<Breadcrumbs

@@ -6,7 +6,7 @@ import { apiGet } from "@/src/lib/api";
 import { ApiError } from "@/src/lib/api-error";
 import { EmptyState } from "./empty-state";
 import { FollowingStart } from "./following-start";
-import { type ApiMixedItem, toMixedItems } from "./mixed-rows";
+import { type ApiMixedItem, toMixedItems } from "./mixed-items";
 import { PagedFeed } from "./paged-feed";
 import { loginHref } from "./thread/thread-model";
 import { type PagedRows, usePagedFeed } from "./use-paged-feed";
@@ -20,9 +20,9 @@ const followingPath = (after: string) =>
 	`/api/feed/following?limit=${PAGE}${after ? `&after=${after}` : ""}`;
 
 /**
- * The Following tab: the posts, tools and news of the people and publishers
- * the reader follows, newest first. With none of those yet it suggests whom
- * to follow. Newsletter issues stand in Recent and For you, not here: they
+ * The Following tab: the posts, tools and news of the people, publishers and
+ * topics the reader follows, newest first. With none of those yet it suggests
+ * what to follow. Newsletter issues stand in Recent and For you, not here: they
  * come from the site and nobody follows them.
  */
 export function FollowingFeed({
@@ -62,7 +62,7 @@ export function FollowingFeed({
 			<EmptyState
 				actionHref={loginHref("/?sort=following")}
 				actionLabel="Sign in"
-				description="Posts, tools and news from the people and publishers you follow show here."
+				description="Posts, tools and news from the people, publishers and topics you follow show here."
 				icon={UserPlus}
 				title="Sign in to see who you follow"
 			/>

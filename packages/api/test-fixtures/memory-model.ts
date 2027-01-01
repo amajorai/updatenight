@@ -96,8 +96,8 @@ function expressionValue(row: Doc, expression: unknown): unknown {
 }
 
 /**
- * $match, $group (with $sum), $addFields, $sort, $skip and $limit, with the
- * expressions of `expressionValue`.
+ * $match, $group (with $sum), $addFields, $unwind, $sort, $skip and $limit,
+ * with the expressions of `expressionValue`.
  */
 function runPipeline(rows: Doc[], pipeline: Stage[]): Doc[] {
 	let out = rows.map(copy);
@@ -117,6 +117,14 @@ function runPipeline(rows: Doc[], pipeline: Stage[]): Doc[] {
 					])
 				),
 			}));
+		} else if (typeof stage.$unwind === "string") {
+			const field = stage.$unwind.slice(1);
+			out = out.flatMap((row) => {
+				const values = row[field];
+				return Array.isArray(values)
+					? values.map((value) => ({ ...row, [field]: value }))
+					: [];
+			});
 		} else if (stage.$sort) {
 			out = sortRows(out, stage.$sort as SortSpec);
 		} else if (typeof stage.$skip === "number") {

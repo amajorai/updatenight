@@ -176,6 +176,13 @@ communityPostSchema.index(
 		partialFilterExpression: { postKey: { $type: "string" } },
 	}
 );
+// The posts of a followed tag, newest first.
+communityPostSchema.index({
+	tags: 1,
+	status: 1,
+	ownerPublic: 1,
+	createdAt: -1,
+});
 // The posts one person liked, last changed first: the signals of For You.
 communityPostSchema.index({ likedBy: 1, updatedAt: -1 });
 communityPostSchema.index({ alertsWaitSince: 1 }, { sparse: true });

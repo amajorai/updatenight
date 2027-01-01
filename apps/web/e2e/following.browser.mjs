@@ -1,7 +1,7 @@
 // The Following tab of the home feed (#300) and the Follow button on the
 // hover cards (#301): whom to follow when there is nobody yet, the pages of
-// the tab, the tab after a reload and after Back, and the card by mouse and
-// by keyboard.
+// the tab, the tab after a reload and after Back, a group of a followed topic
+// (#694), and the card by mouse and by keyboard.
 //
 // Run: node --test --test-force-exit --test-concurrency=1 apps/web/e2e/following.browser.mjs
 
@@ -211,6 +211,61 @@ describe("following", () => {
 			await firstPost(page).waitFor();
 		}
 	);
+
+	it("opens a group of a topic, also after Back", TIMEOUT, async () => {
+		resetMockState();
+		const page = await pageForRole("user");
+		await stubFollows(page, { followed: true });
+		const topic = { key: "ai-agents", kind: "tag", name: "#ai-agents" };
+		const ids = [1, 2, 3].map((at) => post(at).id);
+		await page.route("**/api/feed/following?*", (route) =>
+			route.fulfill({
+				json: {
+					following: 1,
+					items: [
+						{
+							id: ids[0],
+							ids,
+							itemKind: "post",
+							kind: "group",
+							names: ["Dana Builder"],
+							topic,
+							total: 3,
+						},
+						{ from: topic, kind: "post", post: post(0) },
+					],
+					next: null,
+				},
+			})
+		);
+		await page.route("**/api/feed/following/group?*", (route) =>
+			route.fulfill({
+				json: {
+					items: [1, 2, 3].map((at) => ({ kind: "post", post: post(at) })),
+				},
+			})
+		);
+		await open(page, `${webUrl}/?sort=following`);
+		await firstPost(page).waitFor();
+		const from = page.getByText("From #ai-agents", { exact: true });
+		assert.equal(await from.count(), 2);
+		const group = page.getByRole("button", { name: "3 new posts" });
+		assert.equal(await page.getByText(ROW).count(), 1);
+		await group.click();
+		await page.getByText("Followed post 3", { exact: true }).waitFor();
+
+		await page
+			.locator('a[href="/directory"], a[href="/news"]')
+			.locator("visible=true")
+			.first()
+			.click();
+		await page.waitForURL((url) =>
+			["/directory", "/news"].includes(url.pathname)
+		);
+		await page.goBack();
+		await waitCurrent(page);
+		await page.getByText("Followed post 3", { exact: true }).waitFor();
+	});
 
 	it("asks a visitor who opens the address to sign in", TIMEOUT, async () => {
 		resetMockState();

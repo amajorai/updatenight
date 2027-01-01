@@ -17,6 +17,7 @@ export function FollowToggle({
 	kind,
 	name,
 	onChange,
+	onSaved,
 	targetKey,
 }: {
 	/** The viewer's own state, when it is known; else it is read. */
@@ -26,13 +27,16 @@ export function FollowToggle({
 	name: string;
 	/** The state each time the server has settled it. */
 	onChange?: (followed: boolean) => void;
-	/** The handle of a person, the slug of a publisher. */
+	/** After the server has saved a press. */
+	onSaved?: () => void;
+	/** The handle of a person, the slug of a publisher, or a topic's key. */
 	targetKey: string;
 }) {
 	const { busy, state, toggle } = useFollow({
 		initial: initial ?? null,
 		kind,
 		known: Boolean(initial),
+		onSaved,
 		// Until the session is known the press asks the API, which knows.
 		signedInHint: true,
 		targetKey,

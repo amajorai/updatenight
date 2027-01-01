@@ -1,10 +1,12 @@
 import { describe, expect, it } from "bun:test";
 import {
 	followApiPath,
+	followDailyPath,
 	followersLabel,
 	followersPath,
 	followingLabel,
 	followingPath,
+	followPagePath,
 	followStatsPath,
 	hiddenFollowersNote,
 	listPageOf,
@@ -27,6 +29,16 @@ describe("follow paths", () => {
 		expect(followingPath("ada")).toBe("/people/ada/following");
 		expect(followApiPath("publisher", "a b")).toBe(
 			"/api/follows/publisher/a%20b"
+		);
+	});
+
+	it("points at the page of a topic", () => {
+		expect(followPagePath("tag", "ai-agents")).toBe("/tags/ai-agents");
+		expect(followPagePath("category", "developer-tools")).toBe(
+			"/tools/category/developer-tools"
+		);
+		expect(followDailyPath("tag", "ai-agents")).toBe(
+			"/api/follows/tag/ai-agents/daily"
 		);
 	});
 
@@ -89,6 +101,11 @@ describe("optimisticFollow", () => {
 
 	it("changes nothing when the state is already so", () => {
 		expect(optimisticFollow(STATE, false)).toBe(STATE);
+	});
+
+	it("drops the daily summary of a topic with the follow", () => {
+		const on = { ...STATE, daily: true, followed: true };
+		expect(optimisticFollow(on, false)).not.toHaveProperty("daily");
 	});
 
 	it("never counts below zero", () => {

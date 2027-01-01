@@ -35,6 +35,16 @@ const ACME: FollowTarget = {
 	targetId: "brand1",
 };
 
+const AGENTS: FollowTarget = {
+	brandId: null,
+	key: "ai-agents",
+	kind: "tag",
+	name: "#ai-agents",
+	orgId: null,
+	ownerUserId: null,
+	targetId: "ai-agents",
+};
+
 const STATS: FollowStats = {
 	daily: [
 		{
@@ -103,6 +113,9 @@ function setup(
 		findTarget: mock((kind: string, key: string) => {
 			if (kind === "person" && key === "ada") {
 				return Promise.resolve(ADA);
+			}
+			if (kind === "tag") {
+				return Promise.resolve(AGENTS);
 			}
 			return Promise.resolve(
 				kind === "publisher" && key === "acme" ? ACME : null
@@ -347,6 +360,91 @@ describe("GET /follow-stats", () => {
 		expect(reader.deps.loadStats).not.toHaveBeenCalled();
 		const visitor = await setup().app.request("/follow-stats/publisher/acme");
 		expect(visitor.status).toBe(401);
+	});
+});
+
+describe("topics", () => {
+	const following = mock(async () => true);
+
+	it("can be followed in any spelling", async () => {
+		const { app, deps } = setup({}, { id: "reader" });
+		const res = await app.request("/follows/tag/AI%20Agents", {
+			method: "PUT",
+		});
+		expect(res.status).toBe(200);
+		expect(deps.findTarget).toHaveBeenCalledWith("tag", "AI Agents");
+		expect(deps.follow).toHaveBeenCalledWith(AGENTS, "reader");
+		expect((await app.request("/follows/tag/%20!")).status).toBe(404);
+	});
+
+	it("say whether the follower gets a daily summary", async () => {
+		const topicDaily = mock(async () => false);
+		const { app } = setup(
+			{ isFollowing: following, topicDaily },
+			{ id: "reader" }
+		);
+		const topic = await app.request("/follows/tag/ai-agents");
+		expect(await topic.json()).toEqual({
+			daily: false,
+			followed: true,
+			followers: 3,
+			following: null,
+			own: false,
+		});
+		const person = await app.request("/follows/person/ada");
+		expect(await person.json()).not.toHaveProperty("daily");
+	});
+
+	it("have no followers page", async () => {
+		const { app, deps } = setup();
+		const res = await app.request("/follows/tag/ai-agents/followers");
+		expect(res.status).toBe(404);
+		expect(deps.listFollowers).not.toHaveBeenCalled();
+	});
+
+	it("turn their daily summary on and off", async () => {
+		const setTopicDaily = mock(async () => true);
+		const { app } = setup({ setTopicDaily }, { id: "reader" });
+		const path = "/follows/tag/ai-agents/daily";
+		expect((await app.request(path, { method: "PUT" })).status).toBe(200);
+		expect(setTopicDaily).toHaveBeenLastCalledWith(AGENTS, "reader", true);
+		expect((await app.request(path, { method: "DELETE" })).status).toBe(200);
+		expect(setTopicDaily).toHaveBeenLastCalledWith(AGENTS, "reader", false);
+	});
+
+	it("have a summary only for a follower, and people have none", async () => {
+		const setTopicDaily = mock(async () => false);
+		const { app } = setup({ setTopicDaily }, { id: "reader" });
+		const put = (path: string) => app.request(path, { method: "PUT" });
+		expect((await put("/follows/tag/ai-agents/daily")).status).toBe(409);
+		expect((await put("/follows/person/ada/daily")).status).toBe(404);
+		expect(setTopicDaily).toHaveBeenCalledTimes(1);
+		const visitor = setup({ setTopicDaily });
+		const res = await visitor.app.request("/follows/tag/ai-agents/daily", {
+			method: "PUT",
+		});
+		expect(res.status).toBe(401);
+	});
+
+	it("show their summaries on the reader's own list only", async () => {
+		const topics = [
+			{
+				key: "ai-agents",
+				kind: "tag" as const,
+				name: "#ai-agents",
+				since: "2026-12-13T01:00:00.000Z",
+				summary: "",
+			},
+		];
+		const deps = {
+			dailyTopics: mock(async () => new Set(["tag:ai-agents"])),
+			listFollowing: mock(async () => ({ ...LIST, topics })),
+		};
+		const path = "/follows/person/ada/following";
+		const own = await setup(deps, { id: "ada-user" }).app.request(path);
+		expect((await own.json()).topics).toEqual([{ ...topics[0], daily: true }]);
+		const other = await setup(deps, { id: "reader" }).app.request(path);
+		expect((await other.json()).topics).toEqual(topics);
 	});
 });
 

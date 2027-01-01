@@ -200,7 +200,7 @@ Members can write to each other under `/messages`. A first message from somebody
 
 ### Alerts (email, Telegram and browser push)
 
-Members can get short alerts (replies, new followers, new posts from people they follow, new jobs that fit them while they are open to work, a new digest) in a Telegram chat or as browser notifications, and an email for replies and new followers. Each channel is off unless its switch is exactly `true` and its keys are set. Emails go to confirmed addresses only, and members turn each kind off in their account settings or with the link in the email. While every channel is off, `/api/alerts` answers `404` and the account page shows no alerts section. The digest alert is offered only while `NEWSLETTER_PUBLIC_ENABLED` is `true`.
+Members can get short alerts (replies, new followers, new posts from people they follow, a daily summary of topics they follow, new jobs that fit them while they are open to work, a new digest) in a Telegram chat or as browser notifications, and an email for replies and new followers. Each channel is off unless its switch is exactly `true` and its keys are set. Emails go to confirmed addresses only, and members turn each kind off in their account settings or with the link in the email. While every channel is off, `/api/alerts` answers `404` and the account page shows no alerts section. The digest alert is offered only while `NEWSLETTER_PUBLIC_ENABLED` is `true`.
 
 | Variable | Required | Description |
 |----------|----------|-------------|

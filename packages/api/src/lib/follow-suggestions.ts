@@ -1,13 +1,22 @@
-import type { FollowSuggestion, FollowTargetKind } from "@updatenight/types";
+import type {
+	FollowSuggestion,
+	FollowTargetKind,
+	FollowTopicKind,
+} from "@updatenight/types";
+import {
+	categoryFromName,
+	categoryFromSlug,
+} from "@updatenight/types/landings";
 import { LISTED } from "../routes/community-visibility.ts";
 import { THREAD_STARTS } from "./community-threads.ts";
 import { connectedDb } from "./connected-db.ts";
+import { type StoredFollow, topicOf } from "./follow-topics.ts";
 import { followedTargets } from "./follows.ts";
 
 /**
- * Whom to follow: the people and publishers with the most followers, then
- * the ones that put out the most lately. All of it is counted from what is on
- * Update Night; with nothing to count the list is empty.
+ * What to follow: the people, publishers and topics with the most followers,
+ * then the ones with the most that came out lately. All of it is counted from
+ * what is on Update Night; with nothing to count the list is empty.
  */
 
 const DAY_MS = 86_400_000;
@@ -18,7 +27,7 @@ const POOL = 30;
 /** Most rows of a suggestion list. */
 export const SUGGESTIONS = 6;
 
-/** What counts for a person or publisher, by target id. */
+/** What counts for something to follow, by target id. */
 export type Standing = Map<string, { active: number; followers: number }>;
 
 interface Count {
@@ -57,11 +66,12 @@ export function rankTargets(standing: Standing, left: Set<string>): string[] {
 		.map(([id]) => id);
 }
 
-/** One of each in turn, and the rest of the longer list once one runs out. */
-export function takeTurns<T>(first: T[], second: T[], limit: number): T[] {
+/** One of each list in turn, and the rest of the longer ones at the end. */
+export function takeTurns<T>(lists: T[][], limit: number): T[] {
 	const out: T[] = [];
-	for (let at = 0; at < Math.max(first.length, second.length); at++) {
-		out.push(...first.slice(at, at + 1), ...second.slice(at, at + 1));
+	const longest = Math.max(0, ...lists.map((list) => list.length));
+	for (let at = 0; at < longest; at++) {
+		out.push(...lists.flatMap((list) => list.slice(at, at + 1)));
 	}
 	return out.slice(0, limit);
 }
@@ -83,7 +93,85 @@ const countBy = (field: string, limit: number) => [
 	{ $limit: limit },
 ];
 
-/** People and publishers a person does not follow yet, best first. */
+/** The best topics of one kind that are not followed yet. */
+function bestTopics(
+	kind: FollowTopicKind,
+	standing: Standing,
+	follows: readonly StoredFollow[]
+): FollowSuggestion[] {
+	const left = new Set(
+		follows
+			.filter((follow) => follow.targetKind === kind)
+			.map((follow) => follow.targetId)
+	);
+	return rankTargets(standing, left)
+		.slice(0, SUGGESTIONS)
+		.flatMap((id) => {
+			const topic = topicOf(kind, id);
+			const followers = standing.get(id)?.followers ?? 0;
+			return topic ? [{ ...topic, followers, summary: "" }] : [];
+		});
+}
+
+/** Tags and categories a person does not follow yet, one of each in turn. */
+async function topicSuggestions(
+	follows: readonly StoredFollow[],
+	since: Record<string, Date>
+): Promise<FollowSuggestion[]> {
+	const { Entry, Follow, News } = await connectedDb();
+	const pool = POOL + follows.length;
+	const followersOf = (targetKind: FollowTopicKind) =>
+		Follow.aggregate<Count>([
+			{ $match: { targetKind } },
+			...countBy("targetId", pool),
+		]);
+	const entriesBy = (field: "categories" | "tags") =>
+		Entry.aggregate<Count>([
+			{
+				$match: {
+					kind: { $ne: "component" },
+					publishedAt: since,
+					status: "published",
+				},
+			},
+			{ $unwind: `$${field}` },
+			...countBy(field, pool),
+		]);
+	const [tagFollowers, categoryFollowers, tags, categories, newsTopics] =
+		await Promise.all([
+			followersOf("tag"),
+			followersOf("category"),
+			entriesBy("tags"),
+			entriesBy("categories"),
+			News.aggregate<Count>([
+				{ $match: { postedAt: since, status: "published" } },
+				{ $unwind: "$topics" },
+				...countBy("topics", pool),
+			]),
+		]);
+	// A tag with the name of a category would be the same advice twice.
+	const ownTags = ({ _id }: Count) => categoryFromSlug(String(_id)) === null;
+	const bySlug = categories.flatMap(({ _id, count }) => {
+		const category = categoryFromName(String(_id));
+		return category ? [{ _id: category.slug, count }] : [];
+	});
+	return takeTurns(
+		[
+			bestTopics(
+				"tag",
+				standingOf(
+					tagFollowers.filter(ownTags),
+					[...tags, ...newsTopics].filter(ownTags)
+				),
+				follows
+			),
+			bestTopics("category", standingOf(categoryFollowers, bySlug), follows),
+		],
+		SUGGESTIONS
+	);
+}
+
+/** What a person does not follow yet, best first. */
 export async function followSuggestions(
 	userId: string,
 	limit = SUGGESTIONS,
@@ -103,8 +191,9 @@ export async function followSuggestions(
 			{ $match: { targetKind } },
 			...countBy("targetId", pool),
 		]);
-	const [personFollowers, publisherFollowers, posts, entries, stories] =
+	const [topics, personFollowers, publisherFollowers, posts, entries, stories] =
 		await Promise.all([
+			topicSuggestions(follows, since),
 			followersOf("person"),
 			followersOf("publisher"),
 			CommunityPost.aggregate<Count>([
@@ -163,36 +252,34 @@ export async function followSuggestions(
 	]);
 	const personOf = new Map(profiles.map((row) => [row.userId, row]));
 	const brandOf = new Map(brands.map((row) => [String(row._id), row]));
-	return takeTurns(
-		personIds.flatMap((id): FollowSuggestion[] => {
-			const row = personOf.get(id);
-			return row
-				? [
-						{
-							followers: people.get(id)?.followers ?? 0,
-							key: row.handle,
-							kind: "person",
-							name: row.displayName,
-							summary: row.headline ?? "",
-						},
-					]
-				: [];
-		}),
-		publisherIds.flatMap((id): FollowSuggestion[] => {
-			const row = brandOf.get(id);
-			return row && !(row.orgId && teams.has(row.orgId))
-				? [
-						{
-							followers: publishers.get(id)?.followers ?? 0,
-							key: row.slug,
-							kind: "publisher",
-							...(row.logo ? { logo: row.logo } : {}),
-							name: row.name,
-							summary: row.description ?? "",
-						},
-					]
-				: [];
-		}),
-		limit
-	);
+	const toPeople = personIds.flatMap((id): FollowSuggestion[] => {
+		const row = personOf.get(id);
+		return row
+			? [
+					{
+						followers: people.get(id)?.followers ?? 0,
+						key: row.handle,
+						kind: "person",
+						name: row.displayName,
+						summary: row.headline ?? "",
+					},
+				]
+			: [];
+	});
+	const toPublishers = publisherIds.flatMap((id): FollowSuggestion[] => {
+		const row = brandOf.get(id);
+		return row && !(row.orgId && teams.has(row.orgId))
+			? [
+					{
+						followers: publishers.get(id)?.followers ?? 0,
+						key: row.slug,
+						kind: "publisher",
+						...(row.logo ? { logo: row.logo } : {}),
+						name: row.name,
+						summary: row.description ?? "",
+					},
+				]
+			: [];
+	});
+	return takeTurns([toPeople, toPublishers, topics], limit);
 }

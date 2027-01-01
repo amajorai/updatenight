@@ -12,6 +12,7 @@ const ALL_ON = {
 	job: true,
 	reaction: true,
 	reply: true,
+	topic: true,
 };
 const ALERTS = {
 	email: null,

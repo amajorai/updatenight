@@ -14,6 +14,7 @@ import {
 	tagKey,
 } from "@updatenight/types/tags";
 import type { Model } from "./deps.ts";
+import { normalizeFollows } from "./normalize-follows.ts";
 
 const SAMPLES = 15;
 const DEFAULT_LIMIT = 5000;
@@ -29,7 +30,8 @@ export interface NormalizeTagsOptions {
 
 export interface NormalizeTagsDeps {
 	log: (line: string) => void;
-	models: { Entry: Model; News: Model };
+	/** With Follow the command also moves the follows of a merged tag. */
+	models: { Entry: Model; Follow?: Model; News: Model };
 }
 
 export interface NormalizeTagsResult {
@@ -251,7 +253,11 @@ export async function runNormalizeTagsCommand(
 ): Promise<void> {
 	if (undo) {
 		await undoNormalizeTags(deps, readFileSync(undo, "utf8"), options.write);
-	} else {
-		await runNormalizeTags(deps, options);
+		return;
+	}
+	await runNormalizeTags(deps, options);
+	const { Follow } = deps.models;
+	if (Follow) {
+		await normalizeFollows({ Follow, log: deps.log }, options.write);
 	}
 }

@@ -1,26 +1,71 @@
+import { categoryLandingPath } from "./landings.ts";
+import { tagPath } from "./tags.ts";
+
 /**
- * Follows: people follow builders and publishers, and the owners of a
- * profile or a publisher see their followers and views over time. One place
+ * Follows: people follow builders, publishers and topics, and the owners of
+ * a profile or a publisher see their followers and views over time. One place
  * for these shapes; the API, the database models and the web app read them
  * from here.
  */
 
-/** What can be followed: a builder profile or a publisher (brand). */
-export const FOLLOW_TARGET_KINDS = ["person", "publisher"] as const;
+/**
+ * What can be followed: a builder profile, a publisher (brand), a tag or a
+ * category of the catalog.
+ */
+export const FOLLOW_TARGET_KINDS = [
+	"person",
+	"publisher",
+	"tag",
+	"category",
+] as const;
 
 export type FollowTargetKind = (typeof FOLLOW_TARGET_KINDS)[number];
+
+/** The kinds that are a topic: nobody owns one, and it has no stats. */
+export const FOLLOW_TOPIC_KINDS = [
+	"tag",
+	"category",
+] as const satisfies readonly FollowTargetKind[];
+
+export type FollowTopicKind = (typeof FOLLOW_TOPIC_KINDS)[number];
+
+export function isFollowTopicKind(kind: string): kind is FollowTopicKind {
+	return (FOLLOW_TOPIC_KINDS as readonly string[]).includes(kind);
+}
+
+/** A followed topic, as the feed names it. */
+export interface FollowTopicRef {
+	/** The tag, or the slug of the category. */
+	key: string;
+	kind: FollowTopicKind;
+	/** "#ai-agents" or "Developer Tools". */
+	name: string;
+}
+
+/**
+ * The page of a topic. A category has one page per kind of entry and one
+ * follow for all of them; the tools are the page to start at.
+ */
+export function followTopicPath(kind: FollowTopicKind, key: string): string {
+	return kind === "tag" ? tagPath(key) : categoryLandingPath("tool", key);
+}
 
 /** The ranges of the stats pages, in days. Views are kept for 90 days. */
 export const FOLLOW_STATS_RANGES = [7, 30, 90] as const;
 
 export type FollowStatsRange = (typeof FOLLOW_STATS_RANGES)[number];
 
-/** A person's or publisher's follow numbers, as the viewer sees them. */
+/** The follow numbers of a target, as the viewer sees them. */
 export interface FollowState {
+	/**
+	 * The viewer gets a daily summary of this topic. Only there for a topic
+	 * the viewer follows, while the server can send alerts.
+	 */
+	daily?: boolean;
 	/** The viewer follows it. False for a visitor. */
 	followed: boolean;
 	followers: number;
-	/** How many people and publishers this person follows; null for a publisher. */
+	/** How much this person follows; null for a publisher or a topic. */
 	following: number | null;
 	/** It is the viewer's own profile, or a publisher of their team. */
 	own: boolean;
@@ -28,18 +73,53 @@ export interface FollowState {
 
 /** One row of a followers or following list. */
 export interface FollowListItem {
-	/** The handle of a person, the slug of a publisher. */
+	/** The handle of a person, a slug, or a tag. */
 	key: string;
 	kind: FollowTargetKind;
 	logo?: string;
 	name: string;
 	/** When the follow started. */
 	since: string;
-	/** Headline of a person, description of a publisher. */
+	/** Headline of a person, description of a publisher, empty for a topic. */
 	summary: string;
 }
 
-/** A person or publisher to follow, with how many follow it already. */
+/** A topic on a following list. */
+export interface FollowTopicItem extends FollowListItem {
+	/** As in FollowState; only on the viewer's own list. */
+	daily?: boolean;
+}
+
+/** The kinds of row that Following can put together in a group. */
+export const FOLLOWING_ROW_KINDS = ["post", "entry", "news"] as const;
+
+export type FollowingRowKind = (typeof FOLLOWING_ROW_KINDS)[number];
+
+/** The most rows of a group that open in the feed. */
+export const FOLLOWING_GROUP_MAX = 30;
+
+/** The most names a group shows. */
+export const FOLLOWING_GROUP_NAMES = 3;
+
+/**
+ * Several new rows of one topic on one day, as one row of Following. It
+ * stands where its newest row would.
+ */
+export interface FollowingGroup {
+	/** The newest row. */
+	id: string;
+	/** The rows, newest first, at most FOLLOWING_GROUP_MAX. */
+	ids: string[];
+	itemKind: FollowingRowKind;
+	kind: "group";
+	/** The first few different names, at most FOLLOWING_GROUP_NAMES. */
+	names: string[];
+	topic: FollowTopicRef;
+	/** All rows of the group. */
+	total: number;
+}
+
+/** Something to follow, with how many follow it already. */
 export interface FollowSuggestion extends Omit<FollowListItem, "since"> {
 	followers: number;
 }
@@ -61,6 +141,11 @@ export interface FollowListResult {
 	/** The name of the person or publisher the list belongs to. */
 	name: string;
 	page: number;
+	/**
+	 * The topics the person follows, newest first. Only on the first page of
+	 * a following list; `items` and `total` are people and publishers.
+	 */
+	topics?: FollowTopicItem[];
 	/** Rows that can be listed, over all pages. */
 	total: number;
 }
