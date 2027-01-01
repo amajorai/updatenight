@@ -104,8 +104,9 @@ const STYLE = `
   background: var(--fill);
   color: var(--soft);
   font-size: 12px;
-  display: -webkit-box; -webkit-line-clamp: 3; -webkit-box-orient: vertical; overflow: hidden;
 }
+/* The padding is around the clamped text: on it, the next line shows. */
+.quote p { display: -webkit-box; -webkit-line-clamp: 3; -webkit-box-orient: vertical; overflow: hidden; }
 .actions {
   grid-column: 2 / span 2;
   display: flex; align-items: center; gap: 6px;
@@ -330,7 +331,9 @@ export function showSaveToast(msg: SaveToastMessage) {
   card.append(thumbFor(msg), head, close);
 
   if (msg.kind === "selection" && msg.quote && (msg.phase === "saved" || msg.phase === "saving")) {
-    card.append(el("p", "quote", msg.quote));
+    const quote = el("div", "quote");
+    quote.append(el("p", undefined, msg.quote));
+    card.append(quote);
   }
 
   const actions = el("div", "actions");

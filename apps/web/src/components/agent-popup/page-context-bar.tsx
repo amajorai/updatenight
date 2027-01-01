@@ -118,10 +118,13 @@ export function PageContextBar() {
 		<div className="flex flex-col items-start gap-1 pb-2">
 			{quote ? (
 				<div className="flex w-full items-start gap-1 rounded-[14px] bg-muted/60 py-1 pr-1 pl-3">
-					<p className="line-clamp-2 min-w-0 flex-1 py-1.5 text-[13px] text-muted-foreground leading-[1.4]">
-						<span className="sr-only">Quote: </span>
-						{quote}
-					</p>
+					{/* The padding is around the clamped text: on it, the next line shows. */}
+					<div className="min-w-0 flex-1 py-1.5">
+						<p className="line-clamp-2 text-[13px] text-muted-foreground leading-[1.4]">
+							<span className="sr-only">Quote: </span>
+							{quote}
+						</p>
+					</div>
 					<button
 						aria-label="Remove the quote"
 						className={removeButton}
@@ -189,8 +192,8 @@ export function PopupUserMessage(props: {
 			{context ? (
 				<div className="ms-[70px] flex flex-col items-end gap-1 text-[13px] text-muted-foreground">
 					{context.quote ? (
-						<blockquote className="line-clamp-3 max-w-full rounded-[14px] bg-muted/60 px-3 py-1.5 leading-[1.4]">
-							{context.quote}
+						<blockquote className="max-w-full rounded-[14px] bg-muted/60 px-3 py-1.5 leading-[1.4]">
+							<p className="line-clamp-3">{context.quote}</p>
 						</blockquote>
 					) : null}
 					{context.shared === false ? null : (
