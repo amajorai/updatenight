@@ -42,6 +42,7 @@ import { PullToRefresh } from "./feed-live/pull-to-refresh";
 import { useFeedEnd } from "./feed-live/use-feed-end";
 import { useFeedReturn, useKeepFeed } from "./feed-live/use-feed-return";
 import { useFeedSpot } from "./feed-live/use-feed-spot";
+import { useHoldRow } from "./feed-live/use-hold-row";
 import { useNewPosts } from "./feed-live/use-new-posts";
 import { shownIn } from "./for-you-data";
 import { ForYouFeed } from "./for-you-feed";
@@ -158,6 +159,7 @@ export function FeedClient({
 			: null);
 	const closedByAccount = Boolean(browser.viewer?.welcomeClosedAt);
 	const signedIn = Boolean(viewer);
+	const hold = useHoldRow(root);
 
 	useEffect(() => {
 		// Back brought the rows the reader had; the same first page from the
@@ -167,6 +169,9 @@ export function FeedClient({
 		}
 		// The same feed again, after a post or a save: the pages loaded stay.
 		const same = latest.current === initialSort;
+		if (same) {
+			hold();
+		}
 		setPosts((current) =>
 			withServerPage(current, initialPosts, {
 				keyOf: postKey,
@@ -186,7 +191,7 @@ export function FeedClient({
 		setStatus("idle");
 		setTrendingOn(serverTrending);
 		latest.current = initialSort;
-	}, [initialPosts, initialNews, initialSort, serverTrending, keepsRows]);
+	}, [initialPosts, initialNews, initialSort, serverTrending, keepsRows, hold]);
 
 	useEffect(() => {
 		mounted.current = true;

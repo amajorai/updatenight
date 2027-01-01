@@ -13,7 +13,7 @@ import {
 const SETTLE_MS = 2000;
 
 /** The box the page scrolls in: the page area, else the window. */
-function scroller(element: HTMLElement): HTMLElement {
+export function scroller(element: HTMLElement): HTMLElement {
 	return (
 		element.closest<HTMLElement>("main") ??
 		(document.scrollingElement as HTMLElement)
@@ -21,7 +21,7 @@ function scroller(element: HTMLElement): HTMLElement {
 }
 
 /** The top of the view inside `area`, on screen. */
-function viewTop(area: HTMLElement): number {
+export function viewTop(area: HTMLElement): number {
 	return area === document.scrollingElement
 		? 0
 		: area.getBoundingClientRect().top;
