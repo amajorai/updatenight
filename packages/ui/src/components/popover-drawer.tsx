@@ -2,7 +2,10 @@
 
 import { Drawer as DrawerPrimitive } from "@base-ui/react/drawer";
 import { Popover as PopoverPrimitive } from "@base-ui/react/popover";
-import { PhoneDrawerContent } from "@updatenight/ui/components/phone-drawer";
+import {
+	PhoneDrawerContent,
+	PhoneDrawerRoot,
+} from "@updatenight/ui/components/phone-drawer";
 import {
 	Popover,
 	PopoverAnchor,
@@ -60,13 +63,13 @@ function PopoverDrawer({
 	return (
 		<PhoneContext.Provider value={phone}>
 			{phone ? (
-				<DrawerPrimitive.Root
+				<PhoneDrawerRoot
 					onOpenChange={change}
 					onOpenChangeComplete={onOpenChangeComplete}
 					open={open}
 				>
 					{children}
-				</DrawerPrimitive.Root>
+				</PhoneDrawerRoot>
 			) : (
 				<Popover
 					{...props}

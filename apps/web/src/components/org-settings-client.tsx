@@ -190,7 +190,11 @@ export function OrgSettingsClient() {
 		<PageShell className="space-y-4" width="narrow">
 			<PublisherHeader org={org} pages={pages} />
 
-			<Tabs onValueChange={(value) => showTab(String(value))} value={tab}>
+			<Tabs
+				data-swipe-tabs=""
+				onValueChange={(value) => showTab(String(value))}
+				value={tab}
+			>
 				{/* All five fit on a phone; on a very small one the row scrolls. The
 				    padding leaves room for the line under a tab and the focus ring. */}
 				<div className="-mx-1 -mt-1 overflow-x-auto px-1 pt-1 pb-1.5 [scrollbar-width:none]">

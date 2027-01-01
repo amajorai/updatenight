@@ -31,8 +31,10 @@ export async function MessageBoxPage({ box }: { box: MessageBox }) {
 				}
 				title={placeName("/messages")}
 			/>
-			<MessageTabs box={box} />
-			<ConversationList box={box} initial={initial} />
+			<div className="relative" data-swipe-tabs="">
+				<MessageTabs box={box} />
+				<ConversationList box={box} initial={initial} />
+			</div>
 		</PageShell>
 	);
 }

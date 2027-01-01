@@ -17,7 +17,10 @@ import {
 	DropdownMenuContent,
 	DropdownMenuTrigger,
 } from "@updatenight/ui/components/dropdown-menu";
-import { PhoneDrawerContent } from "@updatenight/ui/components/phone-drawer";
+import {
+	PhoneDrawerContent,
+	PhoneDrawerRoot,
+} from "@updatenight/ui/components/phone-drawer";
 import { useBackStep } from "@updatenight/ui/hooks/use-back-step";
 import { useIsPhone } from "@updatenight/ui/hooks/use-media-query";
 import { cn } from "@updatenight/ui/lib/utils";
@@ -36,8 +39,8 @@ import {
  * DropDrawerItem, and so on). A submenu becomes a page of the drawer, with a
  * back row to the page it came from.
  *
- * On phones the rows are full-width tap targets, the drawer is at most half
- * the screen and its rows scroll inside it.
+ * On phones the rows are full-width tap targets, the drawer opens at half
+ * the screen and can be pulled up when it holds more.
  */
 
 type DropDrawerProps = Omit<MenuPrimitive.Root.Props, "onOpenChange"> & {
@@ -128,13 +131,13 @@ function DropDrawer({
 	return (
 		<AfterCloseContext.Provider value={afterClose}>
 			<DrawerMenuContext.Provider value={menu}>
-				<DrawerPrimitive.Root
+				<PhoneDrawerRoot
 					onOpenChange={change}
 					onOpenChangeComplete={complete}
 					open={open}
 				>
 					{children}
-				</DrawerPrimitive.Root>
+				</PhoneDrawerRoot>
 			</DrawerMenuContext.Provider>
 		</AfterCloseContext.Provider>
 	);

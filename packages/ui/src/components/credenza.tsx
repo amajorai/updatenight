@@ -12,7 +12,10 @@ import {
 	DialogTitle,
 	DialogTrigger,
 } from "@updatenight/ui/components/dialog";
-import { PhoneDrawerContent } from "@updatenight/ui/components/phone-drawer";
+import {
+	PhoneDrawerContent,
+	PhoneDrawerRoot,
+} from "@updatenight/ui/components/phone-drawer";
 import {
 	SheetContent,
 	SheetDescription,
@@ -39,8 +42,9 @@ import {
  * Both halves are Base UI (Dialog and Drawer), so selects, menus and
  * comboboxes inside keep working on phones.
  *
- * On phones the drawer is at most half the screen. Its content scrolls inside
- * it, while the handle, CredenzaHeader and CredenzaFooter stay in place.
+ * On phones the drawer opens at half the screen and can be pulled up. Its
+ * content scrolls inside it, while the handle, CredenzaHeader and
+ * CredenzaFooter stay in place.
  */
 
 const PhoneContext = createContext(false);
@@ -87,9 +91,9 @@ function Credenza({
 	return (
 		<PhoneContext.Provider value={phone}>
 			{phone ? (
-				<DrawerPrimitive.Root onOpenChange={change} open={open}>
+				<PhoneDrawerRoot onOpenChange={change} open={open}>
 					{children}
-				</DrawerPrimitive.Root>
+				</PhoneDrawerRoot>
 			) : (
 				<Dialog onOpenChange={change} open={open}>
 					{children}

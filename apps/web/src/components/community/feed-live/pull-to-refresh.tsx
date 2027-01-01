@@ -103,19 +103,22 @@ function watchPull(area: HTMLElement, handlers: PullHandlers): () => void {
 }
 
 /**
- * Pull the feed down from its very top to load it again, on touch screens.
- * A small circle follows the finger at half its pace; let go once it has
- * come PULL_THRESHOLD px down to refresh. While the feed is shown its scroll
- * area does not hand the overscroll on, so the browser's own pull to refresh
- * never reloads the whole page.
+ * Pull the feed or another list down from its very top to load it again, on
+ * touch screens. A small circle follows the finger at half its pace; let go
+ * once it has come PULL_THRESHOLD px down to refresh. While it is shown, the
+ * page's scroll area does not hand the overscroll on, so the browser's own
+ * pull to refresh never reloads the whole page.
  */
 export function PullToRefresh({
-	disabled,
+	disabled = false,
 	onRefresh,
+	what,
 }: {
 	/** No pull while the sort is switching. */
-	disabled: boolean;
+	disabled?: boolean;
 	onRefresh: () => Promise<void>;
+	/** What loads again, for screen readers: "the feed". */
+	what: string;
 }) {
 	const anchor = useRef<HTMLDivElement>(null);
 	const [pull, setPull] = useState(0);
@@ -187,7 +190,7 @@ export function PullToRefresh({
 				)}
 			</span>
 			<span className="sr-only" role="status">
-				{refreshing ? "Refreshing the feed" : ""}
+				{refreshing ? `Refreshing ${what}` : ""}
 			</span>
 		</div>
 	);

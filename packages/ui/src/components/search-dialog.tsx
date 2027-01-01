@@ -1,9 +1,11 @@
 "use client";
 
 import { Dialog } from "@base-ui/react/dialog";
-import { Drawer as DrawerPrimitive } from "@base-ui/react/drawer";
 import { Input } from "@updatenight/ui/components/input";
-import { PhoneDrawerContent } from "@updatenight/ui/components/phone-drawer";
+import {
+	PhoneDrawerContent,
+	PhoneDrawerRoot,
+} from "@updatenight/ui/components/phone-drawer";
 import { useBackStep } from "@updatenight/ui/hooks/use-back-step";
 import { useIsPhone } from "@updatenight/ui/hooks/use-media-query";
 import { SearchIcon } from "lucide-react";
@@ -131,7 +133,7 @@ export function SearchDialog({
 
 	if (phone) {
 		return (
-			<DrawerPrimitive.Root onOpenChange={onOpenChange} open={open}>
+			<PhoneDrawerRoot onOpenChange={onOpenChange} open={open}>
 				<PhoneDrawerContent
 					aria-label="Search"
 					className="gap-2 px-3"
@@ -142,7 +144,7 @@ export function SearchDialog({
 					</div>
 					{renderResults?.(value)}
 				</PhoneDrawerContent>
-			</DrawerPrimitive.Root>
+			</PhoneDrawerRoot>
 		);
 	}
 

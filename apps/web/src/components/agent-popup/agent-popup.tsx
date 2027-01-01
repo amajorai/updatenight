@@ -4,7 +4,10 @@ import { useChat } from "@ai-sdk/react";
 import { Drawer as DrawerPrimitive } from "@base-ui/react/drawer";
 import { useQueryClient } from "@tanstack/react-query";
 import { AgentChat } from "@updatenight/ui/components/agent-elements/agent-chat";
-import { PhoneDrawerContent } from "@updatenight/ui/components/phone-drawer";
+import {
+	PhoneDrawerContent,
+	PhoneDrawerRoot,
+} from "@updatenight/ui/components/phone-drawer";
 import {
 	PopoverDrawer,
 	PopoverDrawerContent,
@@ -93,7 +96,6 @@ function useSettledStore() {
 export interface AgentPopupProps {
 	/** Questions from the composer dock that are not sent yet. */
 	asked: AskedQuestion[];
-	/** Where focus goes back when the popup closes. */
 	onActivity: (state: { waiting: boolean; working: boolean }) => void;
 	onAsked: (id: number) => void;
 	onOpenChange: (open: boolean) => void;
@@ -389,10 +391,8 @@ export default function AgentPopup({
 		);
 	}
 	const body = (
-		// The chat scrolls and takes swipes itself; the drawer moves by its header.
 		<div
 			className="flex min-h-0 flex-1 flex-col"
-			data-base-ui-swipe-ignore=""
 			{...(tab === "chat" ? pictures.targetProps : {})}
 		>
 			<PageContextProvider value={pageContext.state}>
@@ -452,12 +452,12 @@ export default function AgentPopup({
 
 	if (phone) {
 		return (
-			<DrawerPrimitive.Root onOpenChange={onOpenChange} open={open}>
+			<PhoneDrawerRoot onOpenChange={onOpenChange} open={open}>
 				<PhoneDrawerContent
 					aria-labelledby={titleId}
 					bare
 					className="un-agent-panel"
-					popupClassName="h-[50dvh]"
+					data-swipe-tabs=""
 				>
 					<DrawerPrimitive.Description className="sr-only">
 						Chat with the Update Night agent and see what it changed for you.
@@ -465,7 +465,7 @@ export default function AgentPopup({
 					{header}
 					{body}
 				</PhoneDrawerContent>
-			</DrawerPrimitive.Root>
+			</PhoneDrawerRoot>
 		);
 	}
 

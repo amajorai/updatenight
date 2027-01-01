@@ -1,0 +1,15 @@
+/*
+ * Hold a card or a row on a phone for its menu (src/lib/touch-gestures.ts):
+ * the browser's own answers to a long press, its link menu, its picture drag
+ * and its text selection, stay away there. Only where the card has a menu.
+ */
+@media (max-width: 639.98px) and (pointer: coarse) {
+	[data-hold-menu]:has([data-hold-trigger]) {
+		-webkit-touch-callout: none;
+		-webkit-user-select: none;
+		user-select: none;
+	}
+	[data-hold-menu]:has([data-hold-trigger]) :is(a, img) {
+		-webkit-user-drag: none;
+	}
+}

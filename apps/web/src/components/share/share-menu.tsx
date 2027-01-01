@@ -1,6 +1,12 @@
 "use client";
 
-import { useBackStep } from "@updatenight/ui/hooks/use-back-step";
+import {
+	Credenza,
+	CredenzaContent,
+	CredenzaFooter,
+	CredenzaHeader,
+	CredenzaTitle,
+} from "@updatenight/ui/components/credenza";
 import { useIsPhone } from "@updatenight/ui/hooks/use-media-query";
 import { FLOAT_BOTTOM } from "@updatenight/ui/lib/floating-sheet";
 import { cn } from "@updatenight/ui/lib/utils";
@@ -79,8 +85,8 @@ export function ShareTile({
 /**
  * The share menu. It is a `<details>` element, so it opens and its links work
  * before any script runs; script adds closing on Escape and on a click outside.
- * From 640 px up it is a popover under the trigger, below that a sheet at the
- * bottom of the screen.
+ * From 640 px up it is a popover under the trigger. Below that it is the phone
+ * drawer, and before any script runs a sheet at the bottom of the screen.
  */
 export function ShareMenu({
 	url,
@@ -125,9 +131,15 @@ export function ShareMenu({
 	const shownAt = useRef(pathname);
 	const [open, setOpen] = useState(defaultOpen);
 	const root = useRef<HTMLDetailsElement>(null);
-	// Below 640px the menu is a sheet: Back closes it instead of leaving.
 	const phone = useIsPhone();
-	useBackStep(phone, open, setOpen);
+
+	// Opened before the scripts ran: the drawer takes over from the sheet.
+	useEffect(() => {
+		if (phone && root.current?.open) {
+			root.current.open = false;
+			setOpen(true);
+		}
+	}, [phone]);
 
 	// A new page (a link, Back or Forward) closes the sheet, so it never stays
 	// up over a page it was not opened on.
@@ -139,7 +151,8 @@ export function ShareMenu({
 	}, [pathname]);
 
 	useEffect(() => {
-		if (!open) {
+		// The drawer closes itself.
+		if (!open || phone) {
 			return;
 		}
 		const onKey = (e: KeyboardEvent) => {
@@ -159,21 +172,79 @@ export function ShareMenu({
 			document.removeEventListener("keydown", onKey);
 			document.removeEventListener("pointerdown", onDown);
 		};
-	}, [open]);
+	}, [open, phone]);
+
+	const kind = `Share this ${kindLabel}`;
+	const content = (
+		<>
+			{onStudio && (
+				<button
+					className="flex h-11 shrink-0 items-center justify-center gap-2 rounded-xl bg-foreground/[0.06] font-medium text-[14px] text-foreground transition-colors hover:bg-foreground/[0.1] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-foreground/40"
+					onClick={() => {
+						setOpen(false);
+						onStudio();
+					}}
+					type="button"
+				>
+					<ImageIcon aria-hidden="true" className="size-4" />
+					Share image
+				</button>
+			)}
+			<CopyLink onCopy={onCopy} url={url} />
+
+			<ul className="grid grid-cols-5 gap-x-1 gap-y-3">
+				{links.map((link) => (
+					<li className="min-w-0" key={link.network}>
+						<ShareTile link={link} onShare={onShare} />
+					</li>
+				))}
+			</ul>
+
+			{text && (
+				<p className="rounded-xl bg-foreground/[0.035] px-3 py-2.5 text-[12.5px] text-foreground/70 leading-snug">
+					<span className="mr-1.5 font-medium text-[10.5px] text-foreground/60 uppercase tracking-[0.1em]">
+						Post says
+					</span>
+					{text}
+				</p>
+			)}
+		</>
+	);
+	const moreApps = onNativeShare && (
+		<button
+			className="flex h-11 shrink-0 items-center justify-center gap-2 rounded-xl bg-foreground/[0.06] font-medium text-[14px] text-foreground sm:hidden"
+			onClick={onNativeShare}
+			type="button"
+		>
+			<Ellipsis className="size-4" />
+			More apps
+		</button>
+	);
 
 	return (
 		<details
 			className={cn("un-share relative inline-block", className)}
-			onToggle={(e) => setOpen(e.currentTarget.open)}
-			open={open}
+			onToggle={(e) => {
+				if (!phone) {
+					setOpen(e.currentTarget.open);
+				}
+			}}
+			open={open && !phone}
 			ref={root}
 		>
+			{/* biome-ignore lint/a11y/noStaticElementInteractions: a summary is a button, a phone opens the drawer with it */}
 			<summary
 				className={cn(
 					"inline-flex h-9 cursor-pointer select-none items-center gap-1.5 rounded-full bg-frame px-3.5 font-medium text-[13.5px] text-foreground outline-none transition-colors hover:bg-frame-hover focus-visible:ring-2 focus-visible:ring-foreground/40",
 					open && "bg-frame-hover",
 					triggerClassName
 				)}
+				onClick={(e) => {
+					if (phone) {
+						e.preventDefault();
+						setOpen(true);
+					}
+				}}
 			>
 				{trigger ?? (
 					<>
@@ -213,7 +284,7 @@ export function ShareMenu({
 				<div className="flex shrink-0 items-start gap-3">
 					<div className="min-w-0 flex-1">
 						<p className="font-medium text-[11px] text-foreground/60 uppercase tracking-[0.1em]">
-							Share this {kindLabel}
+							{kind}
 						</p>
 						<p className="truncate font-semibold text-[16px] text-foreground tracking-tight sm:text-[15px]">
 							{title}
@@ -229,53 +300,34 @@ export function ShareMenu({
 					</button>
 				</div>
 
-				{/* On phones the sheet is at most half the screen: this part
-				    scrolls, the title, Close and More apps stay put. */}
+				{/* This part scrolls, the title, Close and More apps stay put. */}
 				<div className="-mx-4 flex min-h-0 flex-col gap-3.5 overflow-y-auto overscroll-contain px-4 sm:mx-0 sm:gap-3 sm:overflow-visible sm:px-0">
-					{onStudio && (
-						<button
-							className="flex h-11 shrink-0 items-center justify-center gap-2 rounded-xl bg-foreground/[0.06] font-medium text-[14px] text-foreground transition-colors hover:bg-foreground/[0.1] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-foreground/40"
-							onClick={() => {
-								setOpen(false);
-								onStudio();
-							}}
-							type="button"
-						>
-							<ImageIcon aria-hidden="true" className="size-4" />
-							Share image
-						</button>
-					)}
-					<CopyLink onCopy={onCopy} url={url} />
-
-					<ul className="grid grid-cols-5 gap-x-1 gap-y-3">
-						{links.map((link) => (
-							<li className="min-w-0" key={link.network}>
-								<ShareTile link={link} onShare={onShare} />
-							</li>
-						))}
-					</ul>
-
-					{text && (
-						<p className="rounded-xl bg-foreground/[0.035] px-3 py-2.5 text-[12.5px] text-foreground/70 leading-snug">
-							<span className="mr-1.5 font-medium text-[10.5px] text-foreground/60 uppercase tracking-[0.1em]">
-								Post says
-							</span>
-							{text}
-						</p>
-					)}
+					{content}
 				</div>
 
-				{onNativeShare && (
-					<button
-						className="flex h-11 shrink-0 items-center justify-center gap-2 rounded-xl bg-foreground/[0.06] font-medium text-[14px] text-foreground sm:hidden"
-						onClick={onNativeShare}
-						type="button"
-					>
-						<Ellipsis className="size-4" />
-						More apps
-					</button>
-				)}
+				{moreApps}
 			</div>
+
+			{phone && (
+				<Credenza onOpenChange={setOpen} open={open}>
+					<CredenzaContent
+						aria-label={`Share ${title}`}
+						className="gap-3.5 px-4"
+						data-share-drawer=""
+					>
+						<CredenzaHeader className="gap-0">
+							<p className="font-medium text-[11px] text-foreground/60 uppercase tracking-[0.1em]">
+								{kind}
+							</p>
+							<CredenzaTitle className="truncate text-[16px] leading-normal">
+								{title}
+							</CredenzaTitle>
+						</CredenzaHeader>
+						{content}
+						{moreApps && <CredenzaFooter>{moreApps}</CredenzaFooter>}
+					</CredenzaContent>
+				</Credenza>
+			)}
 		</details>
 	);
 }

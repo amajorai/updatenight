@@ -91,6 +91,7 @@ function MessageMenu({
 						CARD_MENU_TRIGGER,
 						"transition-opacity focus-visible:opacity-100 group-focus-within/message:opacity-100 group-hover/message:opacity-100 aria-expanded:opacity-100 [@media(hover:hover)]:opacity-0"
 					)}
+					data-hold-trigger=""
 				>
 					<MoreHorizontal aria-hidden="true" className="size-4" />
 				</DropDrawerTrigger>
@@ -158,6 +159,7 @@ export function MessageRow({
 				mine ? "items-end" : "items-start",
 				showTime ? "mb-4" : "mb-1"
 			)}
+			data-hold-menu=""
 		>
 			<Bubble mine={mine} name={name} text={message.body}>
 				<MessageMenu

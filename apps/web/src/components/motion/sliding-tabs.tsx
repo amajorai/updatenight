@@ -90,6 +90,7 @@ export function SlidingTabs({
 				"relative inline-flex items-center gap-1 rounded-full bg-frame p-1",
 				many && "max-w-full overflow-x-auto [scrollbar-width:none]"
 			)}
+			data-tab-row=""
 			ref={bar}
 		>
 			<span

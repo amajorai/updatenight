@@ -26,7 +26,7 @@ export function PersonTabs({
 }) {
 	const { setTab, tab } = usePersonState();
 	return (
-		<div className="mt-10">
+		<div className="mt-10" data-swipe-tabs="">
 			<div
 				aria-label="What they share"
 				className="flex flex-wrap gap-2"

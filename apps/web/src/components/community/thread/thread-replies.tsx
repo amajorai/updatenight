@@ -352,7 +352,8 @@ export function ThreadReplies({
 	);
 
 	return (
-		<>
+		// It has no box of its own: what sticks inside sticks to the page's.
+		<div className="contents" data-swipe-tabs="">
 			{(showEmptyHeading || filtered || rows.length > 0 || left > 0) && (
 				<RepliesHeading
 					action={headingAction}
@@ -371,6 +372,6 @@ export function ThreadReplies({
 			{/* Under an item the bar sticks below the heading only, so it never lies
 			    on it. Under a post it sticks beside the post too. */}
 			{source.kind === "item" ? <div>{listAndBar}</div> : listAndBar}
-		</>
+		</div>
 	);
 }

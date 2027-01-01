@@ -1,0 +1,126 @@
+/*
+ * The two heights of the phone drawer (components/phone-drawer.tsx).
+ *
+ * The drawer opens at half the screen and can be pulled up to nearly all of
+ * it. It grows and shrinks, and only slides once it is pulled below half, so
+ * its rounded corners and the buttons at its bottom are in view at both
+ * heights. What fits in half the screen keeps its own height.
+ *
+ * `drawer-content` is the dialog and has the height of everything in it, up
+ * to the screen. Base UI measures that one, so it must not change while a
+ * finger drags it. `drawer-card` is what you see: the lower part of it.
+ */
+
+/* Its height is the screen's, without the part under the keyboard. */
+[data-slot="drawer-viewport"] {
+	container-type: size;
+}
+
+[data-slot="drawer-content"] {
+	/* The space above and below the card, as padded by the viewport. */
+	--drawer-gaps: calc(
+		2rem +
+		env(safe-area-inset-top, 0px) +
+		env(safe-area-inset-bottom, 0px)
+	);
+	/* Half of the screen: cqh leaves the padding out, so it is added again. */
+	--drawer-half: calc(50cqh + var(--drawer-gaps) / 2);
+	/* How high the card stands when nobody holds it. */
+	--drawer-rest: var(--drawer-half);
+	/* How far the finger moved it, up is less than 0. Read here and handed
+	   down, because Base UI's own property does not reach the card. */
+	--drawer-pull: var(--drawer-swipe-movement-y, 0px);
+
+	display: grid;
+	grid-template-columns: minmax(0, 1fr);
+	/* As high as the card wants, never higher than the screen. `auto` here
+	   would let a long card hang out below it. */
+	grid-template-rows: fit-content(100cqh);
+	width: 100%;
+	max-height: 100%;
+	/* Only the card takes taps: one above it is a tap outside. */
+	pointer-events: none;
+	transform: translateY(
+		max(0px, var(--drawer-pull) - var(--drawer-above-half, 0px))
+	);
+	transition: transform 450ms cubic-bezier(0.32, 0.72, 0, 1);
+	will-change: transform;
+}
+
+[data-slot="drawer-content"][hidden] {
+	display: none;
+}
+
+[data-slot="drawer-content"][data-expanded] {
+	--drawer-rest: 100%;
+	--drawer-above-half: max(0px, 100% - var(--drawer-half));
+}
+
+/* Content that lays itself out (a chat, the emoji) takes all there is. */
+[data-slot="drawer-content"][data-fill] {
+	height: 100%;
+	grid-template-rows: minmax(0, 1fr);
+}
+[data-slot="drawer-content"][data-fill] > [data-slot="drawer-card"] {
+	height: 100%;
+}
+
+[data-slot="drawer-card"] {
+	align-self: end;
+	max-height: min(
+		100%,
+		max(var(--drawer-half), var(--drawer-rest) - var(--drawer-pull))
+	);
+	transition: max-height 450ms cubic-bezier(0.32, 0.72, 0, 1);
+}
+[data-slot="drawer-content"][data-open] > [data-slot="drawer-card"] {
+	pointer-events: auto;
+}
+
+/* Closed, it sits past its own height and the gap under it. */
+[data-slot="drawer-content"]:is([data-starting-style], [data-ending-style]) {
+	transform: translateY(
+		calc(
+			min(100%, var(--drawer-rest)) +
+			1rem +
+			env(safe-area-inset-bottom, 0px)
+		)
+	);
+}
+[data-slot="drawer-content"][data-ending-style] {
+	transition-duration: calc(var(--drawer-swipe-strength, 1) * 400ms);
+}
+
+/* Under the finger it moves with it, without delay. */
+[data-slot="drawer-content"][data-swiping] {
+	user-select: none;
+}
+[data-slot="drawer-content"]:is([data-swiping], [data-starting-style])
+	> [data-slot="drawer-card"] {
+	transition-duration: 0ms;
+}
+
+/* The page stays dimmed at both heights. Base UI counts half height as half
+   closed, so its progress only counts for a drawer with one height. */
+[data-slot="drawer-overlay"][data-one-height] {
+	opacity: calc(1 - var(--drawer-swipe-progress, 0));
+}
+[data-slot="drawer-overlay"]:is([data-starting-style], [data-ending-style]) {
+	opacity: 0;
+}
+
+/* A field scrolled into view stays clear of the pinned header and buttons. */
+[data-slot="drawer-body"]:has([data-slot="dialog-header"]) {
+	scroll-padding-top: 4.5rem;
+}
+[data-slot="drawer-body"]:has([data-slot="dialog-footer"]) {
+	scroll-padding-bottom: 6rem;
+}
+
+@media (prefers-reduced-motion: reduce) {
+	[data-slot="drawer-content"],
+	[data-slot="drawer-content"][data-ending-style],
+	[data-slot="drawer-card"] {
+		transition-duration: 0ms;
+	}
+}

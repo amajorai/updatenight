@@ -165,6 +165,7 @@ export function FeedEntryCard({
 				"group/row transition-colors duration-200 hover:bg-frame/60",
 				feedbackMotion(feedback)
 			)}
+			data-hold-menu=""
 			onClickCapture={signals.onClickCapture}
 			ref={signals.ref}
 		>

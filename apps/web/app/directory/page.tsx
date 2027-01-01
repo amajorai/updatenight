@@ -15,6 +15,7 @@ import { JsonLd } from "@/src/components/json-ld";
 import { ListingError } from "@/src/components/listing-error";
 import { PageHeader } from "@/src/components/page-header";
 import { PAGE_FRAME, PAGE_TOP } from "@/src/components/page-shell";
+import { PullToReload } from "@/src/components/pull-to-reload";
 import { ListShare } from "@/src/components/share/list-share";
 import {
 	type ComponentsView,
@@ -293,7 +294,11 @@ export default async function DirectoryPage({
 	const countLine = countOf(data.total, noun);
 
 	return (
-		<div className={`${PAGE_FRAME} ${PAGE_TOP} pb-20`}>
+		<div
+			className={`relative ${PAGE_FRAME} ${PAGE_TOP} pb-20`}
+			data-swipe-tabs=""
+		>
+			<PullToReload what="the directory" />
 			{plain && <ShownEntriesJsonLd entries={data.items} type={type.id} />}
 			{landing ? (
 				<HomeSpotlight

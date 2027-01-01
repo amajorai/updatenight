@@ -396,11 +396,11 @@ export function FeedClient({
 	);
 
 	return (
-		<div className="relative" ref={root}>
+		<div className="relative" data-swipe-tabs="" ref={root}>
 			{/* `relative` keeps the hidden labels of the cards inside the scroll
 			    area of the page; without it they add a second scrollbar. */}
 			<h1 className="sr-only">Update Night</h1>
-			<PullToRefresh disabled={switching} onRefresh={refresh} />
+			<PullToRefresh disabled={switching} onRefresh={refresh} what="the feed" />
 			{welcome && !closedByAccount && (
 				<WelcomeBanner picks={welcome.picks} signedIn={Boolean(viewer)} />
 			)}

@@ -288,6 +288,7 @@ export function CardFeedbackMenu({
 					aria-label={label}
 					className={cn(CARD_MENU_TRIGGER, className)}
 					data-feedback-trigger={feedback.triggerKey}
+					data-hold-trigger=""
 				>
 					<MoreHorizontal aria-hidden="true" className="size-4" />
 				</DropDrawerTrigger>

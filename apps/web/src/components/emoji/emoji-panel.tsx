@@ -159,7 +159,7 @@ export function EmojiPanel({
 
 	return (
 		<div
-			className="flex h-[50dvh] min-h-0 flex-col outline-none sm:h-full"
+			className="flex h-full min-h-0 flex-col outline-none"
 			data-emoji-panel=""
 			ref={panel}
 			tabIndex={-1}

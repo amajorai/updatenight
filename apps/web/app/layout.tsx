@@ -30,6 +30,7 @@ import Header from "@/src/components/header";
 import { ReferralRoot } from "@/src/components/referral/referral-root";
 import { ShellFrame } from "@/src/components/shell/shell-frame";
 import { SiteRail } from "@/src/components/shell/site-rail";
+import { TouchGestures } from "@/src/components/touch-gestures";
 import { loadOpenCommunityPaths } from "@/src/lib/community-sections-data";
 import { BUILD_ID } from "@/src/lib/fresh/build-id";
 import { staleCodeGuardScript } from "@/src/lib/fresh/stale-code-guard";
@@ -214,6 +215,7 @@ export default async function RootLayout({
 					</Suspense>
 					<FreshBuild />
 					<ScrollFades />
+					<TouchGestures />
 				</Providers>
 			</body>
 		</html>

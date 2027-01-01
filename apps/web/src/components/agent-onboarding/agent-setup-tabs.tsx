@@ -22,7 +22,11 @@ export function AgentSetupTabs({ url }: { url: string }) {
 		...agentSetup(client, url),
 	}));
 	return (
-		<Tabs className="min-w-0" defaultValue={AGENT_CLIENTS[0]}>
+		<Tabs
+			className="min-w-0"
+			data-swipe-tabs=""
+			defaultValue={AGENT_CLIENTS[0]}
+		>
 			<TabsList className="w-full min-w-0 max-w-full justify-start overflow-x-auto [scrollbar-width:none]">
 				{setups.map((setup) => (
 					<TabsTrigger

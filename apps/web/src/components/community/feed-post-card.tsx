@@ -181,6 +181,7 @@ function PostCard({
 	return (
 		<article
 			className={cn(FEED_ROW, "flex-col gap-0", feedbackMotion(feedback))}
+			data-hold-menu=""
 			onClickCapture={signals.onClickCapture}
 			ref={signals.ref}
 		>

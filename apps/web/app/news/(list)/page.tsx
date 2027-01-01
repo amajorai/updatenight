@@ -17,6 +17,7 @@ import {
 import { NewsTopStories } from "@/src/components/news/news-top-stories";
 import { PageHeader } from "@/src/components/page-header";
 import { PageShell } from "@/src/components/page-shell";
+import { PullToReload } from "@/src/components/pull-to-reload";
 import { ListShare } from "@/src/components/share/list-share";
 import { BUILD_ID } from "@/src/lib/fresh/build-id";
 import { listPage } from "@/src/lib/list-page";
@@ -100,7 +101,8 @@ export default async function NewsPage({
 	const listJsonLd = plain ? newsListJsonLd(stories) : null;
 
 	return (
-		<PageShell>
+		<PageShell className="relative">
+			<PullToReload what="the news" />
 			{listJsonLd && <JsonLd data={listJsonLd} />}
 			<PageHeader
 				actions={<NewsOriginSwitch category={category} origin={origin} />}

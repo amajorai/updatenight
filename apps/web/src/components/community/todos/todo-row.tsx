@@ -168,7 +168,7 @@ export function TodoRow({
 	}
 
 	return (
-		<li className="flex items-start gap-3 py-2">
+		<li className="flex items-start gap-3 py-2" data-hold-menu="">
 			<TodoMark busy={busy} onTick={tick} own={own} todo={todo} />
 			<div className="min-w-0 flex-1">
 				<p
@@ -184,6 +184,7 @@ export function TodoRow({
 				<DropDrawerTrigger
 					aria-label={`More for ${todo.text}`}
 					className={`${CARD_MENU_TRIGGER} -mr-1.5`}
+					data-hold-trigger=""
 				>
 					<MoreHorizontal aria-hidden="true" className="size-4" />
 				</DropDrawerTrigger>

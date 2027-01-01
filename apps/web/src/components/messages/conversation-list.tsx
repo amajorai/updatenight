@@ -11,7 +11,9 @@ import { cn } from "@updatenight/ui/lib/utils";
 import { Inbox, Mail } from "lucide-react";
 import Link from "next/link";
 import { useCallback, useState } from "react";
+import { toast } from "sonner";
 import { EmptyState } from "@/src/components/community/empty-state";
+import { PullToRefresh } from "@/src/components/community/feed-live/pull-to-refresh";
 import { SECONDARY_ACTION } from "@/src/components/gallery/gallery-classes";
 import { apiGet } from "@/src/lib/api";
 import { useLiveState } from "@/src/lib/live-state";
@@ -91,6 +93,27 @@ function ConversationRow({ item }: { item: ConversationSummary }) {
 	);
 }
 
+/** What an empty list says. */
+function NoConversations({ box }: { box: MessageBox }) {
+	return box === "requests" ? (
+		<EmptyState
+			actionHref="/messages"
+			actionLabel="Open messages"
+			description="A first message from somebody you don't follow waits here until you accept it."
+			icon={Inbox}
+			title="No requests"
+		/>
+	) : (
+		<EmptyState
+			actionHref="/talent"
+			actionLabel="Find people"
+			description="Open somebody's profile and press Message to write to them."
+			icon={Mail}
+			title="No messages yet"
+		/>
+	);
+}
+
 /** One list of conversations, the newest first, kept up to date in view. */
 export function ConversationList({
 	box,
@@ -132,33 +155,26 @@ export function ConversationList({
 		}
 	}
 
-	if (shown.items.length === 0) {
-		return box === "requests" ? (
-			<EmptyState
-				actionHref="/messages"
-				actionLabel="Open messages"
-				description="A first message from somebody you don't follow waits here until you accept it."
-				icon={Inbox}
-				title="No requests"
-			/>
-		) : (
-			<EmptyState
-				actionHref="/talent"
-				actionLabel="Find people"
-				description="Open somebody's profile and press Message to write to them."
-				icon={Mail}
-				title="No messages yet"
-			/>
-		);
+	async function refresh() {
+		try {
+			await check();
+		} catch (error) {
+			toast.error(messageError(error, "Could not refresh. Try again."));
+		}
 	}
 
 	return (
 		<>
-			<ul className="space-y-0.5">
-				{shown.items.map((item) => (
-					<ConversationRow item={item} key={item.id} />
-				))}
-			</ul>
+			<PullToRefresh onRefresh={refresh} what="your messages" />
+			{shown.items.length === 0 ? (
+				<NoConversations box={box} />
+			) : (
+				<ul className="space-y-0.5">
+					{shown.items.map((item) => (
+						<ConversationRow item={item} key={item.id} />
+					))}
+				</ul>
+			)}
 			{shown.nextBefore && (
 				<div className="mt-6 flex flex-col items-center gap-2">
 					<button

@@ -81,6 +81,7 @@ export function AgentActivityPanel({
 
 			<Tabs
 				className="flex min-h-0 flex-1 flex-col gap-0"
+				data-swipe-tabs=""
 				defaultValue="activity"
 			>
 				<TabsList

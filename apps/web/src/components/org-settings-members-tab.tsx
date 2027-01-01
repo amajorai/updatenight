@@ -155,6 +155,7 @@ export function MembersTab({
 						return (
 							<div
 								className="flex items-center gap-3 py-3 first:pt-0 last:pb-0"
+								data-hold-menu=""
 								key={member.id}
 							>
 								<UserAvatar
@@ -181,6 +182,7 @@ export function MembersTab({
 										<DropDrawerTrigger
 											aria-label={`Actions for ${member.user.name}`}
 											className="flex h-7 w-7 items-center justify-center rounded-lg text-muted-foreground outline-none hover:bg-foreground/5 hover:text-foreground"
+											data-hold-trigger=""
 										>
 											<MoreHorizontal className="h-4 w-4" />
 										</DropDrawerTrigger>

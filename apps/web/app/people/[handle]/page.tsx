@@ -33,6 +33,7 @@ import { ProfileVisitTracker } from "@/src/components/insights/profile-visit-tra
 import { JobMatchesTag } from "@/src/components/jobs/job-matches-tag";
 import { MessageButton } from "@/src/components/messages/message-button";
 import { NetworkLayout } from "@/src/components/network-layout";
+import { PullToReload } from "@/src/components/pull-to-reload";
 import { PageShare } from "@/src/components/share/page-share";
 import { UsageCard } from "@/src/components/usage/usage-card";
 import { ARTICLE_DRAFTS_PATH, NEW_ARTICLE_PATH } from "@/src/lib/articles";
@@ -389,6 +390,9 @@ export default async function PersonPage({
 				hasPersonRail(profile) ? <PersonRail profile={profile} /> : undefined
 			}
 		>
+			<div className="relative">
+				<PullToReload what="the profile" />
+			</div>
 			<PersonHeader
 				handle={profile.handle}
 				image={image}

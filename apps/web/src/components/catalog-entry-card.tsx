@@ -138,8 +138,7 @@ function EntryMedia({
 }
 
 /**
- * Secondary card actions. Holds the stack toggle so it stays off the card
- * face and, where the card takes them, "Not interested" and "More like this".
+ * The "..." of a card: its stacks, "Not interested" and "More like this".
  */
 function CardMenu({
 	entry,
@@ -154,6 +153,7 @@ function CardMenu({
 				aria-label={`More actions for ${entry.name}`}
 				className="inline-flex size-8 shrink-0 items-center justify-center rounded-lg text-muted-foreground outline-none transition-colors hover:bg-foreground/10 hover:text-foreground focus-visible:ring-2 focus-visible:ring-ring aria-expanded:bg-foreground/10"
 				data-feedback-trigger={feedback?.triggerKey}
+				data-hold-trigger=""
 			>
 				<MoreHorizontal aria-hidden="true" className="size-4" />
 			</DropDrawerTrigger>

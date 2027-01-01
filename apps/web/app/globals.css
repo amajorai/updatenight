@@ -6,6 +6,7 @@
 @import "../src/styles/seasonal.css";
 @import "../src/styles/progressive-blur.css";
 @import "../src/styles/motion.css";
+@import "../src/styles/touch.css";
 @import "../src/styles/scrollbars.css";
 @import "../src/styles/rail.css";
 /* The docs (app/docs): fumadocs styles, pointed at the app tokens. */

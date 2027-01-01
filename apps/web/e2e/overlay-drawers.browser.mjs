@@ -1,4 +1,4 @@
-// On a phone every menu, popover and dialog opens as the bottom drawer, at
+// On a phone every menu, popover and dialog opens as the bottom drawer, first at
 // most half the screen with its content scrolling inside; on an iPad and a
 // desktop it stays the menu, popover or dialog it was (Jia Wei's rule, 13 Dec
 // 2026). Taps each trigger with touch on a phone (390 by 844) and an iPad
@@ -42,11 +42,14 @@ const VIEWPORTS = {
 const THEMES = ["light", "dark"];
 
 const DRAWER = "[data-slot=drawer-content]";
+/** What you see of it: the box around it is as high as all its content. */
+const CARD = "[data-slot=drawer-card]";
+const SHARE = `[data-share-drawer] > ${CARD}`;
 const MENU = "[data-slot=dropdown-menu-content]";
 const POPOVER = "[data-slot=popover-content]";
 const DIALOG = "[data-slot=dialog-content]";
 const MORE_ACTIONS = /^More actions for /;
-const SAVE_BUTTON = /^Save /;
+const SAVE_BUTTON = /^Save | saved, open options$/;
 
 /** Pages opened with touch, so their triggers are tapped, not clicked. */
 const touchPages = new WeakSet();
@@ -168,7 +171,7 @@ const CASES = [
 ];
 
 /** The visible boxes of each kind of surface, and the drawer's scroll box. */
-function measure({ drawer, kinds }) {
+function measure({ card: seen, kinds }) {
 	const visible = (selector) =>
 		[...document.querySelectorAll(selector)].filter((el) => {
 			const r = el.getBoundingClientRect();
@@ -186,7 +189,7 @@ function measure({ drawer, kinds }) {
 			visible(selector).length,
 		])
 	);
-	const card = visible(drawer).at(-1);
+	const card = visible(seen).at(-1);
 	if (!card) {
 		return { counts, drawer: null };
 	}
@@ -250,7 +253,7 @@ async function openAndMeasure(item, viewportName, theme, label) {
 		// Let the slide-in finish before measuring.
 		await page.waitForTimeout(900);
 		const result = await page.evaluate(measure, {
-			drawer: DRAWER,
+			card: CARD,
 			kinds: { dialog: DIALOG, drawer: DRAWER, menu: MENU, popover: POPOVER },
 		});
 		if (SHOTS) {
@@ -262,14 +265,16 @@ async function openAndMeasure(item, viewportName, theme, label) {
 	}
 }
 
-/** The open share sheet, its link field and Copy button, and open drawers. */
-function measureShare(drawer) {
+/** The open share drawer, its link field and Copy button, and other drawers. */
+function measureShare({ card, share }) {
 	const shown = (el) => {
 		const r = el.getBoundingClientRect();
 		return r.width > 0 && r.height > 0;
 	};
-	const panel = [...document.querySelectorAll(".un-share-panel")].find(shown);
-	const drawers = [...document.querySelectorAll(drawer)].filter(shown).length;
+	const panel = [...document.querySelectorAll(share)].find(shown);
+	const drawers = [...document.querySelectorAll(card)].filter(
+		(el) => el !== panel && shown(el)
+	).length;
 	const button = panel?.querySelector('button[aria-label="Copy link"]');
 	if (!(panel && button?.parentElement)) {
 		return { drawers, panel: null };
@@ -285,7 +290,7 @@ function measureShare(drawer) {
 
 /**
  * On a phone: opens the entry's "…" drawer, taps Share in it, and measures
- * once the share sheet is up. The drawer must be gone by then.
+ * once the share drawer is up. The menu must be gone by then.
  */
 async function shareFromMenu(theme, label) {
 	resetMockState();
@@ -310,7 +315,7 @@ async function shareFromMenu(theme, label) {
 			menu.locator("[data-slot=drop-drawer-item]", { hasText: "Share" })
 		);
 		await page
-			.locator(".un-share-panel")
+			.locator(SHARE)
 			.locator("visible=true")
 			.first()
 			.waitFor({ state: "visible", timeout: 10_000 });
@@ -318,7 +323,7 @@ async function shareFromMenu(theme, label) {
 		if (SHOTS) {
 			await page.screenshot({ path: join(SHOTS, `${label}.jpg`), quality: 60 });
 		}
-		return await page.evaluate(measureShare, DRAWER);
+		return await page.evaluate(measureShare, { card: CARD, share: SHARE });
 	} finally {
 		await page.context().close();
 	}
@@ -376,7 +381,7 @@ describe("menus, popovers and dialogs on phones, iPads and desktops", () => {
 			const result = await shareFromMenu(theme, label);
 			console.log(`OVERLAY ${label} ${JSON.stringify(result)}`);
 			assert.equal(result.drawers, 0, `${label}: the menu stayed open`);
-			assert.ok(result.panel, `${label}: no share sheet opened`);
+			assert.ok(result.panel, `${label}: no share drawer opened`);
 			const { button, field, panel } = result;
 			assert.ok(
 				button.left >= field.left - 0.5 && button.right <= field.right + 0.5,

@@ -15,7 +15,7 @@ const LABELS: Record<MessageBox, string> = {
 export function MessageTabs({ box }: { box: MessageBox }) {
 	const unread = useUnreadCounts();
 	return (
-		<nav aria-label="Messages" className="mt-6 mb-5 flex gap-2">
+		<nav aria-label="Messages" className="mt-6 mb-5 flex gap-2" data-tab-row="">
 			{MESSAGE_BOXES.map((value) => (
 				<Link
 					aria-current={value === box ? "page" : undefined}

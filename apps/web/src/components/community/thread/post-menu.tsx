@@ -185,6 +185,7 @@ export function PostMenu({
 				<DropDrawerTrigger
 					aria-label={`More for ${post.author.name}'s ${noun}`}
 					className={cn(CARD_MENU_TRIGGER, className)}
+					data-hold-trigger=""
 				>
 					<MoreHorizontal aria-hidden="true" className="size-4" />
 				</DropDrawerTrigger>

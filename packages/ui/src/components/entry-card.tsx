@@ -309,6 +309,7 @@ export function EntryCard({
 		return (
 			<article
 				className={cn(CARD_SURFACE, "flex items-center gap-3 p-2", className)}
+				data-hold-menu=""
 				data-layout="compact"
 			>
 				<div className="min-w-0 flex-1">
@@ -335,6 +336,7 @@ export function EntryCard({
 					"grid grid-cols-[auto_minmax(0,1fr)_auto] items-start gap-x-3 gap-y-2 p-2 sm:gap-x-4 sm:gap-y-1.5",
 					className
 				)}
+				data-hold-menu=""
 				data-layout="row"
 			>
 				<div className="relative aspect-video w-24 shrink-0 overflow-hidden rounded-lg bg-muted sm:row-span-2 sm:w-32 sm:self-center">
@@ -394,6 +396,7 @@ export function EntryCard({
 	return (
 		<article
 			className={cn("group/card relative flex flex-col", className)}
+			data-hold-menu=""
 			data-layout="grid"
 		>
 			<div className={CARD_PICTURE}>

@@ -1,4 +1,4 @@
-// Every drawer and bottom sheet on a phone is at most half the screen, its
+// Every drawer and bottom sheet on a phone opens at most half the screen high, its
 // content scrolls inside it, and the handle, header and buttons stay in view
 // while it scrolls (Jia Wei's rule, 12 Dec 2026). Opens each drawer of the web
 // app and admin on a phone (390 by 844), an iPad (820 by 1180) and a desktop
@@ -33,10 +33,11 @@ const VIEWPORTS = {
 };
 const THEMES = ["light", "dark"];
 
-// The open drawer, sheet or dialog: the shared Drawer and the phone half of
-// Credenza, the shared Sheet, the share sheet, and Credenza's desktop dialog.
+// The open drawer, sheet or dialog: the card of the phone drawer (the box
+// around it is as high as all its content), the shared Sheet and Credenza's
+// desktop dialog.
 const SURFACE =
-	"[data-slot=drawer-content], [data-slot=sheet-content], .un-share-panel, [data-slot=dialog-content]";
+	"[data-slot=drawer-card], [data-slot=sheet-content], [data-slot=dialog-content]";
 
 /**
  * Clicks an entry action. On a phone the narrow action row folds Request

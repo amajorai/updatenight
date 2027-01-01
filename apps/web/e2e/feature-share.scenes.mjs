@@ -152,7 +152,7 @@ async function openShareSheet({ open, page, path }) {
 		.locator("[data-slot=drop-drawer-item]", { hasText: "Share" })
 		.first()
 		.click();
-	const sheet = page.locator("details[open] > .un-share-panel");
+	const sheet = page.locator("[data-share-drawer] > [data-slot=drawer-card]");
 	await sheet.waitFor();
 	await page.waitForTimeout(500);
 	const box = await sheet.boundingBox();
