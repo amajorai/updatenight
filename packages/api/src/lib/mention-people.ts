@@ -7,6 +7,7 @@ export const MENTION_LIMIT = 8;
 const HINT_LENGTH = 80;
 const SPACE_RE = /\s+/g;
 const WORD_START_RE = /[\s\-_.]/;
+const ACCENTS_RE = /[\u0300-\u036f]/g;
 
 /** What is read of a public profile for the @ list. */
 export interface MentionRow {
@@ -33,6 +34,14 @@ export function mentionHint(row: Pick<MentionRow, "bio" | "headline">): string {
 }
 
 /**
+ * Some keyboards write an accent as a mark of its own, and many people type
+ * a name without it: "jose" and "josé" both start "José", however it is saved.
+ */
+function withoutAccents(text: string): string {
+	return text.normalize("NFD").replace(ACCENTS_RE, "").toLowerCase();
+}
+
+/**
  * How well a person fits what was typed after the @, lower is better: the
  * exact handle, then a handle that starts with it, a name that starts with
  * it, a word of the name that starts with it, then the rest.
@@ -41,10 +50,9 @@ export function mentionRank(
 	row: Pick<MentionRow, "displayName" | "handle">,
 	q: string
 ): number {
-	const query = q.toLowerCase().normalize("NFC");
+	const query = withoutAccents(q);
 	const handle = row.handle.toLowerCase();
-	// Some keyboards write an accent as a mark of its own.
-	const name = row.displayName.toLowerCase().normalize("NFC");
+	const name = withoutAccents(row.displayName);
 	if (!query || handle === query) {
 		return 0;
 	}

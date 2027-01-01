@@ -49,6 +49,19 @@ describe("the order of the @ list", () => {
 		);
 	});
 
+	it("finds the start of a name that is typed without its accent", () => {
+		for (const form of ["NFC", "NFD"]) {
+			const rows = [
+				row("a", "Maria Jose"),
+				row("longhandle", "José Silva".normalize(form)),
+			];
+
+			expect(handlesOf(rankMentions(rows, "jose", NOBODY))[0]).toBe(
+				"longhandle"
+			);
+		}
+	});
+
 	it("lifts people the viewer follows within the same fit only", () => {
 		const rows = [row("anna", "Anna"), row("annb", "B"), row("bo", "Ann Bo")];
 		const followed = new Set(["u-annb", "u-bo"]);
