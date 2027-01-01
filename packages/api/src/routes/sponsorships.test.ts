@@ -297,6 +297,29 @@ describe("sponsorship workflows", () => {
 		});
 	});
 
+	it("refuses a buyer who takes the last place at the same moment as somebody else", async () => {
+		activeCount["starter:tool"] = 4;
+		// Free when counted, held by another buyer once the own row is stored.
+		createSponsorship.mockImplementationOnce((value) => {
+			heldCount = 1;
+			createdSponsorship = value;
+			return value;
+		});
+		const response = await post("/checkout", { slot: "starter", kind: "tool" });
+
+		expect(response.status).toBe(409);
+		expect(await response.json()).toEqual({
+			error:
+				"Somebody else started to pay for the last place at the same moment. Try again.",
+		});
+		expect(createSponsorshipCheckout).not.toHaveBeenCalled();
+		// Their own hold goes again, so the place is free for the next try.
+		expect(deleteSponsorship).toHaveBeenCalledWith({
+			onboardToken: createdSponsorship?.onboardToken,
+			status: "pending",
+		});
+	});
+
 	it("creates a pending sponsorship and a return URL with its onboarding token", async () => {
 		const response = await post("/checkout", {
 			slot: "starter",

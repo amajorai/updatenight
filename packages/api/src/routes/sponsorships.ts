@@ -79,6 +79,31 @@ interface PlaceFields {
 	slot: SponsorshipSlot;
 }
 
+// The places that are paid for now, and those that others hold while they pay.
+// The buyer's own earlier try does not stand in their way.
+async function countPlaces({ heldBy, kind, slot }: PlaceFields) {
+	const { Sponsorship } = await import("@updatenight/db");
+	const now = new Date();
+	const [activeCount, heldCount] = await Promise.all([
+		Sponsorship.countDocuments(running(slot, now, kind)),
+		Sponsorship.countDocuments({
+			slot,
+			status: "pending",
+			createdAt: { $gt: new Date(now.getTime() - HOLD_MS) },
+			heldBy: { $exists: true, $ne: heldBy },
+			...(kind ? { kind } : {}),
+		}),
+	]);
+	return { activeCount, taken: activeCount + heldCount };
+}
+
+// Whether a place that was just stored is one too many: buyers who start at
+// the same moment all find it free, so it is counted again after the write.
+async function takenMeanwhile(fields: PlaceFields): Promise<boolean> {
+	const { maxSlots } = SPONSORSHIP_TIERS[fields.slot];
+	return maxSlots !== null && (await countPlaces(fields)).taken >= maxSlots;
+}
+
 // What a new checkout of this placement stores, or why nobody can buy it right
 // now. Only a placement with a number of places holds one for its buyer.
 async function takePlace(
@@ -91,31 +116,18 @@ async function takePlace(
 	if (maxSlots === null) {
 		return { fields: { slot, ...ofKind } };
 	}
-	const heldBy = holderCode(identity);
-	const { Sponsorship } = await import("@updatenight/db");
-	const now = new Date();
-	const [activeCount, heldCount] = await Promise.all([
-		Sponsorship.countDocuments(running(slot, now, kind)),
-		// Checkouts of others that may be paid any minute. The buyer's own
-		// earlier try does not stand in their way.
-		Sponsorship.countDocuments({
-			slot,
-			status: "pending",
-			createdAt: { $gt: new Date(now.getTime() - HOLD_MS) },
-			heldBy: { $exists: true, $ne: heldBy },
-			...ofKind,
-		}),
-	]);
+	const fields = { slot, ...ofKind, heldBy: holderCode(identity) };
+	const { activeCount, taken } = await countPlaces(fields);
 	if (activeCount >= maxSlots) {
 		return { error: "No slots available for this tier" };
 	}
-	if (activeCount + heldCount >= maxSlots) {
+	if (taken >= maxSlots) {
 		return {
 			error:
 				"Somebody else is paying for the last place right now. Try again in half an hour.",
 		};
 	}
-	return { fields: { slot, ...ofKind, heldBy } };
+	return { fields };
 }
 
 sponsorships.get("/slots", async (c) => {
@@ -223,6 +235,16 @@ sponsorships.post("/checkout", async (c) => {
 		status: "pending",
 		onboardToken,
 	});
+	if (await takenMeanwhile(place.fields)) {
+		await Sponsorship.deleteOne({ onboardToken, status: "pending" });
+		return c.json(
+			{
+				error:
+					"Somebody else started to pay for the last place at the same moment. Try again.",
+			},
+			409
+		);
+	}
 
 	const corsOrigin = process.env.CORS_ORIGIN ?? "";
 	const successUrl = `${corsOrigin}/sponsorships/onboard?token=${onboardToken}`;
