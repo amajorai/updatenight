@@ -56,6 +56,23 @@ describe("component library scrape helpers", () => {
 		]);
 	});
 
+	it("leaves the text of buttons out of a heading", () => {
+		const title = (heading: string) =>
+			extractPageMetadata(
+				`<title>Button in egui::widgets - Rust</title>${heading}`,
+				"https://docs.rs/egui/latest/egui/widgets/struct.Button.html"
+			).title;
+		// As rustdoc writes it
+		expect(
+			title(
+				'<h1>Struct <span class="struct">Button</span>&nbsp;<button id="copy-path" title="Copy item path to clipboard">Copy item path</button></h1>'
+			)
+		).toBe("Struct Button");
+		expect(title("<h1>&#160;<button>Copy</button></h1>")).toBe(
+			"Button in egui::widgets - Rust"
+		);
+	});
+
 	it("decodes a text only once", () => {
 		expect(
 			extractPageMetadata(

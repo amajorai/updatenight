@@ -203,3 +203,12 @@ curl -s 'https://api.updatenight.com/api/entries?kind=component&limit=100&q=x27'
 
 This command has no report-only form: it writes at once. A component written by
 hand or by AI keeps its text and has to be edited in the admin pages.
+
+In the same run, read `egui` again: 29 of its components are named like
+`Struct Button &nbsp; Copy item path` (#697). Left after it, should be 0:
+
+```sh
+bun run bulk components --library egui
+curl -s 'https://api.updatenight.com/api/entries?kind=component&limit=100&q=Copy%20item%20path' \
+  | grep -o 'Copy item path"' | wc -l
+```

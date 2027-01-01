@@ -58,10 +58,12 @@ function extractTagText(html: string, tagName: string): string | undefined {
 	const text = match?.[1]
 		?.replace(/<script\b[^>]*>[\s\S]*?<\/script\b[^>]*>/gi, " ")
 		.replace(/<style\b[^>]*>[\s\S]*?<\/style\b[^>]*>/gi, " ")
-		.replace(/<[^<>]+>/g, " ")
-		.replace(/\s+/g, " ")
-		.trim();
-	return text ? decodeEntities(text) : undefined;
+		// The copy button in a heading of Rust's docs is no part of the name
+		.replace(/<button\b[^>]*>[\s\S]*?<\/button\b[^>]*>/gi, " ")
+		.replace(/<[^<>]+>/g, " ");
+	return text
+		? decodeEntities(text).replace(/\s+/g, " ").trim() || undefined
+		: undefined;
 }
 
 function extractMeta(html: string, key: string): string | undefined {
