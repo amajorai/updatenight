@@ -14,7 +14,9 @@ mock.module("@updatenight/db", () => ({
 	ArticleDraft: drafts,
 	CommunityPost: posts,
 	connectMongo: () => Promise.resolve(),
+	PostUpload: memoryModel([]),
 }));
+mock.module("@updatenight/env/server", () => ({ env: {} }));
 
 const { removePosts } = await import("./posts.ts");
 

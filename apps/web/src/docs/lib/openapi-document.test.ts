@@ -64,7 +64,7 @@ describe("the public API document", () => {
 		expect(Object.keys(document.paths)).not.toContain(
 			"/api/tool-requests/{id}/fast-track"
 		);
-		expect(Object.keys(document.components.schemas)).toHaveLength(98);
+		expect(Object.keys(document.components.schemas)).toHaveLength(99);
 		expect(Object.keys(document.components)).toEqual(
 			expect.arrayContaining([
 				"headers",

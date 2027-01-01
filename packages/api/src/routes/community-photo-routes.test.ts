@@ -34,6 +34,7 @@ const store = { createFails: false };
 mock.module("@aws-sdk/client-s3", () => storage.s3Module);
 mock.module("@updatenight/env/server", () => ({ env: storage.env }));
 mock.module("@updatenight/db", () => ({
+	Article: memoryModel([]),
 	BuilderProfile: profiles,
 	CommunityPost: {
 		...posts,
@@ -372,7 +373,7 @@ describe("editing a post", () => {
 		expect((await publish([first])).status).toBe(400);
 		const back = await edit(id, { attachments: named([first]) });
 		expect(shownIds(back.body.post)).toEqual([first]);
-		expect(storage.commands()).not.toContain("delete");
+		expect(storage.files.has(String(uploadOf(first)?.key))).toBe(true);
 	});
 
 	it("takes all photos off with an empty list", async () => {
@@ -423,7 +424,7 @@ describe("editing a post", () => {
 });
 
 describe("deleting a post with photos", () => {
-	it("takes the photos off the mark and touches no stored file", async () => {
+	it("takes the photos off the mark and their files from the public address", async () => {
 		const ids = await uploaded(1);
 		await publish(ids);
 		const id = String(posts.rows[0]?._id);
@@ -446,7 +447,8 @@ describe("deleting a post with photos", () => {
 		expect(answer.status).toBeLessThan(300);
 		const mark = posts.rows.find((row) => row._id === id);
 		expect(mark?.attachments ?? []).toEqual([]);
-		expect(storage.commands()).toEqual(["put"]);
+		expect(storage.commands()).toEqual(["put", "copy", "delete"]);
+		expect([...storage.files]).toEqual([String(uploads.rows[0]?.hiddenKey)]);
 		expect(uploads.rows).toHaveLength(1);
 		expect((await publish(ids)).status).toBe(400);
 	});

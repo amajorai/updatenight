@@ -7,6 +7,7 @@ import {
 import { overWriteBudget } from "../routes/community-write-budget.ts";
 import { PHOTO_NOT_FOUND, PostWriteError } from "./community-posts.ts";
 import type { PostEditInput } from "./community-schemas.ts";
+import { markPostPhotos, settlePostPhotos } from "./hidden-photos.ts";
 import {
 	POST_BUSY,
 	POST_MODERATED,
@@ -23,7 +24,8 @@ const gone = () => new PostWriteError("not_found", "Post not found.");
  * the photos are not touched, and an empty list takes them all off. Throws a
  * PostWriteError when the post is not theirs, is gone or is hidden, or when
  * a new photo can not be used; nothing changes then. The version before the
- * edit stays in the history of the post.
+ * edit stays in the history of the post, but the photos it takes out stop
+ * being public (hidden-photos.ts).
  */
 export async function editOwnPost(
 	userId: string,
@@ -62,6 +64,10 @@ export async function editOwnPost(
 	if (photos === null) {
 		throw new PostWriteError("photo_not_found", PHOTO_NOT_FOUND);
 	}
+	if (photos) {
+		const kept = photos.attachments.map(({ id }) => id);
+		await markPostPhotos(userId, current._id.toString(), kept);
+	}
 	const result = await savePostChange({
 		by: userId,
 		byStaff: false,
@@ -77,6 +83,9 @@ export async function editOwnPost(
 		throw error;
 	});
 	if (result.state === "saved") {
+		if (photos) {
+			await settlePostPhotos(userId, current._id.toString());
+		}
 		const roots = await rootsWithReactions([result.post]);
 		return publicPost(result.post, userId, roots);
 	}

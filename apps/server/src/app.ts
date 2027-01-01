@@ -12,6 +12,7 @@ import {
 	startInsightRollupInServer,
 	startNewsletterInServer,
 	startOutreachInServer,
+	startPhotoChecksInServer,
 	startPostCheckInServer,
 	startProDiscordInServer,
 	startReferenceImportInServer,
@@ -108,6 +109,9 @@ startInsightRollupInServer().catch(console.error);
 // New public posts read by a model, which hides spam and abuse for a review;
 // only when POST_CHECK_ENABLED is "true" and OPENCODE_API_KEY is set.
 startPostCheckInServer().catch(console.error);
+// Photos of deleted or changed posts whose files still have to move away from
+// their public address.
+startPhotoChecksInServer();
 
 // Reads new security advisories every few hours, only when
 // SECURITY_FEED_ENABLED is "true".

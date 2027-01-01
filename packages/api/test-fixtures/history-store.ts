@@ -4,8 +4,8 @@ import { memoryId, memoryModel } from "./memory-model.ts";
 import { fakeBudgetDatabase } from "./public-write-budgets.ts";
 
 // The in-memory store of the tests of the edit history: posts, their saved
-// versions with the unique index of the real collection, photos, profiles and
-// the moderation log.
+// versions with the unique index of the real collection, photos, articles,
+// profiles and the moderation log.
 
 type Row = Record<string, unknown>;
 export type Member = NonNullable<AppEnv["Variables"]["user"]>;
@@ -46,6 +46,7 @@ export function historyStore() {
 		removedAt: null,
 		tags: [],
 	});
+	const articles = memoryModel([]);
 	const auditLog = memoryModel([]);
 	const profiles = memoryModel([]);
 	const uploads = memoryModel([], { postId: null, removedAt: null });
@@ -96,6 +97,7 @@ export function historyStore() {
 
 	function reset() {
 		for (const model of [
+			articles,
 			auditLog,
 			posts,
 			profiles,
@@ -152,8 +154,10 @@ export function historyStore() {
 
 	return {
 		addPost,
+		articles,
 		auditLog,
 		db: {
+			Article: articles,
 			AuditLog: auditLog,
 			BuilderProfile: profiles,
 			CommunityPost,

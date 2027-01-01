@@ -1,7 +1,7 @@
 import type {
 	CommunityPostKind,
-	PostAttachment,
 	PostVersionContent,
+	VersionPhoto,
 } from "@updatenight/types";
 import { compareText, type TextPart } from "./text-diff";
 
@@ -23,7 +23,7 @@ export interface PhotoChange {
 	/** What its description said and says, when that changed. */
 	alt?: TextPart[];
 	kind: TextPart["kind"];
-	photo: PostAttachment;
+	photo: VersionPhoto;
 }
 
 /** What a version shows, with what is new and gone since the one before. */
@@ -52,8 +52,8 @@ function tagChanges(before: string[], after: string[]): TextPart[] {
 }
 
 function photoChanges(
-	before: PostAttachment[],
-	after: PostAttachment[]
+	before: VersionPhoto[],
+	after: VersionPhoto[]
 ): PhotoChange[] {
 	const now = new Set(after.map(({ id }) => id));
 	return [
@@ -74,7 +74,7 @@ function photoChanges(
 	];
 }
 
-function sharedOrder(photos: PostAttachment[], other: PostAttachment[]) {
+function sharedOrder(photos: VersionPhoto[], other: VersionPhoto[]) {
 	const ids = new Set(other.map(({ id }) => id));
 	return photos.flatMap(({ id }) => (ids.has(id) ? [id] : [])).join();
 }

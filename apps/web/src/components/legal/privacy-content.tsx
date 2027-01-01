@@ -114,6 +114,10 @@ const PROCESSORS = [
 const RETENTION = [
 	["Account, profile and content", "Until you delete them or your account."],
 	[
+		"Photos of posts",
+		"When you delete a post or take a photo out of it, the photo stops being public within a minute. If an article of yours still shows it, it stays public until the article goes too. The file itself is not deleted: it stays in our storage, at an address only we know, until your account is deleted.",
+	],
+	[
 		"Saved drafts of posts and articles",
 		"Until you post or delete them, or your account is deleted. Only you can read them.",
 	],

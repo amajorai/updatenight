@@ -73,7 +73,12 @@ beforeEach(() => {
 	);
 	uploads.rows.push(
 		{ _id: "u1", key: "posts/ada-1.png", userId: "ada" },
-		{ _id: "u2", key: "posts/ada-2.png", userId: "ada" },
+		{
+			_id: "u2",
+			hiddenKey: "hidden/ada-2.png",
+			key: "posts/ada-2.png",
+			userId: "ada",
+		},
 		{ _id: "u3", key: "posts/bob-1.png", userId: "bob" }
 	);
 	pictures.rows.push(
@@ -96,6 +101,7 @@ describe("removing the files of an account", () => {
 		await removeFiles("ada");
 		expect(deleted()).toEqual([
 			"bucket/avatars/ada/1.png",
+			"bucket/hidden/ada-2.png",
 			"bucket/org-logos/solo/1.png",
 			"bucket/posts/ada-1.png",
 			"bucket/posts/ada-2.png",

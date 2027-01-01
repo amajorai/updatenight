@@ -4,10 +4,19 @@ import type {
 	PostAttachment,
 } from "./community.ts";
 
+/** A photo of a version. */
+export interface VersionPhoto extends PostAttachment {
+	/**
+	 * No post shows it any more, so the picture is not public: `url` is empty.
+	 * Moderators get its address and no mark.
+	 */
+	gone?: true;
+}
+
 /** What a version of a post or reply said and showed. */
 export interface PostVersionContent {
 	/** Its photos, in order; empty when it had none. */
-	attachments: PostAttachment[];
+	attachments: VersionPhoto[];
 	body: string;
 	tags: string[];
 	type: CommunityPostKind;

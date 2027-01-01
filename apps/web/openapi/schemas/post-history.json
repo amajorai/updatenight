@@ -1,4 +1,34 @@
 {
+  "PostVersionPhoto": {
+    "type": "object",
+    "description": "A photo of a version of a post or reply.",
+    "properties": {
+      "id": {
+        "type": "string"
+      },
+      "url": {
+        "type": "string",
+        "description": "Empty when the photo is not public any more."
+      },
+      "width": {
+        "type": "integer",
+        "description": "In pixels, as the photo is shown."
+      },
+      "height": {
+        "type": "integer"
+      },
+      "alt": {
+        "type": "string",
+        "description": "The author's description of the photo. Empty when there is none."
+      },
+      "gone": {
+        "type": "boolean",
+        "enum": [true],
+        "description": "Set when no post shows the photo any more, so it is not public."
+      }
+    },
+    "required": ["id", "url", "width", "height", "alt"]
+  },
   "PostVersionContent": {
     "type": "object",
     "description": "What a version of a post or reply said and showed.",
@@ -6,7 +36,7 @@
       "attachments": {
         "type": "array",
         "items": {
-          "$ref": "#/components/schemas/PostAttachment"
+          "$ref": "#/components/schemas/PostVersionPhoto"
         },
         "description": "The photos it had, in order. Empty when it had none."
       },

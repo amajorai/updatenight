@@ -16,6 +16,7 @@ import {
 	postInputSchema,
 } from "./community-schemas.ts";
 import { THREAD_STARTS, threadItemOf } from "./community-threads.ts";
+import { markDeletedPhotos, settlePostPhotos } from "./hidden-photos.ts";
 import {
 	atVersion,
 	keepVersion,
@@ -428,6 +429,7 @@ async function markDeleted(userId: string, postId: string) {
 		if (found.edit) {
 			await keepVersion(found);
 		}
+		const hadPhotos = await markDeletedPhotos(userId, found);
 		// The mark comes before the counts. Of two deletes at once only one sets
 		// it, so the reply leaves the counts once, and a reply written at this
 		// moment finds the mark and takes itself back.
@@ -452,7 +454,7 @@ async function markDeleted(userId: string, postId: string) {
 				"_id" | "article" | "replyToId" | "status"
 			> | null>();
 		if (post) {
-			return post;
+			return { ...post, hadPhotos };
 		}
 	}
 	throw new Error("The post kept changing while it was deleted.");
@@ -462,8 +464,8 @@ async function markDeleted(userId: string, postId: string) {
  * Deletes one of the user's posts or replies. A post that replies hang from
  * stays as a "deleted" mark, so the thread keeps its shape; any other post is
  * removed. The post of an article takes the article with it. Its photos go
- * with it, from the thread and from every answer of the API; their files in
- * the storage are left alone. False when the post is not theirs or is gone.
+ * with it and stop being public (hidden-photos.ts). False when the post is
+ * not theirs or is gone.
  */
 export async function deleteOwnPost(
 	userId: string,
@@ -476,6 +478,9 @@ export async function deleteOwnPost(
 	const post = await markDeleted(userId, postId);
 	if (!post) {
 		return false;
+	}
+	if (post.hadPhotos) {
+		await settlePostPhotos(userId, postId);
 	}
 	// A hidden reply was already taken off its parent's count. The counts go
 	// first: the posts above stay while this row hangs from them.

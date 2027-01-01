@@ -410,6 +410,24 @@ cron.post("/pro-discord", async (c) => {
 	return c.json(await runDueSeats(deps));
 });
 
+// Photos that stayed public although no post shows them. Only counts them;
+// ?apply=1 hides them, and the server goes on with what is left on its own.
+cron.post("/post-photos", async (c) => {
+	const apply = c.req.query("apply") ?? "0";
+	if (!["0", "1"].includes(apply)) {
+		return c.json({ error: "apply is 0 or 1." }, 400);
+	}
+	const { checkWaitingPhotos, findLeftPhotos } = await import(
+		"../lib/hidden-photos.ts"
+	);
+	const found = await findLeftPhotos(apply === "1");
+	return c.json({
+		ok: true,
+		...found,
+		...(apply === "1" && { moved: await checkWaitingPhotos() }),
+	});
+});
+
 // Today's score of our domain; the server does the same once a day on its
 // own. ?again=1 asks once more on a day that has no score yet.
 cron.post("/domain-rating", async (c) => {

@@ -43,6 +43,7 @@ class DeleteObjectCommand extends Command {}
 
 const bucket = { failing: false, files: new Map<string, Uint8Array>() };
 mock.module("@aws-sdk/client-s3", () => ({
+	CopyObjectCommand: class {},
 	DeleteObjectCommand,
 	GetObjectCommand,
 	PutObjectCommand,

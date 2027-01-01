@@ -1,4 +1,5 @@
 import {
+	CopyObjectCommand,
 	DeleteObjectCommand,
 	PutObjectCommand,
 	S3Client,
@@ -132,6 +133,32 @@ export async function putR2File(
 			err instanceof Error ? err.name : "unknown"
 		);
 		return false;
+	}
+}
+
+/**
+ * Copies one object inside the bucket, with its type. False when there is no
+ * object under `from`; throws on any other failure.
+ */
+export async function copyR2Object(
+	bucket: R2Bucket,
+	from: string,
+	to: string
+): Promise<boolean> {
+	try {
+		await bucket.client.send(
+			new CopyObjectCommand({
+				Bucket: bucket.bucket,
+				CopySource: encodeURI(`${bucket.bucket}/${from}`),
+				Key: to,
+			})
+		);
+		return true;
+	} catch (error) {
+		if (error instanceof Error && error.name === "NoSuchKey") {
+			return false;
+		}
+		throw error;
 	}
 }
 

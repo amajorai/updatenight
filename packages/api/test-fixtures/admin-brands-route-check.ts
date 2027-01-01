@@ -130,6 +130,7 @@ mock.module("@updatenight/db", () => ({
 }));
 mock.module("@updatenight/env/server", () => ({ env: storageEnv }));
 mock.module("@aws-sdk/client-s3", () => ({
+	CopyObjectCommand: class {},
 	DeleteObjectCommand: FakeDeleteObjectCommand,
 	PutObjectCommand: FakePutObjectCommand,
 	S3Client: FakeS3Client,

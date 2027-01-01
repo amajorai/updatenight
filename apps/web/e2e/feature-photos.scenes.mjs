@@ -160,6 +160,25 @@ const newest = (words) =>
 	mongoJson(`JSON.stringify(String(db.communityposts.findOne(
 		{ body: ${JSON.stringify(words)} }, { _id: 1 }, { sort: { createdAt: -1 } })._id))`);
 
+/** Waits until the photo taken out of a post opens nowhere any more. */
+const hidden = async (page, postId) => {
+	const { key, url } = mongoJson(`JSON.stringify(db.post_uploads.findOne(
+		{ hiddenAt: { $ne: null }, postId: ${JSON.stringify(postId)} }))`);
+	if (storage.files.has(key)) {
+		throw new Error("the photo is still at its public address");
+	}
+	const copy = `/_next/image?${new URLSearchParams({ q: "75", url, w: "640" })}`;
+	const address = new URL(copy, page.url()).href;
+	// The website looks for the photo again after 15 seconds.
+	for (let tries = 0; tries < 15; tries += 1) {
+		if ((await page.request.get(address)).status() === 404) {
+			return;
+		}
+		await page.waitForTimeout(2000);
+	}
+	throw new Error("a smaller copy of the photo is still shown");
+};
+
 const close = async (page, view) => {
 	if (view.width < 500) {
 		await page.goBack();
@@ -320,6 +339,9 @@ export const scenes = [
 			await said(page, "Post updated");
 			await loaded(page, 2);
 			await shot("3-saved");
+			// A change in the first minutes leaves no earlier version to read.
+			mongo(`db.communityposts.updateOne({ _id: ObjectId("${at.split("/").at(-1)}") },
+				{ $set: { createdAt: new Date(Date.now() - 3600000) } })`);
 			await open(at);
 			await loaded(page, 2);
 			box = await edit();
@@ -337,6 +359,10 @@ export const scenes = [
 			await open(at);
 			await loaded(page, 1);
 			await shot("6-one-photo");
+			await hidden(page, at.split("/").at(-1));
+			await open(`${at}?history=${at.split("/").at(-1)}`);
+			await page.getByText("Not public any more").first().waitFor();
+			await shot("7-history");
 		},
 	},
 	{

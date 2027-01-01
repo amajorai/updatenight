@@ -83,7 +83,7 @@
       "operationId": "editOwnPost",
       "tags": ["Community"],
       "summary": "Edit your post or reply",
-      "description": "Changes the words, tags or photos of one of the caller's own published posts or replies. What the body leaves out stays as it is, so an edit without `attachments` keeps every photo. The version before the edit stays in the history of the post, unless the edit is a quick fix within two minutes of posting.",
+      "description": "Changes the words, tags or photos of one of the caller's own published posts or replies. What the body leaves out stays as it is, so an edit without `attachments` keeps every photo. A photo taken out stops being public. The version before the edit stays in the history of the post, unless the edit is a quick fix within two minutes of posting.",
       "security": [
         {
           "bearerAuth": []

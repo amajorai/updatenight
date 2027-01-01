@@ -18,7 +18,10 @@ async function bucket(request) {
 		return new Response("", { status: 503 });
 	}
 	const key = new URL(request.url).pathname.slice(1);
-	if (request.method === "PUT") {
+	const from = request.headers.get("x-copy-from");
+	if (from) {
+		storage.files.set(key, storage.files.get(from));
+	} else if (request.method === "PUT") {
 		keep(
 			key,
 			Buffer.from(await request.arrayBuffer()),
@@ -51,14 +54,19 @@ if (globalThis.Bun) {
 	);
 	const { send } = S3Client.prototype;
 	S3Client.prototype.send = async function (command, ...rest) {
-		const { Body, Bucket, ContentType, Key } = command.input;
+		const { Body, Bucket, ContentType, CopySource, Key } = command.input;
 		if (Bucket !== BUCKET) {
 			return send.call(this, command, ...rest);
 		}
 		const answer = await fetch(`${STORE}/${Key}`, {
 			body: Body,
-			headers: ContentType ? { "content-type": ContentType } : {},
-			method: Body ? "PUT" : "DELETE",
+			headers: {
+				...(ContentType && { "content-type": ContentType }),
+				...(CopySource && {
+					"x-copy-from": CopySource.slice(Bucket.length + 1),
+				}),
+			},
+			method: Body || CopySource ? "PUT" : "DELETE",
 		});
 		if (!answer.ok) {
 			throw new Error(`the made-up storage answered ${answer.status}`);

@@ -113,6 +113,21 @@ describe("a version in the history", () => {
 		expect(html).toContain("&lt;");
 	});
 
+	test("says that a photo is not public any more, without an address", () => {
+		const photo = { alt: "Desk", height: 30, id: "a", url: "", width: 40 };
+		const content = (gone?: true) => ({
+			attachments: [{ ...photo, ...(gone && { gone }) }],
+			body: "Hello",
+			tags: [],
+			type: "discussion" as const,
+		});
+		const html = draw(version("", { content: content(true) }));
+		expect(html).toContain("Not public any more");
+		expect(html).not.toContain("<img");
+		expect(html).not.toContain("href");
+		expect(draw(version("", { content: content() }))).toContain("<img");
+	});
+
 	test("says that only moderators can read one without content", () => {
 		const html = draw(version("", { content: null }));
 		expect(html).toContain("Only moderators can see this version.");

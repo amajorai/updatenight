@@ -15,6 +15,8 @@ const AT_ONCE = 10;
 
 interface StoredUpload {
 	_id: unknown;
+	/** Its name once no post shows it (hidden-photos.ts). */
+	hiddenKey?: string | null;
 	key: string;
 }
 
@@ -60,15 +62,20 @@ async function removePictures(userId: string, env: R2Env): Promise<void> {
 async function removePostPhotos(userId: string, env: R2Env): Promise<void> {
 	const { PostUpload } = await connectedDb();
 	const uploads = await PostUpload.find({ userId })
-		.select("_id key")
+		.select("_id hiddenKey key")
 		.lean<StoredUpload[]>();
 	for (let start = 0; start < uploads.length; start += AT_ONCE) {
 		const bucket = bucketFor(env);
 		await Promise.all(
-			uploads.slice(start, start + AT_ONCE).map(async ({ _id, key }) => {
-				await deleteR2Object(bucket, key);
-				await PostUpload.deleteOne({ _id, userId });
-			})
+			uploads
+				.slice(start, start + AT_ONCE)
+				.map(async ({ _id, hiddenKey, key }) => {
+					await deleteR2Object(bucket, key);
+					if (hiddenKey) {
+						await deleteR2Object(bucket, hiddenKey);
+					}
+					await PostUpload.deleteOne({ _id, userId });
+				})
 		);
 	}
 }

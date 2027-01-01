@@ -7,14 +7,19 @@ import type {
 	PostVersionContent,
 	StaffPostHistory,
 	StaffPostVersion,
+	VersionPhoto,
 } from "@updatenight/types";
 import { publicAttachment } from "../../routes/community-public-shapes.ts";
 import { canOpen } from "../community-threads.ts";
+import { hiddenPhotosOf } from "../hidden-photos.ts";
 
 /**
  * The earlier versions of a post or reply. Everyone who can open the post can
  * read them, except what a moderator changed or removed: a history is no way
  * around the moderators. They see every version, also of a deleted post.
+ *
+ * A photo that no post shows any more is not public (hidden-photos.ts): the
+ * public history only says that there was one, moderators still see it.
  */
 
 type StoredVersion = Pick<
@@ -33,12 +38,41 @@ type StoredVersion = Pick<
 
 const isoOf = (date: Date) => new Date(date).toISOString();
 
+/** How the hidden photos of a history are shown, by their ids. */
+type HiddenPhotos = ReadonlyMap<string, Pick<VersionPhoto, "gone" | "url">>;
+
+/** Finds the hidden photos among those of earlier versions. */
+async function hiddenPhotos(
+	earlier: readonly StoredVersion[],
+	show: (key: string) => Pick<VersionPhoto, "gone" | "url">
+): Promise<HiddenPhotos> {
+	const ids = new Set(
+		earlier.flatMap(({ attachments }) =>
+			(attachments ?? []).map(({ id }) => id).filter(isObjectId)
+		)
+	);
+	const keys = await hiddenPhotosOf([...ids]);
+	return new Map([...keys].map(([id, key]) => [id, show(key)]));
+}
+
+const withoutPicture = () => ({ gone: true as const, url: "" });
+
+/** Where a moderator sees a hidden photo. */
+function staffPicture(publicUrl: string | undefined) {
+	return (key: string) =>
+		publicUrl && key ? { url: `${publicUrl}/${key}` } : withoutPicture();
+}
+
 function contentOf(
 	version: Pick<StoredVersion, "body" | "tags" | "type"> &
-		Partial<Pick<StoredVersion, "attachments">>
+		Partial<Pick<StoredVersion, "attachments">>,
+	hidden: HiddenPhotos
 ): PostVersionContent {
 	return {
-		attachments: (version.attachments ?? []).map(publicAttachment),
+		attachments: (version.attachments ?? []).map((photo) => ({
+			...publicAttachment(photo),
+			...hidden.get(photo.id),
+		})),
 		body: version.body,
 		tags: [...version.tags],
 		type: version.type,
@@ -123,6 +157,7 @@ export async function publicPostHistory(
 					.lean<StoredVersion[]>()
 			: [];
 	const versions = [...earlier, now];
+	const hidden = await hiddenPhotos(earlier, withoutPicture);
 	return {
 		dropped: hasGap(versions, original),
 		versions: versions
@@ -133,7 +168,7 @@ export async function publicPostHistory(
 					// Nobody hears of the quick fixes, so the first one was posted then.
 					at: isoOf(first ? post.createdAt : row.at),
 					...(row.byStaff && { byModerator: true as const }),
-					content: secret ? null : contentOf(row),
+					content: secret ? null : contentOf(row, hidden),
 					version: row.version,
 				};
 			})
@@ -222,7 +257,11 @@ export async function staffPostHistory(
 	if (!author || versions.length === 0) {
 		return null;
 	}
-	const names = await moderatorNames(versions);
+	const { env } = await import("@updatenight/env/server");
+	const [names, hidden] = await Promise.all([
+		moderatorNames(versions),
+		hiddenPhotos(saved, staffPicture(env.R2_PUBLIC_URL)),
+	]);
 	const reasonOf = hiddenReasons(post?.edit, versions);
 	return {
 		author: { handle: author.authorHandle, name: author.authorName },
@@ -234,7 +273,7 @@ export async function staffPostHistory(
 				return {
 					at: isoOf(row.at),
 					...(row.byStaff && { byModerator: true as const }),
-					content: contentOf(row),
+					content: contentOf(row, hidden),
 					current: row === now,
 					editor: row.byStaff
 						? (names.get(row.by) ?? "Moderator")

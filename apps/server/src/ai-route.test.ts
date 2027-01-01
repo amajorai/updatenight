@@ -25,6 +25,7 @@ mock.module("@updatenight/api", () => ({
 	startInsightRollupInServer: () => Promise.resolve(),
 	startNewsletterInServer: () => Promise.resolve(),
 	startOutreachInServer: () => Promise.resolve(),
+	startPhotoChecksInServer: () => undefined,
 	startPostCheckInServer: () => Promise.resolve(),
 	startReferenceImportInServer: () => Promise.resolve(),
 	startProDiscordInServer: () => Promise.resolve(),

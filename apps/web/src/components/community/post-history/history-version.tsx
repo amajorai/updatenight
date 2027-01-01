@@ -48,25 +48,31 @@ function Photo({ change }: { change: PhotoChange }) {
 	const note = PHOTO_NOTES[kind];
 	return (
 		<li className="flex w-24 flex-col gap-1">
-			<a
-				className="rounded-lg outline-none focus-visible:ring-2 focus-visible:ring-ring"
-				href={photo.url}
-				rel="noopener noreferrer"
-				target="_blank"
-			>
-				{/* biome-ignore lint/performance/noImgElement: post photos are served from the public bucket on its own domain */}
-				<img
-					alt={photo.alt || "Attached by the author"}
-					className={cn(
-						"size-24 rounded-lg bg-background object-cover",
-						kind === "removed" && "opacity-50"
-					)}
-					height={96}
-					loading="lazy"
-					src={photo.url}
-					width={96}
-				/>
-			</a>
+			{photo.gone ? (
+				<p className="flex size-24 items-center justify-center rounded-lg bg-background p-2 text-center text-[12px] text-foreground/60">
+					Not public any more
+				</p>
+			) : (
+				<a
+					className="rounded-lg outline-none focus-visible:ring-2 focus-visible:ring-ring"
+					href={photo.url}
+					rel="noopener noreferrer"
+					target="_blank"
+				>
+					{/* biome-ignore lint/performance/noImgElement: post photos are served from the public bucket on its own domain */}
+					<img
+						alt={photo.alt || "Attached by the author"}
+						className={cn(
+							"size-24 rounded-lg bg-background object-cover",
+							kind === "removed" && "opacity-50"
+						)}
+						height={96}
+						loading="lazy"
+						src={photo.url}
+						width={96}
+					/>
+				</a>
+			)}
 			{note && (
 				<span className="text-[12px]">
 					<Part kind={kind}>{note}</Part>

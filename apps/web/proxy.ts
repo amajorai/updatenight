@@ -1,4 +1,4 @@
-import type { NextRequest } from "next/server";
+import { type NextRequest, NextResponse } from "next/server";
 import { docsMarkdownRewrite } from "@/src/docs/lib/markdown-proxy";
 import { passAskedAddress } from "@/src/lib/asked-address";
 import {
@@ -6,9 +6,12 @@ import {
 	OFFLINE_MARKER_HEADER,
 	OFFLINE_MARKER_VALUE,
 } from "@/src/lib/offline/page-policy";
+import { removedPhoto } from "@/src/lib/post-photo-gate";
 import { applyReferralQuery } from "@/src/lib/referral/visit";
 import { frameHeadersFor } from "@/src/lib/share/frame-policy";
 import { passVisitorAddress } from "@/src/lib/visitor-address";
+
+const SMALLER_COPIES = "/_next/image";
 
 /**
  * Marks the pages that the service worker may keep on a device, and sets the
@@ -20,9 +23,13 @@ import { passVisitorAddress } from "@/src/lib/visitor-address";
  * serves its Markdown copy (src/docs/lib/markdown-proxy.ts). The admin and
  * the account pages are told their own address, to come back to after a
  * sign-in (src/lib/asked-address.ts). An API request on its way to the API
- * server gets the visitor's signed address (src/lib/visitor-address.ts).
+ * server gets the visitor's signed address (src/lib/visitor-address.ts). A
+ * smaller copy of a photo ends with the photo (src/lib/post-photo-gate.ts).
  */
 export async function proxy(request: NextRequest) {
+	if (request.nextUrl.pathname === SMALLER_COPIES) {
+		return (await removedPhoto(request.nextUrl)) ?? NextResponse.next();
+	}
 	const response =
 		docsMarkdownRewrite(request) ??
 		passVisitorAddress(request) ??
@@ -43,5 +50,5 @@ export async function proxy(request: NextRequest) {
 }
 
 export const config = {
-	matcher: ["/((?!_next/static|_next/image|favicon.ico).*)"],
+	matcher: ["/((?!_next/static|_next/image|favicon.ico).*)", "/_next/image"],
 };

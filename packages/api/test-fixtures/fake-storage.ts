@@ -13,7 +13,7 @@ import { expect } from "bun:test";
 export const STORAGE_PUBLIC_URL = "https://cdn.example.test";
 
 export interface StorageCall {
-	command: "put" | "get" | "delete";
+	command: "copy" | "delete" | "get" | "put";
 	input: Record<string, unknown>;
 }
 
@@ -26,30 +26,63 @@ class StorageCommand {
 
 export function fakeStorage(bucket = "bucket") {
 	class PutObjectCommand extends StorageCommand {}
+	class CopyObjectCommand extends StorageCommand {}
 	class DeleteObjectCommand extends StorageCommand {}
 	class GetObjectCommand extends StorageCommand {}
 	const nameOf = (command: StorageCommand): StorageCall["command"] => {
 		if (command instanceof PutObjectCommand) {
 			return "put";
 		}
+		if (command instanceof CopyObjectCommand) {
+			return "copy";
+		}
 		return command instanceof GetObjectCommand ? "get" : "delete";
+	};
+	// Keeps the names of the stored files as the command leaves them.
+	const move = (name: StorageCall["command"], input: StorageCall["input"]) => {
+		const key = String(input.Key);
+		if (name === "copy") {
+			const from = String(input.CopySource).slice(bucket.length + 1);
+			if (!storage.files.has(from)) {
+				throw Object.assign(new Error("no such key"), { name: "NoSuchKey" });
+			}
+		}
+		if (name === "put" || name === "copy") {
+			storage.files.add(key);
+		}
+		if (name === "delete") {
+			storage.files.delete(key);
+		}
+		return {};
 	};
 
 	const storage = {
 		env: {} as Record<string, string | undefined>,
 		calls: [] as StorageCall[],
+		// The names of the files in the bucket.
+		files: new Set<string>(),
+		failCopy: null as Error | null,
 		failPut: null as Error | null,
 		failDelete: null as Error | null,
 		s3Module: {
+			CopyObjectCommand,
 			DeleteObjectCommand,
 			GetObjectCommand,
 			PutObjectCommand,
 			S3Client: class S3Client {
-				send(command: StorageCommand) {
+				async send(command: StorageCommand) {
 					const name = nameOf(command);
 					storage.calls.push({ command: name, input: command.input });
-					const failure = name === "put" ? storage.failPut : storage.failDelete;
-					return failure ? Promise.reject(failure) : Promise.resolve({});
+					const failure = {
+						copy: storage.failCopy,
+						delete: storage.failDelete,
+						get: storage.failDelete,
+						put: storage.failPut,
+					}[name];
+					if (failure) {
+						throw failure;
+					}
+					return await Promise.resolve(move(name, command.input));
 				}
 			},
 		},
@@ -85,6 +118,8 @@ export function fakeStorage(bucket = "bucket") {
 				R2_PUBLIC_URL: STORAGE_PUBLIC_URL,
 			});
 			storage.calls = [];
+			storage.files.clear();
+			storage.failCopy = null;
 			storage.failPut = null;
 			storage.failDelete = null;
 		},
