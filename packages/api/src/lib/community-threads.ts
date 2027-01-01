@@ -1,5 +1,9 @@
 import { isObjectId } from "@updatenight/db/object-id";
-import type { ReplySort, ReplyTargetType } from "@updatenight/types";
+import type {
+	ReplyFilter,
+	ReplySort,
+	ReplyTargetType,
+} from "@updatenight/types";
 import { entryPagePath } from "@updatenight/types/entry-path";
 import {
 	type PublicPost,
@@ -16,6 +20,7 @@ import {
 import { heldForAuthor } from "./held-posts.ts";
 import type { PageQuery } from "./paged-find.ts";
 import { rootsWithReactions } from "./reaction-summary.ts";
+import { shownReplies } from "./reply-filter.ts";
 import { notReported, reportedPostIds } from "./reported-posts.ts";
 
 /**
@@ -58,9 +63,16 @@ export interface RepliesPage {
 	page: number;
 	/** When these were read, so the page knows which replies they include. */
 	readAt: Date;
+	show: ReplyFilter;
 	sort: ReplySort;
 	total: number;
 }
+
+/** One page of a thread's replies: which ones, and in what order. */
+export type RepliesQuery = PageQuery & {
+	show?: ReplyFilter;
+	sort?: ReplySort;
+};
 
 const WWW = /^www\./;
 
@@ -132,12 +144,13 @@ export async function threadItemOf(
 
 /**
  * One page of the direct replies matching `filter`, Top (most liked) or
- * newest first, each with the first answers of its group. A deleted reply
- * stays in its place while an answer under it shows.
+ * newest first, each with the first answers of its group: all of them, or
+ * the ones the reader asked for (reply-filter.ts). A deleted reply stays in
+ * its place while an answer under it shows.
  */
 export async function repliesPage(
 	filter: Record<string, unknown>,
-	query: PageQuery & { sort?: ReplySort },
+	query: RepliesQuery,
 	viewerId?: string
 ): Promise<RepliesPage> {
 	const { CommunityPost } = await import("@updatenight/db");
@@ -145,8 +158,13 @@ export async function repliesPage(
 	const sort = query.sort ?? "top";
 	// A reply the viewer reported does not come back to them.
 	const hiddenIds = await reportedPostIds(viewerId);
+	const shown = await shownReplies(filter, query.show ?? "all", {
+		hiddenIds,
+		viewerId,
+	});
 	const where = {
 		...filter,
+		...shown.where,
 		...OPEN_POST,
 		...NO_EMPTY_MARKS,
 		...notReported(hiddenIds),
@@ -176,6 +194,7 @@ export async function repliesPage(
 		limit: query.limit,
 		page: query.page,
 		readAt,
+		show: shown.show,
 		sort,
 		total,
 	};
@@ -254,7 +273,7 @@ export interface PostThread {
  */
 export async function loadPostThread(
 	postId: string,
-	query: PageQuery & { sort?: ReplySort },
+	query: RepliesQuery,
 	viewerId?: string
 ): Promise<PostThread | null> {
 	if (!isObjectId(postId)) {

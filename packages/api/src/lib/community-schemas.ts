@@ -6,6 +6,7 @@ import {
 	COMMUNITY_POST_TYPES,
 	POST_DRAFT_MAX_LENGTH,
 	POST_DRAFT_MAX_PHOTOS,
+	REPLY_FILTERS,
 	REPLY_SORTS,
 	REPLY_TARGET_TYPES,
 } from "@updatenight/types";
@@ -194,6 +195,8 @@ export const postDraftInputSchema = z
 export const threadQuerySchema = z.object({
 	limit: z.coerce.number().int().min(1).max(30).default(20),
 	page: z.coerce.number().int().min(1).max(500).default(1),
+	/** Which replies; an unknown filter shows all, as the page does. */
+	show: z.enum(REPLY_FILTERS).catch("all"),
 	/** An unknown sort falls back to Top, as the page's switch does. */
 	sort: z.enum(REPLY_SORTS).catch("top"),
 });

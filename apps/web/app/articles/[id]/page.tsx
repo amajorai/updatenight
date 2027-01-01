@@ -1,9 +1,13 @@
-import type { ArticlePageResult, ReplySort } from "@updatenight/types";
+import type { ArticlePageResult } from "@updatenight/types";
 import type { Metadata } from "next";
 import { notFound } from "next/navigation";
 import { cache } from "react";
 import { ArticleBody } from "@/src/components/articles/article-body";
 import { ArticleView } from "@/src/components/articles/article-view";
+import {
+	replyViewHref,
+	replyViewOf,
+} from "@/src/components/community/thread/thread-model";
 import { JsonLd } from "@/src/components/json-ld";
 import { NetworkLayout } from "@/src/components/network-layout";
 import { ContentViewTracker } from "@/src/components/view-tracker";
@@ -21,13 +25,13 @@ import { getThreadViewer } from "@/src/lib/thread-viewer";
  * the error page's.
  */
 const getArticle = cache(
-	async (id: string, sort: ReplySort): Promise<ArticlePageResult | null> => {
+	async (id: string, search: string): Promise<ArticlePageResult | null> => {
 		if (!isArticleId(id)) {
 			return null;
 		}
 		try {
 			return await serverFetch<ArticlePageResult>(
-				`/api/community/articles/${id}${sort === "newest" ? "?sort=newest" : ""}`
+				`/api/community/articles/${id}${search}`
 			);
 		} catch (error) {
 			if (isNotFoundError(error)) {
@@ -40,13 +44,13 @@ const getArticle = cache(
 
 interface PageProps {
 	params: Promise<{ id: string }>;
-	searchParams: Promise<{ sort?: string | string[] }>;
+	searchParams: Promise<Record<string, string | string[] | undefined>>;
 }
 
-/** The replies' order lives in the address, so a reload keeps it. */
+/** Which replies, and their order, live in the address: a reload keeps them. */
 async function readPage({ params, searchParams }: PageProps) {
 	const [{ id }, query] = await Promise.all([params, searchParams]);
-	return getArticle(id, query.sort === "newest" ? "newest" : "top");
+	return getArticle(id, replyViewHref("", replyViewOf(query)));
 }
 
 export async function generateMetadata(props: PageProps): Promise<Metadata> {

@@ -182,6 +182,13 @@ export interface FeedPost extends CommunityPost {
 export const REPLY_SORTS = ["top", "newest"] as const;
 export type ReplySort = (typeof REPLY_SORTS)[number];
 
+/**
+ * Which direct replies a thread lists: all, those of the people the reader
+ * follows, or those the author of the post wrote or answered.
+ */
+export const REPLY_FILTERS = ["all", "following", "author"] as const;
+export type ReplyFilter = (typeof REPLY_FILTERS)[number];
+
 /** A direct reply in a thread, with the first answers under it. */
 export interface ThreadReply {
 	/** Answers under the reply, at any depth, not in `preview`. */
@@ -201,6 +208,11 @@ export interface ThreadRepliesPage {
 	page: number;
 	/** When the server read these; older servers leave it out. */
 	readAt?: string;
+	/**
+	 * Which replies these are. A filter the thread or the reader cannot have
+	 * comes back as all; older servers leave it out.
+	 */
+	show?: ReplyFilter;
 	/** Top (the default) or newest first; older servers leave it out. */
 	sort?: ReplySort;
 	total: number;

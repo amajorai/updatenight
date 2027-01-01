@@ -12,8 +12,8 @@ import {
 	REPLY_EVENT,
 	repliesLeft,
 	replyRequestOf,
-	sortedHref,
-	sortOfSearch,
+	replyViewHref,
+	replyViewOfSearch,
 	withNextPage,
 	withSentReplies,
 } from "./thread-model";
@@ -173,18 +173,30 @@ describe("isDoubleTap", () => {
 	});
 });
 
-describe("the sort", () => {
-	test("reads Newest from the address, Top otherwise", () => {
-		expect(sortOfSearch("?sort=newest")).toBe("newest");
-		expect(sortOfSearch("?sort=loud")).toBe("top");
-		expect(sortOfSearch("")).toBe("top");
+describe("the view of the replies", () => {
+	test("reads the order and the filter from the address", () => {
+		expect(replyViewOfSearch("?sort=newest&show=author")).toEqual({
+			show: "author",
+			sort: "newest",
+		});
+		const usual = { show: "all", sort: "top" } as const;
+		expect(replyViewOfSearch("?sort=loud&show=friends")).toEqual(usual);
+		expect(replyViewOfSearch("")).toEqual(usual);
 	});
 
-	test("keeps the hash of the page", () => {
-		expect(sortedHref("/news/1#replies", "newest")).toBe(
-			"/news/1?sort=newest#replies"
-		);
-		expect(sortedHref("/posts/1", "top")).toBe("/posts/1");
+	test("keeps the hash of the page and the rest of its query", () => {
+		expect(
+			replyViewHref("/news/1#replies", { show: "all", sort: "newest" })
+		).toBe("/news/1?sort=newest#replies");
+		expect(
+			replyViewHref("/posts/1?from=mail&show=author", {
+				show: "following",
+				sort: "newest",
+			})
+		).toBe("/posts/1?from=mail&sort=newest&show=following");
+		expect(
+			replyViewHref("/posts/1?sort=newest", { show: "all", sort: "top" })
+		).toBe("/posts/1");
 	});
 });
 

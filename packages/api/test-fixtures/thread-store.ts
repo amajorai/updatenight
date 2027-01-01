@@ -28,9 +28,18 @@ export function threadStore() {
 	const entries = memoryModel([]);
 	const reactions = memoryModel([], { likedBy: [] });
 	const reports = memoryModel([]);
+	const follows = memoryModel([]);
 
 	function reset() {
-		for (const model of [posts, profiles, news, entries, reactions, reports]) {
+		for (const model of [
+			posts,
+			profiles,
+			news,
+			entries,
+			reactions,
+			reports,
+			follows,
+		]) {
 			model.rows.length = 0;
 		}
 		budgets.reset();
@@ -76,11 +85,12 @@ export function threadStore() {
 		CommunityPost: posts,
 		connectMongo: budgets.connectMongo,
 		Entry: entries,
+		Follow: follows,
 		ItemReaction: reactions,
 		News: news,
 		Report: reports,
 		ShowcaseProject: memoryModel([]),
 		View: budgets.View,
 	};
-	return { database, posts, reports, reset };
+	return { database, follows, posts, reports, reset };
 }

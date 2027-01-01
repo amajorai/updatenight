@@ -1,6 +1,7 @@
 // A thread after something in it changed: your own reply deleted (#413, #414,
 // #415), a post above reported (#417), the page of a deleted post (#416), more
-// replies than one page (#412), and replies that do not load (#418, #419).
+// replies than one page (#412), replies that do not load (#418, #419), and only
+// some of the replies (#700).
 
 import assert from "node:assert/strict";
 import { said } from "./feature-dock.steps.mjs";
@@ -212,6 +213,77 @@ export const scenes = [
 			await page.getByRole("button", { name: "Try again" }).click();
 			await list(page).getByText("Two.", { exact: true }).waitFor();
 			await shot("sorted-again");
+		},
+	},
+	{
+		as: "cy",
+		name: "filter-replies",
+		play: async ({ open, page, shot, site, stamp, view }) => {
+			const { ada, bo, cy } = site.people;
+			const phone = view.width < 640;
+			const label = "Filter the replies";
+			const pill = phone
+				? page.getByRole("button", { name: `${label}: ` })
+				: page.getByRole("combobox", { name: label });
+			const choices = page.getByRole(phone ? "menuitemradio" : "option");
+			const pick = async (name) => {
+				await pill.click();
+				await choices.filter({ hasText: name }).click();
+				await choices.first().waitFor({ state: "hidden" });
+			};
+			const shows = (bodies) =>
+				page.waitForFunction((want) => {
+					const rows = document.querySelectorAll(
+						'ol[aria-label="Replies"]:not([aria-busy="true"]) > li'
+					);
+					return (
+						rows.length === want.length &&
+						want.every((text) =>
+							[...rows].some((row) => row.textContent.includes(text))
+						)
+					);
+				}, bodies);
+
+			const root = await write(ada, `What should we build? ${stamp}`, {
+				type: "discussion",
+			});
+			const asked = await write(bo, "A dark theme.", { replyToId: root });
+			await write(ada, "That is next.", { replyToId: asked });
+			await write(bo, "Fewer emails.", { replyToId: root });
+			await write(cy, "A faster search.", { replyToId: root });
+			await cy.call("DELETE", `/follows/person/${bo.handle}`);
+
+			await open(`/posts/${root}`);
+			await shows(["A dark theme.", "Fewer emails.", "A faster search."]);
+			await pill.scrollIntoViewIfNeeded();
+			await shot("1-all");
+			await pill.click();
+			await choices.nth(2).waitFor();
+			await shot("2-choices");
+			await choices.filter({ hasText: "From the author" }).click();
+			await shows(["A dark theme."]);
+			assert.match(page.url(), /[?&]show=author/);
+			await countIs(page, "Replies4");
+			await shot("3-author");
+
+			await pick("People you follow");
+			await page.getByText("No replies from people you follow yet.").waitFor();
+			await shot("4-following-nobody");
+			await cy.call("PUT", `/follows/person/${bo.handle}`);
+			// A reload keeps the filter, and Newest keeps it too.
+			await page.reload();
+			await shows(["A dark theme.", "Fewer emails."]);
+			await page.getByRole("link", { exact: true, name: "Newest" }).click();
+			await page.waitForURL(/sort=newest.*show=following/);
+			await shows(["Fewer emails.", "A dark theme."]);
+			await shot("5-following-newest");
+
+			await pick("All replies");
+			await shows(["A dark theme.", "Fewer emails.", "A faster search."]);
+			assert.doesNotMatch(page.url(), /show=/);
+			await page.goBack();
+			await shows(["A dark theme.", "Fewer emails."]);
+			await cy.call("DELETE", `/follows/person/${bo.handle}`);
 		},
 	},
 	{

@@ -1,9 +1,11 @@
-import type {
-	CommunityPost,
-	ReplySort,
-	ReplyTarget,
-	ThreadRepliesPage,
-	ThreadReply,
+import {
+	type CommunityPost,
+	REPLY_FILTERS,
+	type ReplyFilter,
+	type ReplySort,
+	type ReplyTarget,
+	type ThreadRepliesPage,
+	type ThreadReply,
 } from "@updatenight/types";
 import { cutText } from "@/src/lib/cut-text";
 import { type GonePosts, groupWithoutSent } from "./thread-groups";
@@ -73,18 +75,46 @@ export function moreRepliesLabel(count: number): string {
 	return `View ${count} more ${count === 1 ? "reply" : "replies"}`;
 }
 
-/** The sort a page address asks for: Newest, else Top. */
-export function sortOfSearch(search: string): ReplySort {
-	return new URLSearchParams(search).get("sort") === "newest"
-		? "newest"
-		: "top";
+/** Which replies a thread lists, and in what order. */
+export interface ReplyView {
+	show: ReplyFilter;
+	sort: ReplySort;
 }
 
-/** The address of `path` (which may carry a #hash) sorted by `sort`. */
-export function sortedHref(path: string, sort: ReplySort): string {
-	const [base = "", hash] = path.split("#");
-	const query = sort === "newest" ? "?sort=newest" : "";
-	return `${base}${query}${hash ? `#${hash}` : ""}`;
+/** The view a page's address asks for: all of them, Top first, by default. */
+export function replyViewOf(query: {
+	show?: unknown;
+	sort?: unknown;
+}): ReplyView {
+	return {
+		show: REPLY_FILTERS.find((filter) => filter === query.show) ?? "all",
+		sort: query.sort === "newest" ? "newest" : "top",
+	};
+}
+
+/** The same for the part of an address after the "?". */
+export function replyViewOfSearch(search: string): ReplyView {
+	return replyViewOf(Object.fromEntries(new URLSearchParams(search)));
+}
+
+/**
+ * The address of `path` (which may carry a query and a #hash) in a view. The
+ * usual view has the plain address.
+ */
+export function replyViewHref(path: string, { show, sort }: ReplyView): string {
+	const [address = "", hash] = path.split("#");
+	const [base = "", search] = address.split("?");
+	const query = new URLSearchParams(search);
+	query.delete("sort");
+	query.delete("show");
+	if (sort !== "top") {
+		query.set("sort", sort);
+	}
+	if (show !== "all") {
+		query.set("show", show);
+	}
+	const text = query.toString();
+	return `${base}${text ? `?${text}` : ""}${hash ? `#${hash}` : ""}`;
 }
 
 /** What the API takes to answer a post or an item. */

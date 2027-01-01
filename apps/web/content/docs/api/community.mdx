@@ -53,7 +53,10 @@ The response is 201 with the new post's id and the post.
 - GET /api/community/posts/:postId/replies returns more direct replies of a post or reply.
 - GET /api/community/items/:type/:id/replies returns a news story (type news) or catalog entry (type entry) with its direct replies.
 
-Replies come oldest first, each with its oldest two answers and a moreReplies count. These endpoints accept page and limit.
+Each reply comes with its oldest two answers and a moreReplies count. These endpoints accept page, limit, sort and show:
+
+- sort=top, the default, puts the replies with the most likes and answers first. sort=newest puts the newest first.
+- show=all is the default. show=following lists only replies of people the signed-in user follows. show=author lists only replies the author of the post wrote or answered. A choice that does not apply, such as show=following without a session, counts as all. The answer says in show which one was used.
 
 ### Edits and history
 

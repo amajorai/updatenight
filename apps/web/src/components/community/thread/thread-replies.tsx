@@ -3,7 +3,7 @@
 import type {
 	CommunityPost,
 	ItemRepliesResult,
-	ReplySort,
+	ReplyFilter,
 	ReplyTargetType,
 	ThreadRepliesPage,
 } from "@updatenight/types";
@@ -23,6 +23,7 @@ import {
 import type { DockPlace } from "../../composer/composer-model";
 import { FloatingComposer } from "../../composer/floating-composer";
 import { RepliesHeading } from "./replies-heading";
+import { NoReplies, RepliesFailed } from "./replies-notes";
 import { MORE, ReplyRow } from "./reply-row";
 import { postsAbove, replyShown } from "./thread-groups";
 import {
@@ -30,11 +31,13 @@ import {
 	groupsWithoutSent,
 	loadNextPage,
 	moreRepliesLabel,
+	type ReplyView,
 	repliesLeft,
+	replyViewHref,
 	withSentReplies,
 } from "./thread-model";
 import type { ThreadViewer } from "./thread-post";
-import { useReplySort } from "./use-reply-sort";
+import { useReplyView } from "./use-reply-view";
 
 /** Whose replies the list shows: a post's, or a news story's or entry's. */
 export type RepliesSource =
@@ -57,9 +60,9 @@ async function loadPage(
 	source: RepliesSource,
 	page: number,
 	limit: number,
-	sort: ReplySort
+	{ show, sort }: ReplyView
 ): Promise<ThreadRepliesPage> {
-	const query = `page=${page}&limit=${limit}&sort=${sort}`;
+	const query = `page=${page}&limit=${limit}&sort=${sort}&show=${show}`;
 	if (source.kind === "post") {
 		return await apiGet<ThreadRepliesPage>(
 			`/api/community/posts/${source.id}/replies?${query}`
@@ -71,6 +74,34 @@ async function loadPage(
 	return result.replies;
 }
 
+/** The filters a thread has for this viewer. */
+function filtersOf(place: DockPlace, viewer: ThreadViewer | null) {
+	const filters: ReplyFilter[] = ["all"];
+	if (viewer) {
+		filters.push("following");
+	}
+	if (place.kind === "post") {
+		filters.push("author");
+	}
+	return filters;
+}
+
+/** Whether the list shows what the viewer sends to the post or item itself. */
+function showsOwn(
+	show: ReplyFilter,
+	place: DockPlace,
+	viewer: ThreadViewer | null
+): boolean {
+	if (show === "author") {
+		return (
+			place.kind === "post" &&
+			Boolean(viewer?.handle) &&
+			viewer?.handle === place.focused.handle
+		);
+	}
+	return show === "all";
+}
+
 /** Whether a sent post answers the post or item itself, not one reply. */
 function answersSource(source: RepliesSource, post: CommunityPost): boolean {
 	return source.kind === "post"
@@ -80,25 +111,30 @@ function answersSource(source: RepliesSource, post: CommunityPost): boolean {
 
 /**
  * What the viewer sent in this tab, oldest first, and which of it answers the
- * source itself. A reply counts wherever it was sent from: on the thread, on
- * the page of the post it answers, or in the feed.
+ * source itself, for a list that shows these (`own`). A reply counts wherever
+ * it was sent from: on the thread, on the page of the post it answers, or in
+ * the feed.
  */
 function sentFor(
 	source: RepliesSource,
-	all: ReadonlyMap<string, CommunityPost[]>
+	all: ReadonlyMap<string, CommunityPost[]>,
+	own: boolean
 ) {
 	const sent = [...all.values()]
 		.flat()
 		.sort((a, b) => a.createdAt.localeCompare(b.createdAt));
 	const near =
 		source.kind === "post" ? sent : (all.get(sourceKey(source)) ?? []);
-	return { direct: near.filter((post) => answersSource(source, post)), sent };
+	return {
+		direct: near.filter((post) => own && answersSource(source, post)),
+		sent,
+	};
 }
 
 /** The first page of a list as it arrives, without what the viewer sent. */
-function arrived(source: RepliesSource, page: ThreadRepliesPage) {
+function arrived(source: RepliesSource, page: ThreadRepliesPage, own: boolean) {
 	return firstPageWithoutSent(page, {
-		...sentFor(source, sentReplies.snapshot()),
+		...sentFor(source, sentReplies.snapshot(), own),
 		gone: gonePosts.snapshot(),
 	});
 }
@@ -106,9 +142,9 @@ function arrived(source: RepliesSource, page: ThreadRepliesPage) {
 /**
  * The replies of a post or an item, as Threads lists them: Top or Newest,
  * each with its group of answers one step in, under a heading with the
- * count and the sort, and the floating composer at the foot of the screen.
- * A reply button on any of them answers that one in the composer. Put it
- * last in its column, so the composer sticks.
+ * count, the filter and the sort, and the floating composer at the foot of the
+ * screen. A reply button on any of them answers that one in the composer. Put
+ * it last in its column, so the composer sticks.
  */
 export function ThreadReplies({
 	closed = false,
@@ -132,9 +168,9 @@ export function ThreadReplies({
 	onCount?: (change: 1 | -1) => void;
 	/** Where the composer writes: the post of the page, or the item. */
 	place: DockPlace;
-	/** The page's address, without the sort. */
+	/** The page's address, without the sort and the filter. */
 	returnTo: string;
-	/** Shown in the heading, before the sort. */
+	/** Shown in the heading, before the filter and the sort. */
 	headingAction?: ReactNode;
 	/** The heading's own spacing, when the page sets it. */
 	headingClassName?: string;
@@ -143,51 +179,67 @@ export function ThreadReplies({
 	source: RepliesSource;
 	viewer: ThreadViewer | null;
 }) {
-	const firstSort = initial.sort ?? "top";
-	const [sort, choose] = useReplySort(firstSort);
-	const [pages, setPages] = useState<
-		Partial<Record<ReplySort, ThreadRepliesPage>>
-	>(() => ({ [firstSort]: arrived(source, initial) }));
+	const firstView = {
+		show: initial.show ?? "all",
+		sort: initial.sort ?? "top",
+	};
+	const firstKey = replyViewHref("", firstView);
+	const filters = filtersOf(place, viewer);
+	const [asked, choose] = useReplyView(firstView);
+	// A shared link can ask for a filter that is not there: that shows all.
+	const show = filters.includes(asked.show) ? asked.show : "all";
+	const { sort } = asked;
+	const own = showsOwn(show, place, viewer);
+	const key = replyViewHref("", { show, sort });
+	// The pages read so far, by their view.
+	const [pages, setPages] = useState<Record<string, ThreadRepliesPage>>(() => ({
+		[firstKey]: arrived(
+			source,
+			initial,
+			showsOwn(firstView.show, place, viewer)
+		),
+	}));
 	const [loading, setLoading] = useState(false);
-	const [failed, setFailed] = useState<ReplySort | null>(null);
-	const { direct, sent } = sentFor(source, useAllLiveState(sentReplies));
+	const [failed, setFailed] = useState<string | null>(null);
+	const { direct, sent } = sentFor(source, useAllLiveState(sentReplies), own);
 	const sentIds = new Set(sent.map((post) => post.id));
 	const liveCount = useLiveState(postReplyCounts, countKey(source));
 	const sourceRef = useRef(source);
 	sourceRef.current = source;
 	const gone = useAllLiveState(gonePosts);
 	const known = useRef(new Map<string, CommunityPost>()).current;
-	const stored = pages[sort];
-	const base = stored ?? pages[firstSort] ?? initial;
+	const stored = pages[key];
+	const base = stored ?? pages[firstKey] ?? initial;
 	const page = withSentReplies(base, direct);
 	const rows = page.items.filter((reply) => replyShown(reply, sent, gone));
 	const standing = page.total - page.items.length + rows.length;
 	const left = repliesLeft(base);
-	const sortFailed = failed === sort && !stored;
-	const sorting = !(stored || sortFailed);
+	const viewFailed = failed === key && !stored;
+	const changing = !(stored || viewFailed);
+	const filtered = show !== "all";
 	const shownCount = liveCount ?? count;
 
 	useEffect(() => {
-		if (stored || failed === sort) {
+		if (stored || failed === key) {
 			return;
 		}
 		let live = true;
-		loadPage(sourceRef.current, 1, Math.max(1, initial.limit), sort)
+		loadPage(sourceRef.current, 1, Math.max(1, initial.limit), { show, sort })
 			.then((next) => {
 				if (live) {
-					const first = arrived(sourceRef.current, next);
-					setPages((all) => ({ ...all, [sort]: first }));
+					const first = arrived(sourceRef.current, next, own);
+					setPages((all) => ({ ...all, [key]: first }));
 				}
 			})
 			.catch(() => {
 				if (live) {
-					setFailed(sort);
+					setFailed(key);
 				}
 			});
 		return () => {
 			live = false;
 		};
-	}, [failed, initial.limit, sort, stored]);
+	}, [failed, initial.limit, key, own, show, sort, stored]);
 
 	function counted(post: CommunityPost) {
 		sentReplies.set(sourceKey(source), [
@@ -195,6 +247,10 @@ export function ThreadReplies({
 			post,
 		]);
 		moveCounts(post, 1);
+		// What was just sent shows, also when the filter would leave it out.
+		if (answersSource(source, post) && !own) {
+			choose({ show: "all" });
+		}
 	}
 
 	/** One reply more or less under everything it sits under. */
@@ -228,13 +284,13 @@ export function ThreadReplies({
 				dropped: hidden.length,
 				load: async (at) =>
 					groupsWithoutSent(
-						await loadPage(source, at, limit, sort),
-						sentFor(source, sentReplies.snapshot()).sent,
+						await loadPage(source, at, limit, { show, sort }),
+						sentFor(source, sentReplies.snapshot(), own).sent,
 						gonePosts.snapshot()
 					),
 				sent: direct.filter((post) => !gone.has(post.id)),
 			});
-			setPages((all) => ({ ...all, [sort]: merged }));
+			setPages((all) => ({ ...all, [key]: merged }));
 		} catch {
 			toast.error("Could not load more replies.");
 		} finally {
@@ -244,27 +300,19 @@ export function ThreadReplies({
 
 	const listAndBar = (
 		<>
-			{sortFailed && (
-				<div role="alert">
-					<p className="text-[14px] text-foreground/60">
-						Could not sort the replies.
-					</p>
-					<button
-						className={cn(MORE, "mt-2")}
-						onClick={() => setFailed(null)}
-						type="button"
-					>
-						Try again
-					</button>
-				</div>
+			{viewFailed && (
+				<RepliesFailed onRetry={() => setFailed(null)} show={show} />
 			)}
-			{rows.length > 0 && !sortFailed && (
+			{filtered && stored && rows.length === 0 && left === 0 && (
+				<NoReplies show={show} />
+			)}
+			{rows.length > 0 && !viewFailed && (
 				<ol
-					aria-busy={sorting}
+					aria-busy={changing}
 					aria-label="Replies"
 					className={cn(
 						"space-y-6 transition-opacity",
-						sorting && "opacity-60"
+						changing && "opacity-60"
 					)}
 				>
 					{rows.map((reply) => (
@@ -305,18 +353,19 @@ export function ThreadReplies({
 
 	return (
 		<>
-			{(showEmptyHeading || rows.length > 0 || left > 0) && (
+			{(showEmptyHeading || filtered || rows.length > 0 || left > 0) && (
 				<RepliesHeading
 					action={headingAction}
 					className={headingClassName}
 					count={shownCount}
+					filters={filters}
 					onChoose={(next) => {
 						setFailed(null);
 						choose(next);
 					}}
 					path={returnTo}
-					showSort={standing > 1}
-					sort={sort}
+					showControls={filtered || standing > 1}
+					view={{ show, sort }}
 				/>
 			)}
 			{/* Under an item the bar sticks below the heading only, so it never lies

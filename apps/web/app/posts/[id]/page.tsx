@@ -1,4 +1,4 @@
-import type { PostThreadResult, ReplySort } from "@updatenight/types";
+import type { PostThreadResult } from "@updatenight/types";
 import type { Metadata } from "next";
 import { notFound, redirect } from "next/navigation";
 import { cache } from "react";
@@ -7,6 +7,8 @@ import { PostThreadView } from "@/src/components/community/thread/post-thread-vi
 import {
 	postExcerpt,
 	postPath,
+	replyViewHref,
+	replyViewOf,
 } from "@/src/components/community/thread/thread-model";
 import { NetworkLayout } from "@/src/components/network-layout";
 import { ContentViewTracker } from "@/src/components/view-tracker";
@@ -25,16 +27,13 @@ const OBJECT_ID = /^[a-f\d]{24}$/i;
  * the error page's.
  */
 const getThread = cache(
-	async (
-		id: string,
-		sort: ReplySort = "top"
-	): Promise<PostThreadResult | null> => {
+	async (id: string, search = ""): Promise<PostThreadResult | null> => {
 		if (!OBJECT_ID.test(id)) {
 			return null;
 		}
 		try {
 			return await serverFetch<PostThreadResult>(
-				`/api/community/posts/${id}${sort === "newest" ? "?sort=newest" : ""}`
+				`/api/community/posts/${id}${search}`
 			);
 		} catch (error) {
 			if (isNotFoundError(error)) {
@@ -80,13 +79,13 @@ export default async function PostPage({
 	searchParams,
 }: {
 	params: Promise<{ id: string }>;
-	searchParams: Promise<{ sort?: string | string[] }>;
+	searchParams: Promise<Record<string, string | string[] | undefined>>;
 }) {
 	const [{ id }, query] = await Promise.all([params, searchParams]);
-	// The replies' order lives in the address, so a reload keeps it.
-	const sort: ReplySort = query.sort === "newest" ? "newest" : "top";
+	// Which replies, and their order, live in the address: a reload keeps them.
+	const view = replyViewOf(query);
 	const [result, viewer] = await Promise.all([
-		getThread(id, sort),
+		getThread(id, replyViewHref("", view)),
 		getThreadViewer(),
 	]);
 	if (!result) {
@@ -94,9 +93,7 @@ export default async function PostPage({
 	}
 	// An article has a page of its own; old links and notices lead here.
 	if (result.post.article && !result.post.gone) {
-		redirect(
-			`${articlePath(result.post.id)}${sort === "newest" ? "?sort=newest" : ""}`
-		);
+		redirect(replyViewHref(articlePath(result.post.id), view));
 	}
 	// A post that waits for review or was deleted has no readers to count.
 	const held = Boolean(result.post.held);
