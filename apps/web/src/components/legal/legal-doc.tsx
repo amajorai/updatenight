@@ -1,7 +1,7 @@
 import Link from "next/link";
 import type { ReactNode } from "react";
 import { PageShell } from "@/src/components/page-shell";
-import { LEGAL_EMAIL, LEGAL_UPDATED, LEGAL_UPDATED_ISO } from "./legal-meta";
+import { LEGAL_EMAIL, type LegalDate } from "./legal-meta";
 
 export interface LegalSection {
 	body: ReactNode;
@@ -133,11 +133,13 @@ export function LegalDoc({
 	intro,
 	sections,
 	title,
+	updated,
 }: {
 	footer?: ReactNode;
 	intro: ReactNode;
 	sections: readonly LegalSection[];
 	title: string;
+	updated: LegalDate;
 }) {
 	return (
 		<PageShell width="narrow">
@@ -150,11 +152,10 @@ export function LegalDoc({
 						{title}
 					</h1>
 					<p className="mt-5 text-[13.5px] text-foreground/60">
-						Last updated{" "}
-						<time dateTime={LEGAL_UPDATED_ISO}>{LEGAL_UPDATED}</time>
+						Last updated <time dateTime={updated.iso}>{updated.text}</time>
 					</p>
 					<p className="mt-1 text-[13.5px] text-foreground/60">
-						Effective date: {LEGAL_UPDATED}
+						Effective date: {updated.text}
 					</p>
 					<div className="mt-6">{intro}</div>
 				</header>

@@ -27,12 +27,17 @@ const COLLECTED = [
 	[
 		"Profile",
 		"Photo, display name, headline, bio, location, skills, website, whether you are open to work. If you turn on the world map, the country or city you pick for it, which anyone can see.",
-		"You, if you fill them in.",
+		"You, if you fill them in. Or your public GitHub profile, the links you give us or a resume, if you choose to fill it from there. We save only what you pick, and we do not keep the resume file.",
 	],
 	[
 		"Your content",
 		"Posts, articles, replies, projects, stacks, events, reports, tool requests, brand claims, follows, saves and what is in Saved, including pages you save with the browser extension.",
 		"You.",
+	],
+	[
+		"Linked accounts",
+		"If you link a Bluesky or Mastodon account: its name and address, the permission to post there (a Bluesky app password or a Mastodon access token, stored encrypted), and which posts we sent there and whether that worked.",
+		"You, and the network you link.",
 	],
 	[
 		"Direct messages",
@@ -116,6 +121,10 @@ const RETENTION = [
 		"Direct messages",
 		"Until both people delete them, or one of the two accounts is deleted. The copy in a report stays as long as we need it to review the report and keep the service safe.",
 	],
+	[
+		"Linked accounts",
+		"The permission to post: until you unlink the account or your account here is deleted. The list of what we sent: until your account here is deleted.",
+	],
 	["Sign-in sessions", "Until you sign out or the session expires."],
 	["Page and item views", "90 days."],
 	["Feed reactions", "180 days."],
@@ -182,6 +191,7 @@ export const PRIVACY_SECTIONS: readonly LegalSection[] = [
 				<List
 					items={[
 						"To run your account and show your profile and content to the people you share it with.",
+						"To send a post to the accounts you linked, when you pick them for that post.",
 						"To keep the service safe: stop bots, spam and abuse, and enforce limits.",
 						"To answer AI chat messages and run search.",
 						"To take payments and give you the plan you paid for.",
@@ -220,6 +230,12 @@ export const PRIVACY_SECTIONS: readonly LegalSection[] = [
 					A direct message is shown only to the two people in the conversation.
 					If one of them reports a message, our admins get a copy of it and of
 					up to three messages before it.
+				</P>
+				<P>
+					If you link a Bluesky or Mastodon account and pick it for a post, we
+					send the text of that post and a link to it to that network. The copy
+					there follows that network's own privacy policy. Deleting the post
+					here does not delete the copy.
 				</P>
 				<P>
 					Your public profile and public content can be seen by anyone, and by
@@ -310,7 +326,11 @@ export const PRIVACY_SECTIONS: readonly LegalSection[] = [
 				tell you when it is done. We keep only what the law asks us to, such as
 				payment records. Cancel a paid plan first from your account page, so it
 				does not renew. To stop the newsletter, use the unsubscribe link in any
-				issue.
+				issue. If you linked a Bluesky or Mastodon account, we delete the
+				permission we stored, but it stays valid on that network until you
+				remove it there: delete the app password in Bluesky, or remove Update
+				Night from the authorized apps in Mastodon. Posts we sent there stay
+				until you delete them there.
 			</P>
 		),
 	},

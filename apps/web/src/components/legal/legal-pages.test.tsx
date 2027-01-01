@@ -9,6 +9,7 @@ import {
 } from "@/src/lib/seo/pages";
 import { STATIC_SITEMAP_PATHS } from "@/src/lib/seo/sitemap";
 import { ConsentLine } from "./consent-line";
+import { PRIVACY_UPDATED, TERMS_UPDATED } from "./legal-meta";
 import { PRIVACY_SECTIONS } from "./privacy-content";
 import { TERMS_SECTIONS } from "./terms-content";
 
@@ -17,15 +18,27 @@ const H2 = /<h2/g;
 
 describe("legal pages", () => {
 	test.each([
-		["terms", <TermsPage key="t" />, "Terms of Service", TERMS_SECTIONS],
-		["privacy", <PrivacyPage key="p" />, "Privacy Policy", PRIVACY_SECTIONS],
-	] as const)("%s has its title, dates, operator, contents and contact", (_, page, title, sections) => {
+		[
+			"terms",
+			<TermsPage key="t" />,
+			"Terms of Service",
+			TERMS_SECTIONS,
+			TERMS_UPDATED,
+		],
+		[
+			"privacy",
+			<PrivacyPage key="p" />,
+			"Privacy Policy",
+			PRIVACY_SECTIONS,
+			PRIVACY_UPDATED,
+		],
+	] as const)("%s has its title, dates, operator, contents and contact", (_, page, title, sections, updated) => {
 		const html = renderToStaticMarkup(page);
 		expect(html).toContain(`>${title}</h1>`);
 		expect(html).toContain(
-			'Last updated <time dateTime="2026-12-15">15 December 2026</time>'
+			`Last updated <time dateTime="${updated.iso}">${updated.text}</time>`
 		);
-		expect(html).toContain("Effective date: 15 December 2026");
+		expect(html).toContain(`Effective date: ${updated.text}`);
 		expect(html).toContain("A Major Pte. Ltd.");
 		expect(html).toContain('href="mailto:hello@updatenight.com"');
 		// The contents list and one heading per section.
@@ -65,6 +78,15 @@ describe("legal pages", () => {
 		expect(html).toContain('id="delete"');
 		expect(html).toContain("Related pages:");
 		expect(html).toContain('href="/terms"');
+	});
+
+	test("the privacy policy says what linked accounts store, send and leave behind", () => {
+		const html = renderToStaticMarkup(<PrivacyPage />);
+		expect(html).toContain("Bluesky app password or a Mastodon access token");
+		expect(html).toContain("stored encrypted");
+		expect(html).toContain("does not delete the copy");
+		expect(html).toContain("stays valid on that network until you remove");
+		expect(html).toContain("we do not keep the resume file");
 	});
 
 	test("both pages have their metadata and are in the sitemap", () => {

@@ -1,4 +1,5 @@
 import { LegalDoc } from "@/src/components/legal/legal-doc";
+import { TERMS_UPDATED } from "@/src/components/legal/legal-meta";
 import {
 	TERMS_INTRO,
 	TERMS_SECTIONS,
@@ -13,6 +14,7 @@ export default function TermsPage() {
 			intro={TERMS_INTRO}
 			sections={TERMS_SECTIONS}
 			title="Terms of Service"
+			updated={TERMS_UPDATED}
 		/>
 	);
 }

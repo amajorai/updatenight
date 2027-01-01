@@ -1,4 +1,5 @@
 import { LegalDoc } from "@/src/components/legal/legal-doc";
+import { PRIVACY_UPDATED } from "@/src/components/legal/legal-meta";
 import {
 	PRIVACY_INTRO,
 	PRIVACY_RELATED,
@@ -15,6 +16,7 @@ export default function PrivacyPage() {
 			intro={PRIVACY_INTRO}
 			sections={PRIVACY_SECTIONS}
 			title="Privacy Policy"
+			updated={PRIVACY_UPDATED}
 		/>
 	);
 }
