@@ -133,6 +133,55 @@ describe("bulk pictures", () => {
 		});
 	});
 
+	test("a second copy of the same file goes, the first one and the cover stay", async () => {
+		const copy = `${STORAGE}/og/good-dev.png`;
+		const other = `${STORAGE}/content/other.png`;
+		const outside = "https://good.dev/og.png";
+		const { covers, fake, stored } = setup([
+			entry("acme", {
+				ogImage: GOOD,
+				screenshots: [GOOD, copy, other, outside],
+			}),
+			// The file is the preview of the component too: it is not taken away.
+			entry("dock", {
+				componentPreview: { type: "image", url: copy },
+				ogImage: GOOD,
+				screenshots: [GOOD, copy],
+			}),
+		]);
+		const etags: Record<string, string> = {
+			[GOOD]: '"one"',
+			[copy]: '"one"',
+			[other]: '"two"',
+			[outside]: '"one"',
+		};
+		const services = {
+			check: (url: string) =>
+				Promise.resolve<PictureCheck>({ etag: etags[url], state: "ok" }),
+			covers,
+			storageUrl: STORAGE,
+		};
+		const options = { external: true, write: true };
+		expect(await runPictures(fake.deps, options, services)).toMatchObject({
+			dead: 1,
+			gallery: 1,
+		});
+		expect(stored("acme")).toMatchObject({
+			ogImage: GOOD,
+			screenshots: [GOOD, other, outside],
+		});
+		expect(stored("dock")).toMatchObject({
+			componentPreview: { type: "image", url: copy },
+			screenshots: [GOOD, copy],
+		});
+		expect(fake.lines).toContain(
+			`pictures: tool/acme gallery ${copy} (the same file as ${GOOD})`
+		);
+		expect(await runPictures(fake.deps, options, services)).toMatchObject({
+			dead: 0,
+		});
+	});
+
 	test("an entry edited while the run looked at it is left for the next run", async () => {
 		const added = `${STORAGE}/content/added.png`;
 		const { covers, fake, run, stored } = setup([

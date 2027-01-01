@@ -50,6 +50,16 @@ describe("checkPicture", () => {
 		}
 	});
 
+	test("says which file it is, when the server vouches for every byte", async () => {
+		const body = pngBytes(10, 10);
+		expect(
+			await check({ body, headers: { etag: '"abc"' }, status: 206 })
+		).toEqual({ etag: '"abc"', state: "ok" });
+		expect(
+			await check({ body, headers: { etag: 'W/"abc"' }, status: 206 })
+		).toEqual({ state: "ok" });
+	});
+
 	test("a web page, a text and an SVG are dead", async () => {
 		for (const [body, type] of [
 			["<!doctype html><title>Holy Claude</title><p>Hello</p>", "text/html"],

@@ -228,6 +228,47 @@ describe("cover rules end to end with fakes", () => {
 		]);
 	});
 
+	test("a README picture that is the website's preview picture is not stored twice", async () => {
+		const raw = "https://raw.githubusercontent.com/acme/tool/HEAD";
+		const same = image("x", 1200, 630);
+		const images = {
+			"https://acme.dev/og.png": same,
+			[`${raw}/banner.png`]: same,
+		};
+		const run = (readme: string, extra: Record<string, FetchedImage> = {}) =>
+			fakeServices({
+				html: '<meta property="og:image" content="/og.png">',
+				images: { ...images, ...extra },
+				repo: repoContent("https://acme.dev", readme),
+			});
+		const entry = {
+			homepageUrl: "https://github.com/acme/tool",
+			kind: "tool",
+			screenshots: [`${raw}/banner.png`],
+			slug: "acme",
+		};
+		const shot = `https://r2.test/covers/tool/acme.jpg?v=${VERSION}`;
+		const og = `https://r2.test/covers/tool/acme-og.png?v=${VERSION}`;
+		const only = await resolveCover(
+			entry,
+			run("![banner](./banner.png)").services
+		);
+		expect(only.cover?.screenshots).toEqual([shot, og]);
+		expect(only.failures).toEqual([{ reason: "same-picture", rule: "readme" }]);
+		// The next picture of the README is another one: that is stored.
+		const next = await resolveCover(
+			entry,
+			run("![banner](./banner.png)\n![demo](./demo.png)", {
+				[`${raw}/demo.png`]: image("x", 1000, 600),
+			}).services
+		);
+		expect(next.cover?.screenshots).toEqual([
+			shot,
+			og,
+			`https://r2.test/covers/tool/acme-readme.png?v=${VERSION}`,
+		]);
+	});
+
 	test("an entry with no cover stays unchecked for the next run", async () => {
 		const sets: Record<string, unknown>[] = [];
 		const { deps } = fakePipelineDeps({

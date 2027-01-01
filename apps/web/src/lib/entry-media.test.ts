@@ -65,6 +65,37 @@ describe("entryMedia", () => {
 		).toEqual([photo, `${STORE}/entries/e1-1.png`]);
 	});
 
+	it("does not repeat the share picture of a website next to our copy of it", () => {
+		const copy = `${STORE}/covers/tool/acme-og.png?v=my4aszsh`;
+		const readme = `${STORE}/covers/tool/acme-readme.png?v=my4aszsh`;
+		for (const original of [
+			"https://acme.dev/og.png",
+			"https://acme.dev/media/og-image.png?v=2",
+			"https://acme.dev/assets/social-preview.png",
+		]) {
+			expect(
+				urls({
+					name: "Acme",
+					ogImage: copy,
+					screenshots: [copy, readme, original],
+				})
+			).toEqual([copy, readme]);
+		}
+		// Another picture of the website stays, and so does a share picture we
+		// have no copy of.
+		const hero = "https://acme.dev/images/hero-light.png";
+		expect(
+			urls({ name: "Acme", ogImage: copy, screenshots: [copy, hero] })
+		).toEqual([copy, hero]);
+		expect(
+			urls({
+				name: "Acme",
+				ogImage: readme,
+				screenshots: [readme, "https://acme.dev/og.png"],
+			})
+		).toEqual([readme, "https://acme.dev/og.png"]);
+	});
+
 	it("keeps the catalog pictures of an entry whose source has only a video", () => {
 		expect(
 			urls({

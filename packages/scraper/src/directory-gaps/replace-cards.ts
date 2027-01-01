@@ -111,6 +111,7 @@ async function findPicture(
 		candidates: [],
 		copied: new Set(),
 		failures: [],
+		files: new Set(),
 		// A new name each time: the undo must find the old files as they were.
 		store: (bytes, suffix, contentType) => {
 			const type = contentType.split("/")[1]?.split(";")[0] ?? "jpeg";

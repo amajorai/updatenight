@@ -31,6 +31,8 @@ const BAD_CERTIFICATE = new Set([
 export interface PictureCheck {
 	/** The host gets too many requests: worth asking again after a wait. */
 	busy?: true;
+	/** The server's own mark for the content, when it vouches for every byte. */
+	etag?: string;
 	reason?: string;
 	state: "dead" | "ok" | "unsure";
 	/** How long a busy host asks to wait. */
@@ -90,7 +92,11 @@ export async function checkPicture(
 			return { state: "unsure", reason: `HTTP ${status}` };
 		}
 		if (imageFileType(body)) {
-			return { state: "ok" };
+			const { etag } = headers;
+			return {
+				state: "ok",
+				...(etag && !etag.startsWith("W/") ? { etag } : {}),
+			};
 		}
 		const what =
 			body.byteLength === 0

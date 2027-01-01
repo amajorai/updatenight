@@ -1,3 +1,4 @@
+import { createHash } from "node:crypto";
 import { errorLine } from "../error-text.ts";
 import type { StoreReader } from "./app-store.ts";
 import { canonicalizeUrl } from "./canonical-url.ts";
@@ -119,11 +120,17 @@ export interface CoverRun {
 	/** Addresses on other sites that now have a copy in our own storage. */
 	copied: Set<string>;
 	failures: CoverFailure[];
+	/** The content of the source pictures stored in this run (fileKey). */
+	files: Set<string>;
 	store: (
 		bytes: Uint8Array,
 		suffix: string,
 		contentType: string
 	) => Promise<string>;
+}
+
+function fileKey(bytes: Uint8Array): string {
+	return createHash("sha256").update(bytes).digest("hex");
 }
 
 export async function screenshotRule(
@@ -192,6 +199,7 @@ export async function ogRule(
 			source: "og",
 			url: await run.store(image.bytes, "-og", image.contentType),
 		});
+		run.files.add(fileKey(image.bytes));
 		run.copied.add(ogUrl);
 	} catch (error) {
 		run.failures.push({ rule: "og", reason: "fetch", detail: short(error) });
@@ -214,9 +222,16 @@ export async function readmeRule(
 		run.failures.push({ rule: "readme", reason: "no-image" });
 		return;
 	}
+	let sameFile = false;
 	for (const pick of picks) {
 		try {
 			const image = await services.fetchImage(pick);
+			if (run.files.has(fileKey(image.bytes))) {
+				// The website's preview picture, under another address.
+				run.copied.add(pick);
+				sameFile = true;
+				continue;
+			}
 			if (isGoodReadmeImage(image.size)) {
 				run.candidates.push({
 					source: "readme",
@@ -229,7 +244,10 @@ export async function readmeRule(
 			// Try the next image.
 		}
 	}
-	run.failures.push({ rule: "readme", reason: "no-large-image" });
+	run.failures.push({
+		rule: "readme",
+		reason: sameFile ? "same-picture" : "no-large-image",
+	});
 }
 
 async function githubCardRule(
@@ -303,6 +321,7 @@ export async function resolveCover(
 		candidates: [],
 		copied: new Set(),
 		failures: [],
+		files: new Set(),
 		store: async (bytes, suffix, contentType) => {
 			const url = await services.upload(
 				bytes,

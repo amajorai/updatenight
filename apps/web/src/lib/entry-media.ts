@@ -19,6 +19,13 @@ interface MediaEntry {
  */
 const SOURCE_COPY_RE = /\/covers\/[^?#]+-(?:og|readme|card)\.\w+(?:[?#]|$)/i;
 
+/** Our copy of the website's share picture. */
+const SHARE_COPY_RE = /\/covers\/[^?#]+-og\.\w+(?:[?#]|$)/i;
+
+/** A picture that sites make for links to them, by its usual names. */
+const SHARE_PICTURE_RE =
+	/(?:^|[/_-])(?:og|open-?graph|social|twitter|share)(?:[_-]?(?:image|img|card|preview|banner))?(?:[_-][\w-]*)?\.\w+(?:[?#]|$)/i;
+
 function originOf(url: string): string | undefined {
 	try {
 		return new URL(url).origin;
@@ -46,16 +53,23 @@ export function entryMedia(entry: MediaEntry): StackMedia[] {
 	const pictures = listed.filter((piece) => piece.kind === "image");
 	const [first] = pictures;
 	const store = first ? originOf(first.url) : undefined;
-	const catalog = [entry.ogImage, ...(entry.screenshots ?? [])].flatMap(
-		(src): StackMedia[] => {
-			if (!src || githubRepoFromImage(src) || isGithubCardCopy(src)) {
-				return [];
-			}
-			return first && isFromSource(src, store)
-				? []
-				: [{ alt: "", height: 0, kind: "image", url: src, width: 0 }];
+	const gallery = [entry.ogImage, ...(entry.screenshots ?? [])];
+	// Without a source list: our copy of the share picture, and its original at
+	// the website, which can have been drawn again since.
+	const copy = gallery.find((src) => src && SHARE_COPY_RE.test(src));
+	const isShareOriginal = (src: string) =>
+		copy
+			? originOf(src) !== originOf(copy) && SHARE_PICTURE_RE.test(src)
+			: false;
+	const catalog = gallery.flatMap((src): StackMedia[] => {
+		if (!src || githubRepoFromImage(src) || isGithubCardCopy(src)) {
+			return [];
 		}
-	);
+		const isRepeated = first ? isFromSource(src, store) : isShareOriginal(src);
+		return isRepeated
+			? []
+			: [{ alt: "", height: 0, kind: "image", url: src, width: 0 }];
+	});
 	const seen = new Set<string>();
 	return [
 		...listed.filter((piece) => piece.kind !== "image"),

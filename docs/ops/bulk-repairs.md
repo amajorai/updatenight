@@ -66,7 +66,8 @@ Reads the first bytes of each cover, gallery and component preview picture. A
 picture is dead when it answers 404 or 410, is no PNG, JPEG, GIF, WebP or
 AVIF, or has a wrong certificate. A timeout, a 403 or a server error changes
 nothing. A dead cover gets a new one by the cover rules, else the next good
-picture, else none.
+picture, else none. A gallery picture of our own storage that is the same file
+as one before it leaves the gallery too (#315); the file itself stays.
 
 ```sh
 # Files in our own storage. A large limit shows all of them

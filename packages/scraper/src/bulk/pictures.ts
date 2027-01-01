@@ -6,6 +6,9 @@
  * stored under picture names. --external looks at pictures on other sites
  * too.
  *
+ * A picture of our own storage that is the same file as one before it is
+ * handled as dead: it only shows that picture again.
+ *
  * A dead picture leaves the gallery. When it was the cover, the cover rules
  * run again (covers-resolve.ts); if they find nothing, the next good picture
  * is the cover, or the entry shows none. A dead preview picture of a component
@@ -177,6 +180,26 @@ async function repair(
 	return outcome.cover ? "replaced" : "cleared";
 }
 
+/**
+ * Why this picture can leave the gallery: an earlier one is the same file. A
+ * picture seen for the first time is noted in `files`.
+ */
+function copyReason(
+	files: Map<string, string>,
+	entry: PictureEntry,
+	url: string,
+	etag: string
+): string | undefined {
+	const first = files.get(etag);
+	if (!first) {
+		files.set(etag, url);
+		return;
+	}
+	const canLeave =
+		placeOf(entry, url) === "gallery" && url !== previewPicture(entry);
+	return canLeave ? `the same file as ${first}` : undefined;
+}
+
 export async function runPictures(
 	deps: PipelineDeps,
 	options: PicturesOptions,
@@ -201,20 +224,24 @@ export async function runPictures(
 
 	const lookAt = async (entry: PictureEntry): Promise<FoundEntry> => {
 		const dead: string[] = [];
+		// The cover comes first, so a second copy is never the cover.
+		const files = new Map<string, string>();
 		const urls = picturesOf(entry, options.external ?? false, storageUrl);
 		for (const url of urls) {
-			const { reason, state } = await check(url);
+			const { etag, reason, state } = await check(url);
+			const isOurs = url.startsWith(`${storageUrl}/`);
+			const copyOf = isOurs && etag && copyReason(files, entry, url, etag);
 			if (state === "unsure" && !unsure.has(url)) {
 				unsure.add(url);
 				deps.log(
 					`${label}: not sure, kept: ${entry.kind}/${entry.slug} ${url} (${reason})`
 				);
 			}
-			if (state === "dead") {
+			if (state === "dead" || copyOf) {
 				dead.push(url);
 				const place = placeOf(entry, url);
 				deps.log(
-					`${label}: ${entry.kind}/${entry.slug} ${place} ${url} (${reason})`
+					`${label}: ${entry.kind}/${entry.slug} ${place} ${url} (${copyOf || reason})`
 				);
 			}
 		}
