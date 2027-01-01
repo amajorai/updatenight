@@ -32,7 +32,6 @@ export function OgStack({
 						style={{
 							...DISPLAY,
 							...CLAMP,
-							display: "flex",
 							maxWidth: 1040,
 							fontSize: fitTitle(
 								title,
@@ -51,7 +50,6 @@ export function OgStack({
 					<div
 						style={{
 							...CLAMP,
-							display: "flex",
 							maxWidth: 1000,
 							fontSize: 31,
 							fontWeight: 500,
@@ -84,7 +82,6 @@ export function OgStack({
 							<div
 								style={{
 									...CLAMP,
-									display: "flex",
 									maxWidth: 150,
 									fontSize: 20,
 									fontWeight: 500,

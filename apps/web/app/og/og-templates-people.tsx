@@ -42,7 +42,6 @@ export function OgProfile({
 						style={{
 							...DISPLAY,
 							...CLAMP,
-							display: "flex",
 							fontSize: fitTitle(
 								name,
 								[
@@ -61,7 +60,6 @@ export function OgProfile({
 						<div
 							style={{
 								...CLAMP,
-								display: "flex",
 								fontSize: 31,
 								fontWeight: 500,
 								color: "rgba(255,255,255,0.76)",
@@ -116,7 +114,6 @@ export function OgCollection({
 						style={{
 							...DISPLAY,
 							...CLAMP,
-							display: "flex",
 							maxWidth: 1000,
 							fontSize: fitTitle(
 								title,

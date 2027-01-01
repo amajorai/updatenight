@@ -88,7 +88,6 @@ export function OgSite({
 						style={{
 							...DISPLAY,
 							...CLAMP,
-							display: "flex",
 							maxWidth: 900,
 							fontSize: fitTitle(
 								title,
@@ -121,7 +120,6 @@ export function OgSite({
 				<div
 					style={{
 						...CLAMP,
-						display: "flex",
 						maxWidth: 760,
 						fontSize: 31,
 						fontWeight: 500,
@@ -183,7 +181,6 @@ export function OgEntry({
 						style={{
 							...DISPLAY,
 							...CLAMP,
-							display: "flex",
 							fontSize: fitTitle(
 								name,
 								[
@@ -203,7 +200,6 @@ export function OgEntry({
 						<div
 							style={{
 								...CLAMP,
-								display: "flex",
 								fontSize: 30,
 								fontWeight: 500,
 								lineHeight: 1.32,
@@ -330,7 +326,6 @@ export function OgNews({
 					style={{
 						...DISPLAY,
 						...CLAMP,
-						display: "flex",
 						fontSize: size,
 						fontWeight: 700,
 						lineHeight: 1,
@@ -345,7 +340,6 @@ export function OgNews({
 				<span
 					style={{
 						...CLAMP,
-						display: "flex",
 						maxWidth: 540,
 						fontSize: 25,
 						fontWeight: 600,

@@ -5,7 +5,16 @@ import { oklch } from "./og-theme";
 
 const CLOCK = svgUri(clockSvg(240));
 
-export const CLAMP = { textOverflow: "ellipsis", overflow: "hidden" } as const;
+/**
+ * A text that is cut with three dots when it is too long. A block, not a flex
+ * box: an emoji is drawn as a picture, and a flex box puts the text next to
+ * that picture in a column of its own, where it is cut without the dots.
+ */
+export const CLAMP = {
+	display: "block",
+	textOverflow: "ellipsis",
+	overflow: "hidden",
+} as const;
 
 export function Clock({
 	right,

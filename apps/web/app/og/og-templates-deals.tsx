@@ -123,7 +123,6 @@ export function OgCampaign({
 				<div
 					style={{
 						...CLAMP,
-						display: "flex",
 						maxWidth: 870,
 						fontSize: 27,
 						fontWeight: 500,
@@ -241,7 +240,6 @@ export function OgDeal({
 							<span
 								style={{
 									...CLAMP,
-									display: "flex",
 									maxWidth: 380,
 									fontSize: 31,
 									fontWeight: 600,
@@ -272,7 +270,6 @@ export function OgDeal({
 						<div
 							style={{
 								...CLAMP,
-								display: "flex",
 								fontSize: fitTitle(
 									headline,
 									[
@@ -399,7 +396,6 @@ export function OgReferral({ offer }: { offer?: string }) {
 				<div
 					style={{
 						...CLAMP,
-						display: "flex",
 						maxWidth: 900,
 						fontSize: 30,
 						fontWeight: 500,
