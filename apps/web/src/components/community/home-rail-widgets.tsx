@@ -117,6 +117,9 @@ export function NewsTopicsCard({ topics }: { topics: NewsTopic[] }) {
 						className="inline-flex h-8 items-center gap-1.5 rounded-full bg-background px-3 text-[13px] text-foreground/80 outline-none transition-colors hover:text-foreground focus-visible:ring-2 focus-visible:ring-ring"
 						href={newsHref(topic.name)}
 						key={topic.name}
+						// Next.js 16.4.5 loads the filtered news ahead again and again,
+						// without end, while such a link is on screen (#703).
+						prefetch={false}
 					>
 						{NEWS_CATEGORY_LABELS[topic.name]}
 						<span className="text-foreground/60 tabular-nums">

@@ -14,7 +14,9 @@ const BLOCK_MARK = /^\s*(?:>\s?|[-*]\s+|\d{1,9}[.)]\s+)/;
 // Bounded, so a text made of open brackets cannot take long to read.
 const IMAGE = /!\[[^\]\n]{0,500}\]\([^)\s]{0,2048}\)/g;
 const LINK = /\[([^\]\n]{0,500})\]\([^)\s]{0,2048}\)/g;
-const STYLE = /\*\*|~~|`|(?<![\p{L}\p{N}])[*_]|[*_](?![\p{L}\p{N}])/gu;
+// A mark with a space on both sides is no styling: "5 * 3".
+const STYLE =
+	/\*\*|~~|`|(?!(?<=\s)[*_]\s)(?:(?<![\p{L}\p{N}])[*_]|[*_](?![\p{L}\p{N}]))/gu;
 const ESCAPE = /\\([\\*_~[\]>\-.)#`!])/g;
 // Such a mark waits in a private code point while the styling is taken out.
 const PRIVATE = /\p{Co}/gu;

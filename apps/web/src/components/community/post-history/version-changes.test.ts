@@ -33,6 +33,17 @@ describe("what a version changed", () => {
 		}
 	});
 
+	test("shows the text as it was written, not as it is saved", () => {
+		const { body } = versionChanges(
+			version({ body: "5 \\* 3 for [@Ada \\_L](user://ada) now" }),
+			version({ body: "5 \\* 3 for [@Ada \\_L](user://ada)" })
+		);
+		expect(body).toEqual([
+			{ kind: "same", text: "5 * 3 for @Ada _L" },
+			{ kind: "added", text: " now" },
+		]);
+	});
+
 	test("shows photos that came and went, and a new description", () => {
 		const { photos, photosMoved } = versionChanges(
 			version({ attachments: [photo("b", "My desk"), photo("c")] }),

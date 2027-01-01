@@ -39,6 +39,12 @@ describe("the first words of an article", () => {
 		);
 	});
 
+	it("keeps a mark that stands alone between spaces", () => {
+		expect(articleExcerpt("Price 5 * 3 and 2 * 4, *not* _more_.")).toBe(
+			"Price 5 * 3 and 2 * 4, not more."
+		);
+	});
+
 	it("keeps the start of a text without spaces, and whole emoji", () => {
 		const chinese = `开始。\n\n${"我们今天发布了新版本。".repeat(60)}`;
 		expect(articleExcerpt(chinese)).toHaveLength(281);

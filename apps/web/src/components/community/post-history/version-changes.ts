@@ -5,6 +5,19 @@ import type {
 } from "@updatenight/types";
 import { compareText, type TextPart } from "./text-diff";
 
+/** A mark saved behind a backslash, or a saved mention (lib/post-mention.ts). */
+const SAVED_MARKS =
+	/\\([!-/:-@[-`{-~])|\[(@(?:\\.|[^\]\\\n]){1,80})\]\(user:\/\/[a-z0-9][a-z0-9_-]{0,38}\)/gi;
+const ESCAPED = /\\(.)/g;
+
+/** The text as its author wrote it: `5 * 3` and `@Name`. */
+function writtenText(body: string): string {
+	return body.replace(
+		SAVED_MARKS,
+		(_, mark?: string, mention = "") => mark ?? mention.replace(ESCAPED, "$1")
+	);
+}
+
 /** A photo of a version, or one that the version before it had. */
 export interface PhotoChange {
 	/** What its description said and says, when that changed. */
@@ -76,7 +89,7 @@ export function versionChanges(
 ): VersionChanges {
 	const old = before ?? version;
 	return {
-		body: compareText(old.body, version.body),
+		body: compareText(writtenText(old.body), writtenText(version.body)),
 		photos: photoChanges(old.attachments, version.attachments),
 		photosMoved:
 			sharedOrder(old.attachments, version.attachments) !==
