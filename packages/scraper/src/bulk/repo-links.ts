@@ -10,7 +10,6 @@ import { repoLinkFromAnswer } from "./canonical-url.ts";
 import type { Model } from "./deps.ts";
 
 export const DEFAULT_REPO_LINK_LIMIT = 50;
-const LOGGED_LENGTH = 200;
 
 export interface RepoLinksResult {
 	/** Every entry with a broken link. */
@@ -63,7 +62,7 @@ export async function runRepoLinks(
 	for (const row of broken.slice(0, options.limit ?? DEFAULT_REPO_LINK_LIMIT)) {
 		const link = repoLinkFromAnswer(row.repoUrl);
 		log(
-			`${label}: ${row.kind}/${row.slug} ${JSON.stringify(row.repoUrl?.slice(0, LOGGED_LENGTH))} -> ${link ?? "none"}`
+			`${label}: ${row.kind}/${row.slug} ${JSON.stringify(row.repoUrl)} -> ${link ?? "none"}`
 		);
 		if (!options.write) {
 			continue;

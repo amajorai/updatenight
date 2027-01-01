@@ -7,7 +7,7 @@
  *   bun run bulk news     [--limit N] [--concurrency N]
  *   bun run bulk news-images [--limit N] [--concurrency N] [--force] [--dry-run]
  *   bun run bulk news-related [--limit N] [--dry-run]
- *   bun run bulk normalize-categories [--dry-run]
+ *   bun run bulk normalize-categories [--dry-run] [--no-ai]
  *   bun run bulk covers   [--limit N] [--concurrency N] [--only-github-cards] [--kind a,b] [--force] [--dry-run]
  *   bun run bulk all      [--limit N] [--concurrency N] [--kind discord,telegram,github,feed,trending|all]
  *   bun run bulk auto     (news feeds and YouTube-checked trending tools, then the AI stages)
@@ -18,7 +18,7 @@
  *   bun run bulk deal-contacts [--limit N] [--concurrency N] [--dry-run]
  *   bun run bulk status
  *   bun run bulk failures [--resolve]  (failed rows by cause; --resolve skips or retries them)
- *   bun run bulk requeue-no-name|repo-links|entry-dates|entry-links|entry-texts|pictures|normalize-tags|store-pictures|replace-cards|capture-previews [--limit N] [--write]  (repairs of stored rows, see docs/ops/bulk-repairs.md)
+ *   bun run bulk requeue-no-name|repo-links|double-entries|entry-codes|entry-dates|entry-links|entry-texts|pictures|normalize-tags|store-pictures|replace-cards|capture-previews [--limit N] [--write]  (repairs of stored rows, see docs/ops/bulk-repairs.md; double-entries needs --merge)
  *   bun run bulk deal-invites --campaign <slug> --kind invite|reminder [--dry-run] [--out <dir>]
  *   bun run bulk outlets  [--limit N] [--dry-run]  (a publisher profile for the outlet of every news story)
  *   bun run bulk newsletter  (the newsletter tick of the server once: due drafts and sends)
@@ -62,7 +62,7 @@ import {
 import { runCovers } from "./covers.ts";
 import { runDealContacts, runDeals } from "./deals.ts";
 import { loadDealsDeps } from "./deals-deps.ts";
-import { loadPipelineDeps, StageLimitError } from "./deps.ts";
+import { connectPipeline, StageLimitError } from "./deps.ts";
 import { runExtract } from "./extract.ts";
 import { isValidGithubLogin } from "./github-stars-source.ts";
 import { type IngestSource, runIngest } from "./ingest.ts";
@@ -119,7 +119,7 @@ export interface CliArgs {
 	kinds?: string[];
 	library?: string;
 	limit?: number;
-	/** deals: rules only, without the AI step (--no-ai). */
+	/** deals, normalize-categories: without the AI step (--no-ai). */
 	noAi: boolean;
 	/** covers: only entries with a GitHub card, no cover or a pending one. */
 	onlyGithubCards?: boolean;
@@ -313,7 +313,7 @@ function printResult(label: string, result: Record<string, number>): void {
 /** The component library stages. Returns false for every other command. */
 async function runComponentCommand(
 	args: CliArgs,
-	deps: Awaited<ReturnType<typeof loadPipelineDeps>>
+	deps: Awaited<ReturnType<typeof connectPipeline>>
 ): Promise<boolean> {
 	switch (args.command) {
 		case "components": {
@@ -394,8 +394,7 @@ async function main(argv: readonly string[]): Promise<number> {
 	if (await runDealsCommand(args)) {
 		return 0;
 	}
-	const deps = await loadPipelineDeps();
-	await deps.connect();
+	const deps = await connectPipeline(args.dryRun);
 	if (await runComponentCommand(args, deps)) {
 		return 0;
 	}
@@ -443,7 +442,7 @@ async function main(argv: readonly string[]): Promise<number> {
 		case "normalize-categories":
 			printResult(
 				"normalize-categories",
-				await runNormalizeCategories(deps, { dryRun: args.dryRun })
+				await runNormalizeCategories(deps, args)
 			);
 			break;
 		case "covers":

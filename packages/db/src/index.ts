@@ -32,6 +32,16 @@ export function connectMongo(): Promise<typeof mongoose> {
 	return connectPromise;
 }
 
+/**
+ * For a command that only reports: mongoose then makes no collections and no
+ * indexes of its own, such as those of a commit that is not live yet. Goes
+ * before connectMongo.
+ */
+export function leaveIndexesAlone(): void {
+	mongoose.set("autoCreate", false);
+	mongoose.set("autoIndex", false);
+}
+
 export type {
 	AdminMailChange,
 	AdminMailRecord,

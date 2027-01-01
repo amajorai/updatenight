@@ -1,7 +1,9 @@
 import { describe, expect, test } from "bun:test";
 import {
+	runEntryCodes,
 	runEntryDates,
 	runEntryLinks,
+	withoutCharCodes,
 	withoutOwnRef,
 } from "./entry-repairs.ts";
 import { type Doc, FakeCollection } from "./fake-store.ts";
@@ -110,5 +112,71 @@ describe("entry-links", () => {
 			repaired: 1,
 		});
 		expect(Entry.byId(ids[1])?.homepageUrl).toBe("https://b.dev?ref=other");
+	});
+});
+
+describe("entry-codes", () => {
+	test("turns only the codes into characters", () => {
+		for (const [text, clean] of [
+			["Don&#x27;t &#39;stop&#39;", "Don't 'stop'"],
+			["a &#X2014; b &#128640;", "a \u2014 b \u{1f680}"],
+			["Tom &amp; &lt;b&gt;  twice", "Tom &amp; &lt;b&gt;  twice"],
+			["&#x26;#39; stays once read", "&#39; stays once read"],
+			["cut in a code &#x2", "cut in a code &#x2"],
+			["no such &#0; and &#x110000;", "no such &#0; and &#x110000;"],
+		] as const) {
+			expect(withoutCharCodes(text)).toBe(clean);
+		}
+	});
+
+	const rows = () =>
+		entries(
+			{
+				description: "It&#x27;s a button. Tom &amp; Ann.",
+				kind: "component",
+				tagline: "It&#x27;s a button",
+			},
+			{ description: "Plain &amp; fine", tagline: "No code" },
+			{ tagline: "Old &#39;one&#39;", status: "archived" },
+			{ description: "A long text", tagline: "Draft&#39;s", status: "draft" },
+			{ description: "No such &#0; character" }
+		);
+
+	test("only reports without --write, with the old and the new text", async () => {
+		const { Entry, lines, log } = rows();
+		expect(await runEntryCodes(Entry, {}, log)).toEqual({
+			errors: 0,
+			found: 2,
+			repaired: 0,
+		});
+		expect(Entry.updates).toEqual([]);
+		expect(lines).toEqual([
+			`entry-codes (dry run): component/tool-0 {"tagline":"It&#x27;s a button","description":"It&#x27;s a button. Tom &amp; Ann."} -> {"tagline":"It's a button","description":"It's a button. Tom &amp; Ann."}`,
+			`entry-codes (dry run): tool/tool-3 {"tagline":"Draft&#39;s"} -> {"tagline":"Draft's"}`,
+			"entry-codes (dry run): 2 found, 0 repaired, 0 errors",
+		]);
+	});
+
+	test("--write changes only the texts with a code, once", async () => {
+		const { Entry, ids, log } = rows();
+		expect(await runEntryCodes(Entry, { write: true }, log)).toMatchObject({
+			found: 2,
+			repaired: 2,
+		});
+		expect(Entry.byId(ids[0])).toMatchObject({
+			description: "It's a button. Tom &amp; Ann.",
+			status: "published",
+			tagline: "It's a button",
+		});
+		expect(Entry.byId(ids[2])?.tagline).toBe("Old &#39;one&#39;");
+		expect(Entry.byId(ids[3])).toMatchObject({
+			description: "A long text",
+			status: "draft",
+			tagline: "Draft's",
+		});
+		expect(Entry.updates).toHaveLength(2);
+		expect(await runEntryCodes(Entry, { write: true }, log)).toMatchObject({
+			found: 0,
+		});
 	});
 });

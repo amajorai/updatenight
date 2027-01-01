@@ -2,6 +2,7 @@
  * The commands of the bulk command line that run without the Claude pool:
  * the ones that need only the database, and the repairs of stored rows.
  */
+import { parseNamedMerges } from "@updatenight/db/dedupe-named";
 import {
 	parseDealInviteArgs,
 	runDealInvitesCommand,
@@ -12,6 +13,7 @@ import { runOutletBackfill } from "../outlets/backfill.ts";
 import type { SweepOptions } from "../outlets/sweep-parts.ts";
 import type { StorePicturesOptions } from "./app-store-pictures.ts";
 import type { Model } from "./deps.ts";
+import type { DoubleEntriesOptions } from "./double-entries.ts";
 import type { EntryRepairOptions } from "./entry-repairs.ts";
 import type { EntryTextsOptions } from "./entry-texts.ts";
 import {
@@ -80,6 +82,25 @@ export function parseRepairArgs(
 		}
 	}
 	return options;
+}
+
+/** The flags of `double-entries`: `--merge keep=repeat+repeat,...` and `--write`. */
+export function parseDoubleEntriesArgs(
+	argv: readonly string[]
+): DoubleEntriesOptions {
+	let merge: string | undefined;
+	let write = false;
+	const flags = argv[Symbol.iterator]();
+	for (const flag of flags) {
+		if (flag === "--write") {
+			write = true;
+		} else if (flag === "--merge") {
+			merge = String(flags.next().value ?? "");
+		} else {
+			throw new Error(`Unknown flag for double-entries: ${flag}`);
+		}
+	}
+	return { merges: parseNamedMerges(merge ?? ""), write };
 }
 
 /** The flags of `store-pictures`: `--write`, and `--skip N` and `--limit N` for a part. */
@@ -152,6 +173,7 @@ type EntryRepair = (
 
 /** The repairs of stored entries that need only the database. */
 const ENTRY_REPAIRS: Record<string, () => Promise<EntryRepair>> = {
+	"entry-codes": async () => (await import("./entry-repairs.ts")).runEntryCodes,
 	"entry-dates": async () => (await import("./entry-repairs.ts")).runEntryDates,
 	"entry-links": async () => (await import("./entry-repairs.ts")).runEntryLinks,
 	"repo-links": async () => (await import("./repo-links.ts")).runRepoLinks,
@@ -163,7 +185,12 @@ async function runEntryRepair(
 	argv: readonly string[]
 ): Promise<number> {
 	const options = parseRepairArgs(command, argv);
-	const { connectMongo, Entry } = await import("@updatenight/db");
+	const { connectMongo, Entry, leaveIndexesAlone } = await import(
+		"@updatenight/db"
+	);
+	if (!options.write) {
+		leaveIndexesAlone();
+	}
 	const repair = await load();
 	await connectMongo();
 	const { errors } = await repair(Entry, options, (line) => console.log(line));
@@ -178,6 +205,25 @@ export function parseFailuresArgs(argv: readonly string[]): boolean {
 		}
 	}
 	return argv.length > 0;
+}
+
+/** Merges only the double entries that are named (bulk/double-entries.ts). */
+async function runNamedDoubles(argv: readonly string[]): Promise<number> {
+	const options = parseDoubleEntriesArgs(argv);
+	const { connectMongo, leaveIndexesAlone } = await import("@updatenight/db");
+	const { doubleEntryStore, runDoubleEntries } = await import(
+		"./double-entries.ts"
+	);
+	if (!options.write) {
+		leaveIndexesAlone();
+	}
+	await connectMongo();
+	const { refused } = await runDoubleEntries(
+		doubleEntryStore,
+		options,
+		(line) => console.log(line)
+	);
+	return refused > 0 ? 1 : 0;
 }
 
 /** Runs `argv` when it is one of these commands; null for every other. */
@@ -224,6 +270,9 @@ export async function runStandaloneCommand(
 		const { runEntryTexts } = await import("./entry-texts.ts");
 		const { errors } = await runEntryTexts(await loadPipelineDeps(), options);
 		return errors > 0 ? 1 : 0;
+	}
+	if (command === "double-entries") {
+		return await runNamedDoubles(rest);
 	}
 	if (command === "pictures") {
 		const options = parseRepairArgs(command, rest);

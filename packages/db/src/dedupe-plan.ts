@@ -24,6 +24,7 @@ export interface PlanEntry {
 	createdAt?: Date | string;
 	dedupeKeys?: string[];
 	description?: string | null;
+	docsUrl?: string | null;
 	duplicateOf?: string;
 	homepageUrl?: string | null;
 	kind: string;

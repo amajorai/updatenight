@@ -1,5 +1,6 @@
 import { describe, expect, test } from "bun:test";
 import {
+	parseDoubleEntriesArgs,
 	parseFailuresArgs,
 	parsePictureJobArgs,
 	parseRepairArgs,
@@ -40,7 +41,12 @@ test("the entry repairs report only unless --write is given", async () => {
 	expect(parseRepairArgs("entry-texts", ["--preview"])).toEqual({
 		preview: true,
 	});
-	for (const command of ["entry-dates", "entry-links", "repo-links"]) {
+	for (const command of [
+		"entry-codes",
+		"entry-dates",
+		"entry-links",
+		"repo-links",
+	]) {
 		await expect(runStandaloneCommand([command, "--preview"])).rejects.toThrow(
 			`Unknown flag for ${command}: --preview`
 		);
@@ -48,6 +54,27 @@ test("the entry repairs report only unless --write is given", async () => {
 	await expect(
 		runStandaloneCommand(["entry-texts", "--force"])
 	).rejects.toThrow("Unknown flag for entry-texts: --force");
+});
+
+test("double-entries needs the named entries before the database", async () => {
+	expect(parseDoubleEntriesArgs(["--merge", "a=a-2+a-3,b=b-2"])).toEqual({
+		merges: [
+			{ keep: "a", repeats: ["a-2", "a-3"] },
+			{ keep: "b", repeats: ["b-2"] },
+		],
+		write: false,
+	});
+	expect(parseDoubleEntriesArgs(["--merge", "a=a-2", "--write"]).write).toBe(
+		true
+	);
+	for (const argv of [[], ["--write"], ["--merge"], ["--merge", "--write"]]) {
+		await expect(
+			runStandaloneCommand(["double-entries", ...argv])
+		).rejects.toThrow("--merge needs the slug that stays");
+	}
+	await expect(
+		runStandaloneCommand(["double-entries", "--all"])
+	).rejects.toThrow("Unknown flag for double-entries: --all");
 });
 
 test("store-pictures reads its flags and refuses others before the database", async () => {

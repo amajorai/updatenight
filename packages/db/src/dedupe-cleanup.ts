@@ -86,10 +86,10 @@ function countReasons(list: readonly FlaggedEntry[]): Record<string, number> {
 	return out;
 }
 
-async function loadEntries(): Promise<PlanEntry[]> {
+export async function loadEntries(): Promise<PlanEntry[]> {
 	const rows = await Entry.find({})
 		.select(
-			"kind name slug status tagline description homepageUrl repoUrl source viewCount createdAt dedupeKeys duplicateOf"
+			"kind name slug status tagline description homepageUrl repoUrl docsUrl source viewCount createdAt dedupeKeys duplicateOf"
 		)
 		.lean<Record<string, unknown>[]>();
 	const counts = await Entry.aggregate<{ _id: unknown; count: number }>([
@@ -129,7 +129,7 @@ async function loadStories(): Promise<PlanStory[]> {
 	}));
 }
 
-async function applyEntryMerge(merge: EntryMerge): Promise<number> {
+export async function applyEntryMerge(merge: EntryMerge): Promise<number> {
 	let archived = 0;
 	for (const repeat of merge.archive) {
 		const result = await Entry.updateOne(

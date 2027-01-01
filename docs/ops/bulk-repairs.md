@@ -1,10 +1,13 @@
 # Bulk repairs after a release
 
-Repairs of stored rows. All of them only report without `--write` and are safe
-to run again. The first five stop at `--limit` (50 when it is not given), and a
-repaired row is not found a second time. Run them after the release is live, from the root
-of a checkout of the released commit, on a machine with the server settings in
-`apps/server/.env`. They are not in the server container.
+Repairs of stored rows, safe to run again. All of them only report without
+`--write`; `normalize-categories` only reports with `--dry-run`. Those with
+`--limit` take 50 rows when it is not given, unless their part says another
+number, and a repaired row is not found a second time. Run them after the
+release is live, from the root of a checkout of the released commit, on a
+machine with the server settings in
+`apps/server/.env`. They are not in the server container. A report of a repair
+of stored entries also makes no collection or index of its own.
 
 ## Trending repos that gave up without a product name (#296)
 
@@ -30,6 +33,37 @@ first. Star counts of repaired entries come with the next star jobs.
 ```sh
 bun run bulk repo-links
 bun run bulk repo-links --write
+```
+
+## Double entries (#687)
+
+Merges only the entries you name: the one that stays, then its repeats. A
+repeat is archived and its address leads to the entry that stays, which takes
+over its views and news, and the repository, docs link and texts that it does
+not have itself. A name is left alone when the group has other entries than the
+ones named, two repositories, components in a repeat, or a repeat that somebody
+saved. Every other double entry, story and key stays as it is.
+
+```sh
+bun run bulk double-entries --merge papra=papra-64l1ux+papra-kpb4xa,treg=treg-mlsm3g
+bun run bulk double-entries --merge papra=papra-64l1ux+papra-kpb4xa,treg=treg-mlsm3g --write
+```
+
+Keep the output: the `was` lines hold every value as it was before. Do not use
+`POST /api/cron/dedupe-cleanup?apply=1` for this: it chooses by itself what
+stays and also archives junk and double stories.
+
+## Categories in an old spelling (#687)
+
+Brings the categories of every entry into the fixed list and keeps the old
+words as tags. The report shows each entry with its old and new values. With
+`--no-ai` a write does exactly what the report shows; without it the AI is
+asked about the words that have no clear category. An entry marked `no
+category left` needs one by hand.
+
+```sh
+bun run bulk normalize-categories --no-ai --dry-run
+bun run bulk normalize-categories --no-ai
 ```
 
 ## Entries without a date, with our own `?ref=`, or without a text (#687)
@@ -188,27 +222,30 @@ bun run bulk store-pictures --limit 200 --write
 A tool without an app is looked at again each time, so give the next part
 `--skip` with the number of tools passed that got no app.
 
-## Component texts with `&#x27;` in them (#679)
+## Texts with a character code such as `&#x27;` in them (#679)
 
 The component reader did not know hex codes, so 83 components of 18 libraries
-were stored with `&#x27;` for an apostrophe (counted on 31 Dec 2026). Reading a
-library again replaces the texts. It uses no AI. It also does all else the
-normal sync does: a component that its library no longer has becomes a draft.
+were stored with `&#x27;` for an apostrophe (counted on 31 Dec 2026). This
+turns each code in a tagline or description into its character and changes
+nothing else. It reads no library and uses no AI. Keep the output: every line
+has the old and the new text.
 
 ```sh
-for library in shadcn-io smoothui chakra-ui aceternity-ui ui-sdk opensource-ui \
-  21st ariakit ariakit-keh3qf libraries-dev cursify-4aqydu heroui heroui-native \
-  radix-primitives player-style skiper-ui reui ui-layouts; do
-  bun run bulk components --library "$library"
-done
+bun run bulk entry-codes --limit 500
+bun run bulk entry-codes --limit 500 --write
 # What is left: total should be 0
 curl -s 'https://api.updatenight.com/api/entries?kind=component&limit=100&q=x27'
 ```
 
-This command has no report-only form: it writes at once. A component written by
-hand or by AI keeps its text and has to be edited in the admin pages.
+An entry that was edited since the run read it is left alone. A code that was
+cut off at the end of a text is no code any more: correct it in the admin pages.
 
-In the same run, read `egui` again: 29 of its components are named like
+## Component names with a copy button in them (#697)
+
+This reads the library again and has no report-only form: it writes at once. A
+component that the library no longer has becomes a draft.
+
+Read `egui` again: 29 of its components are named like
 `Struct Button &nbsp; Copy item path` (#697). Left after it, should be 0:
 
 ```sh

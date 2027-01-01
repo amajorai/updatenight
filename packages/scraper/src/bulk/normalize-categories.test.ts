@@ -201,7 +201,29 @@ describe("normalize-categories stage", () => {
 		expect(prompts).toHaveLength(0);
 		expect(jobSaves).toHaveLength(0);
 		expect(Entry.docs).toEqual(before);
-		expect(logs.join("\n")).toContain("would change");
+		expect(logs).toContain(
+			'  tool/a {"categories":["devops","Quantum Widgets"],"tags":[]} -> {"categories":["DevOps and Cloud"],"tags":["quantum-widgets"]}'
+		);
+		expect(logs).toContain(
+			'  tool/c {"categories":["Spreadsheets","Quantum Widgets"],"tags":[]} -> {"categories":[],"tags":["spreadsheets","quantum-widgets"]} (no category left)'
+		);
+		expect(logs.at(-1)).toContain("would change");
+	});
+
+	test("without AI a write does what the dry run listed", async () => {
+		const Entry = seedEntries();
+		const { deps, logs, prompts } = fakeDeps(Entry, {}, { login: false });
+		const changes = () => logs.filter((line) => line.startsWith("  tool/"));
+		await runNormalizeCategories(deps, { dryRun: true, noAi: true });
+		const listed = changes();
+		expect(listed).toHaveLength(2);
+		await runNormalizeCategories(deps, { noAi: true });
+		expect(prompts).toHaveLength(0);
+		expect(changes().slice(2)).toEqual(listed);
+		expect(Entry.docs[2]).toMatchObject({
+			categories: [],
+			tags: ["spreadsheets", "quantum-widgets"],
+		});
 	});
 
 	test("without a Claude login the stage stops before any write", async () => {

@@ -165,3 +165,14 @@ export class StageLimitError extends Error {
 }
 
 export const MAX_ATTEMPTS = 3;
+
+/** The real dependencies, connected. A dry run makes no indexes either. */
+export async function connectPipeline(dryRun = false): Promise<PipelineDeps> {
+	if (dryRun) {
+		const { leaveIndexesAlone } = await import("@updatenight/db");
+		leaveIndexesAlone();
+	}
+	const deps = await loadPipelineDeps();
+	await deps.connect();
+	return deps;
+}

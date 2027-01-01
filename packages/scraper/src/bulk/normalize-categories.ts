@@ -27,6 +27,8 @@ export interface NormalizePlan {
 interface EntryCategories {
 	_id: unknown;
 	categories?: string[];
+	kind?: string;
+	slug?: string;
 	tags?: string[];
 }
 
@@ -85,11 +87,13 @@ function parseMap(answer: unknown, values: readonly string[]) {
 /**
  * Maps the categories of every existing entry onto the taxonomy:
  * deterministic synonyms first, one batched Claude call for the rest.
- * The original free-text values are kept as tags.
+ * The original free-text values are kept as tags. Every changed entry is
+ * logged with its old and new values. `noAi` leaves out the Claude call, so a
+ * write does exactly what the dry run listed.
  */
 export async function runNormalizeCategories(
 	deps: PipelineDeps,
-	options: { dryRun?: boolean; jobId?: string } = {}
+	options: { dryRun?: boolean; jobId?: string; noAi?: boolean } = {}
 ): Promise<{
 	entries: number;
 	changed: number;
@@ -99,7 +103,7 @@ export async function runNormalizeCategories(
 	await deps.connect();
 	const { Entry } = deps.models;
 	const entries: EntryCategories[] = await Entry.find({})
-		.select({ categories: 1, tags: 1 })
+		.select({ categories: 1, kind: 1, slug: 1, tags: 1 })
 		.lean();
 	const unmatched = new Set<string>();
 	for (const entry of entries) {
@@ -113,7 +117,7 @@ export async function runNormalizeCategories(
 	);
 
 	let modelMap = new Map<string, CatalogCategory | null>();
-	if (values.length > 0 && !options.dryRun) {
+	if (values.length > 0 && !(options.dryRun || options.noAi)) {
 		deps.ai.requireLogin();
 		const answer = await deps.ai.queryObject(
 			`Map these ${values.length} values.\n\n<values>\n${JSON.stringify(values)}\n</values>`,
@@ -123,19 +127,25 @@ export async function runNormalizeCategories(
 			{ model: deps.ai.triageModel }
 		);
 		modelMap = parseMap(answer.object, values);
-	}
-	if (options.dryRun && values.length > 0) {
 		deps.log(
-			`normalize-categories: dry run, not asking the model about: ${values.join(" | ")}`
+			`normalize-categories: the model's answer: ${JSON.stringify(Object.fromEntries(modelMap))}`
+		);
+	} else if (values.length > 0) {
+		deps.log(
+			`normalize-categories: not asking the model about: ${values.join(" | ")}`
 		);
 	}
 
 	const plans = entries.map((entry) => planEntry(entry, modelMap));
 	const changed = plans.filter((plan) => plan.changed);
-	for (const plan of changed.slice(0, 15)) {
-		const before = entries.find((entry) => String(entry._id) === plan.id);
+	const before = new Map(entries.map((entry) => [String(entry._id), entry]));
+	// All of them, before the first write: the only record of the old values.
+	for (const { categories, id, tags } of changed) {
+		const was = before.get(id);
+		const old = { categories: was?.categories ?? [], tags: was?.tags ?? [] };
+		const note = categories.length === 0 ? " (no category left)" : "";
 		deps.log(
-			`  ${JSON.stringify(before?.categories ?? [])} -> ${JSON.stringify(plan.categories)}`
+			`  ${was?.kind}/${was?.slug} ${JSON.stringify(old)} -> ${JSON.stringify({ categories, tags })}${note}`
 		);
 	}
 	if (!options.dryRun) {
