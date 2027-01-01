@@ -324,6 +324,11 @@ export const scenes = [
 		play: async ({ open, page, shot }) => {
 			await open("/articles/drafts");
 			await page.getByText("No article drafts").waitFor();
+			// It comes with the page, so nothing moves when it arrives.
+			const sent = await page.request.get(page.url());
+			if (!(await sent.text()).includes("No article drafts")) {
+				throw new Error("the drafts do not come with the page");
+			}
 			await shot("no-drafts");
 			await open("/articles/new");
 			await page.getByLabel(TITLE, { exact: true }).fill("No profile yet");

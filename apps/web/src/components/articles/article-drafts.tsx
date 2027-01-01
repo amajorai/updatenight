@@ -60,9 +60,17 @@ function DraftRow({
 	);
 }
 
-/** The articles the reader has not published, newest first. */
-export function ArticleDrafts() {
-	const [drafts, setDrafts] = useState<ArticleDraftSummary[] | null>(null);
+/**
+ * The articles the reader has not published, newest first: what the server
+ * read for the page (`initial`), then once more after the last save is done.
+ */
+export function ArticleDrafts({
+	initial,
+}: {
+	/** Null when the server could not read them. */
+	initial: ArticleDraftSummary[] | null;
+}) {
+	const [drafts, setDrafts] = useState(initial);
 	const [error, setError] = useState<string | null>(null);
 	const { confirm, dialog } = useConfirm();
 

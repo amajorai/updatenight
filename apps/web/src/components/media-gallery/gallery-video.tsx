@@ -92,7 +92,8 @@ export function GalleryVideo({
 
 	return (
 		<VideoCn
-			className="rounded-none border-0"
+			// It fills its box, as the still under it does.
+			className="size-full rounded-none border-0 [&_video:not([data-fullscreen])]:object-cover [&_video]:h-full"
 			controls={CONTROLS}
 			defaultMuted
 			loop

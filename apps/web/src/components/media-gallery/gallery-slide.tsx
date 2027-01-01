@@ -135,7 +135,9 @@ function VideoSlide({
 		<div className="relative mx-auto bg-black" style={videoBox(size)}>
 			<Still eager={eager} piece={piece} />
 			{reached && (
-				<div className="relative">
+				// Over the box, never in it: the still a video waits with can have
+				// another shape, and would stretch the box until the video is there.
+				<div className="absolute inset-0">
 					<GalleryVideo
 						active={active}
 						autoPlay={autoPlay}

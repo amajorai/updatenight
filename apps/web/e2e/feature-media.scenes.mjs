@@ -39,6 +39,7 @@ const LISTS = {
 	one: [image(1200, 675, 7)],
 	"twenty-four": Array.from({ length: 24 }, (_, at) => image(1200, 675, at)),
 	two: [image(1200, 675, 8), image(1200, 675, 9)],
+	"odd-still": [{ ...video, poster: `${MEDIA}/600x1300-91.png` }],
 };
 
 /** Copies a story and an entry of each kind, and gives them the media. */
@@ -296,6 +297,47 @@ export const scenes = [
 				throw new Error("the YouTube player stays when its slide is gone");
 			}
 			await shot("9-picture-after-videos");
+		},
+	},
+	{
+		name: "story-odd-still",
+		play: async ({ open, page, shot, site }) => {
+			if (!plays(page)) {
+				return;
+			}
+			// The still is there long before the video, and much taller.
+			await page.route(video.url, async (route) => {
+				await new Promise((done) => setTimeout(done, 1500));
+				await route.fallback();
+			});
+			await page.addInitScript(() => {
+				window.boxHeights = [];
+				const look = () => {
+					const height = document
+						.querySelector("[data-slot='carousel-item'] video")
+						?.closest("[data-slot='carousel-item']").offsetHeight;
+					if (height && !window.boxHeights.includes(height)) {
+						window.boxHeights.push(height);
+					}
+					requestAnimationFrame(look);
+				};
+				requestAnimationFrame(look);
+			});
+			await open(`/news/${site.media.news["odd-still"]}`);
+			await front(page).locator("video").waitFor();
+			await page.waitForTimeout(700);
+			await shot("28-odd-still");
+			await until(
+				page,
+				() => document.querySelector("[role=region] video")?.readyState > 0,
+				"the video with a tall still does not load"
+			);
+			await page.waitForTimeout(700);
+			const heights = await page.evaluate(() => window.boxHeights);
+			if (heights.length !== 1) {
+				throw new Error(`the video changes its height: ${heights}`);
+			}
+			await shot("29-odd-still-gone");
 		},
 	},
 	{
