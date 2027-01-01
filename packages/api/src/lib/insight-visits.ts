@@ -29,6 +29,8 @@ export type InsightVisit =
 	| { handle: string; kind: "profile"; source: InsightSource };
 
 export interface InsightVisitor {
+	/** Two letters, where the visitor is; null while not known. */
+	country?: string | null;
 	/** The hashed identity of the caller (publicWriteIdentity). */
 	identity: string;
 	userId?: string | null;
@@ -74,12 +76,13 @@ async function publicProfile(handle: string) {
 /** Keeps the open of a profile, as an open of a post is kept. */
 async function storeProfileView(
 	profileId: unknown,
-	{ identity, userId }: InsightVisitor,
+	{ country, identity, userId }: InsightVisitor,
 	key: string
 ): Promise<boolean> {
 	const { ContentView } = await connectedDb();
 	try {
 		await ContentView.create({
+			country: country ?? null,
 			dedupKey: hash(key),
 			ipHash: identity,
 			kind: "profile",

@@ -2,6 +2,7 @@ import {
 	type AccountInsights,
 	INSIGHT_MIN_VIEWERS,
 	INSIGHT_SOURCES,
+	type InsightCountries,
 } from "@updatenight/types/account-insights";
 import { zoneLongLabel } from "@updatenight/ui/lib/time-zone";
 import { cn } from "@updatenight/ui/lib/utils";
@@ -12,6 +13,7 @@ import { PrivateNote } from "@/src/components/community/insights/metric-list";
 import { Figure, Section } from "@/src/components/follows/follow-stats-view";
 import { PANEL, QUIET_LINK } from "@/src/components/gallery/gallery-classes";
 import { PageHeader } from "@/src/components/page-header";
+import { countryName } from "@/src/lib/deals-countries";
 import { followersPath } from "@/src/lib/follows";
 import {
 	count,
@@ -23,45 +25,11 @@ import {
 import { FollowerGrowth, InsightCards } from "./insights-cards";
 import { InsightsExport } from "./insights-export";
 import { InsightsRange } from "./insights-range";
+import { ShareList } from "./share-list";
 
 const NOTE = "mt-3 text-[13.5px] text-foreground/60 leading-relaxed";
 const SUBTITLE = "font-medium text-[14px] text-foreground";
 const EDIT_PROFILE_PATH = "/people/me?sheet=edit";
-
-const percent = (part: number, whole: number) =>
-	whole > 0 ? Math.round((part / whole) * 100) : 0;
-
-/** A name, its count and its share of the whole as a thin bar. */
-function ShareRow({
-	label,
-	value,
-	whole,
-}: {
-	label: string;
-	value: number;
-	whole: number;
-}) {
-	const share = percent(value, whole);
-	return (
-		<li>
-			<div className="flex justify-between gap-3 text-[14px]">
-				<span className="text-foreground/75">{label}</span>
-				<span className="text-foreground tabular-nums">
-					{count(value)} <span className="text-foreground/60">({share}%)</span>
-				</span>
-			</div>
-			<div
-				aria-hidden="true"
-				className="mt-1.5 h-1.5 overflow-hidden rounded-full bg-foreground/10"
-			>
-				<div
-					className="h-full rounded-full bg-foreground/60"
-					style={{ width: `${share}%` }}
-				/>
-			</div>
-		</li>
-	);
-}
 
 const hourText = (hour: number) => `${String(hour).padStart(2, "0")}:00`;
 
@@ -112,6 +80,33 @@ function ActiveTimes({
 	);
 }
 
+/** The largest countries, and everybody else in one row. */
+function Countries({
+	countries,
+	title,
+}: {
+	countries: InsightCountries;
+	title: string;
+}) {
+	const { others, top } = countries;
+	const rows = top.map(({ code, count: value }) => ({
+		label: countryName(code),
+		value,
+	}));
+	if (others > 0) {
+		rows.push({ label: "Other countries", value: others });
+	}
+	return (
+		<div>
+			<h3 className={cn(SUBTITLE, "mb-4")}>{title}</h3>
+			<ShareList
+				rows={rows}
+				whole={rows.reduce((sum, row) => sum + row.value, 0)}
+			/>
+		</div>
+	);
+}
+
 function Viewers({
 	insights,
 	own,
@@ -121,6 +116,7 @@ function Viewers({
 }) {
 	const { audience, countedSince, days, hours, sources, totals, viewersFrom } =
 		insights;
+	const countries = insights.countries?.viewers;
 	const [first] = days;
 	const cut = Boolean(first && first.date < viewersFrom);
 	const known = sources
@@ -141,44 +137,38 @@ function Viewers({
 					value={count(totals.viewers)}
 				/>
 				{audience ? (
-					<ul className="space-y-4">
-						<ShareRow
-							label="Followers"
-							value={audience.followers}
-							whole={totals.viewers}
-						/>
-						<ShareRow
-							label="Not followers"
-							value={audience.others}
-							whole={totals.viewers}
-						/>
-					</ul>
+					<ShareList
+						rows={[
+							{ label: "Followers", value: audience.followers },
+							{ label: "Not followers", value: audience.others },
+						]}
+						whole={totals.viewers}
+					/>
 				) : (
 					<p className="text-[14px] text-foreground/60">
 						Who viewed, when, and from where shows from {INSIGHT_MIN_VIEWERS}{" "}
 						viewers on, so it never points at one person.
 					</p>
 				)}
+				{countries && <Countries countries={countries} title="Top countries" />}
 				{hours && <ActiveTimes hours={hours} timeZone={insights.timeZone} />}
 				{known.length > 0 && (
 					<div>
 						<h3 className={cn(SUBTITLE, "mb-4")}>Where views came from</h3>
-						<ul className="space-y-4">
-							{known.map((source) => (
-								<ShareRow
-									key={source}
-									label={SOURCE_LABEL[source]}
-									value={sources?.[source] ?? 0}
-									whole={visits}
-								/>
-							))}
-						</ul>
+						<ShareList
+							rows={known.map((source) => ({
+								label: SOURCE_LABEL[source],
+								value: sources?.[source] ?? 0,
+							}))}
+							whole={visits}
+						/>
 					</div>
 				)}
 			</div>
 			<p className={NOTE}>
 				{cut && "Views are kept for 90 days, so older viewers are not known. "}
 				Visitors who are signed out count as not followers.
+				{countries && " A country with one viewer is not named."}
 				{sources &&
 					` Where views came from counts since ${dayText(countedSince)}.`}
 				{own
@@ -248,6 +238,7 @@ function ProfileLinks({
 function Followers({ insights }: { insights: AccountInsights }) {
 	const { days, followsSince, handle, totals } = insights;
 	const shown = days.filter((day) => followsSince && day.date >= followsSince);
+	const countries = insights.countries?.followers;
 	return (
 		<Section title="Followers">
 			<div className={cn(PANEL, "space-y-8")}>
@@ -257,6 +248,12 @@ function Followers({ insights }: { insights: AccountInsights }) {
 					<Figure label="Unfollows" value={count(totals.unfollows)} />
 				</div>
 				{shown.length > 0 && <FollowerGrowth days={shown} />}
+				{countries && (
+					<Countries
+						countries={countries}
+						title="Countries of followers who viewed"
+					/>
+				)}
 			</div>
 			<p className={NOTE}>
 				{followsSince &&

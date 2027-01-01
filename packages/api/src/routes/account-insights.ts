@@ -1,4 +1,5 @@
 import { zValidator } from "@hono/zod-validator";
+import { visitorCountry } from "@updatenight/config/visitor-country";
 import {
 	DEFAULT_INSIGHT_RANGE,
 	INSIGHT_POST_SORTS,
@@ -129,6 +130,7 @@ export function createAccountInsightsRoutes(
 			const user = c.get("user");
 			try {
 				const counted = await deps.recordVisit(c.req.valid("json"), {
+					country: visitorCountry(c.req.raw.headers),
 					identity: publicWriteIdentity(c.req.raw.headers, user?.id),
 					userId: user?.id,
 				});

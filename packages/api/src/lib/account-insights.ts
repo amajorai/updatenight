@@ -3,6 +3,7 @@ import {
 	INSIGHT_MIN_VIEWERS,
 	INSIGHT_SOURCES,
 	type InsightChange,
+	type InsightCountries,
 	type InsightDay,
 	type InsightRange,
 	type InsightSourceCounts,
@@ -36,6 +37,27 @@ export function zoneOr(value: string | undefined, other: string): string {
 	} catch {
 		return other;
 	}
+}
+
+/** The page names this many countries. */
+const TOP_COUNTRIES = 5;
+/** One person alone in a country is not named. */
+const MIN_IN_COUNTRY = 2;
+
+/** The largest countries, or null while too few people have a known one. */
+export function countriesOf(
+	people: ReadonlyMap<string, number>
+): InsightCountries | null {
+	const rows = [...people].map(([code, count]) => ({ code, count }));
+	const known = sumOf(rows, (row) => row.count);
+	if (known < INSIGHT_MIN_VIEWERS) {
+		return null;
+	}
+	const top = rows
+		.filter((row) => row.count >= MIN_IN_COUNTRY)
+		.toSorted((a, b) => b.count - a.count || a.code.localeCompare(b.code))
+		.slice(0, TOP_COUNTRIES);
+	return { others: known - sumOf(top, (row) => row.count), top };
 }
 
 export interface StoredInsightDay {
@@ -90,7 +112,14 @@ export interface InsightInput {
 	stored: StoredInsightDay[];
 	timeZone: string;
 	/** Different viewers, and how many of them follow this person. */
-	viewers: { before: number | null; followers: number; now: number };
+	viewers: {
+		before: number | null;
+		/** People per country, without those whose country is not known. */
+		countries: ReadonlyMap<string, number>;
+		followerCountries: ReadonlyMap<string, number>;
+		followers: number;
+		now: number;
+	};
 	viewersFrom: string;
 	viewsSince: string;
 	websiteUrl: string | null;
@@ -237,6 +266,10 @@ export function accountInsightsOf(input: InsightInput): AccountInsights {
 				}
 			: null,
 		changes: changesOf(input, counts, totals),
+		countries: {
+			followers: countriesOf(input.viewers.followerCountries),
+			viewers: countriesOf(input.viewers.countries),
+		},
 		countedSince: input.countedSince,
 		days,
 		followsSince: input.followsSince,

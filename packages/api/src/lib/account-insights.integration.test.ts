@@ -111,6 +111,7 @@ integration("counts visits once, also after the day is done", async () => {
 
 	await ContentView.create(
 		["a", "b", "c", "d", "bob"].map((name) => ({
+			country: name === "d" ? "MY" : "SG",
 			ipHash: name,
 			kind: "post",
 			targetId: post._id,
@@ -152,6 +153,10 @@ integration("counts visits once, also after the day is done", async () => {
 	});
 	expect(today.audience).toEqual({ followers: 1, others: 4 });
 	expect(today.sources).toMatchObject({ feed: 1, search: 1 });
+	expect(today.countries).toEqual({
+		followers: null,
+		viewers: { others: 1, top: [{ code: "SG", count: 4 }] },
+	});
 	expect(today.hours?.reduce((sum, count) => sum + count, 0)).toBe(6);
 
 	// A day later the day is done, and its numbers come from the record.

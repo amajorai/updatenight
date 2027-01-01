@@ -9,7 +9,11 @@ const VISIT = { handle: "ada", kind: "profile", source: "search" };
 const posted = (body: string, type = "application/json") =>
 	new Request("https://site.test/count-visit", {
 		body,
-		headers: { "content-type": type, "x-real-ip": "203.0.113.7" },
+		headers: {
+			"cf-ipcountry": "SG",
+			"content-type": type,
+			"x-real-ip": "203.0.113.7",
+		},
 		method: "POST",
 	});
 
@@ -25,9 +29,9 @@ describe("POST /count-visit", () => {
 		]);
 		const [call] = api.calls;
 		expect(JSON.parse(String(call?.init?.body))).toEqual(VISIT);
-		expect(new Headers(call?.init?.headers).get("x-forwarded-for")).toBe(
-			"203.0.113.7"
-		);
+		const headers = new Headers(call?.init?.headers);
+		expect(headers.get("x-forwarded-for")).toBe("203.0.113.7");
+		expect(headers.get("x-visitor-country")).toBe("SG");
 	});
 
 	it("sends nothing on for another input", async () => {

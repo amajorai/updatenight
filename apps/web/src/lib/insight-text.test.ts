@@ -38,6 +38,7 @@ function insights(overrides: Partial<AccountInsights> = {}): AccountInsights {
 		audience: null,
 		changes: NONE,
 		countedSince: "2026-12-30",
+		countries: { followers: null, viewers: null },
 		days: [
 			day("2026-12-29", { followers: 4, postViews: 7, viewers: 5 }),
 			day("2026-12-30", { followers: 5, follows: 1, likes: 2, postViews: 3 }),

@@ -66,6 +66,13 @@ export interface InsightTotals {
 	views: number;
 }
 
+/** People per country: the largest countries, and everybody else in one. */
+export interface InsightCountries {
+	others: number;
+	/** Two-letter codes, most people first. */
+	top: { code: string; count: number }[];
+}
+
 export interface AccountInsights {
 	/** Followers and others among the viewers; null with too few viewers. */
 	audience: { followers: number; others: number } | null;
@@ -79,6 +86,14 @@ export interface AccountInsights {
 	};
 	/** The day likes, profile views, link clicks and sources began to count. */
 	countedSince: string;
+	/**
+	 * Countries of the viewers, and of the followers among them. Each null
+	 * while the country of too few people is known.
+	 */
+	countries: {
+		followers: InsightCountries | null;
+		viewers: InsightCountries | null;
+	};
 	days: InsightDay[];
 	/** The day follows and unfollows began to count, null while there is none. */
 	followsSince: string | null;

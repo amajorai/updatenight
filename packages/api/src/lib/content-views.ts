@@ -56,7 +56,8 @@ export async function recordContentView(
 	kind: ContentViewKind,
 	targetId: string,
 	identity: string,
-	userId?: string | null
+	userId?: string | null,
+	country: string | null = null
 ): Promise<ContentViewResult> {
 	entryIdSchema.parse(targetId);
 	const { CommunityPost, ContentView, News } = await import("@updatenight/db");
@@ -98,6 +99,7 @@ export async function recordContentView(
 					targetId,
 					userId: userId ?? null,
 					ipHash: identity,
+					country,
 					dedupKey: keyOf(hourKey),
 				}),
 			count: add,

@@ -73,7 +73,14 @@ export async function findInsightPerson(
 const pipeline = (stages: Record<string, unknown>[]) =>
 	stages as unknown as PipelineStage[];
 
-/** How many different people viewed, and which members are among them. */
+/** Different people, the members among them, and where they are. */
+interface ViewerRow {
+	_id: string | null;
+	count: number;
+	members: (string | null)[];
+}
+
+/** How many different people viewed, per country, and which are members. */
 async function viewersIn(
 	from: Date,
 	to: Date,
@@ -89,20 +96,62 @@ async function viewersIn(
 					userId: { $ne: ownerId },
 				},
 			},
-			{ $group: { _id: VIEWER, userId: { $max: "$userId" } } },
 			{
 				$group: {
-					_id: null,
+					_id: VIEWER,
+					country: { $max: "$country" },
+					userId: { $max: "$userId" },
+				},
+			},
+			{
+				$group: {
+					_id: "$country",
 					count: { $sum: 1 },
 					members: { $addToSet: "$userId" },
 				},
 			},
 		])
-	).allowDiskUse(true)) as { count: number; members: (string | null)[] }[];
-	return {
-		count: rows[0]?.count ?? 0,
-		members: (rows[0]?.members ?? []).filter((id): id is string => Boolean(id)),
-	};
+	).allowDiskUse(true)) as ViewerRow[];
+	const members = new Map<string, string | null>();
+	const countries = new Map<string, number>();
+	let total = 0;
+	for (const { _id: country, count, members: ids } of rows) {
+		total += count;
+		if (country) {
+			countries.set(country, count);
+		}
+		for (const id of ids) {
+			if (id) {
+				members.set(id, country);
+			}
+		}
+	}
+	return { count: total, countries, members };
+}
+
+/** How many of these members follow the person, and from which countries. */
+async function followersAmong(
+	members: ReadonlyMap<string, string | null>,
+	target: { targetId: string; targetKind: string }
+) {
+	const countries = new Map<string, number>();
+	if (members.size === 0) {
+		return { count: 0, countries };
+	}
+	const { Follow } = await connectedDb();
+	const rows = (await Follow.find({
+		...target,
+		followerId: { $in: [...members.keys()] },
+	})
+		.select("followerId")
+		.lean()) as unknown as { followerId: string }[];
+	for (const { followerId } of rows) {
+		const country = members.get(followerId);
+		if (country) {
+			countries.set(country, (countries.get(country) ?? 0) + 1);
+		}
+	}
+	return { count: rows.length, countries };
 }
 
 /** The views per hour of the day in a time zone, 24 numbers. */
@@ -265,12 +314,7 @@ export async function loadAccountInsights(
 			: null,
 		hoursIn(startOfDay(viewersFrom), end, scope, zone),
 	]);
-	const followers = viewers.members.length
-		? await Follow.countDocuments({
-				...target,
-				followerId: { $in: viewers.members },
-			})
-		: 0;
+	const followers = await followersAmong(viewers.members, target);
 	return accountInsightsOf({
 		before,
 		countedSince: state?.countedSince ?? today,
@@ -289,7 +333,9 @@ export async function loadAccountInsights(
 		timeZone: zone,
 		viewers: {
 			before: viewersBefore?.count ?? null,
-			followers,
+			countries: viewers.countries,
+			followerCountries: followers.countries,
+			followers: followers.count,
 			now: viewers.count,
 		},
 		viewersFrom,

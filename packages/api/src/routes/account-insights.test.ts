@@ -150,6 +150,7 @@ describe("counting a visit", () => {
 		const res = await post(app, VISIT);
 		expect(await res.json()).toEqual({ counted: true, ok: true });
 		expect(deps.recordVisit).toHaveBeenCalledWith(VISIT, {
+			country: null,
 			identity: expect.stringMatching(HASH),
 			userId: undefined,
 		});

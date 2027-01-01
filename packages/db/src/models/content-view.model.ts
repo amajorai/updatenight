@@ -13,6 +13,8 @@ const contentViewSchema = new Schema(
 		targetId: { type: Schema.Types.ObjectId, required: true },
 		userId: { type: String, default: null },
 		ipHash: { type: String, default: null },
+		// Two letters ("SG"), null while not known. Never anything finer.
+		country: { type: String, default: null },
 		dedupKey: { type: String },
 	},
 	{ timestamps: true }

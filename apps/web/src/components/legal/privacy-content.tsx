@@ -51,7 +51,7 @@ const COLLECTED = [
 	],
 	[
 		"Usage",
-		"Pages and items you view, search counts, how you react to the feed. Stored with your account if signed in, or a one-way hash of your IP address if not.",
+		"Pages and items you view, search counts, how you react to the feed. Stored with your account if signed in, or a one-way hash of your IP address if not. The view of a post, story or profile also keeps your country.",
 		"Your browser.",
 	],
 	[

@@ -1,3 +1,4 @@
+import { visitorCountry } from "@updatenight/config/visitor-country";
 import { isObjectId } from "@updatenight/db/object-id";
 import type { Context } from "hono";
 import { isBotAgent } from "../lib/bot-agent.ts";
@@ -29,7 +30,8 @@ export function contentViewHandler(kind: ContentViewKind, param: string) {
 				kind,
 				id,
 				publicWriteIdentity(c.req.raw.headers, user?.id),
-				user?.id
+				user?.id,
+				visitorCountry(c.req.raw.headers)
 			);
 			if (result === "unavailable") {
 				return c.json({ error: "Not found" }, 404);

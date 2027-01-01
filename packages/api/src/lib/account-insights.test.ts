@@ -2,6 +2,7 @@ import { describe, expect, it } from "bun:test";
 import {
 	accountInsightsOf,
 	changeOf,
+	countriesOf,
 	type InsightInput,
 	insightDates,
 	zoneOr,
@@ -17,6 +18,17 @@ const SOURCES = {
 	profile: 0,
 	search: 2,
 };
+
+/** Viewers whose country is not known. */
+const viewersOf = (counts: {
+	before: number;
+	followers: number;
+	now: number;
+}) => ({
+	...counts,
+	countries: new Map<string, number>(),
+	followerCountries: new Map<string, number>(),
+});
 
 function input(overrides: Partial<InsightInput> = {}): InsightInput {
 	const { before, dates } = insightDates("7", null, NOW);
@@ -62,7 +74,7 @@ function input(overrides: Partial<InsightInput> = {}): InsightInput {
 			{ day: "2026-12-30", likes: 1, postViews: 0 },
 		],
 		timeZone: "Asia/Singapore",
-		viewers: { before: 4, followers: 2, now: 8 },
+		viewers: viewersOf({ before: 4, followers: 2, now: 8 }),
 		viewersFrom: "2026-12-24",
 		viewsSince: "2026-10-01",
 		websiteUrl: "https://example.com",
@@ -155,7 +167,7 @@ describe("the numbers of the page", () => {
 
 	it("says nothing about a handful of viewers", () => {
 		const few = accountInsightsOf(
-			input({ viewers: { before: 0, followers: 1, now: 4 } })
+			input({ viewers: viewersOf({ before: 0, followers: 1, now: 4 }) })
 		);
 		expect(few.audience).toBeNull();
 		expect(few.hours).toBeNull();
@@ -173,13 +185,58 @@ describe("the numbers of the page", () => {
 				live: [],
 				replies: [],
 				stored: [],
-				viewers: { before: 0, followers: 0, now: 0 },
+				viewers: viewersOf({ before: 0, followers: 0, now: 0 }),
 			})
 		);
 		expect(Object.values(empty.totals).every((count) => count === 0)).toBe(
 			true
 		);
 		expect(empty.changes.views).toMatchObject({ before: 0, percent: null });
+	});
+});
+
+describe("the countries", () => {
+	it("names the largest ones, and never a person alone in theirs", () => {
+		const people = new Map([
+			["MY", 3],
+			["SG", 9],
+			["DE", 3],
+			["FR", 1],
+			["IS", 1],
+		]);
+		expect(countriesOf(people)).toEqual({
+			others: 2,
+			top: [
+				{ code: "SG", count: 9 },
+				{ code: "DE", count: 3 },
+				{ code: "MY", count: 3 },
+			],
+		});
+	});
+
+	it("names five at most", () => {
+		const people = new Map(
+			["AT", "BE", "CH", "DE", "ES", "FR", "GB"].map((code) => [code, 2])
+		);
+		expect(countriesOf(people)?.top).toHaveLength(5);
+		expect(countriesOf(people)?.others).toBe(4);
+	});
+
+	it("says nothing while few are known", () => {
+		expect(countriesOf(new Map([["SG", 4]]))).toBeNull();
+		const { countries } = accountInsightsOf(
+			input({
+				viewers: {
+					...viewersOf({ before: 0, followers: 4, now: 90 }),
+					countries: new Map([["SG", 80]]),
+					followerCountries: new Map([["SG", 4]]),
+				},
+			})
+		);
+		expect(countries).toEqual({
+			followers: null,
+			viewers: { others: 0, top: [{ code: "SG", count: 80 }] },
+		});
 	});
 });
 

@@ -2,6 +2,10 @@ import {
 	signVisitorAddress,
 	VISITOR_ADDRESS_HEADER,
 } from "@updatenight/config/visitor-address";
+import {
+	countryToSend,
+	VISITOR_COUNTRY_HEADER,
+} from "@updatenight/config/visitor-country";
 
 /**
  * The JSON of a small POST body, or undefined when it is not JSON. Another
@@ -25,7 +29,7 @@ export async function jsonOf(request: Request): Promise<unknown> {
  * address. Without the address it would only see this Next server, and every
  * anonymous visitor would collapse into one; the signed one is the address
  * the API can trust. It also gets the browser's name,
- * by which it leaves out bots. A failed count is dropped: the
+ * by which it leaves out bots, and the country. A failed count is dropped: the
  * page works whether or not it is counted.
  */
 export async function postForVisitor(
@@ -36,6 +40,7 @@ export async function postForVisitor(
 	const headers = new Headers({
 		cookie: visitor.get("cookie") ?? "",
 		"user-agent": visitor.get("user-agent") ?? "",
+		[VISITOR_COUNTRY_HEADER]: countryToSend(visitor),
 	});
 	const origin = visitor.get("origin");
 	if (origin) {
