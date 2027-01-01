@@ -1,10 +1,7 @@
 "use client";
 
 import { type RefObject, useEffect } from "react";
-import { nearsEnd, scrollArea, viewTopOf } from "@/src/lib/scroll-area";
-
-/** Start loading the next page this far before the end of the feed. */
-const PRELOAD_MARGIN = "1200px 0px";
+import { watchListEnd } from "@/src/lib/scroll-area";
 
 /** Loads the next page as the end of the feed comes near, while `waiting`. */
 export function useFeedEnd({
@@ -19,22 +16,8 @@ export function useFeedEnd({
 }) {
 	useEffect(() => {
 		const target = sentinel.current;
-		if (!(target && waiting)) {
-			return;
+		if (target && waiting) {
+			return watchListEnd(target, loadMore);
 		}
-		// The page scrolls inside its own area, not the window. Watching from
-		// that area lets the margin start the next page early.
-		const root = scrollArea(target);
-		const observer = new IntersectionObserver(
-			(entries) => {
-				const top = viewTopOf(root);
-				if (entries.some((entry) => nearsEnd(entry, top))) {
-					loadMore();
-				}
-			},
-			{ root, rootMargin: PRELOAD_MARGIN }
-		);
-		observer.observe(target);
-		return () => observer.disconnect();
 	}, [loadMore, sentinel, waiting]);
 }

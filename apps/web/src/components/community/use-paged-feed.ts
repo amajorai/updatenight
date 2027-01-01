@@ -3,11 +3,9 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import { appendNew } from "@/src/lib/feed-mix";
 import { keepFeedPart } from "@/src/lib/feed-spot";
-import { nearsEnd, scrollArea, viewTopOf } from "@/src/lib/scroll-area";
+import { watchListEnd } from "@/src/lib/scroll-area";
 import type { FeedStatus } from "./feed-live/feed-rows";
 import { type MixedItem, mixedKey } from "./mixed-items";
-
-const PRELOAD_MARGIN = "1200px 0px";
 
 /** A page of rows, and where the next one starts: null at the end. */
 export interface PagedRows<Next> {
@@ -94,22 +92,9 @@ export function usePagedFeed<Next>({
 	);
 	useEffect(() => {
 		const target = sentinel.current;
-		if (!target || next === null || status !== "idle") {
-			return;
+		if (target && next !== null && status === "idle") {
+			return watchListEnd(target, loadMore);
 		}
-		// The page scrolls inside its own area; watch from there, like the feed.
-		const root = scrollArea(target);
-		const observer = new IntersectionObserver(
-			(entries) => {
-				const top = viewTopOf(root);
-				if (entries.some((entry) => nearsEnd(entry, top))) {
-					loadMore();
-				}
-			},
-			{ root, rootMargin: PRELOAD_MARGIN }
-		);
-		observer.observe(target);
-		return () => observer.disconnect();
 	}, [loadMore, next, status]);
 
 	return {

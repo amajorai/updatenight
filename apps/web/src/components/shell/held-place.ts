@@ -14,8 +14,8 @@ const LOOK_AGAIN_MS = 150;
 /** Less than this is rounding: some browsers scroll by whole pixels. */
 const MIN_DRIFT = 0.5;
 
-/** What moves the page or takes it over: from then on nothing is held. */
-const TAKE_OVER = ["wheel", "touchmove", "pointerdown", "keydown"] as const;
+/** What moves the page: from then on nothing is held. */
+const TAKE_OVER = ["wheel", "touchmove", "keydown"] as const;
 
 /** Boxes that do not scroll along with the text around them. */
 const OUT_OF_FLOW = new Set(["absolute", "fixed", "sticky"]);
@@ -79,6 +79,8 @@ function holdBeside(rail: HTMLElement, area: HTMLElement, column: Element) {
 	let held: Held | null = null;
 	let last: Held | null = null;
 	let moving = false;
+	/** Where the page was scrolled to since a press, while a hold runs. */
+	let pressedAt: number | null = null;
 	let timer: number | undefined;
 
 	const placeOf = (anchor: Element) =>
@@ -87,9 +89,16 @@ function holdBeside(rail: HTMLElement, area: HTMLElement, column: Element) {
 		if (!held?.anchor.isConnected) {
 			return;
 		}
+		if (pressedAt !== null && area.scrollTop !== pressedAt) {
+			release();
+			return;
+		}
 		const drift = placeOf(held.anchor) - held.place;
 		if (Math.abs(drift) > MIN_DRIFT) {
 			area.scrollTop += drift;
+			if (pressedAt !== null) {
+				pressedAt = area.scrollTop;
+			}
 		}
 	};
 	// It reports after layout and before paint, so no wrong frame shows.
@@ -98,9 +107,22 @@ function holdBeside(rail: HTMLElement, area: HTMLElement, column: Element) {
 		window.clearTimeout(timer);
 		observer.disconnect();
 		held = null;
+		pressedAt = null;
+	};
+	// A press while the menu still moves, such as a click on a post right after
+	// leaving the menu, holds on: letting go there makes the page jump. But it
+	// can scroll too, by the scrollbar or a button that goes to the top. So from
+	// then on any scroll that is not from here ends the hold.
+	const onPress = () => {
+		if (held) {
+			pressedAt = area.scrollTop;
+		}
 	};
 	const finish = () => {
 		correct();
+		if (!held) {
+			return;
+		}
 		// The menu can start late. Letting go before it stands still would let
 		// the page jump, so it has to stand still at two looks after another.
 		const before = moving;
@@ -140,10 +162,12 @@ function holdBeside(rail: HTMLElement, area: HTMLElement, column: Element) {
 		moving = false;
 		timer = window.setTimeout(finish, HOLD_MS);
 	};
-	// Focus that goes into the page scrolls to where it lands.
+	// Focus that goes into the page scrolls to where it lands. By a press it
+	// lands where the reader already looks.
 	const onFocusOut = (event: FocusEvent) => {
 		const next = event.relatedTarget;
-		if (next instanceof Node && column.contains(next)) {
+		const intoPage = next instanceof Node && column.contains(next);
+		if (intoPage && pressedAt === null) {
 			release();
 		} else {
 			hold();
@@ -160,6 +184,7 @@ function holdBeside(rail: HTMLElement, area: HTMLElement, column: Element) {
 	rail.addEventListener("pointerleave", hold);
 	rail.addEventListener("focusin", hold);
 	rail.addEventListener("focusout", onFocusOut);
+	window.addEventListener("pointerdown", onPress, { capture: true });
 	for (const name of TAKE_OVER) {
 		window.addEventListener(name, release, { capture: true, passive: true });
 	}
@@ -170,6 +195,7 @@ function holdBeside(rail: HTMLElement, area: HTMLElement, column: Element) {
 		rail.removeEventListener("pointerleave", hold);
 		rail.removeEventListener("focusin", hold);
 		rail.removeEventListener("focusout", onFocusOut);
+		window.removeEventListener("pointerdown", onPress, { capture: true });
 		for (const name of TAKE_OVER) {
 			window.removeEventListener(name, release, { capture: true });
 		}

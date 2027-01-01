@@ -36,6 +36,8 @@ export interface ClientErrorPageState {
 	/** The same, at the moment the page ended; null when it was not seen. */
 	partWaitingAtEnd: boolean | null;
 	readyState: (typeof READY_STATES)[number];
+	/** Bytes of the page itself the browser got: shows an answer cut short. */
+	receivedBytes: number | null;
 }
 
 /** A report after the API checked and cleaned it. */
@@ -157,6 +159,12 @@ function flag(value: unknown): boolean | null {
 	return typeof value === "boolean" ? value : null;
 }
 
+function byteCount(value: unknown): number | null {
+	return Number.isSafeInteger(value) && (value as number) >= 0
+		? (value as number)
+		: null;
+}
+
 function pageState(value: unknown): ClientErrorPageState | null {
 	if (!value || typeof value !== "object") {
 		return null;
@@ -171,6 +179,7 @@ function pageState(value: unknown): ClientErrorPageState | null {
 		partWaiting: flag(raw.partWaiting),
 		partWaitingAtEnd: flag(raw.partWaitingAtEnd),
 		readyState,
+		receivedBytes: byteCount(raw.receivedBytes),
 	};
 }
 

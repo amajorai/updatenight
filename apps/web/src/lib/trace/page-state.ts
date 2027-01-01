@@ -55,10 +55,18 @@ export function watchPageEnd(page: WatchedPage = document): () => void {
 	return stop;
 }
 
-/** True when the browser has the whole answer of the page itself. */
-function isPageLoaded(): boolean | null {
+/**
+ * What the browser got of the page itself: whether the answer ended, and how
+ * many bytes it held. A page cut short on its way also ends, only smaller.
+ */
+function pageAnswer(): Pick<ClientErrorPageState, "loaded" | "receivedBytes"> {
 	const [entry] = performance.getEntriesByType("navigation");
-	return entry ? (entry as PerformanceNavigationTiming).responseEnd > 0 : null;
+	if (!entry) {
+		return { loaded: null, receivedBytes: null };
+	}
+	const { decodedBodySize, responseEnd } = entry as PerformanceNavigationTiming;
+	const loaded = responseEnd > 0;
+	return { loaded, receivedBytes: loaded ? decodedBodySize : null };
 }
 
 /** The state of `page` right now; null where there is no page. */
@@ -69,7 +77,7 @@ export function pageState(
 		return null;
 	}
 	return {
-		loaded: isPageLoaded(),
+		...pageAnswer(),
 		partWaiting: isPartWaiting(page),
 		partWaitingAtEnd: waitingAtEnd,
 		readyState: page.readyState,

@@ -17,10 +17,7 @@ import {
 	recallListMemory,
 	rememberList,
 } from "@/src/lib/list-memory";
-import { nearsEnd, scrollArea, viewTopOf } from "@/src/lib/scroll-area";
-
-/** Start loading the next page this far before the end of the list. */
-const PRELOAD_MARGIN = "1200px 0px";
+import { scrollArea, watchListEnd } from "@/src/lib/scroll-area";
 
 const MORE_LINK =
 	"inline-flex h-9 items-center rounded-full bg-frame px-4 text-[13.5px] text-foreground transition-colors hover:bg-frame-hover";
@@ -246,22 +243,7 @@ export function InfiniteList({
 		if (!target || done || status === "error" || status === "stale") {
 			return;
 		}
-		// The page scrolls inside its own area, not the window. Watching from
-		// that area lets the margin start the next page early; from the window
-		// the area clips the margin away and the next page waited for the
-		// reader to reach the end.
-		const root = scrollArea(target);
-		const observer = new IntersectionObserver(
-			(entries) => {
-				const top = viewTopOf(root);
-				if (entries.some((entry) => nearsEnd(entry, top))) {
-					loadNext();
-				}
-			},
-			{ root, rootMargin: PRELOAD_MARGIN }
-		);
-		observer.observe(target);
-		return () => observer.disconnect();
+		return watchListEnd(target, loadNext);
 	}, [done, loadNext, status]);
 
 	return (

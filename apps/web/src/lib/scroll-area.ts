@@ -32,6 +32,39 @@ export function nearsEnd(entry: SentinelEntry, viewTop = 0): boolean {
 }
 
 /**
+ * Start loading the next page this far before the end of a list. Nothing above
+ * the view: a reader who jumped past the list and comes back up has to be seen
+ * when the end is in view again, and not only 1200px further up.
+ */
+const PRELOAD_MARGIN = "0px 0px 1200px";
+
+/**
+ * Calls `onNear` as the end of a list comes near, from above or back from the
+ * footer. The page scrolls inside its own area, not the window. Watching from
+ * that area lets the margin start the next page early; from the window the area
+ * clips the margin away. Gives back what stops it.
+ */
+export function watchListEnd(
+	sentinel: HTMLElement,
+	onNear: () => void
+): () => void {
+	const root = scrollArea(sentinel);
+	const observer = new IntersectionObserver(
+		(entries) => {
+			const top = viewTopOf(root);
+			if (entries.some((entry) => nearsEnd(entry, top))) {
+				onNear();
+			}
+		},
+		// At 1 it reports once more when all of the sentinel is back in view:
+		// at 0 its top is still above the view.
+		{ root, rootMargin: PRELOAD_MARGIN, threshold: [0, 1] }
+	);
+	observer.observe(sentinel);
+	return () => observer.disconnect();
+}
+
+/**
  * Where to scroll so the top of a list (`listTop`, on screen) sits `gap`
  * below the top of the visible area (`viewTop`), from `scrollTop`. Only up
  * by default: a reader above the list stays where they are.

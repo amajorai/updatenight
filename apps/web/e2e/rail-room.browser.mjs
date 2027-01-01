@@ -194,6 +194,46 @@ describe("the page gives way to the open left menu", () => {
 				}
 			}
 
+			// A click on the page while the menu still closes: no jump.
+			await page.evaluate(() => {
+				window.addEventListener(
+					"click",
+					(event) => {
+						event.preventDefault();
+						event.stopPropagation();
+					},
+					{ capture: true }
+				);
+			});
+			await page.mouse.move(40, 450);
+			await page.waitForTimeout(SETTLE_MS);
+			await page.mouse.move(width / 2, 450);
+			await page.mouse.down();
+			await page.mouse.up();
+			await page.waitForTimeout(SETTLE_MS);
+			const clicked = (await page.evaluate(readingPlace)) - place;
+			assert.ok(
+				Math.abs(clicked) <= 2,
+				`${width}px: a click while the menu closes moved the post ${clicked}px`
+			);
+
+			// Where that click scrolls the page, as the new posts button does, the
+			// hold does not pull it back.
+			await page.mouse.move(40, 450);
+			await page.waitForTimeout(SETTLE_MS);
+			await page.mouse.move(width / 2, 450);
+			await page.mouse.down();
+			await page.evaluate(() => {
+				document
+					.querySelector("main")
+					.scrollTo({ behavior: "instant", top: 0 });
+			});
+			await page.mouse.up();
+			await page.waitForTimeout(SETTLE_MS);
+			assert.equal(await scrolled(), 0, `${width}px: the click was undone`);
+			await page.evaluate(readFrom, 8);
+			await page.waitForTimeout(SETTLE_MS);
+
 			// The reader's own scroll wins over the hold.
 			await page.mouse.move(40, 450);
 			await page.mouse.wheel(0, 400);
@@ -330,6 +370,51 @@ describe("the page gives way to the open left menu", () => {
 		await page.waitForTimeout(SETTLE_MS);
 		const back = await page.evaluate(measure);
 		assert.ok(back.rail <= CLOSED_MAX, "the menu stayed open after Back");
+		await page.context().close();
+	});
+
+	// The end of the feed can be jumped over: by the End key, or by dragging the
+	// scrollbar. No rows come while the reader is in the footer, but they have to
+	// come once the last post is back in view.
+	it("a reader who jumped to the footer gets more posts on the way back", {
+		timeout: 120_000,
+	}, async () => {
+		seedFeed();
+		const [first] = state.communityPosts;
+		const page = await openHome({ viewport: { width: 1280, height: 700 } });
+		const asked = [];
+		await page.route("**/api/community/feed?*", async (route) => {
+			const at = new URL(route.request().url()).searchParams.get("page");
+			if (!at || at === "1") {
+				await route.fallback();
+				return;
+			}
+			asked.push(at);
+			await route.fulfill({
+				json: {
+					items: Array.from({ length: 20 }, (_, item) => ({
+						...first,
+						body: `Later post ${at}-${item}.`,
+						id: `c0ffee00000000000000${at.padStart(2, "0")}${String(item).padStart(2, "0")}`,
+					})),
+					limit: 20,
+					page: Number(at),
+					total: 400,
+				},
+			});
+		});
+		await page.evaluate(() => {
+			const main = document.querySelector("main");
+			main.scrollTo({ behavior: "instant", top: main.scrollHeight });
+		});
+		await page.waitForTimeout(SETTLE_MS);
+		assert.deepEqual(asked, [], "the footer loaded more posts");
+		await page.evaluate(() => {
+			[...document.querySelectorAll("main article")]
+				.at(-1)
+				.scrollIntoView({ behavior: "instant", block: "center" });
+		});
+		await page.getByText("Later post 2-0.").waitFor({ timeout: 10_000 });
 		await page.context().close();
 	});
 });

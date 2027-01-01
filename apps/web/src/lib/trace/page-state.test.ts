@@ -1,4 +1,4 @@
-import { beforeEach, describe, expect, test } from "bun:test";
+import { beforeEach, describe, expect, spyOn, test } from "bun:test";
 
 import {
 	isUnfinishedPart,
@@ -72,6 +72,29 @@ describe("pageState", () => {
 	test("finished, failed and revealing parts are not waiting", () => {
 		const { asDocument } = fakePage(["$", "$!", "$~", "/$"], "complete");
 		expect(pageState(asDocument)?.partWaiting).toBe(false);
+	});
+
+	test("says how much of the page came, once its answer ended", () => {
+		const { asDocument } = fakePage(["$?"], "interactive");
+		const entries = spyOn(performance, "getEntriesByType");
+		const answer = (responseEnd: number) =>
+			entries.mockReturnValue([
+				{ decodedBodySize: 65_536, responseEnd },
+			] as unknown as PerformanceEntryList);
+		try {
+			answer(0);
+			expect(pageState(asDocument)).toMatchObject({
+				loaded: false,
+				receivedBytes: null,
+			});
+			answer(840);
+			expect(pageState(asDocument)).toMatchObject({
+				loaded: true,
+				receivedBytes: 65_536,
+			});
+		} finally {
+			entries.mockRestore();
+		}
 	});
 
 	test("there is none without a page", () => {
