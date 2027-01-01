@@ -11,7 +11,7 @@ run-name: "Try ${{ inputs.name }} | ${{ inputs.parts }}"
 # After a fix, only what failed: -f parts="types" (types, tests, lint).
 # A change to the left menu, its layout or the @mentions of the post box: add
 # browser to the parts. It opens the pages in Chromium and in WebKit, the
-# engine of Safari.
+# engine of Safari. A change to the phone drawers, menus or dialogs: add drawers.
 # The whole site, with a real API and database and made-up people: add site. It
 # opens every page and keeps the pictures for a week. To use the newest
 # features there the way a person does, with buttons and forms: add features
@@ -31,7 +31,7 @@ on:
         default: a change
         type: string
       parts:
-        description: Which checks, any of types tests lint browser site features apps
+        description: Which checks, any of types tests lint browser drawers site features apps
         default: types tests lint
         type: string
       features:
@@ -113,7 +113,7 @@ jobs:
   # Not latest: Playwright 1.60 has no browsers for Ubuntu 26.04.
   browser:
     name: ${{ matrix.name }}
-    if: contains(inputs.parts, 'browser')
+    if: contains(inputs.parts, 'browser') || contains(inputs.parts, 'drawers')
     runs-on: ubuntu-24.04
     timeout-minutes: 20
     strategy:
@@ -129,6 +129,9 @@ jobs:
           - name: Left menu and mentions in WebKit
             part: browser
             run: bun x playwright install --with-deps webkit && SKIP_ENV_VALIDATION=1 WEB_E2E_BROWSER=webkit node --test --test-force-exit --test-concurrency=1 apps/web/e2e/rail-room.browser.mjs apps/web/e2e/mentions.browser.mjs
+          - name: Drawers and menus in Chromium
+            part: drawers
+            run: bun x playwright install --with-deps chromium && SKIP_ENV_VALIDATION=1 node --test --test-force-exit --test-concurrency=1 apps/web/e2e/mobile-drawers.browser.mjs apps/web/e2e/overlay-drawers.browser.mjs
     steps: *steps
   site:
     name: ${{ matrix.name }}
