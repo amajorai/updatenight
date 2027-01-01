@@ -3,6 +3,7 @@ import {
 	type CatalogEntryKind,
 } from "@updatenight/types/entry";
 import { z } from "zod";
+import { terminalText } from "./security.ts";
 
 const DEFAULT_API_URL = "https://api.updatenight.com";
 const REQUEST_TIMEOUT_MS = 15_000;
@@ -188,6 +189,19 @@ export const buildEntriesUrl = (
 	return url;
 };
 
+const apiErrorSchema = z.object({ error: z.string().trim().min(1) });
+
+/** The reason the API gives for a failed request, ready to add to a message. */
+const failureReason = async (response: Response): Promise<string> => {
+	try {
+		const result = apiErrorSchema.safeParse(await response.json());
+		return result.success ? ` (${terminalText(result.data.error)})` : "";
+	} catch {
+		// An error page of a proxy is not JSON and says nothing useful.
+		return "";
+	}
+};
+
 /** The API URL of one entry, or of one of its sub-resources with `suffix`. */
 const entryUrl = (
 	baseUrl: string,
@@ -245,7 +259,8 @@ export const createApiClient = (
 				"Update Night API request failed: " +
 					response.status +
 					" " +
-					response.statusText,
+					response.statusText +
+					(await failureReason(response)),
 			);
 		}
 

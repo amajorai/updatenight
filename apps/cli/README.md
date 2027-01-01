@@ -4,15 +4,17 @@
 
 ## Install
 
-`un` runs on [Bun](https://bun.sh) 1.2 or newer. Install Bun first, then the CLI with npm or Bun:
+`un` is not on npm yet, so build it from the repository. You need Git and [Bun](https://bun.sh) 1.3 or newer:
 
 ~~~sh
-npm install -g updatenight-cli
-# or
-bun add -g updatenight-cli
+git clone https://github.com/amajorai/updatenight
+cd updatenight
+bun install
+cd apps/cli
+bun run build
 ~~~
 
-Check it works, then sign in:
+The program is now in `dist/un`. Put it in a folder on your `PATH`, check it works, then sign in:
 
 ~~~sh
 un --help

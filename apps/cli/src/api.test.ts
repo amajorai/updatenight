@@ -96,6 +96,23 @@ describe("catalog API client", () => {
 		expect(result.integrationPlan).toBe("Install the peer dependencies first.");
 	});
 
+	test("says why the API refused a request", async () => {
+		const answers = [
+			Response.json({ error: "No installable files" }, { status: 404 }),
+			new Response("<html>Bad Gateway</html>", { status: 502 }),
+		];
+		const client = createApiClient({
+			baseUrl: "https://catalog.example",
+			fetcher: async () => answers.shift() ?? Response.error(),
+		});
+		const request = { kind: "tool", slug: "pixel-editor" } as const;
+
+		await expect(client.getEntryFiles(request)).rejects.toThrow(
+			/404.*\(No installable files\)$/,
+		);
+		await expect(client.getEntryFiles(request)).rejects.toThrow(/502\s*$/);
+	});
+
 	test("decodes semantic search entries and preserves server fields", async () => {
 		const client = createApiClient({
 			baseUrl: "https://catalog.example",
