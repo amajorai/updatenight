@@ -79,7 +79,7 @@ integration(
 			kind: "tool",
 			slug: "requests",
 			name: "Requests",
-			homepageUrl: "https://example.com",
+			homepageUrl: "https://requests.example.com",
 			status: "published",
 		});
 		const body = {

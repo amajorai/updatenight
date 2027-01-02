@@ -253,6 +253,7 @@ integration(
 				"user",
 				role ? { email: "staff@example.com", id: "u1", role } : null
 			);
+			c.set("twoStepCheck", async () => null);
 			await next();
 		});
 		app.route("/", adminStats);

@@ -31,7 +31,7 @@ beforeAll(async () => {
 		await connectMongo();
 		await Promise.all([CommunityPost.init(), ContentView.init(), News.init()]);
 	}
-});
+}, 30_000);
 afterEach(() => {
 	setSystemTime();
 });
