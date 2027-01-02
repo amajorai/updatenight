@@ -87,17 +87,19 @@ export function FactsTable({
 							return (
 								<tr className="group" key={row.slug}>
 									<th className={cn(cell, "font-medium")} scope="row">
-										{ranked && (
-											<span className="mr-2 inline-block min-w-4 font-normal text-foreground/60 tabular-nums">
-												{index + 1}
-											</span>
-										)}
-										<Link
-											className="text-foreground hover:underline"
-											href={landingEntryPath(kind, row.slug)}
-										>
-											{row.name}
-										</Link>
+										<span className="flex">
+											{ranked && (
+												<span className="mr-2 min-w-4 shrink-0 font-normal text-foreground/60 tabular-nums">
+													{index + 1}
+												</span>
+											)}
+											<Link
+												className="text-foreground hover:underline"
+												href={landingEntryPath(kind, row.slug)}
+											>
+												{row.name}
+											</Link>
+										</span>
 									</th>
 									<td className={cn(cell, "tabular-nums")}>
 										{stars === undefined ? (

@@ -180,7 +180,9 @@ export function buildCategoryIntro(data: CategoryLandingData): string {
 	const names = topNames(data);
 	return sentences(
 		`${numberText(data.count)} ${noun}${pricing ? `: ${pricing}` : ""}.`,
-		names ? `Most GitHub stars: ${names}.` : "",
+		names
+			? `Most GitHub stars, with an update in the last year: ${names}.`
+			: "",
 		names || data.newest.length === 0
 			? ""
 			: `Newest: ${joinNames(data.newest.map((item) => item.name))}.`,

@@ -122,7 +122,7 @@ export function ComparisonView({ data }: { data: ComparisonData }) {
 						<caption className="sr-only">{title}</caption>
 						<thead>
 							<tr>
-								<td className={cn(FACTS_CELL, "w-[27%] sm:w-[20%]")} />
+								<td className={cn(FACTS_CELL, "w-[32%] sm:w-[20%]")} />
 								{[a, b].map((entry) => (
 									<th
 										className={cn(FACTS_CELL, "break-words font-medium")}

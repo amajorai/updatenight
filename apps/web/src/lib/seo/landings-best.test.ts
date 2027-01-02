@@ -63,7 +63,7 @@ function landing(
 describe("category intro", () => {
 	test("counts, prices, most stars and the date", () => {
 		expect(buildCategoryIntro(landing())).toBe(
-			"12 AI agent tools: 5 open source, 3 free and 2 with a free plan. Most GitHub stars: Jan (41,000) and Ollama (9,000). Updated 2 Jan 2027."
+			"12 AI agent tools: 5 open source, 3 free and 2 with a free plan. Most GitHub stars, with an update in the last year: Jan (41,000) and Ollama (9,000). Updated 2 Jan 2027."
 		);
 	});
 

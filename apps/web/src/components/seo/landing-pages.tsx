@@ -151,12 +151,10 @@ export function CategoryLandingView({
 
 			{top.length > 1 && (
 				<section className="mb-14">
-					<h2 className={SECTION_TITLE}>
-						The {top.length} with the most GitHub stars
-					</h2>
+					<h2 className={SECTION_TITLE}>The first {top.length} side by side</h2>
 					<FactsTable
 						kind={data.kind}
-						label={`${title} by GitHub stars`}
+						label={`${title}, the first ${top.length} side by side`}
 						ranked
 						rows={top}
 					/>
