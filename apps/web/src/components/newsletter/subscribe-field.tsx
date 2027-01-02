@@ -2,17 +2,22 @@
 
 import { cn } from "@updatenight/ui/lib/utils";
 import Link from "next/link";
-import { type FormEvent, useEffect, useId, useRef, useState } from "react";
+import {
+	type FormEvent,
+	type ReactNode,
+	useEffect,
+	useId,
+	useRef,
+	useState,
+} from "react";
 import { myNewsletter } from "@/src/lib/live-state";
 import {
 	type MyNewsletter,
-	type NewsletterFailure,
 	type NewsletterResult,
 	type SubscribeSource,
 	saveMyNewsletter,
 	subscribe,
 } from "@/src/lib/newsletter";
-import { ConsentLine } from "../legal/consent-line";
 import { VerifyEmailLine } from "../verify-email";
 import { saveFailureText } from "./cadence-messages";
 import {
@@ -20,42 +25,54 @@ import {
 	MANAGE_HREF,
 	type MemberDigestView,
 	memberDigestView,
-	type SignedInAccount,
 	signupRoute,
 	subscribedText,
 } from "./member-signup";
 import {
-	MEMBER_HINT,
 	MEMBER_JOINED,
-	MEMBER_LEFT,
-	SETTINGS_UNREAD,
 	type SignupStep,
 	SUBSCRIBE_DONE,
 	SUBSCRIBE_RETRY,
-	subscribeFailureText,
 } from "./subscribe-messages";
+import {
+	type FieldState,
+	NOTE,
+	SMALL_LINK,
+	SubscribeNote,
+} from "./subscribe-note";
 import { subscriptionNote } from "./subscription-status";
 import { loadMyNewsletter, useMemberDigest } from "./use-member-digest";
 
-type FieldState =
-	| { step: "idle" }
-	| { step: "sending" }
-	/** The confirmation email was asked for: "check your inbox". */
-	| { step: "done" }
-	/** A member's own verified address joined in one click. */
-	| { step: "joined" }
-	/** A member unsubscribed from here. */
-	| { step: "left" }
-	/** A member's settings could not be read, so nothing was asked for. */
-	| { step: "unread" }
-	| { reason: NewsletterFailure; step: "failed" };
-
-const SMALL_LINK =
-	"font-medium text-foreground/80 underline underline-offset-2 hover:no-underline disabled:opacity-60";
 const PILL =
-	"mx-auto mt-7 flex h-12 w-full max-w-md items-center rounded-full bg-frame pr-1.5 pl-5";
+	"flex h-12 w-full items-center rounded-full bg-frame pr-1.5 pl-5 text-left";
 const PILL_BUTTON =
 	"flex h-9 shrink-0 items-center rounded-full bg-foreground px-4 font-medium text-[14px] text-background transition-opacity hover:opacity-85 disabled:opacity-60";
+
+/**
+ * The field and everything under it share this box, so they all start and
+ * end at the same two edges.
+ */
+function FieldBox({
+	children,
+	className,
+	role,
+}: {
+	children: ReactNode;
+	className?: string;
+	role?: "status";
+}) {
+	return (
+		<div
+			className={cn(
+				"mx-auto mt-7 w-full max-w-md text-[15px] text-foreground/70",
+				className
+			)}
+			role={role}
+		>
+			{children}
+		</div>
+	);
+}
 
 function hasFailed(state: FieldState): boolean {
 	return state.step === "failed" || state.step === "unread";
@@ -84,10 +101,9 @@ function signupStep(step: FieldState["step"]): SignupStep | null {
  * `source` names the form for the signup counts. `className` places the
  * field and its messages; `fieldClassName` changes only the pill (its color
  * on a tinted panel), so the lines under it never get the pill's background.
- * `hint` is a line under the field for visitors; while a member's own
- * verified address is in the field, MEMBER_HINT takes its place. `onStep`
- * tells the parent when the reader asked for the email or joined, and null
- * when the field is back.
+ * Under the field stands one note (subscribe-note.tsx); `hint` is a line
+ * before the terms in it. `onStep` tells the parent when the reader asked for
+ * the email or joined, and null when the field is back.
  */
 export function SubscribeField({
 	className,
@@ -125,8 +141,6 @@ export function SubscribeField({
 
 	const account = member.status === "signed-out" ? null : member.account;
 	const value = typed ?? account?.email ?? "";
-	// Every step of the signup offers the account's own verification email.
-	const verifyLine = <UnverifiedAccountLine account={account} />;
 	const view: MemberDigestView =
 		member.status === "ready" && account
 			? memberDigestView(member.me, account.verified)
@@ -207,20 +221,16 @@ export function SubscribeField({
 
 	if (state.step === "done") {
 		return (
-			<div
-				className={cn("mt-7 text-[15px] text-foreground/70", className)}
-				role="status"
-			>
-				<p>{SUBSCRIBE_DONE}</p>
-				<p className="mt-1.5 text-[13.5px] text-foreground/60">
+			<FieldBox className={className} role="status">
+				<p className="text-pretty">{SUBSCRIBE_DONE}</p>
+				<p className={NOTE}>
 					{SUBSCRIBE_RETRY.before}{" "}
 					<button className={SMALL_LINK} onClick={onTryAgain} type="button">
 						{SUBSCRIBE_RETRY.action}
 					</button>{" "}
 					{SUBSCRIBE_RETRY.after}
 				</p>
-				{verifyLine}
-			</div>
+			</FieldBox>
 		);
 	}
 
@@ -242,29 +252,25 @@ export function SubscribeField({
 				? SUBSCRIBE_DONE
 				: subscriptionNote({ status: view.status });
 		return (
-			<div
-				className={cn("mt-7 text-[15px] text-foreground/70", className)}
-				role="status"
-			>
-				<p>{note}</p>
-				<p className="mt-1.5 text-[13.5px] text-foreground/60">
-					<Link className={SMALL_LINK} href={MANAGE_HREF}>
-						Email settings
-					</Link>
-				</p>
-				{verifyLine}
-			</div>
+			<FieldBox className={className} role="status">
+				<p className="text-pretty">{note}</p>
+				{view.kind === "pending" && account ? (
+					<VerifyEmailLine className={NOTE} email={account.email} />
+				) : (
+					<p className={NOTE}>
+						<Link className={SMALL_LINK} href={MANAGE_HREF}>
+							Email settings
+						</Link>
+					</p>
+				)}
+			</FieldBox>
 		);
 	}
 
-	const oneClick =
-		account?.verified === true && signupRoute(value, account) === "account";
-	const below = hint && oneClick ? MEMBER_HINT : hint;
-
 	return (
-		<>
+		<FieldBox className={className}>
 			<form
-				className={cn(PILL, className, fieldClassName)}
+				className={cn(PILL, fieldClassName)}
 				id={`${inputId}-form`}
 				onSubmit={onSubmit}
 			>
@@ -279,7 +285,7 @@ export function SubscribeField({
 							: undefined
 					}
 					autoComplete="email"
-					className="h-full min-w-0 flex-1 bg-transparent text-[15px] outline-none placeholder:text-foreground/60"
+					className="mr-3 h-full min-w-0 flex-1 text-ellipsis bg-transparent text-[15px] text-foreground outline-none placeholder:text-foreground/60"
 					id={inputId}
 					name="email"
 					onChange={(event) => {
@@ -302,63 +308,15 @@ export function SubscribeField({
 					{state.step === "sending" ? "Joining" : "Get the digest"}
 				</button>
 			</form>
-			<ConsentLine action="joining" className="mt-2.5" />
-			{state.step === "left" && (
-				<p className="mt-2 text-[13.5px] text-foreground/70" role="status">
-					{MEMBER_LEFT}
-				</p>
-			)}
-			<FailureLine inputId={inputId} state={state} />
-			{below && <p className="mt-3 text-[13px] text-foreground/60">{below}</p>}
-			{verifyLine}
-		</>
+			<SubscribeNote
+				account={account}
+				hint={hint}
+				inputId={inputId}
+				state={state}
+				value={value}
+			/>
+		</FieldBox>
 	);
-}
-
-/** What went wrong, under the field; "Try again" sends the form once more. */
-function FailureLine({
-	inputId,
-	state,
-}: {
-	inputId: string;
-	state: FieldState;
-}) {
-	if (!(state.step === "failed" || state.step === "unread")) {
-		return null;
-	}
-	return (
-		<p
-			className="mt-2 text-destructive text-sm"
-			id={`${inputId}-error`}
-			role="alert"
-		>
-			{state.step === "failed" ? (
-				subscribeFailureText(state.reason)
-			) : (
-				<>
-					{SETTINGS_UNREAD}{" "}
-					<button
-						className="font-medium underline underline-offset-2 hover:no-underline"
-						form={`${inputId}-form`}
-						type="submit"
-					>
-						Try again
-					</button>
-				</>
-			)}
-		</p>
-	);
-}
-
-/** "Resend verification email" for a member whose address is not verified. */
-function UnverifiedAccountLine({
-	account,
-}: {
-	account: SignedInAccount | null;
-}) {
-	return account && !account.verified ? (
-		<VerifyEmailLine email={account.email} />
-	) : null;
 }
 
 /**
@@ -403,8 +361,8 @@ function SubscribedPanel({
 	}
 
 	return (
-		<>
-			<div className={cn(PILL, "gap-3", className, fieldClassName)}>
+		<FieldBox className={className}>
+			<div className={cn(PILL, "gap-3", fieldClassName)}>
 				<p className="min-w-0 flex-1 text-[14px] text-foreground/80 leading-tight">
 					{subscribedText(view)}
 				</p>
@@ -412,14 +370,15 @@ function SubscribedPanel({
 					Manage
 				</Link>
 			</div>
-			{joined && (
-				<p className="mt-2.5 text-[13.5px] text-foreground/70" role="status">
-					{MEMBER_JOINED}
-				</p>
-			)}
-			<p className="mt-2 text-[12.5px] text-foreground/60 leading-snug">
+			<p className={NOTE}>
+				{joined && !failure && <span role="status">{MEMBER_JOINED} </span>}
+				{failure && (
+					<span className="text-destructive" role="alert">
+						{failure}{" "}
+					</span>
+				)}
 				<button
-					className="underline underline-offset-2 hover:text-foreground hover:no-underline disabled:opacity-60"
+					className={SMALL_LINK}
 					disabled={leaving}
 					onClick={onUnsubscribe}
 					type="button"
@@ -427,11 +386,6 @@ function SubscribedPanel({
 					{leaving ? "Unsubscribing" : "Unsubscribe"}
 				</button>
 			</p>
-			{failure && (
-				<p className="mt-2 text-destructive text-sm" role="alert">
-					{failure}
-				</p>
-			)}
-		</>
+		</FieldBox>
 	);
 }

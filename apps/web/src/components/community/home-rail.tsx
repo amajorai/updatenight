@@ -18,7 +18,7 @@ import {
 	railEntryLogo,
 } from "@/src/lib/home-rail-data";
 import { isNewsletterPublic } from "@/src/lib/newsletter-public";
-import { RailSection, ROW, RowText } from "./home-rail-parts";
+import { CARD_TEXT, RailSection, ROW, RowText } from "./home-rail-parts";
 import {
 	MostStarredCard,
 	NewsSourcesCard,
@@ -31,14 +31,16 @@ import { RailLogo } from "./rail-logo";
 function DigestSection() {
 	return (
 		<RailSection href="/newsletter" linkLabel="Past issues" title="Digest">
-			<p className="px-2 text-[13px] text-foreground/60 leading-relaxed">
-				The best new tools and news, one short email a week.
-			</p>
-			<SubscribeField
-				className="mt-3 max-w-none text-[13.5px]"
-				fieldClassName="h-11 bg-background pl-4"
-				source="home-rail"
-			/>
+			<div className={`${CARD_TEXT} pb-2.5`}>
+				<p className="text-[13px] text-foreground/60 leading-5">
+					The best new tools and news, one email a week.
+				</p>
+				<SubscribeField
+					className="mt-3 max-w-none text-[13px]"
+					fieldClassName="h-11 bg-background pl-4"
+					source="home-rail"
+				/>
+			</div>
 		</RailSection>
 	);
 }

@@ -89,7 +89,7 @@ export default async function NewsletterPage({
 					}
 				/>
 				<SubscribeField
-					hint="We send a link to confirm the address first. Every email has a one-click unsubscribe."
+					hint="We email a link to confirm first. Unsubscribe with one click."
 					source="newsletter-page"
 				/>
 			</section>

@@ -21,7 +21,10 @@ export const ROW =
 export const CARD_ACTION =
 	"mt-3 flex h-10 w-full items-center justify-center gap-1.5 rounded-full bg-background font-medium text-[13.5px] text-foreground outline-none transition-opacity hover:opacity-80 focus-visible:ring-2 focus-visible:ring-ring";
 
-/** The title row of a card, with the quiet link to all on the right. */
+/**
+ * The title row of a card, with the quiet link to all on the right. Its arrow,
+ * without the empty room in the icon, ends where the card's words end.
+ */
 export function CardHeader({
 	href,
 	linkLabel,
@@ -37,7 +40,7 @@ export function CardHeader({
 		>
 			<h2 className={SECTION_TITLE}>{title}</h2>
 			<Link
-				className="-mr-1 inline-flex items-center gap-0.5 rounded-full py-0.5 pr-0.5 pl-1 text-[13px] text-foreground/60 outline-none transition-colors hover:text-foreground focus-visible:ring-2 focus-visible:ring-ring"
+				className="-mr-[7px] inline-flex items-center gap-0.5 rounded-full py-0.5 pr-0.5 pl-1 text-[13px] text-foreground/60 outline-none transition-colors hover:text-foreground focus-visible:ring-2 focus-visible:ring-ring"
 				href={href}
 			>
 				{linkLabel}

@@ -103,6 +103,16 @@ export function VerifyEmailPanel({ email }: { email: string }) {
 	);
 }
 
+/** What the small line says before its button; the outcome takes its place. */
+export function verifyLineWords(email: string, state: SendState): string {
+	if (state.step === "failed") {
+		return state.words;
+	}
+	return state.step === "sent"
+		? `Sent to ${email}. The link works for one hour.`
+		: "Your email isn't verified.";
+}
+
 /** The same button as one small line, such as under a digest signup field. */
 export function VerifyEmailLine({
 	className,
@@ -118,7 +128,15 @@ export function VerifyEmailLine({
 	return (
 		<div className={cn("mt-2 text-[13.5px] text-foreground/60", className)}>
 			<p>
-				Your account email isn't verified.{" "}
+				<span
+					aria-live="polite"
+					className={cn(
+						"wrap-anywhere",
+						state.step === "failed" && "text-destructive"
+					)}
+				>
+					{verifyLineWords(email, state)}
+				</span>{" "}
 				<button
 					className="font-medium text-foreground/80 underline underline-offset-2 hover:no-underline disabled:opacity-60"
 					disabled={state.step === "sending"}
@@ -129,7 +147,6 @@ export function VerifyEmailLine({
 					{buttonWords(state.step)}
 				</button>
 			</p>
-			<Outcome email={email} state={state} />
 			{widget}
 		</div>
 	);

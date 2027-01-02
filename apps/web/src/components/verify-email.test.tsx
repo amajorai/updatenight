@@ -5,6 +5,7 @@ import {
 	VERIFY_EFFECT,
 	VerifyEmailLine,
 	VerifyEmailPanel,
+	verifyLineWords,
 } from "./verify-email";
 
 const EMAIL = "member@example.com";
@@ -26,5 +27,20 @@ describe("resend verification email", () => {
 	test("after a failure the button offers another try", () => {
 		expect(buttonWords("failed")).toBe("Try again");
 		expect(buttonWords("sent")).toBe("Send again");
+	});
+
+	test("the signup line stays one line: the outcome takes its words' place", () => {
+		expect(verifyLineWords(EMAIL, { step: "idle" })).toBe(
+			"Your email isn't verified."
+		);
+		expect(verifyLineWords(EMAIL, { step: "sending" })).toBe(
+			"Your email isn't verified."
+		);
+		expect(verifyLineWords(EMAIL, { step: "sent" })).toBe(
+			`Sent to ${EMAIL}. The link works for one hour.`
+		);
+		expect(
+			verifyLineWords(EMAIL, { step: "failed", words: "Too many tries." })
+		).toBe("Too many tries.");
 	});
 });

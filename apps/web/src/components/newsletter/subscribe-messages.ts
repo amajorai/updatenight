@@ -27,11 +27,11 @@ export const SUBSCRIBE_RETRY = {
  * so these may say so; an address that still needs its confirmation email
  * gets SUBSCRIBE_DONE like everybody else.
  */
-export const MEMBER_JOINED = "You're in. The next digest comes to your inbox.";
+export const MEMBER_JOINED = "You're in. The next one comes by email.";
 export const MEMBER_LEFT = "You're unsubscribed. Sign up again here any time.";
 /** Under the newsletter page's field while the member's own verified address is in it. */
 export const MEMBER_HINT =
-	"Your account email is filled in, so one click signs you up. Another address gets a link to confirm it first.";
+	"One click signs you up. Other addresses confirm by email.";
 
 /**
  * A member's own address signs up through their digest settings. When those

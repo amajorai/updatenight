@@ -105,4 +105,12 @@ describe("legal pages", () => {
 		expect(html).toContain('href="/terms"');
 		expect(html).toContain('href="/privacy"');
 	});
+
+	test("the short consent line links both pages too", () => {
+		const html = renderToStaticMarkup(<ConsentLine action="joining" short />);
+		expect(html).toContain('href="/terms"');
+		expect(html).toContain('href="/privacy"');
+		expect(html).toContain(">Terms</a>");
+		expect(html).not.toContain("Terms of Service");
+	});
 });

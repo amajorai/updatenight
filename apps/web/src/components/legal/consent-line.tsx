@@ -9,10 +9,13 @@ const LINK =
 export function ConsentLine({
 	action,
 	className,
+	short = false,
 }: {
 	/** What the visitor does, as in "By creating an account". */
 	action: string;
 	className?: string;
+	/** Keeps the line on one row in a narrow card. */
+	short?: boolean;
 }) {
 	return (
 		<p
@@ -20,7 +23,7 @@ export function ConsentLine({
 		>
 			By {action}, you agree to our{" "}
 			<Link className={LINK} href={TERMS_PATH}>
-				Terms of Service
+				{short ? "Terms" : "Terms of Service"}
 			</Link>{" "}
 			and{" "}
 			<Link className={LINK} href={PRIVACY_PATH}>
