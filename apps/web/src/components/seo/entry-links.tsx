@@ -12,33 +12,34 @@ import { OutletLink, outletName } from "@/src/components/news/outlet-link";
 import { TimeAgo } from "@/src/components/time-ago";
 import { newsItemPath } from "@/src/lib/news";
 import { publisherHref } from "@/src/lib/publisher-counts";
+import { type EntryWordsInput, entrySummary } from "@/src/lib/seo/entry-words";
+import { LANDING_LABELS } from "@/src/lib/seo/landings";
 import {
 	fetchAlternatives,
 	fetchEntryNews,
 	fetchPublisherEntries,
 } from "@/src/lib/seo/landings-data";
 import { outboundRel } from "@/src/lib/seo/links";
-import { LandingEntryGrid } from "./landing-pages";
+import { ComparisonLinks } from "./comparison-links";
+import { LandingEntryGrid } from "./landing-cards";
 
 /** The most entries each block of an entry page links to: two rows of three. */
 const ENTRY_LINKS_LIMIT = 6;
+
+/** The closest alternatives the summary names. */
+const CLOSEST_NAMES = 3;
 
 /** The cards of a block: up to three across, in the column of an entry page. */
 const LINKS_GRID =
 	"grid grid-cols-1 gap-x-5 gap-y-9 sm:grid-cols-2 lg:grid-cols-3";
 
 interface EntryLinksProps {
-	entry: {
+	entry: EntryWordsInput & {
 		_id: string;
 		brand?: { name: string; slug: string } | null;
-		name: string;
 		slug: string;
 	};
 	kind: LandingKind;
-}
-
-function compareLabel(name: string, count: number): string {
-	return `Compare ${name} with ${count === 1 ? "its alternative" : `${count} alternatives`}`;
 }
 
 async function settled<T>(promise: Promise<T>, fallback: T): Promise<T> {
@@ -50,12 +51,13 @@ async function settled<T>(promise: Promise<T>, fallback: T): Promise<T> {
 }
 
 /**
- * Internal links at the foot of a tool, skill or MCP page: alternatives (with
- * a link to the full alternatives page), more from the same publisher and
- * news that name the entry. The category chips at the top of the page link
- * the category landings. Rendered on the server, so the links are in the
- * HTML. A block without data is left out, and a failing API leaves the whole
- * section out instead of breaking the page.
+ * The foot of a tool, skill or MCP page: its facts in a few sentences, its
+ * alternatives (with a link to the full alternatives page), its comparisons,
+ * more from the same publisher and news that name the entry. With too few
+ * close matches for an alternatives page it shows similar entries and says
+ * so. The category chips at the top of the page link the category landings.
+ * Rendered on the server, so the links are in the HTML. A block without data
+ * is left out, so a failing API never breaks the page.
  */
 export async function EntryLinks({ entry, kind }: EntryLinksProps) {
 	const [alternatives, publisherEntries, news] = await Promise.all([
@@ -65,40 +67,56 @@ export async function EntryLinks({ entry, kind }: EntryLinksProps) {
 			: Promise.resolve([]),
 		settled(fetchEntryNews(entry._id), []),
 	]);
-	const alternativeItems = (alternatives?.items ?? []).slice(
-		0,
-		ENTRY_LINKS_LIMIT
-	);
+	const hasAlternatives = alternatives?.indexable === true;
+	const near = (
+		hasAlternatives
+			? alternatives.items
+			: [...(alternatives?.items ?? []), ...(alternatives?.similar ?? [])]
+	).slice(0, ENTRY_LINKS_LIMIT);
+	const closest = hasAlternatives
+		? near.slice(0, CLOSEST_NAMES).map((item) => item.name)
+		: [];
 	const fromPublisher = publisherEntries.slice(0, ENTRY_LINKS_LIMIT);
-	const hasAny =
-		alternativeItems.length > 0 || fromPublisher.length > 0 || news.length > 0;
-	if (!hasAny) {
-		return null;
-	}
 
 	return (
 		<aside
 			aria-label={`More around ${entry.name}`}
 			className="mt-14 space-y-12"
 		>
-			{alternativeItems.length > 0 && (
+			<section>
+				<h2 className={SECTION_TITLE}>{entry.name} in short</h2>
+				<p className="mt-2.5 break-words text-[15.5px] text-foreground/70 leading-[1.7]">
+					{entrySummary(kind, entry, closest)}
+				</p>
+			</section>
+
+			{near.length > 0 && (
 				<section>
 					<div className="mb-4 flex flex-wrap items-baseline justify-between gap-x-4 gap-y-1">
-						<h2 className={SECTION_TITLE}>Alternatives to {entry.name}</h2>
-						<Link
-							className={QUIET_LINK}
-							href={alternativesPath(kind, entry.slug)}
-						>
-							{compareLabel(entry.name, alternatives?.count ?? 0)}
-							<ArrowRight aria-hidden="true" className="size-3.5" />
-						</Link>
+						<h2 className={SECTION_TITLE}>
+							{hasAlternatives
+								? `Alternatives to ${entry.name}`
+								: `Similar ${LANDING_LABELS[kind].plural}`}
+						</h2>
+						{hasAlternatives && (
+							<Link
+								className={QUIET_LINK}
+								href={alternativesPath(kind, entry.slug)}
+							>
+								Compare {entry.name} with {alternatives.count} alternatives
+								<ArrowRight aria-hidden="true" className="size-3.5" />
+							</Link>
+						)}
 					</div>
-					<LandingEntryGrid
-						className={LINKS_GRID}
-						items={alternativeItems}
-						kind={kind}
-					/>
+					<LandingEntryGrid className={LINKS_GRID} items={near} kind={kind} />
 				</section>
+			)}
+
+			{kind === "tool" && (
+				<ComparisonLinks
+					slugs={[entry.slug]}
+					title={`${entry.name} against one other tool`}
+				/>
 			)}
 
 			{entry.brand && fromPublisher.length > 0 && (

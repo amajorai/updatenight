@@ -12,6 +12,7 @@ import {
 	type LandingCategory,
 	type LandingKind,
 	selectAlternatives,
+	selectSimilar,
 } from "@updatenight/types/landings";
 import { entryOwnLogo } from "../catalog-entry";
 import { isRecord } from "../is-record";
@@ -55,6 +56,8 @@ export interface LandingEntry {
 	pricing: string;
 	publishedAt: string | null;
 	publisher: LandingPublisher | null;
+	/** On an alternatives page: the tags it shares with the entry. */
+	shared?: string[];
 	slug: string;
 	tagline: string;
 }
@@ -63,9 +66,23 @@ export interface LandingCount extends LandingPublisher {
 	count: number;
 }
 
+/** Counts of a whole category, which its words are written from. */
+export interface CategoryFacts {
+	free: number;
+	freemium: number;
+	openSource: number;
+	paid: number;
+	topStars: { name: string; slug: string; stars: number }[];
+	updatedAt: string | null;
+	updatedLastMonth: number;
+	withStars: number;
+}
+
 export interface CategoryLandingData {
 	category: LandingCategory;
 	count: number;
+	/** Null when the API is older than the facts. */
+	facts: CategoryFacts | null;
 	indexable: boolean;
 	items: LandingEntry[];
 	kind: LandingKind;
@@ -81,6 +98,10 @@ export interface AlternativesData {
 	indexable: boolean;
 	items: LandingEntry[];
 	kind: LandingKind;
+	/** Entries of the same categories, when there are too few alternatives. */
+	similar: LandingEntry[];
+	/** The date of the newest fact on the page. */
+	updatedAt: string | null;
 }
 
 export interface EntryNewsItem {
@@ -96,23 +117,23 @@ export interface EntryNewsItem {
 
 const HTTP_URL = /^https?:\/\//;
 
-function text(value: unknown): string {
+export function text(value: unknown): string {
 	return typeof value === "string" ? value.trim() : "";
 }
 
-function strings(value: unknown): string[] {
+export function strings(value: unknown): string[] {
 	return Array.isArray(value)
 		? value.filter((item): item is string => typeof item === "string")
 		: [];
 }
 
-function count(value: unknown): number | null {
+export function count(value: unknown): number | null {
 	return typeof value === "number" && Number.isInteger(value) && value >= 0
 		? value
 		: null;
 }
 
-function isoDate(value: unknown): string | null {
+export function isoDate(value: unknown): string | null {
 	if (typeof value !== "string" && !(value instanceof Date)) {
 		return null;
 	}
@@ -120,7 +141,7 @@ function isoDate(value: unknown): string | null {
 	return Number.isNaN(time) ? null : new Date(time).toISOString();
 }
 
-function publisherOf(value: unknown): LandingPublisher | null {
+export function publisherOf(value: unknown): LandingPublisher | null {
 	if (!isRecord(value)) {
 		return null;
 	}
@@ -199,8 +220,10 @@ export function readLandingEntry(value: unknown): LandingEntry | null {
 	}
 	const pricing = text(value.pricing) || "unknown";
 	const card = cardOf(value);
+	const shared = strings(value.shared);
 	return {
 		...(card ? { card } : {}),
+		...(shared.length > 0 ? { shared } : {}),
 		slug,
 		name,
 		tagline: text(value.tagline),
@@ -215,7 +238,7 @@ export function readLandingEntry(value: unknown): LandingEntry | null {
 	};
 }
 
-function readEntries(value: unknown): LandingEntry[] {
+export function readEntries(value: unknown): LandingEntry[] {
 	if (!Array.isArray(value)) {
 		return [];
 	}
@@ -236,6 +259,27 @@ function readCounts(value: unknown): LandingCount[] {
 	});
 }
 
+function readFacts(value: unknown): CategoryFacts | null {
+	if (!(isRecord(value) && Array.isArray(value.topStars))) {
+		return null;
+	}
+	const counted = (key: string) => count(value[key]) ?? 0;
+	return {
+		free: counted("free"),
+		freemium: counted("freemium"),
+		openSource: counted("openSource"),
+		paid: counted("paid"),
+		topStars: value.topStars.flatMap((item) => {
+			const named = publisherOf(item);
+			const stars = isRecord(item) ? count(item.stars) : null;
+			return named && stars ? [{ ...named, stars }] : [];
+		}),
+		updatedAt: isoDate(value.updatedAt),
+		updatedLastMonth: counted("updatedLastMonth"),
+		withStars: counted("withStars"),
+	};
+}
+
 /** A category landing answer of /api/landings/category, or null. */
 export function readCategoryLanding(
 	data: unknown,
@@ -254,6 +298,7 @@ export function readCategoryLanding(
 		kind,
 		category,
 		count: total,
+		facts: readFacts(data.facts),
 		kindTotal,
 		// Recomputed here, so a page never claims more than the shared rule.
 		indexable: isCategoryLandingIndexable(total, kindTotal),
@@ -305,6 +350,7 @@ export function categoryLandingFromList(
 		kind,
 		category,
 		count: total,
+		facts: null,
 		kindTotal: null,
 		indexable: isCategoryLandingIndexable(total),
 		items,
@@ -335,6 +381,8 @@ export function readAlternatives(
 		count: total,
 		indexable: isAlternativesIndexable(total),
 		items: readEntries(data.items).filter((item) => item.slug !== entry.slug),
+		similar: readEntries(data.similar),
+		updatedAt: isoDate(data.updatedAt),
 	};
 }
 
@@ -360,6 +408,8 @@ export function alternativesFromList(
 	const target = {
 		kind,
 		slug: entry.slug,
+		name: entry.name,
+		tagline: entry.tagline,
 		categories: strings(rawTarget.categories),
 		tags: strings(rawTarget.tags),
 	};
@@ -367,18 +417,30 @@ export function alternativesFromList(
 		row,
 		kind: text(row.kind) || kind,
 		slug: text(row.slug),
+		name: text(row.name),
+		tagline: text(row.tagline),
 		status: text(row.status) || null,
 		categories: strings(row.categories),
 		tags: strings(row.tags),
 		publishedAt: isoDate(row.publishedAt),
 	}));
 	const all = selectAlternatives(target, rows, Number.POSITIVE_INFINITY);
+	const indexable = isAlternativesIndexable(all.length);
+	const taken = new Set(all);
+	const similar = indexable
+		? []
+		: selectSimilar(
+				target,
+				rows.filter((row) => !taken.has(row))
+			);
 	return {
 		kind,
 		entry,
 		count: all.length,
-		indexable: isAlternativesIndexable(all.length),
+		indexable,
 		items: readEntries(all.slice(0, limit).map((item) => item.row)),
+		similar: readEntries(similar.map((item) => item.row)),
+		updatedAt: null,
 	};
 }
 

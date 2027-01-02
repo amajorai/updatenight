@@ -1,16 +1,13 @@
 import {
 	alternativesPath,
 	categoryLandingPath,
-	type LandingKind,
 } from "@updatenight/types/landings";
 import { cn } from "@updatenight/ui/lib/utils";
-import { ArrowRight, ChevronRight } from "lucide-react";
+import { ArrowRight } from "lucide-react";
 import Link from "next/link";
 import type { ReactNode } from "react";
-import { CatalogEntryCard } from "@/src/components/catalog-entry-card";
 import { ChipRow } from "@/src/components/directory/chip-row";
 import {
-	PANEL_HOVER,
 	pillClass,
 	SECONDARY_ACTION,
 	SECTION_TITLE,
@@ -19,24 +16,39 @@ import { JsonLd } from "@/src/components/json-ld";
 import { PageHeader } from "@/src/components/page-header";
 import { PAGE_FRAME, PAGE_TOP } from "@/src/components/page-shell";
 import { ListShare } from "@/src/components/share/list-share";
-import type { DiscoveryEntry } from "@/src/lib/catalog-entry";
-import { type ApiEntry, toEntry } from "@/src/lib/directory-entries";
 import { categoryHref, kindListingPath } from "@/src/lib/kind-path";
 import {
 	type AlternativesData,
 	alternativesJsonLd,
+	alternativesRule,
+	alternativesTitle,
+	answersJsonLd,
 	buildAlternativesIntro,
 	buildCategoryIntro,
 	type CategoryLandingData,
+	categoryAnswers,
 	categoryChipHref,
 	categoryLandingJsonLd,
 	categoryLandingTitle,
+	categoryNoun,
+	isRankedByStars,
 	LANDING_LABELS,
-	type LandingEntry,
 	landingEntryPath,
-	pricingLabel,
-	sourceLabel,
+	numberText,
+	rankingRule,
 } from "@/src/lib/seo/landings";
+import { ComparisonLinks } from "./comparison-links";
+import { FactsTable } from "./facts-table";
+import { LandingEntryGrid } from "./landing-cards";
+import {
+	Answers,
+	Breadcrumbs,
+	COUNT_LINE,
+	PILL_ROW,
+	SMALL_PILL,
+} from "./landing-parts";
+
+export { LANDING_GRID, LandingEntryGrid } from "./landing-cards";
 
 /**
  * Server-rendered bodies of the programmatic landing pages, in the look of
@@ -44,134 +56,18 @@ import {
  * anchor in the HTML, so crawlers follow them without running scripts.
  */
 
-/** The grid of the directory, so a landing page reads as one of its views. */
-export const LANDING_GRID =
-	"grid grid-cols-1 gap-x-5 gap-y-9 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4";
+/** How many of a category the table compares; the cards show the rest too. */
+const TABLE_ROWS = 10;
 
-/** A row of pills that scrolls sideways on a phone and wraps from there. */
-const PILL_ROW =
-	"-mx-4 flex gap-1.5 overflow-x-auto px-4 [scrollbar-width:none] sm:mx-0 sm:flex-wrap sm:px-0";
+/** A line that says how a list is chosen or ordered. */
+const RULE_LINE =
+	"max-w-2xl text-pretty text-[13.5px] text-foreground/60 leading-relaxed";
 
-const SMALL_PILL = "h-8 px-3.5 text-[13px]";
-
-const COUNT_LINE = "text-[13.5px] text-foreground/60 tabular-nums";
-
-function Breadcrumbs({ items }: { items: { href?: string; name: string }[] }) {
-	return (
-		<nav aria-label="Breadcrumb" className="text-[13.5px] text-foreground/60">
-			<ol className="flex flex-wrap items-center gap-1">
-				{items.map((item, index) => (
-					<li className="flex min-w-0 items-center gap-1" key={item.name}>
-						{index > 0 && (
-							<ChevronRight
-								aria-hidden="true"
-								className="size-3.5 shrink-0 text-foreground/30"
-							/>
-						)}
-						{item.href ? (
-							<Link
-								className="truncate transition-colors hover:text-foreground"
-								href={item.href}
-							>
-								{item.name}
-							</Link>
-						) : (
-							<span aria-current="page" className="truncate text-foreground/70">
-								{item.name}
-							</span>
-						)}
-					</li>
-				))}
-			</ol>
-		</nav>
-	);
-}
-
-/**
- * The directory card of a landing entry, or null when the API did not answer
- * its card fields (an API older than the web host).
- */
-function cardEntry(
-	kind: LandingKind,
-	item: LandingEntry
-): DiscoveryEntry | null {
-	const card = item.card;
-	if (!card) {
-		return null;
-	}
-	return toEntry({
-		_id: card._id,
-		brand: card.brand,
-		categories: item.categories,
-		featured: card.featured,
-		github: { pushedAt: card.pushedAt, stars: card.stars },
-		kind,
-		logo: card.logo,
-		name: item.name,
-		ogImage: card.ogImage,
-		pricing: item.pricing as ApiEntry["pricing"],
-		repoUrl: card.repoUrl,
-		slug: item.slug,
-		sponsored: card.sponsored,
-		tagline: item.tagline,
-	} as ApiEntry);
-}
-
-/** An entry without card fields: its name, tagline and pricing in a frame. */
-function PlainEntry({ item, kind }: { item: LandingEntry; kind: LandingKind }) {
-	return (
-		<Link
-			className={cn(PANEL_HOVER, "flex flex-col gap-1 p-4")}
-			href={landingEntryPath(kind, item.slug)}
-		>
-			<span className="font-medium text-[15px] text-foreground">
-				{item.name}
-			</span>
-			{item.tagline && (
-				<span className="line-clamp-2 text-[13.5px] text-foreground/60">
-					{item.tagline}
-				</span>
-			)}
-			<span className="mt-1 text-[12.5px] text-foreground/60">
-				{[pricingLabel(item.pricing), item.publisher?.name]
-					.filter(Boolean)
-					.join(" · ")}
-			</span>
-		</Link>
-	);
-}
-
-/** The entries of a landing page as the cards of the directory. */
-export function LandingEntryGrid({
-	className,
-	items,
-	kind,
-}: {
-	/** Replaces the columns of the directory grid, for a narrower place. */
-	className?: string;
-	items: LandingEntry[];
-	kind: LandingKind;
-}) {
-	return (
-		<div className={className ?? LANDING_GRID}>
-			{items.map((item) => {
-				const entry = cardEntry(kind, item);
-				return entry ? (
-					<CatalogEntryCard entry={entry} headingLevel="h3" key={item.slug} />
-				) : (
-					<PlainEntry item={item} key={item.slug} kind={kind} />
-				);
-			})}
-		</div>
-	);
-}
-
-/** "412 tools", or "The 60 most viewed of 412 tools" for a longer list. */
+/** "412 tools", or "60 of 412 tools" for a longer list. */
 function countLine(shown: number, total: number, noun: string): string {
-	const all = total.toLocaleString("en-US");
 	return total > shown
-		? `The ${shown.toLocaleString("en-US")} most viewed of ${all} ${noun}`
-		: `${all} ${noun}`;
+		? `${numberText(shown)} of ${numberText(total)} ${noun}`
+		: `${numberText(total)} ${noun}`;
 }
 
 export function CategoryLandingView({
@@ -188,11 +84,19 @@ export function CategoryLandingView({
 	const title = categoryLandingTitle(data);
 	const noun = data.count === 1 ? labels.singular : labels.plural;
 	const hasMore = data.count > data.items.length;
+	const answers = categoryAnswers(data);
+	// Only entries whose stars are known can stand in a table by stars.
+	const top = isRankedByStars(data)
+		? data.items
+				.slice(0, TABLE_ROWS)
+				.filter((item) => item.card?.stars !== undefined)
+		: [];
 	return (
 		<div className={`${PAGE_FRAME} ${PAGE_TOP} pb-20`}>
 			{categoryLandingJsonLd(data).map((item) => (
 				<JsonLd data={item} key={item["@type"]} />
 			))}
+			{answers.length > 0 && <JsonLd data={answersJsonLd(answers)} />}
 			<PageHeader
 				actions={
 					<>
@@ -231,7 +135,7 @@ export function CategoryLandingView({
 				>
 					{data.category.name}
 					<span className="text-background/60 tabular-nums">
-						{data.count.toLocaleString("en-US")}
+						{numberText(data.count)}
 					</span>
 				</Link>
 				{data.related.map((related) => (
@@ -245,22 +149,42 @@ export function CategoryLandingView({
 				))}
 			</ChipRow>
 
+			{top.length > 1 && (
+				<section className="mb-14">
+					<h2 className={SECTION_TITLE}>
+						The {top.length} with the most GitHub stars
+					</h2>
+					<FactsTable
+						kind={data.kind}
+						label={`${title} by GitHub stars`}
+						ranked
+						rows={top}
+					/>
+				</section>
+			)}
+
 			{data.items.length > 0 && (
 				<section aria-labelledby="landing-list">
-					<h2 className={cn(COUNT_LINE, "mb-5")} id="landing-list">
+					<h2 className={COUNT_LINE} id="landing-list">
 						{countLine(data.items.length, data.count, noun)}
 					</h2>
+					<p className={cn(RULE_LINE, "mt-1 mb-5")}>{rankingRule(data)}</p>
 					<LandingEntryGrid items={data.items} kind={data.kind} />
 					{hasMore && (
 						<div className="mt-10 flex justify-center">
 							<Link className={SECONDARY_ACTION} href={directoryPath}>
-								See all {data.count.toLocaleString("en-US")} in the directory
+								See all {numberText(data.count)} in the directory
 								<ArrowRight aria-hidden="true" className="size-4" />
 							</Link>
 						</div>
 					)}
 				</section>
 			)}
+
+			<Answers
+				answers={answers}
+				title={`About these ${categoryNoun(data.kind, data.category)}`}
+			/>
 
 			{data.publishers.length > 0 && (
 				<section className="mt-14">
@@ -274,7 +198,7 @@ export function CategoryLandingView({
 							>
 								{publisher.name}
 								<span className="text-foreground/60 tabular-nums">
-									{publisher.count.toLocaleString("en-US")}
+									{numberText(publisher.count)}
 								</span>
 							</Link>
 						))}
@@ -291,93 +215,14 @@ export function CategoryLandingView({
 	);
 }
 
-/** One cell of the comparison: the frame of a row comes from its cells. */
-const CELL = "px-3 py-2.5 first:rounded-l-xl last:rounded-r-xl";
-
-function ComparisonTable({ data }: { data: AlternativesData }) {
-	const rows = [data.entry, ...data.items];
-	return (
-		<div className="mt-3 rounded-[22px] bg-frame p-1.5">
-			{/* The card stays still; the table scrolls (and fades) inside it. */}
-			<div className="overflow-x-auto rounded-[16px]">
-				<table className="w-full min-w-[520px] border-separate border-spacing-0 text-left text-[13.5px]">
-					<thead className="text-foreground/60">
-						<tr>
-							<th className={cn(CELL, "font-normal")} scope="col">
-								Name
-							</th>
-							<th className={cn(CELL, "font-normal")} scope="col">
-								Publisher
-							</th>
-							<th className={cn(CELL, "font-normal")} scope="col">
-								Pricing
-							</th>
-							<th className={cn(CELL, "font-normal")} scope="col">
-								Source code
-							</th>
-							<th
-								className={cn(CELL, "hidden font-normal lg:table-cell")}
-								scope="col"
-							>
-								Categories
-							</th>
-						</tr>
-					</thead>
-					<tbody className="text-foreground/65">
-						{rows.map((row) => {
-							// The entry the page is about stands out in the page colour.
-							const cell = cn(
-								CELL,
-								row.slug === data.entry.slug
-									? "bg-background"
-									: "group-hover:bg-frame-hover"
-							);
-							return (
-								<tr className="group" key={row.slug}>
-									<th className={cn(cell, "font-medium")} scope="row">
-										<Link
-											className="text-foreground hover:underline"
-											href={landingEntryPath(data.kind, row.slug)}
-										>
-											{row.name}
-										</Link>
-									</th>
-									<td className={cell}>
-										{row.publisher ? (
-											<Link
-												className="transition-colors hover:text-foreground"
-												href={`/publishers/${encodeURIComponent(row.publisher.slug)}`}
-											>
-												{row.publisher.name}
-											</Link>
-										) : (
-											"Not listed"
-										)}
-									</td>
-									<td className={cell}>{pricingLabel(row.pricing)}</td>
-									<td className={cell}>{sourceLabel(row)}</td>
-									<td className={cn(cell, "hidden lg:table-cell")}>
-										{row.categories.length > 0
-											? row.categories.join(", ")
-											: "Not listed"}
-									</td>
-								</tr>
-							);
-						})}
-					</tbody>
-				</table>
-			</div>
-		</div>
-	);
-}
-
 export function AlternativesView({ data }: { data: AlternativesData }) {
 	const labels = LANDING_LABELS[data.kind];
 	const entryPath = landingEntryPath(data.kind, data.entry.slug);
 	const listPath = kindListingPath(data.kind);
-	const title = `Alternatives to ${data.entry.name}`;
+	const title = alternativesTitle(data);
 	const noun = data.count === 1 ? labels.singular : labels.plural;
-	const total = data.count.toLocaleString("en-US");
+	// Too few close matches: the page shows what is near and says so.
+	const similar = data.indexable ? [] : data.similar;
 	return (
 		<div className={`${PAGE_FRAME} ${PAGE_TOP} pb-20`}>
 			{alternativesJsonLd(data).map((item) => (
@@ -424,20 +269,43 @@ export function AlternativesView({ data }: { data: AlternativesData }) {
 
 			{data.items.length > 0 && (
 				<>
-					<section aria-labelledby="alternatives-list">
+					<section>
+						<h2 className={SECTION_TITLE}>Side by side</h2>
+						<FactsTable
+							highlight={data.entry.slug}
+							kind={data.kind}
+							label={`${data.entry.name} and its alternatives`}
+							rows={[data.entry, ...data.items]}
+						/>
+						<p className={cn(RULE_LINE, "mt-3 px-3")}>
+							{alternativesRule(data)}
+						</p>
+					</section>
+
+					{data.kind === "tool" && (
+						<ComparisonLinks
+							className="mt-10"
+							slugs={[data.entry.slug]}
+							title={`${data.entry.name} against one other tool`}
+						/>
+					)}
+
+					<section aria-labelledby="alternatives-list" className="mt-14">
 						<h2 className={cn(COUNT_LINE, "mb-5")} id="alternatives-list">
-							{data.count > data.items.length
-								? `${data.items.length.toLocaleString("en-US")} of ${total} ${noun}`
-								: `${total} ${noun}`}
+							{countLine(data.items.length, data.count, noun)}
 						</h2>
 						<LandingEntryGrid items={data.items} kind={data.kind} />
 					</section>
-
-					<section className="mt-14">
-						<h2 className={SECTION_TITLE}>Side by side</h2>
-						<ComparisonTable data={data} />
-					</section>
 				</>
+			)}
+
+			{similar.length > 0 && (
+				<section className={cn(data.items.length > 0 && "mt-14")}>
+					<h2 className={cn(SECTION_TITLE, "mb-5")}>
+						Other {labels.plural} in the same categories
+					</h2>
+					<LandingEntryGrid items={similar} kind={data.kind} />
+				</section>
 			)}
 
 			<ListShare

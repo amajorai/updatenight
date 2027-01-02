@@ -1,5 +1,5 @@
 import { describe, expect, test } from "bun:test";
-import { entryMetadata, entryTitle } from "./entry-metadata";
+import { entryMetadata, entryPageTitle, entryTitle } from "./entry-metadata";
 import { DESCRIPTION_MAX } from "./metadata";
 
 describe("entryTitle", () => {
@@ -13,6 +13,28 @@ describe("entryTitle", () => {
 		expect(entryTitle("mcp", "GitHub MCP")).toBe("GitHub MCP server");
 		expect(entryTitle("mcp", "GitHub MCP Server")).toBe("GitHub MCP Server");
 		expect(entryTitle("skill", "Skill Creator")).toBe("Skill Creator");
+	});
+});
+
+describe("entryPageTitle", () => {
+	test("says what the entry is, not only its name", () => {
+		expect(
+			entryPageTitle("tool", {
+				name: "Zed",
+				tagline: "A code editor for teams.",
+			})
+		).toBe("Zed: Code editor for teams");
+		expect(
+			entryPageTitle("mcp", { name: "GitHub", tagline: "Reads your issues" })
+		).toBe("GitHub MCP server: Reads your issues");
+	});
+
+	test("is the plain name without a tagline that fits", () => {
+		expect(entryPageTitle("tool", { name: "Zed", tagline: "" })).toBe("Zed");
+		const long = "A".repeat(60);
+		expect(
+			entryPageTitle("tool", { name: long, tagline: "A code editor" })
+		).toBe(long);
 	});
 });
 

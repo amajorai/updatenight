@@ -4,7 +4,9 @@ import type { TagPageData } from "@/src/lib/tag-page";
 
 // The like button of a story reads the page address, which a static render has
 // not got.
+const navigation = await import("next/navigation");
 mock.module("next/navigation", () => ({
+	...navigation,
 	usePathname: () => "/tags/ai-agents",
 	useRouter: () => ({ push: () => undefined }),
 	useSearchParams: () => new URLSearchParams(),

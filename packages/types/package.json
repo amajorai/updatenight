@@ -70,6 +70,12 @@
     "./jobs": {
       "default": "./src/jobs.ts"
     },
+    "./landing-compare": {
+      "default": "./src/landing-compare.ts"
+    },
+    "./landing-match": {
+      "default": "./src/landing-match.ts"
+    },
     "./landings": {
       "default": "./src/landings.ts"
     },

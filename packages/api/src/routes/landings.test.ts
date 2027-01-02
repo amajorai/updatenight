@@ -111,6 +111,7 @@ describe("GET /landings/sitemap", () => {
 			kind: "skill",
 			slug,
 			categories: ["Productivity"],
+			tags: ["kanban", "invoicing"],
 		}));
 		const res = await landings.request("/sitemap");
 		expect(res.status).toBe(200);
@@ -125,6 +126,63 @@ describe("GET /landings/sitemap", () => {
 			"/skills/c/alternatives",
 			"/skills/d/alternatives",
 		]);
+	});
+});
+
+describe("GET /landings/overview", () => {
+	it("answers the totals and the pages of the published catalog", async () => {
+		entryRows = [{ kind: "tool", slug: "a", name: "A", categories: [] }];
+		const res = await landings.request("/overview");
+		expect(res.status).toBe(200);
+		expect(entryFilters[0]).toEqual({
+			status: "published",
+			kind: { $in: ["tool", "skill", "mcp"] },
+		});
+		const body = (await res.json()) as Row;
+		expect(body.totals).toEqual({ mcp: 0, skill: 0, tool: 1 });
+		expect(body.comparisons).toEqual([]);
+	});
+});
+
+describe("GET /landings/compare", () => {
+	const tool = (slug: string): Row => ({
+		brandId: "b1",
+		categories: ["Productivity"],
+		github: { pushedAt: "2026-12-20T00:00:00Z", stars: 5000 },
+		kind: "tool",
+		name: slug,
+		pricing: "open-source",
+		slug,
+		tagline: "A knowledge base and a kanban board",
+		tags: ["knowledge-base", "kanban"],
+	});
+
+	it("reads only the two published tools of the pair", async () => {
+		entryRows = [tool("alpha"), tool("beta")];
+		brandRows = [{ _id: "b1", name: "Acme", slug: "acme" }];
+		const res = await landings.request("/compare?pair=beta-vs-alpha");
+		expect(res.status).toBe(200);
+		expect(entryFilters[0]).toEqual({
+			status: "published",
+			kind: "tool",
+			slug: { $in: ["beta", "alpha"] },
+		});
+		const body = (await res.json()) as { a: Row; b: Row; pair: string };
+		expect(body.pair).toBe("alpha-vs-beta");
+		expect([body.a.slug, body.b.slug]).toEqual(["alpha", "beta"]);
+	});
+
+	it("answers 404 for a tool that is gone and for no pair at all", async () => {
+		entryRows = [tool("alpha")];
+		expect((await landings.request("/compare?pair=alpha-vs-beta")).status).toBe(
+			404
+		);
+		entryFilters = [];
+		expect((await landings.request("/compare?pair=alpha")).status).toBe(404);
+		expect(
+			(await landings.request(`/compare?pair=${"a-vs-".repeat(60)}b`)).status
+		).toBe(404);
+		expect(entryFilters).toHaveLength(0);
 	});
 });
 
@@ -202,17 +260,20 @@ describe("GET /landings/entry-news/:entryId", () => {
 
 describe("GET /landings/alternatives", () => {
 	it("ranks published entries of the kind that share a category", async () => {
+		const tags = ["sast", "secrets"];
 		entryOne = {
 			kind: "tool",
 			slug: "target",
 			name: "Target",
 			categories: ["Security"],
+			tags,
 		};
 		entryRows = ["a", "b"].map((slug) => ({
 			kind: "tool",
 			slug,
 			name: slug,
 			categories: ["Security"],
+			tags,
 		}));
 		const res = await landings.request("/alternatives?kind=tool&slug=target");
 		expect(res.status).toBe(200);

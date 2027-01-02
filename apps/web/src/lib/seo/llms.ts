@@ -1,3 +1,14 @@
+import {
+	COMPARISONS_PATH,
+	comparisonPath,
+} from "@updatenight/types/landing-compare";
+import {
+	alternativesPath,
+	categoryLandingPath,
+} from "@updatenight/types/landings";
+import { categoryLandingTitle } from "./landings-best";
+import { comparisonName, type LandingOverview } from "./landings-compare";
+import { LANDING_LABELS, numberText, updatedSentence } from "./landings-labels";
 import { clampDescription, SITE_NAME } from "./metadata";
 import { LIST_PAGES, NEWS_FEEDS, STATIC_PAGES, TOOLS_FEED } from "./pages";
 
@@ -45,11 +56,76 @@ export interface LlmsOptions {
 	 * newsletter is listed only while it is on.
 	 */
 	newsletter: boolean;
+	/** Counts, categories, alternatives and comparisons; null without an API. */
+	overview?: LandingOverview | null;
+}
+
+/** "2,612 tools, 1,204 agent skills and 310 MCP servers", with the date. */
+function countsLines(overview: LandingOverview): string[] {
+	const { mcp, skill, tool } = overview.totals;
+	return [
+		`Published entries: ${numberText(tool)} ${LANDING_LABELS.tool.plural}, ${numberText(skill)} ${LANDING_LABELS.skill.plural} and ${numberText(mcp)} ${LANDING_LABELS.mcp.plural}. ${updatedSentence(overview.updatedAt)}`.trim(),
+		"",
+	];
+}
+
+function section(title: string, note: string, links: string[]): string[] {
+	return links.length > 0 ? [`## ${title}`, "", note, "", ...links, ""] : [];
+}
+
+/** The landing pages: best of a category, alternatives and comparisons. */
+function landingLines(siteUrl: string, overview: LandingOverview): string[] {
+	const { alternatives, alternativesTotal, categories, comparisons } = overview;
+	const more = alternativesTotal > alternatives.length;
+	return [
+		...section(
+			"Best by category",
+			"Ranked by GitHub stars, with price, source code and last update of each entry.",
+			categories.map((item) =>
+				link(
+					siteUrl,
+					categoryLandingTitle({
+						category: item,
+						count: item.count,
+						kind: item.kind,
+					}),
+					categoryLandingPath(item.kind, item.slug),
+					`${numberText(item.count)} entries`
+				)
+			)
+		),
+		...section(
+			"Alternatives",
+			more
+				? `The ${numberText(alternatives.length)} entries with the most GitHub stars, of ${numberText(alternativesTotal)} with such a page.`
+				: "Entries that do the same kind of work, side by side.",
+			alternatives.map((item) =>
+				link(
+					siteUrl,
+					`${item.name} alternatives`,
+					alternativesPath(item.kind, item.slug),
+					`${numberText(item.count)} close ${LANDING_LABELS[item.kind].plural}`
+				)
+			)
+		),
+		...section(
+			"Comparisons",
+			"Two similar tools side by side, from their listings.",
+			comparisons.length > 0
+				? [
+						link(siteUrl, "All comparisons", COMPARISONS_PATH),
+						...comparisons.map((item) =>
+							link(siteUrl, comparisonName(item), comparisonPath(item.pair))
+						),
+					]
+				: []
+		),
+	];
 }
 
 export function buildLlmsTxt(
 	siteUrl: string,
-	{ newsletter }: LlmsOptions
+	{ newsletter, overview }: LlmsOptions
 ): string {
 	return [
 		`# ${SITE_NAME}`,
@@ -58,6 +134,7 @@ export function buildLlmsTxt(
 		"",
 		"Every catalog entry has its own page with a summary, its homepage, repository and docs links, and an install snippet where one is known. Only published entries are listed.",
 		"",
+		...(overview ? countsLines(overview) : []),
 		"## Main sections",
 		"",
 		link(
@@ -116,6 +193,7 @@ export function buildLlmsTxt(
 		link(siteUrl, "Pricing", "/pricing", STATIC_PAGES.pricing.description),
 		link(siteUrl, "Brand kit", "/brand", STATIC_PAGES.brandKit.description),
 		"",
+		...(overview ? landingLines(siteUrl, overview) : []),
 		"## Feeds and sitemaps",
 		"",
 		link(siteUrl, "News, RSS", NEWS_FEEDS.rss),

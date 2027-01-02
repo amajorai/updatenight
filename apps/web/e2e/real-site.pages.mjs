@@ -94,6 +94,7 @@ export function addresses(seeded) {
 		"/tools/[slug]": [entries.tool.slug],
 		"/tools/[slug]/alternatives": [entries.tool.slug],
 		"/tools/category/[category]": ["developer-tools"],
+		"/tools/compare/[pair]": ["harbour-tool-1-vs-harbour-tool-2"],
 	};
 	const open = [];
 	const missing = [];

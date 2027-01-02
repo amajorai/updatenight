@@ -20,6 +20,12 @@ import {
 	readEntryNews,
 	readPublisherEntries,
 } from "./landings";
+import {
+	type ComparisonData,
+	type LandingOverview,
+	readComparison,
+	readOverview,
+} from "./landings-compare";
 import type { SitemapExtraEntry } from "./sitemap-extra";
 
 /**
@@ -31,6 +37,9 @@ import type { SitemapExtraEntry } from "./sitemap-extra";
 
 /** Landing pages are rebuilt at most every 10 minutes. */
 export const LANDING_REVALIDATE = 600;
+
+/** The overview reads the whole catalog, so it is kept as long as the sitemap. */
+const OVERVIEW_REVALIDATE = 3600;
 
 /** The most entries a category landing lists in the fallback. */
 const FALLBACK_LIST_LIMIT = 60;
@@ -125,6 +134,44 @@ export async function fetchAlternatives(
 		// A 404 means no entry or an older API; the fallback tells them apart.
 	}
 	return await alternativesFallback(kind, slug);
+}
+
+/**
+ * Two tools side by side, in either order of their slugs, or null when they
+ * cannot be compared.
+ */
+export async function fetchComparison(
+	pair: string
+): Promise<ComparisonData | null> {
+	try {
+		return readComparison(
+			await publicFetch<unknown>(
+				`/api/landings/compare?pair=${encodeURIComponent(pair)}`,
+				{ revalidate: LANDING_REVALIDATE }
+			)
+		);
+	} catch (error) {
+		if (isNotFoundError(error)) {
+			return null;
+		}
+		throw error;
+	}
+}
+
+/**
+ * What the landing pages hold: the indexed comparisons, the categories and
+ * the counts. Null when the API cannot answer, so no page fails on it.
+ */
+export async function fetchLandingOverview(): Promise<LandingOverview | null> {
+	try {
+		return readOverview(
+			await publicFetch<unknown>("/api/landings/overview", {
+				revalidate: OVERVIEW_REVALIDATE,
+			})
+		);
+	} catch {
+		return null;
+	}
 }
 
 /** Published news that name the entry; empty when the API cannot answer. */

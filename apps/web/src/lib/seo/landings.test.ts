@@ -4,8 +4,8 @@ import {
 	alternativesFromList,
 	alternativesJsonLd,
 	alternativesMetadata,
+	alternativesTitle,
 	buildAlternativesIntro,
-	buildCategoryIntro,
 	type CategoryLandingData,
 	categoryChipHref,
 	categoryLandingFromList,
@@ -21,7 +21,6 @@ import {
 	sourceLabel,
 } from "./landings";
 
-const CLAIM_WORDS = /best|top|leading|popular|rated|review/i;
 const AGENTS = { name: "AI Agents", slug: "ai-agents" } as const;
 
 function landing(
@@ -31,6 +30,7 @@ function landing(
 		kind: "tool",
 		category: AGENTS,
 		count: 12,
+		facts: null,
 		kindTotal: 100,
 		indexable: true,
 		items: [],
@@ -40,57 +40,6 @@ function landing(
 		...fields,
 	};
 }
-
-describe("category intro", () => {
-	test("states the count, publishers with their counts and newest names", () => {
-		const intro = buildCategoryIntro(
-			landing({
-				publishers: [
-					{ name: "Acme", slug: "acme", count: 3 },
-					{ name: "Beta", slug: "beta", count: 2 },
-				],
-				newest: [
-					{ name: "One", slug: "one" },
-					{ name: "Two", slug: "two" },
-					{ name: "Three", slug: "three" },
-				],
-			})
-		);
-		expect(intro).toBe(
-			"Update Night lists 12 published tools in AI Agents. Publishers with the most of them: Acme (3) and Beta (2). Newest additions: One, Two and Three."
-		);
-	});
-
-	test("says nothing it has no data for", () => {
-		expect(buildCategoryIntro(landing({ kind: "mcp", count: 1 }))).toBe(
-			"Update Night lists 1 published MCP server in AI Agents."
-		);
-		expect(buildCategoryIntro(landing({ kind: "skill", count: 0 }))).toBe(
-			"Update Night lists no published agent skills in AI Agents yet."
-		);
-	});
-
-	test("does not name publishers that have one entry each", () => {
-		const intro = buildCategoryIntro(
-			landing({
-				count: 21,
-				publishers: [
-					{ name: "Acme", slug: "acme", count: 1 },
-					{ name: "Beta", slug: "beta", count: 1 },
-				],
-			})
-		);
-		expect(intro).not.toContain("with the most of them");
-	});
-
-	test("no superlatives or invented claims", () => {
-		const intro = buildCategoryIntro(
-			landing({ publishers: [{ name: "Acme", slug: "acme", count: 9 }] })
-		);
-		expect(intro).not.toMatch(CLAIM_WORDS);
-		expect(intro).toContain("The publisher with the most of them: Acme (9).");
-	});
-});
 
 const entry = {
 	slug: "cursor",
@@ -113,21 +62,57 @@ function alternatives(
 		count: 4,
 		indexable: true,
 		items: [],
+		similar: [],
+		updatedAt: null,
 		...fields,
 	};
 }
 
+const PRICES = ["open-source", "open-source", "free", "unknown"];
+
+function named(...names: string[]) {
+	return names.map((name, index) => ({
+		...entry,
+		name,
+		pricing: PRICES[index] ?? "unknown",
+		slug: name.toLowerCase(),
+	}));
+}
+
 describe("alternatives intro", () => {
-	test("count and the shared categories only", () => {
-		expect(buildAlternativesIntro(alternatives())).toBe(
-			"4 published tools on Update Night share a category with Cursor (Coding Assistants and Developer Tools). The table compares them on what their listings state: publisher, pricing and source code."
-		);
+	test("says how many it compares, their prices, the closest and the date", () => {
 		expect(
-			buildAlternativesIntro(alternatives({ count: 1, kind: "skill" }))
-		).toContain("1 published agent skill on Update Night shares a category");
-		expect(buildAlternativesIntro(alternatives({ count: 0 }))).toBe(
-			"No other published tools on Update Night share a category with Cursor yet."
+			buildAlternativesIntro(
+				alternatives({
+					items: named("Zed", "Helix", "Nova", "Vim"),
+					updatedAt: "2027-01-02T08:00:00.000Z",
+				})
+			)
+		).toBe(
+			"4 tools close to Cursor: 2 open source and 1 free. Closest to Cursor: Zed, Helix and Nova. Updated 2 Jan 2027."
 		);
+	});
+
+	test("says when there are more than it shows", () => {
+		const data = alternatives({ count: 76, items: named("Zed", "Helix") });
+		expect(buildAlternativesIntro(data)).toStartWith(
+			"The 2 closest of 76 tools: 2 open source."
+		);
+		expect(alternativesTitle(data)).toBe(
+			"Cursor alternatives: 2 tools compared"
+		);
+	});
+
+	test("never calls similar entries alternatives", () => {
+		const data = alternatives({
+			count: 0,
+			indexable: false,
+			similar: named("Zed"),
+		});
+		expect(buildAlternativesIntro(data)).toBe(
+			"No published tool on Update Night is a close match for Cursor yet. These tools are in the same categories."
+		);
+		expect(alternativesTitle(data)).toBe("Cursor alternatives");
 	});
 });
 
@@ -256,6 +241,7 @@ describe("readers tolerate older or partial answers", () => {
 				slug: "cursor",
 				name: "Cursor",
 				categories: ["Developer Tools"],
+				tags: ["ai-editor", "ide"],
 				brand: { name: "Anysphere", slug: "anysphere" },
 			},
 			{
@@ -271,6 +257,7 @@ describe("readers tolerate older or partial answers", () => {
 						slug: "vim",
 						name: "Vim",
 						categories: ["Developer Tools"],
+						tags: ["ai-editor", "ide"],
 					},
 					{
 						kind: "tool",
@@ -300,8 +287,10 @@ describe("readers tolerate older or partial answers", () => {
 			name: "Anysphere",
 			slug: "anysphere",
 		});
-		expect(fallback?.items.map((item) => item.slug)).toEqual(["vim", "zed"]);
-		expect(fallback?.count).toBe(2);
+		// Only Vim does the same kind of work; Zed just shares the category.
+		expect(fallback?.items.map((item) => item.slug)).toEqual(["vim"]);
+		expect(fallback?.similar.map((item) => item.slug)).toEqual(["zed"]);
+		expect(fallback?.count).toBe(1);
 		expect(fallback?.indexable).toBe(false);
 		expect(alternativesFromList({ slug: "x" }, {}, "tool", 24)).toBeNull();
 	});
@@ -436,7 +425,7 @@ describe("labels and links", () => {
 describe("metadata and structured data", () => {
 	test("category landing: canonical, noindex while thin", () => {
 		const meta = categoryLandingMetadata(landing());
-		expect(meta.title).toBe("AI Agents tools");
+		expect(meta.title).toBe("Best AI agent tools");
 		expect(meta.alternates?.canonical).toBe("/tools/category/ai-agents");
 		expect(meta.robots).toEqual({ index: true, follow: true });
 		const thin = categoryLandingMetadata(landing({ indexable: false }));
@@ -444,8 +433,10 @@ describe("metadata and structured data", () => {
 	});
 
 	test("alternatives: canonical, entry card, noindex while thin", () => {
-		const meta = alternativesMetadata(alternatives());
-		expect(meta.title).toBe("Alternatives to Cursor");
+		const meta = alternativesMetadata(
+			alternatives({ items: named("Zed", "Helix", "Nova", "Vim") })
+		);
+		expect(meta.title).toBe("Cursor alternatives: 4 tools compared");
 		expect(meta.alternates?.canonical).toBe("/tools/cursor/alternatives");
 		expect(meta.twitter).toMatchObject({ images: ["/og/tool/cursor"] });
 		expect(

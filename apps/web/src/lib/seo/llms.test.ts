@@ -44,6 +44,67 @@ describe("llms.txt", () => {
 	});
 });
 
+describe("llms.txt with the landing pages", () => {
+	const overview = {
+		alternatives: [
+			{ count: 12, kind: "tool" as const, name: "Cursor", slug: "cursor" },
+		],
+		alternativesTotal: 40,
+		categories: [
+			{
+				count: 1234,
+				kind: "tool" as const,
+				name: "AI Agents",
+				slug: "ai-agents",
+			},
+		],
+		comparisons: [
+			{
+				a: { name: "Jan", slug: "jan" },
+				b: { name: "LMS", slug: "lms" },
+				pair: "jan-vs-lms",
+			},
+		],
+		totals: { mcp: 310, skill: 1204, tool: 2612 },
+		updatedAt: "2027-01-02T08:00:00.000Z",
+	};
+	const text = buildLlmsTxt(SITE, { newsletter: false, overview });
+
+	test("states the counts and their date", () => {
+		expect(text).toContain(
+			"Published entries: 2,612 tools, 1,204 agent skills and 310 MCP servers. Updated 2 Jan 2027."
+		);
+	});
+
+	test("links categories, alternatives and comparisons", () => {
+		expect(text).toContain(
+			`- [Best AI agent tools](${SITE}/tools/category/ai-agents): 1,234 entries`
+		);
+		expect(text).toContain(
+			`- [Cursor alternatives](${SITE}/tools/cursor/alternatives): 12 close tools`
+		);
+		expect(text).toContain("of 40 with such a page");
+		expect(text).toContain(`- [Jan vs LMS](${SITE}/tools/compare/jan-vs-lms)`);
+	});
+
+	test("has no empty section, and no counts without an answer", () => {
+		const empty = buildLlmsTxt(SITE, {
+			newsletter: false,
+			overview: {
+				...overview,
+				alternatives: [],
+				categories: [],
+				comparisons: [],
+			},
+		});
+		expect(empty).not.toContain("## Comparisons");
+		expect(empty).not.toContain("## Alternatives");
+		const none = buildLlmsTxt(SITE, { newsletter: false, overview: null });
+		expect(none).not.toContain("Published entries:");
+		expect(none).toContain("## Main sections");
+	});
+});
+
 describe("llms-full.txt", () => {
 	test("lists entries per section as markdown links with one line summaries", () => {
 		const text = buildLlmsFullTxt(SITE, [

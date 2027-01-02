@@ -1,17 +1,22 @@
 import { describe, expect, test } from "bun:test";
 import {
 	ALTERNATIVES_MIN,
+	type AlternativeCandidate,
+	alternativesKey,
 	alternativesPath,
 	CATEGORY_LANDING_MIN_ENTRIES,
 	categoryFromName,
 	categoryFromSlug,
 	categoryLandingPath,
+	closePairs,
 	countAlternatives,
 	isAlternative,
 	isAlternativesIndexable,
 	isCategoryLandingIndexable,
 	isLandingKind,
+	rankAlternatives,
 	selectAlternatives,
+	selectSimilar,
 } from "./landings.ts";
 
 describe("category slugs", () => {
@@ -91,45 +96,48 @@ describe("thin page rules", () => {
 
 const target = {
 	kind: "tool",
+	name: "Cursor",
 	slug: "cursor",
+	tagline: "The AI code editor",
 	categories: ["Coding Assistants", "Developer Tools"],
-	tags: ["ide", "editor"],
+	tags: ["code-editor", "ide", "typescript"],
 };
+
+/** A tool that shares both telling tags of the target. */
+function editor(slug: string, fields: Partial<AlternativeCandidate> = {}) {
+	return {
+		kind: "tool",
+		name: slug,
+		slug,
+		tagline: "Edit code",
+		categories: ["Developer Tools"],
+		tags: ["code-editor", "ide"],
+		...fields,
+	} satisfies AlternativeCandidate;
+}
 
 describe("alternatives selection", () => {
 	test("same kind, shared category, published, never the entry itself", () => {
-		expect(isAlternative(target, { ...target })).toBe(false);
+		expect(isAlternative(target, editor("zed"))).toBe(true);
+		expect(isAlternative(target, editor("cursor"))).toBe(false);
+		expect(isAlternative(target, editor("zed-mcp", { kind: "mcp" }))).toBe(
+			false
+		);
 		expect(
-			isAlternative(target, {
-				kind: "tool",
-				slug: "zed",
-				categories: ["Developer Tools"],
-			})
-		).toBe(true);
-		expect(
-			isAlternative(target, {
-				kind: "mcp",
-				slug: "zed-mcp",
-				categories: ["Developer Tools"],
-			})
+			isAlternative(target, editor("figma", { categories: ["Design"] }))
 		).toBe(false);
+		expect(isAlternative(target, editor("draft", { status: "draft" }))).toBe(
+			false
+		);
+		expect(isAlternative(target, { ...editor("x"), slug: undefined })).toBe(
+			false
+		);
+	});
+
+	test("a shared category or a shared language is not enough", () => {
+		expect(isAlternative(target, editor("npm", { tags: [] }))).toBe(false);
 		expect(
-			isAlternative(target, {
-				kind: "tool",
-				slug: "figma",
-				categories: ["Design"],
-			})
-		).toBe(false);
-		expect(
-			isAlternative(target, {
-				kind: "tool",
-				slug: "draft-tool",
-				categories: ["Developer Tools"],
-				status: "draft",
-			})
-		).toBe(false);
-		expect(
-			isAlternative(target, { kind: "tool", categories: ["Developer Tools"] })
+			isAlternative(target, editor("vite", { tags: ["typescript"] }))
 		).toBe(false);
 	});
 
@@ -140,63 +148,31 @@ describe("alternatives selection", () => {
 		expect(selectAlternatives({ slug: "a" }, [{ slug: "b" }])).toEqual([]);
 	});
 
-	test("ranked by shared categories, shared tags, date, then slug", () => {
-		const candidates = [
-			{
-				kind: "tool",
-				slug: "b-old",
-				categories: ["Developer Tools"],
-				publishedAt: "2026-01-01T00:00:00.000Z",
-			},
-			{
-				kind: "tool",
-				slug: "a-new",
-				categories: ["Developer Tools"],
-				publishedAt: "2026-06-01T00:00:00.000Z",
-			},
-			{
-				kind: "tool",
-				slug: "both",
-				categories: ["Developer Tools", "Coding Assistants"],
-				publishedAt: "2025-01-01T00:00:00.000Z",
-			},
-			{
-				kind: "tool",
-				slug: "tagged",
-				categories: ["Coding Assistants"],
-				tags: ["editor"],
-				publishedAt: "2025-01-01T00:00:00.000Z",
-			},
-			{ kind: "tool", slug: "same-day-b", categories: ["Developer Tools"] },
-			{ kind: "tool", slug: "same-day-a", categories: ["Developer Tools"] },
-			{ kind: "tool", slug: "cursor", categories: ["Developer Tools"] },
-			{
-				kind: "tool",
-				slug: "draft",
-				categories: ["Developer Tools"],
-				status: "draft",
-			},
+	test("closest first, then tags, stars and slug, in any input order", () => {
+		const candidates: AlternativeCandidate[] = [
+			editor("plain-b"),
+			editor("plain-a"),
+			editor("known", { github: { stars: 9000 } }),
+			editor("same-language", { tags: ["code-editor", "ide", "typescript"] }),
+			editor("says-it", { tagline: "A code editor for teams" }),
+			editor("cursor"),
+			editor("draft", { status: "draft" }),
 		];
-		const order = (list: typeof candidates) =>
+		const order = (list: AlternativeCandidate[]) =>
 			selectAlternatives(target, list).map((item) => item.slug);
 		const expected = [
-			"both",
-			"tagged",
-			"a-new",
-			"b-old",
-			"same-day-a",
-			"same-day-b",
+			"says-it",
+			"same-language",
+			"known",
+			"plain-a",
+			"plain-b",
 		];
 		expect(order(candidates)).toEqual(expected);
 		expect(order([...candidates].reverse())).toEqual(expected);
 	});
 
 	test("each slug once, and the limit is kept", () => {
-		const candidates = [
-			{ kind: "tool", slug: "zed", categories: ["Developer Tools"] },
-			{ kind: "tool", slug: "zed", categories: ["Developer Tools"] },
-			{ kind: "tool", slug: "vim", categories: ["Developer Tools"] },
-		];
+		const candidates = [editor("zed"), editor("zed"), editor("vim")];
 		expect(
 			selectAlternatives(target, candidates).map((item) => item.slug)
 		).toEqual(["vim", "zed"]);
@@ -204,26 +180,45 @@ describe("alternatives selection", () => {
 		expect(selectAlternatives(target, candidates, 0)).toHaveLength(0);
 	});
 
-	test("catalog counts follow the same rule", () => {
-		const counts = countAlternatives([
-			{ kind: "tool", slug: "a", categories: ["Design", "Frontend"] },
-			{ kind: "tool", slug: "b", categories: ["Design"] },
-			{ kind: "tool", slug: "c", categories: ["Frontend"] },
-			{ kind: "tool", slug: "d", categories: ["Frontend", "Design"] },
-			{ kind: "tool", slug: "e", categories: ["Backend"] },
-			{ kind: "mcp", slug: "m", categories: ["Design"] },
-			{
-				kind: "tool",
-				slug: "f",
-				categories: ["Design"],
-				status: "draft",
-			},
+	test("the tags in common are named", () => {
+		const [first] = rankAlternatives(target, [editor("zed")]);
+		expect(first?.match.shared).toEqual(["code-editor", "ide"]);
+	});
+
+	test("similar entries only need a category in common", () => {
+		const candidates = [
+			editor("npm", { tags: [] }),
+			editor("vite", { tags: ["typescript"] }),
+			editor("figma", { categories: ["Design"] }),
+		];
+		expect(selectSimilar(target, candidates).map((item) => item.slug)).toEqual([
+			"vite",
+			"npm",
 		]);
-		expect(counts.get("tool/a")).toBe(3);
-		expect(counts.get("tool/b")).toBe(2);
-		expect(counts.get("tool/c")).toBe(2);
-		expect(counts.get("tool/e")).toBe(0);
-		expect(counts.get("mcp/m")).toBe(0);
-		expect(counts.has("tool/f")).toBe(false);
+	});
+
+	test("catalog counts follow the same rule as the page", () => {
+		const entries: AlternativeCandidate[] = [
+			target,
+			editor("zed"),
+			editor("vim"),
+			editor("npm", { tags: ["typescript"] }),
+			editor("figma", { categories: ["Design"] }),
+			editor("mcp-editor", { kind: "mcp" }),
+			editor("draft", { status: "draft" }),
+		];
+		const counts = countAlternatives(entries);
+		for (const entry of entries) {
+			if (entry.status === "draft") {
+				expect(counts.has(alternativesKey(entry))).toBe(false);
+				continue;
+			}
+			expect(counts.get(alternativesKey(entry))).toBe(
+				rankAlternatives(entry, entries).length
+			);
+		}
+		expect(counts.get("tool/cursor")).toBe(2);
+		expect(counts.get("tool/npm")).toBe(0);
+		expect(closePairs(entries)).toHaveLength(3);
 	});
 });

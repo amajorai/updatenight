@@ -82,7 +82,7 @@ for (const { name, shown, value } of CASES) {
 		});
 
 		test(`llms.txt ${shown ? "lists" : "does not list"} the newsletter`, async () => {
-			const text = await llms.GET().text();
+			const text = await (await llms.GET()).text();
 			expect(text.includes("/newsletter")).toBe(shown);
 			expect(text.length).toBeGreaterThan(0);
 		});

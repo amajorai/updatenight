@@ -1,23 +1,29 @@
 import { zValidator } from "@hono/zod-validator";
 import { isObjectId } from "@updatenight/db/object-id";
-import {
-	ALTERNATIVES_LIMIT,
-	categoryFromSlug,
-	LANDING_KINDS,
-	selectAlternatives,
-} from "@updatenight/types/landings";
+import { comparisonReadings } from "@updatenight/types/landing-compare";
+import { categoryFromSlug, LANDING_KINDS } from "@updatenight/types/landings";
 import { Hono } from "hono";
 import { z } from "zod";
+import { buildCategoryLanding } from "../lib/landing-category.ts";
+import {
+	buildComparison,
+	COMPARE_FIELDS,
+	type CompareRow,
+	pickComparison,
+} from "../lib/landing-compare.ts";
+import {
+	LANDING_SITEMAP_FIELDS,
+	landingOverview,
+	landingSitemapPaths,
+} from "../lib/landing-sitemap.ts";
 import {
 	ALTERNATIVES_FIELDS,
 	buildAlternativesLanding,
-	buildCategoryLanding,
 	CATEGORY_LANDING_FIELDS,
 	LANDING_BRAND_FIELDS,
-	LANDING_SITEMAP_FIELDS,
 	type LandingBrandRow,
 	type LandingEntryRow,
-	landingSitemapPaths,
+	pickAlternatives,
 } from "../lib/landings.ts";
 import { withOutlets } from "../lib/news-outlets.ts";
 import { brandsOfRows } from "../lib/row-brands.ts";
@@ -25,12 +31,17 @@ import type { AppEnv } from "../types.ts";
 
 /**
  * Public data of the programmatic landing pages of the web host: category
- * landings, the sitemap list of index-worthy landing pages and the news that
- * mention an entry. Published content only, the same for every visitor.
+ * landings, alternatives, comparisons, the list of index-worthy landing pages
+ * and the news that mention an entry. Published content only, the same for every visitor.
  */
 const landings = new Hono<AppEnv>();
 
 const LANDING_CACHE_CONTROL = "public, max-age=300, s-maxage=300";
+/** Answers that read the whole catalog. */
+const CATALOG_CACHE_CONTROL = "public, max-age=3600, s-maxage=3600";
+
+/** A pair with more "-vs-" in it than any two slugs have is no address. */
+const COMPARE_SLUGS_MAX = 8;
 
 /** The most related news an entry page lists. */
 export const ENTRY_NEWS_LIMIT = 5;
@@ -74,8 +85,11 @@ landings.get(
 	}
 );
 
-/** The most rows an alternatives page ranks; far more than it lists. */
-const ALTERNATIVES_SCAN_LIMIT = 2000;
+/**
+ * The most rows an alternatives page ranks. Well above the size of a kind:
+ * the sitemap counts over every entry, and both must give the same count.
+ */
+const ALTERNATIVES_SCAN_LIMIT = 10_000;
 
 // GET /landings/alternatives?kind=tool&slug=cursor
 landings.get(
@@ -112,28 +126,67 @@ landings.get(
 						.limit(ALTERNATIVES_SCAN_LIMIT)
 						.lean()) as unknown as LandingEntryRow[])
 				: [];
-		const shown = selectAlternatives(
-			{ ...entry, kind },
-			rows,
-			ALTERNATIVES_LIMIT
-		);
-		const brands = await landingBrands([entry, ...shown]);
+		const picked = pickAlternatives(entry, kind, rows);
+		const brands = await landingBrands([
+			entry,
+			...picked.shown.map((item) => item.candidate),
+			...picked.similar,
+		]);
 		c.header("Cache-Control", LANDING_CACHE_CONTROL);
-		return c.json(buildAlternativesLanding({ kind, entry, rows, brands }));
+		return c.json(buildAlternativesLanding({ brands, entry, kind, picked }));
 	}
 );
 
-// GET /landings/sitemap: index-worthy category landings and alternatives pages.
-landings.get("/sitemap", async (c) => {
+// GET /landings/compare?pair=affine-vs-appflowy: two tools side by side.
+landings.get(
+	"/compare",
+	zValidator("query", z.object({ pair: z.string().min(1).max(400) })),
+	async (c) => {
+		const { pair } = c.req.valid("query");
+		const slugs = [...new Set(comparisonReadings(pair).flat())];
+		if (slugs.length === 0 || slugs.length > COMPARE_SLUGS_MAX) {
+			return c.json({ error: "Not found" }, 404);
+		}
+		const { Entry } = await import("@updatenight/db");
+		const found = (await Entry.find({
+			status: "published",
+			kind: "tool",
+			slug: { $in: slugs },
+		})
+			.select(COMPARE_FIELDS)
+			.lean()) as unknown as CompareRow[];
+		const rows = pickComparison(pair, found);
+		if (!rows) {
+			return c.json({ error: "Not found" }, 404);
+		}
+		c.header("Cache-Control", LANDING_CACHE_CONTROL);
+		return c.json(buildComparison(rows, await landingBrands(rows)));
+	}
+);
+
+/** Every published entry of the landing kinds, with what the rules read. */
+async function catalogForLandings(): Promise<LandingEntryRow[]> {
 	const { Entry } = await import("@updatenight/db");
-	const rows = (await Entry.find({
+	return (await Entry.find({
 		status: "published",
 		kind: { $in: [...LANDING_KINDS] },
 	})
 		.select(LANDING_SITEMAP_FIELDS)
 		.lean()) as unknown as LandingEntryRow[];
-	c.header("Cache-Control", "public, max-age=3600, s-maxage=3600");
+}
+
+// GET /landings/sitemap: the index-worthy landing pages.
+landings.get("/sitemap", async (c) => {
+	const rows = await catalogForLandings();
+	c.header("Cache-Control", CATALOG_CACHE_CONTROL);
 	return c.json({ items: landingSitemapPaths(rows) });
+});
+
+// GET /landings/overview: what those pages hold, for llms.txt and /compare.
+landings.get("/overview", async (c) => {
+	const rows = await catalogForLandings();
+	c.header("Cache-Control", CATALOG_CACHE_CONTROL);
+	return c.json(landingOverview(rows));
 });
 
 // GET /landings/entry-news/:entryId: published news that name the entry.

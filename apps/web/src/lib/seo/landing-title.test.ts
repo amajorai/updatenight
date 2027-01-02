@@ -1,33 +1,30 @@
 import { describe, expect, test } from "bun:test";
-import { categoryLandingTitle } from "./landings";
+import { categoryLandingTitle, categoryNoun } from "./landings";
 
 const AGENTS = { name: "AI Agents", slug: "ai-agents" } as const;
+const MCP = { name: "MCP", slug: "mcp" } as const;
+const SKILLS = { name: "Agent Skills", slug: "agent-skills" } as const;
+const DEV = { name: "Developer Tools", slug: "developer-tools" } as const;
 
 describe("category title", () => {
-	test("names the category and the kind", () => {
-		expect(categoryLandingTitle({ kind: "tool", category: AGENTS })).toBe(
-			"AI Agents tools"
-		);
-		expect(categoryLandingTitle({ kind: "mcp", category: AGENTS })).toBe(
-			"AI Agents MCP servers"
-		);
+	test("says it in the words people search", () => {
+		const title = (kind: "mcp" | "skill" | "tool", category: typeof AGENTS) =>
+			categoryLandingTitle({ category, count: 50, kind });
+		expect(title("tool", AGENTS)).toBe("Best AI agent tools");
+		expect(title("mcp", AGENTS)).toBe("Best MCP servers for AI agents");
+		expect(title("skill", AGENTS)).toBe("Best agent skills for AI agents");
 	});
 
 	test("does not repeat a kind the category already names", () => {
-		const mcp = { name: "MCP", slug: "mcp" } as const;
-		const skills = { name: "Agent Skills", slug: "agent-skills" } as const;
-		const dev = { name: "Developer Tools", slug: "developer-tools" } as const;
-		expect(categoryLandingTitle({ kind: "mcp", category: mcp })).toBe(
-			"MCP servers"
-		);
-		expect(categoryLandingTitle({ kind: "skill", category: skills })).toBe(
-			"Agent Skills"
-		);
-		expect(categoryLandingTitle({ kind: "tool", category: dev })).toBe(
-			"Developer Tools"
-		);
-		expect(categoryLandingTitle({ kind: "skill", category: dev })).toBe(
-			"Developer Tools agent skills"
-		);
+		expect(categoryNoun("mcp", MCP)).toBe("MCP servers");
+		expect(categoryNoun("skill", SKILLS)).toBe("agent skills");
+		expect(categoryNoun("tool", DEV)).toBe("developer tools");
+		expect(categoryNoun("skill", DEV)).toBe("agent skills for developers");
+	});
+
+	test("nothing is best of a handful", () => {
+		expect(
+			categoryLandingTitle({ category: AGENTS, count: 2, kind: "tool" })
+		).toBe("AI agent tools");
 	});
 });
