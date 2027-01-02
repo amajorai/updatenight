@@ -35,6 +35,7 @@ export function StackCountChip({
 					: "bg-foreground text-background",
 				className
 			)}
+			data-count=""
 		>
 			<span className="sr-only">, </span>
 			{stackCountLabel(count)}
@@ -64,13 +65,18 @@ export function StacksHeader({
 	return (
 		<div>
 			<PageHeader subtitle={subtitle} title="Stacks" />
-			<nav aria-label="Stacks" className="mt-6 flex flex-wrap gap-2">
+			<nav
+				aria-label="Stacks"
+				className="mt-6 flex flex-wrap gap-2"
+				data-tab-row=""
+			>
 				{tabs.map((tab) => {
 					const on = tab.key === current;
 					return (
 						<Link
 							aria-current={on ? "page" : undefined}
 							className={pillClass(on)}
+							data-tab={tab.key}
 							href={tab.href}
 							key={tab.key}
 						>

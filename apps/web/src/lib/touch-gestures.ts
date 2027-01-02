@@ -3,21 +3,19 @@ import {
 	HOLD_MS,
 	staysPut,
 } from "@/src/components/community/reactions/use-hold";
+import { axisOf, type Spot, speedAt } from "./tab-slide/numbers";
+import { type Drag, onTabTap, startDrag } from "./tab-slide/slide";
 
 /**
  * Two gestures for the whole site on a phone, each next to a button that does
  * the same. The pages only mark where they work:
- * - `data-swipe-tabs` on a box: swiping sideways anywhere in it, or on the
- *   page below its tabs, presses the next or the previous tab of the first
- *   row of tabs inside it (a `data-tab-row` or a `role="tablist"`);
+ * - `data-swipe-tabs` on a box: pulling sideways anywhere in it, or on the
+ *   page below its tabs, turns to the next or the previous tab of the first
+ *   `data-tab-row` inside it, and what the tabs show moves along with the
+ *   finger (see lib/tab-slide/slide.ts);
  * - `data-hold-menu` on a card: holding it presses its `data-hold-trigger`,
  *   the "..." button, so it opens the same menu.
  */
-
-/** A swipe goes at least this far, mostly sideways, in this time. */
-const SWIPE_PX = 56;
-const SWIPE_SLOPE = 2;
-const SWIPE_MS = 700;
 
 /** iPhones go back with a swipe from the edge of the screen. */
 const EDGE_PX = 24;
@@ -29,19 +27,6 @@ const OWN_TOUCH =
 /** A hold on these is theirs: the heart lists who liked a post. */
 const OWN_HOLD = `${OWN_TOUCH}, button, summary, [role=button]`;
 
-/** 1 for the next tab, -1 for the one before, 0 when it was no swipe. */
-export function tabStep(dx: number, dy: number, ms: number): -1 | 0 | 1 {
-	const across = Math.abs(dx);
-	if (
-		across < SWIPE_PX ||
-		across < Math.abs(dy) * SWIPE_SLOPE ||
-		ms > SWIPE_MS
-	) {
-		return 0;
-	}
-	return dx < 0 ? 1 : -1;
-}
-
 /**
  * Whether something between the finger and the swipe box moves sideways by
  * itself: a carousel (`touch-action: pan-y`), or a row that scrolls.
@@ -49,7 +34,7 @@ export function tabStep(dx: number, dy: number, ms: number): -1 | 0 | 1 {
 function movesSideways(target: Element, area: Element): boolean {
 	for (
 		let node: Element | null = target;
-		node && node !== area;
+		node && node !== area && node.tagName !== "MAIN";
 		node = node.parentElement
 	) {
 		const style = getComputedStyle(node);
@@ -66,10 +51,6 @@ function movesSideways(target: Element, area: Element): boolean {
 	return false;
 }
 
-/** The first row of tabs in a swipe box. */
-const tabRow = (area: Element) =>
-	area.querySelector("[data-tab-row], [role=tablist]");
-
 /**
  * The swipe box under a finger, or the page's own one when the finger is
  * below its tabs: a short list leaves the rest of the screen empty.
@@ -80,8 +61,8 @@ function areaUnder(target: Element, y: number): Element | null {
 		return around;
 	}
 	const area = target.closest("main")?.querySelector("[data-swipe-tabs]");
-	const row = area && tabRow(area);
-	return row && y > row.getBoundingClientRect().bottom ? area : null;
+	const row = area?.querySelector("[data-tab-row]");
+	return area && row && y > row.getBoundingClientRect().bottom ? area : null;
 }
 
 /** The box whose tabs a swipe from here turns. */
@@ -94,19 +75,6 @@ function swipeAreaAt(target: Element, x: number, y: number): Element | null {
 		!target.closest(OWN_TOUCH) &&
 		!movesSideways(target, area);
 	return free ? area : null;
-}
-
-function turnTab(area: Element, step: -1 | 1) {
-	const tabs = [
-		...(tabRow(area)?.querySelectorAll<HTMLElement>("a[href], [role=tab]") ??
-			[]),
-	];
-	const now = tabs.findIndex((tab) =>
-		tab.matches("[aria-current=page], [aria-selected=true]")
-	);
-	const next = now < 0 ? undefined : tabs[now + step];
-	next?.click();
-	next?.scrollIntoView({ block: "nearest", inline: "nearest" });
 }
 
 /** The "..." button a hold here presses. */
@@ -124,10 +92,15 @@ function holdTriggerAt(target: Element): HTMLElement | null {
 
 interface Press {
 	area: Element | null;
+	/** Which way the finger went, once it is clear. */
+	axis: "x" | "y" | null;
+	drag: Drag | null;
+	/** Where the finger was when it became a swipe. */
+	from: number;
 	/** The finger opened a menu: letting go is no tap on what is under it. */
 	held: boolean;
-	t: number;
 	timer: number | undefined;
+	trail: Spot[];
 	x: number;
 	y: number;
 }
@@ -136,69 +109,87 @@ interface Press {
 export function watchTouches(): () => void {
 	const phone = window.matchMedia(PHONE_QUERY);
 	let press: Press | null = null;
+	let finger = new AbortController();
 
 	const stop = () => {
+		finger.abort();
 		window.clearTimeout(press?.timer);
+		const drag = press?.drag;
 		press = null;
+		drag?.cancel();
+	};
+
+	const onMove = (event: TouchEvent) => {
+		const touch = event.touches[0];
+		if (!(press && touch)) {
+			return;
+		}
+		const at = { x: touch.clientX, y: touch.clientY };
+		if (!staysPut(press, at)) {
+			window.clearTimeout(press.timer);
+		}
+		if (press.area && !(press.held || press.axis)) {
+			press.axis = axisOf(at.x - press.x, at.y - press.y);
+			if (press.axis === "x") {
+				window.clearTimeout(press.timer);
+				press.from = at.x;
+				press.drag = startDrag(press.area);
+			}
+		}
+		if (press.drag) {
+			press.trail.push({ t: event.timeStamp, x: at.x });
+			press.drag.move(at.x - press.from);
+		}
+	};
+
+	const onEnd = (event: TouchEvent) => {
+		const done = press;
+		press = null;
+		window.clearTimeout(done?.timer);
+		finger.abort();
+		if (done?.held) {
+			event.preventDefault();
+		}
+		done?.drag?.end(speedAt(done.trail, event.timeStamp));
 	};
 
 	const onStart = (event: TouchEvent) => {
 		stop();
 		const touch = event.touches[0];
+		const { target } = event;
 		if (
-			!(phone.matches && touch && event.target instanceof Element) ||
+			!(phone.matches && touch && target instanceof Element) ||
 			event.touches.length > 1
 		) {
 			return;
 		}
 		const now: Press = {
-			area: swipeAreaAt(event.target, touch.clientX, touch.clientY),
+			area: swipeAreaAt(target, touch.clientX, touch.clientY),
+			axis: null,
+			drag: null,
+			from: touch.clientX,
 			held: false,
-			t: event.timeStamp,
 			timer: undefined,
+			trail: [{ t: event.timeStamp, x: touch.clientX }],
 			x: touch.clientX,
 			y: touch.clientY,
 		};
 		press = now;
-		const trigger = holdTriggerAt(event.target);
+		// On what the finger touched: it gets the rest of the touch even when
+		// the page takes it away in the meantime.
+		finger = new AbortController();
+		const { signal } = finger;
+		const on = target as HTMLElement;
+		on.addEventListener("touchmove", onMove, { passive: true, signal });
+		on.addEventListener("touchend", onEnd, { passive: false, signal });
+		on.addEventListener("touchcancel", stop, { passive: true, signal });
+		const trigger = holdTriggerAt(target);
 		if (trigger) {
 			now.timer = window.setTimeout(() => {
 				now.held = true;
 				navigator.vibrate?.(10);
 				trigger.click();
 			}, HOLD_MS);
-		}
-	};
-
-	const onMove = (event: TouchEvent) => {
-		const touch = event.touches[0];
-		if (
-			press &&
-			touch &&
-			!staysPut(press, { x: touch.clientX, y: touch.clientY })
-		) {
-			window.clearTimeout(press.timer);
-		}
-	};
-
-	const onEnd = (event: TouchEvent) => {
-		const done = press;
-		const touch = event.changedTouches[0];
-		stop();
-		if (!(done && touch)) {
-			return;
-		}
-		if (done.held) {
-			event.preventDefault();
-			return;
-		}
-		const step = tabStep(
-			touch.clientX - done.x,
-			touch.clientY - done.y,
-			event.timeStamp - done.t
-		);
-		if (done.area && step !== 0) {
-			turnTab(done.area, step);
 		}
 	};
 
@@ -209,21 +200,22 @@ export function watchTouches(): () => void {
 		}
 	};
 
-	const passive = { capture: true, passive: true } as const;
-	document.addEventListener("touchstart", onStart, passive);
-	document.addEventListener("touchmove", onMove, passive);
-	document.addEventListener("touchend", onEnd, {
+	const onClick = (event: MouseEvent) => {
+		if (phone.matches) {
+			onTabTap(event);
+		}
+	};
+
+	document.addEventListener("touchstart", onStart, {
 		capture: true,
-		passive: false,
+		passive: true,
 	});
-	document.addEventListener("touchcancel", stop, passive);
+	document.addEventListener("click", onClick, true);
 	document.addEventListener("contextmenu", onContextMenu, true);
 	return () => {
 		stop();
 		document.removeEventListener("touchstart", onStart, true);
-		document.removeEventListener("touchmove", onMove, true);
-		document.removeEventListener("touchend", onEnd, true);
-		document.removeEventListener("touchcancel", stop, true);
+		document.removeEventListener("click", onClick, true);
 		document.removeEventListener("contextmenu", onContextMenu, true);
 	};
 }

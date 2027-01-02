@@ -20,7 +20,8 @@ import {
 	Repeat,
 } from "@/src/components/skeletons/content-skeleton";
 import { PillsSample } from "@/src/components/skeletons/samples";
-import { StacksHeader } from "@/src/components/stacks/stacks-header";
+import { StacksSample } from "@/src/components/stacks/stacks-sample";
+import { StacksTabs } from "@/src/components/stacks/stacks-tabs";
 import { placeName } from "@/src/lib/names";
 
 /**
@@ -150,51 +151,14 @@ export function LaunchesLoading() {
 /** Stacks: the cards of the known builders. */
 export function StacksLoading() {
 	return (
-		<ListLoading
-			active="stacks"
-			header={
-				<StacksHeader
-					current="all"
-					subtitle="What well-known builders use, and the stacks people here share. Add a whole stack to yours in one go."
-				/>
-			}
-			label="Loading the stacks"
-		>
-			<p className={cn(SECTION_TITLE, "mt-10")}>Known builders</p>
-			<p className="mt-1 text-[13px]">
-				Gathered from their own videos, posts, talks and setup pages.
-			</p>
-			<div className="mt-4 grid grid-cols-1 gap-4 sm:grid-cols-2">
-				<Repeat count={6}>
-					{(card) => (
-						<div
-							className="flex min-w-0 flex-col rounded-2xl bg-frame p-4 sm:p-5"
-							key={card}
-						>
-							<div className="flex gap-1.5">
-								<Repeat count={5}>
-									{(logo) => (
-										<div
-											className="size-9 shrink-0 rounded-[22%] bg-background"
-											key={logo}
-										/>
-									)}
-								</Repeat>
-							</div>
-							<p className="mt-4 truncate font-medium text-[15.5px] leading-snug">
-								Name of the whole stack
-							</p>
-							<p className="mt-1 text-[13px]">Name of the person</p>
-							<p className="mt-2 line-clamp-2 text-[13.5px] leading-relaxed">
-								The first words about the stack, enough to say what the person
-								builds with it from day to day.
-							</p>
-							<p className="pt-3 text-[12.5px]">12 items, updated 3 May</p>
-						</div>
-					)}
-				</Repeat>
-			</div>
-		</ListLoading>
+		<div className="min-h-svh">
+			<NetworkLayout active="stacks">
+				<PanelButtonRoom />
+				<StacksTabs current="all">
+					<StacksSample />
+				</StacksTabs>
+			</NetworkLayout>
+		</div>
 	);
 }
 

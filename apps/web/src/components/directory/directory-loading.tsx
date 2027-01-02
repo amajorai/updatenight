@@ -4,9 +4,8 @@ import { cn } from "@updatenight/ui/lib/utils";
 import { useSearchParams } from "next/navigation";
 import type { ReactNode } from "react";
 import { PAGE_FRAME, PAGE_TOP } from "@/src/components/page-shell";
-import { DIRECTORY_COLUMNS } from "@/src/components/route-loading";
+import { DirectoryTypeLoading } from "@/src/components/route-loading";
 import { ContentSkeleton } from "@/src/components/skeletons/content-skeleton";
-import { EntryGridSample } from "@/src/components/skeletons/samples";
 import {
 	INTRO_GRID,
 	IntroText,
@@ -37,7 +36,10 @@ export function DirectoryLoading({
 		return children;
 	}
 	return (
-		<div className={`${PAGE_FRAME} ${PAGE_TOP} min-h-svh pb-20`}>
+		<div
+			className={`relative ${PAGE_FRAME} ${PAGE_TOP} min-h-svh pb-20`}
+			data-swipe-tabs=""
+		>
 			<div className={SPOTLIGHT_PLACE}>
 				<div
 					className={cn(
@@ -73,9 +75,7 @@ export function DirectoryLoading({
 				</div>
 				<div className="mt-4 h-9" />
 			</div>
-			<ContentSkeleton label="Loading the first entries">
-				<EntryGridSample className={DIRECTORY_COLUMNS} count={4} />
-			</ContentSkeleton>
+			<DirectoryTypeLoading />
 		</div>
 	);
 }

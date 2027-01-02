@@ -41,11 +41,16 @@ const PILLS: { kind: PublisherKind; label: string }[] = [
 /** One pill per list, each a real link, in the style of the news filter. */
 export function PublisherKindFilter({ active }: { active: PublisherKind }) {
 	return (
-		<nav aria-label="Kinds of publishers" className="mb-8 flex gap-1.5">
+		<nav
+			aria-label="Kinds of publishers"
+			className="mb-8 flex gap-1.5"
+			data-tab-row=""
+		>
 			{PILLS.map((pill) => (
 				<Link
 					aria-current={pill.kind === active ? "page" : undefined}
 					className={pillClass(pill.kind === active)}
+					data-tab={pill.kind}
 					href={publishersHref(pill.kind)}
 					key={pill.kind}
 				>

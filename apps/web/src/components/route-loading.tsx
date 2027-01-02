@@ -3,8 +3,14 @@
 import { CARD_PICTURE } from "@updatenight/ui/components/entry-card";
 import { cn } from "@updatenight/ui/lib/utils";
 import { useSearchParams } from "next/navigation";
+import {
+	PublisherKindFilter,
+	publisherKind,
+} from "@/app/publishers/(list)/publisher-kind-filter";
 import { FeedSampleRows } from "@/src/components/community/feed-live/feed-skeleton";
+import { DirectoryTypeRowLoading } from "@/src/components/directory/directory-type-row";
 import { EYEBROW } from "@/src/components/gallery/gallery-classes";
+import { TabSlide } from "@/src/components/motion/tab-slide";
 import { NetworkLayout } from "@/src/components/network-layout";
 import { PageHeader } from "@/src/components/page-header";
 import { PAGE_FRAME, PAGE_TOP, PageShell } from "@/src/components/page-shell";
@@ -18,7 +24,7 @@ import {
 	NewsCardSample,
 	PillsSample,
 } from "@/src/components/skeletons/samples";
-import { DIRECTORY_TYPES, parseDirectoryType } from "@/src/lib/directory";
+import { parseDirectoryType } from "@/src/lib/directory";
 
 /**
  * What each page shows while its content is on the way: the heading, which is
@@ -132,25 +138,36 @@ export function NewsItemLoading() {
 	);
 }
 
-/** A list of the Directory: its filters, the count and the first cards. */
-export function DirectoryListLoading() {
+/** The list of any type of the Directory while it is read. */
+export function DirectoryListSample() {
+	return (
+		<ContentSkeleton label="Loading the directory">
+			<div className="mb-5 flex flex-wrap items-center gap-x-2 gap-y-3">
+				<p className="mr-auto text-[13.5px]">Number of entries</p>
+				<div className="inline-flex h-10 items-center rounded-full bg-frame px-4 text-[13.5px]">
+					Newest first
+				</div>
+			</div>
+			<EntryGridSample className={DIRECTORY_COLUMNS} count={8} />
+		</ContentSkeleton>
+	);
+}
+
+/**
+ * The filters and the list of the Directory on their way. The types are known,
+ * so their row is the real one and a slide from one to another goes on here.
+ */
+export function DirectoryTypeLoading() {
 	const params = useSearchParams();
 	const type = parseDirectoryType(params.get("type") ?? undefined);
 	return (
-		<div className={`${PAGE_FRAME} ${PAGE_TOP} min-h-svh pb-20`}>
-			<PageHeader
-				className="mb-8"
-				title={type.id === "all" ? "Directory" : type.label}
-			/>
-			<ContentSkeleton label="Loading the directory">
-				<div className="mb-8 space-y-4">
-					<div className="flex flex-col gap-3 lg:flex-row lg:items-center lg:justify-between">
-						<PillsSample
-							className="flex gap-1.5 overflow-hidden"
-							labels={DIRECTORY_TYPES.map((item) => item.label)}
-						/>
-						<div className="h-10 w-full rounded-full bg-frame lg:max-w-sm" />
-					</div>
+		<>
+			<div className="mb-8 space-y-4">
+				<div className="flex flex-col gap-3 lg:flex-row lg:items-center lg:justify-between">
+					<DirectoryTypeRowLoading />
+					<div className="h-10 w-full rounded-full bg-frame lg:max-w-sm" />
+				</div>
+				<ContentSkeleton label="Loading the categories">
 					<PillsSample className="flex sm:hidden" labels={["Categories"]} />
 					<div className="hidden gap-1.5 text-[13px] sm:flex">
 						{["All categories", "Design", "Databases", "Deploy", "Testing"].map(
@@ -164,15 +181,29 @@ export function DirectoryListLoading() {
 							)
 						)}
 					</div>
-				</div>
-				<div className="mb-5 flex flex-wrap items-center gap-x-2 gap-y-3">
-					<p className="mr-auto text-[13.5px]">Number of entries</p>
-					<div className="inline-flex h-10 items-center rounded-full bg-frame px-4 text-[13.5px]">
-						Newest first
-					</div>
-				</div>
-				<EntryGridSample className={DIRECTORY_COLUMNS} count={8} />
-			</ContentSkeleton>
+				</ContentSkeleton>
+			</div>
+			<TabSlide name="directory" peek={<DirectoryListSample />} value={type.id}>
+				<DirectoryListSample />
+			</TabSlide>
+		</>
+	);
+}
+
+/** A list of the Directory: its filters, the count and the first cards. */
+export function DirectoryListLoading() {
+	const params = useSearchParams();
+	const type = parseDirectoryType(params.get("type") ?? undefined);
+	return (
+		<div
+			className={`relative ${PAGE_FRAME} ${PAGE_TOP} min-h-svh pb-20`}
+			data-swipe-tabs=""
+		>
+			<PageHeader
+				className="mb-8"
+				title={type.id === "all" ? "Directory" : type.label}
+			/>
+			<DirectoryTypeLoading />
 		</div>
 	);
 }
@@ -198,28 +229,37 @@ export function SearchLoading() {
 	);
 }
 
+/** The usual row of publishers while it is read. */
+export function PublishersSample() {
+	return (
+		<ContentSkeleton label="Loading the publishers">
+			<div className="mb-10 flex gap-4 overflow-hidden pb-3">
+				<Repeat count={4}>
+					{(index) => (
+						<div className="w-[80vw] max-w-80 shrink-0 sm:w-80" key={index}>
+							<EntryCardSample />
+						</div>
+					)}
+				</Repeat>
+			</div>
+		</ContentSkeleton>
+	);
+}
+
 /** Publishers: the two lists and the first cards of the usual row. */
 export function PublishersLoading() {
+	const kind = publisherKind(useSearchParams().get("kind") ?? undefined);
 	return (
 		<PageShell className="min-h-svh pb-16">
 			{/* The room of the view switch, which the page draws. */}
 			<div className="hidden h-10 sm:block" />
 			<PageHeader className="mb-6" title="Publishers" />
-			<ContentSkeleton label="Loading the publishers">
-				<PillsSample
-					className="mb-8 flex gap-1.5"
-					labels={["Tool makers", "News outlets"]}
-				/>
-				<div className="mb-10 flex gap-4 overflow-hidden pb-3">
-					<Repeat count={4}>
-						{(index) => (
-							<div className="w-[80vw] max-w-80 shrink-0 sm:w-80" key={index}>
-								<EntryCardSample />
-							</div>
-						)}
-					</Repeat>
-				</div>
-			</ContentSkeleton>
+			<div data-swipe-tabs="">
+				<PublisherKindFilter active={kind} />
+				<TabSlide name="publishers" peek={<PublishersSample />} value={kind}>
+					<PublishersSample />
+				</TabSlide>
+			</div>
 		</PageShell>
 	);
 }

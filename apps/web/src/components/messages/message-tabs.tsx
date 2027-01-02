@@ -20,6 +20,7 @@ export function MessageTabs({ box }: { box: MessageBox }) {
 				<Link
 					aria-current={value === box ? "page" : undefined}
 					className={pillClass(value === box)}
+					data-tab={value}
 					href={BOX_PATHS[value]}
 					key={value}
 				>

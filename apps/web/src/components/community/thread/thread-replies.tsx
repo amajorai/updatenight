@@ -10,6 +10,7 @@ import type {
 import { cn } from "@updatenight/ui/lib/utils";
 import { type ReactNode, useEffect, useRef, useState } from "react";
 import { toast } from "sonner";
+import { TabSlide } from "@/src/components/motion/tab-slide";
 import { apiGet } from "@/src/lib/api";
 import {
 	type GoneWhy,
@@ -211,7 +212,9 @@ export function ThreadReplies({
 	const stored = pages[key];
 	const base = stored ?? pages[firstKey] ?? initial;
 	const page = withSentReplies(base, direct);
-	const rows = page.items.filter((reply) => replyShown(reply, sent, gone));
+	const shownOf = (items: typeof page.items) =>
+		items.filter((reply) => replyShown(reply, sent, gone));
+	const rows = shownOf(page.items);
 	const standing = page.total - page.items.length + rows.length;
 	const left = repliesLeft(base);
 	const viewFailed = failed === key && !stored;
@@ -298,48 +301,62 @@ export function ThreadReplies({
 		}
 	}
 
+	const listOf = (replies: typeof rows, old: boolean) => (
+		<ol
+			aria-busy={old}
+			aria-label="Replies"
+			className={cn("space-y-6 transition-opacity", old && "opacity-60")}
+		>
+			{replies.map((reply) => (
+				<ReplyRow
+					fresh={sentIds.has(reply.post.id)}
+					gone={gone}
+					inDock={!closed}
+					key={reply.post.id}
+					known={known}
+					onGone={forget}
+					reply={reply}
+					sent={sent}
+					viewer={viewer}
+				/>
+			))}
+		</ol>
+	);
+
+	/** The replies in the other order, as a tap on it shows them at first. */
+	const besideOf = (order: string) => {
+		const other =
+			pages[
+				replyViewHref("", {
+					show,
+					sort: order === "newest" ? "newest" : "top",
+				})
+			];
+		const shown = withSentReplies(other ?? pages[firstKey] ?? initial, direct);
+		return listOf(shownOf(shown.items), !other);
+	};
+
 	const listAndBar = (
 		<>
-			{viewFailed && (
-				<RepliesFailed onRetry={() => setFailed(null)} show={show} />
-			)}
-			{filtered && stored && rows.length === 0 && left === 0 && (
-				<NoReplies show={show} />
-			)}
-			{rows.length > 0 && !viewFailed && (
-				<ol
-					aria-busy={changing}
-					aria-label="Replies"
-					className={cn(
-						"space-y-6 transition-opacity",
-						changing && "opacity-60"
-					)}
-				>
-					{rows.map((reply) => (
-						<ReplyRow
-							fresh={sentIds.has(reply.post.id)}
-							gone={gone}
-							inDock={!closed}
-							key={reply.post.id}
-							known={known}
-							onGone={forget}
-							reply={reply}
-							sent={sent}
-							viewer={viewer}
-						/>
-					))}
-				</ol>
-			)}
-			{left > 0 && stored && (
-				<button
-					className={cn(MORE, "mt-6 ml-[52px]")}
-					disabled={loading}
-					onClick={showMore}
-					type="button"
-				>
-					{loading ? "Loading..." : moreRepliesLabel(left)}
-				</button>
-			)}
+			<TabSlide name="replies" peek={besideOf} value={sort}>
+				{viewFailed && (
+					<RepliesFailed onRetry={() => setFailed(null)} show={show} />
+				)}
+				{filtered && stored && rows.length === 0 && left === 0 && (
+					<NoReplies show={show} />
+				)}
+				{rows.length > 0 && !viewFailed && listOf(rows, changing)}
+				{left > 0 && stored && (
+					<button
+						className={cn(MORE, "mt-6 ml-[52px]")}
+						disabled={loading}
+						onClick={showMore}
+						type="button"
+					>
+						{loading ? "Loading..." : moreRepliesLabel(left)}
+					</button>
+				)}
+			</TabSlide>
 			{!closed && (
 				<FloatingComposer
 					onSent={counted}

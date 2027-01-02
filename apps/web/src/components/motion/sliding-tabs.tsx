@@ -111,6 +111,7 @@ export function SlidingTabs({
 								? "text-background"
 								: "text-foreground/65 hover:text-foreground"
 						)}
+						data-tab={tab.value}
 						href={tab.href}
 						key={tab.value}
 						onClick={(event) => {

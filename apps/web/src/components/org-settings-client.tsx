@@ -2,12 +2,7 @@
 
 import { buttonVariants } from "@updatenight/ui/components/button";
 import { EmptyState } from "@updatenight/ui/components/empty";
-import {
-	Tabs,
-	TabsContent,
-	TabsList,
-	TabsTrigger,
-} from "@updatenight/ui/components/tabs";
+import { Tabs, TabsList, TabsTrigger } from "@updatenight/ui/components/tabs";
 import { UserAvatar } from "@updatenight/ui/components/user-avatar";
 import { VerifiedBadge } from "@updatenight/ui/components/verified-badge";
 import { ArrowUpRight } from "lucide-react";
@@ -19,6 +14,7 @@ import {
 	PRIMARY_ACTION,
 	SECONDARY_ACTION,
 } from "@/src/components/gallery/gallery-classes";
+import { TabPanels } from "@/src/components/motion/tab-panels";
 import { PageShell } from "@/src/components/page-shell";
 import { SignInLink } from "@/src/components/sign-in-link";
 import { authClient } from "@/src/lib/auth-client";
@@ -210,42 +206,57 @@ export function OrgSettingsClient() {
 					</TabsList>
 				</div>
 
-				<TabsContent value="general">
-					<GeneralTab
-						currentRole={currentRole}
-						onOrgUpdated={handleOrgUpdated}
-						org={org}
-					/>
-				</TabsContent>
-
-				<TabsContent value="members">
-					<MembersTab
-						currentRole={currentRole}
-						currentUserId={session.user.id}
-						onOrgUpdated={handleOrgUpdated}
-						org={org}
-					/>
-				</TabsContent>
-
-				<TabsContent value="invitations">
-					<InvitationsTab
-						currentRole={currentRole}
-						onOrgUpdated={handleOrgUpdated}
-						org={org}
-					/>
-				</TabsContent>
-
-				<TabsContent value="domains">
-					<DomainsTab currentRole={currentRole} orgId={org.id} />
-				</TabsContent>
-
-				<TabsContent value="jobs">
-					<TeamJobsTab
-						currentRole={currentRole}
-						orgId={org.id}
-						orgSlug={org.slug}
-					/>
-				</TabsContent>
+				<TabPanels
+					name="publisher-settings"
+					panels={[
+						{
+							content: (
+								<GeneralTab
+									currentRole={currentRole}
+									onOrgUpdated={handleOrgUpdated}
+									org={org}
+								/>
+							),
+							value: "general",
+						},
+						{
+							content: (
+								<MembersTab
+									currentRole={currentRole}
+									currentUserId={session.user.id}
+									onOrgUpdated={handleOrgUpdated}
+									org={org}
+								/>
+							),
+							value: "members",
+						},
+						{
+							content: (
+								<InvitationsTab
+									currentRole={currentRole}
+									onOrgUpdated={handleOrgUpdated}
+									org={org}
+								/>
+							),
+							value: "invitations",
+						},
+						{
+							content: <DomainsTab currentRole={currentRole} orgId={org.id} />,
+							value: "domains",
+						},
+						{
+							content: (
+								<TeamJobsTab
+									currentRole={currentRole}
+									orgId={org.id}
+									orgSlug={org.slug}
+								/>
+							),
+							value: "jobs",
+						},
+					]}
+					value={tab}
+				/>
 			</Tabs>
 		</PageShell>
 	);

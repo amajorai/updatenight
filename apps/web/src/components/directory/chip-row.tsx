@@ -12,19 +12,26 @@ export function ChipRow({
 	children,
 	className,
 	label,
+	tabs = false,
 }: {
 	/** Changes whenever the chosen pill changes. */
 	active?: string;
 	children: ReactNode;
 	className?: string;
 	label: string;
+	/** What is under the row slides with it on a phone (motion/tab-slide). */
+	tabs?: boolean;
 }) {
 	const ref = useRef<HTMLElement>(null);
 
 	useEffect(() => {
 		const row = ref.current;
 		const chosen = row?.querySelector<HTMLElement>("[aria-current]");
-		if (!(row && chosen) || row.scrollWidth <= row.clientWidth) {
+		if (
+			!(row && chosen) ||
+			row.scrollWidth <= row.clientWidth ||
+			row.dataset.sliding
+		) {
 			return;
 		}
 		const left =
@@ -38,7 +45,12 @@ export function ChipRow({
 	}, [active]);
 
 	return (
-		<nav aria-label={label} className={className} ref={ref}>
+		<nav
+			aria-label={label}
+			className={className}
+			data-tab-row={tabs ? "" : undefined}
+			ref={ref}
+		>
 			{children}
 		</nav>
 	);

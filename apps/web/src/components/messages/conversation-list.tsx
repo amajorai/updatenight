@@ -23,6 +23,7 @@ import {
 	mergeList,
 	messageError,
 } from "@/src/lib/messages";
+import { ConversationsSlide } from "./conversations-slide";
 import { conversationLists } from "./message-state";
 import { usePoll } from "./use-poll";
 
@@ -166,32 +167,34 @@ export function ConversationList({
 	return (
 		<>
 			<PullToRefresh onRefresh={refresh} what="your messages" />
-			{shown.items.length === 0 ? (
-				<NoConversations box={box} />
-			) : (
-				<ul className="space-y-0.5">
-					{shown.items.map((item) => (
-						<ConversationRow item={item} key={item.id} />
-					))}
-				</ul>
-			)}
-			{shown.nextBefore && (
-				<div className="mt-6 flex flex-col items-center gap-2">
-					<button
-						className={SECONDARY_ACTION}
-						disabled={loading}
-						onClick={loadMore}
-						type="button"
-					>
-						{loading ? "Loading…" : "Load more"}
-					</button>
-					{failure && (
-						<p className="text-[13.5px] text-destructive" role="alert">
-							{failure}
-						</p>
-					)}
-				</div>
-			)}
+			<ConversationsSlide box={box}>
+				{shown.items.length === 0 ? (
+					<NoConversations box={box} />
+				) : (
+					<ul className="space-y-0.5">
+						{shown.items.map((item) => (
+							<ConversationRow item={item} key={item.id} />
+						))}
+					</ul>
+				)}
+				{shown.nextBefore && (
+					<div className="mt-6 flex flex-col items-center gap-2">
+						<button
+							className={SECONDARY_ACTION}
+							disabled={loading}
+							onClick={loadMore}
+							type="button"
+						>
+							{loading ? "Loading…" : "Load more"}
+						</button>
+						{failure && (
+							<p className="text-[13.5px] text-destructive" role="alert">
+								{failure}
+							</p>
+						)}
+					</div>
+				)}
+			</ConversationsSlide>
 		</>
 	);
 }

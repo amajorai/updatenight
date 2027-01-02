@@ -27,8 +27,8 @@ import { NetworkLayout } from "@/src/components/network-layout";
 import { ShareStackAction } from "@/src/components/stacks/share-stack-action";
 import { SharedStacksSection } from "@/src/components/stacks/shared-stacks-section";
 import { LogoTile } from "@/src/components/stacks/stack-card";
-import { StacksHeader } from "@/src/components/stacks/stacks-header";
 import { StacksRail } from "@/src/components/stacks/stacks-rail";
+import { StacksTabs } from "@/src/components/stacks/stacks-tabs";
 import { useSharedStacks } from "@/src/components/stacks/use-shared-stacks";
 import { YourStackSkeleton } from "@/src/components/stacks/your-stack-skeleton";
 import {
@@ -137,12 +137,7 @@ export function YourStack() {
 
 	return (
 		<NetworkLayout active="stacks" rightRail={<StacksRail />}>
-			<StacksHeader
-				current="yours"
-				subtitle="The tools you picked, ready to hand to your coding agent or share."
-			/>
-
-			<div className="mt-8">
+			<StacksTabs current="yours">
 				{hydrated ? null : <YourStackSkeleton />}
 				<div hidden={!hydrated}>
 					{items.length === 0 ? (
@@ -319,7 +314,7 @@ export function YourStack() {
 						</div>
 					)}
 				</div>
-			</div>
+			</StacksTabs>
 
 			<Credenza onOpenChange={setPreviewOpen} open={previewOpen}>
 				<CredenzaContent className="gap-4 sm:max-w-2xl">

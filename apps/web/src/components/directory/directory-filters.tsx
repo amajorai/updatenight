@@ -3,11 +3,11 @@ import { Search, X } from "lucide-react";
 import Link from "next/link";
 import { ChipRow } from "@/src/components/directory/chip-row";
 import { DirectoryCategoryDrawer } from "@/src/components/directory/directory-category-drawer";
+import { DirectoryTypeRow } from "@/src/components/directory/directory-type-row";
 import { pillClass } from "@/src/components/gallery/gallery-classes";
 import {
 	type ComponentsView,
 	DIRECTORY_PATH,
-	DIRECTORY_TYPES,
 	type DirectorySort,
 	type DirectoryType,
 	type DirectoryTypeId,
@@ -48,37 +48,13 @@ export function DirectoryFilters({
 	return (
 		<div className="mb-8 space-y-4">
 			<div className="flex flex-col gap-3 lg:flex-row lg:items-center lg:justify-between">
-				<ChipRow
-					active={type.id}
-					className="-mx-4 flex gap-1.5 overflow-x-auto px-4 [scrollbar-width:none] sm:mx-0 sm:flex-wrap sm:px-0"
-					label="Filter by type"
-				>
-					{DIRECTORY_TYPES.map((option) => {
-						const on = option.id === type.id;
-						const count = counts[option.id];
-						return (
-							<Link
-								aria-current={on ? "page" : undefined}
-								className={pillClass(on)}
-								href={directoryHref({ type: option.id, category, q, sort })}
-								key={option.id}
-								scroll={false}
-							>
-								{option.label}
-								{count !== undefined && (
-									<span
-										className={cn(
-											"tabular-nums",
-											on ? "text-background/70" : "text-foreground/60"
-										)}
-									>
-										{count.toLocaleString("en-US")}
-									</span>
-								)}
-							</Link>
-						);
-					})}
-				</ChipRow>
+				<DirectoryTypeRow
+					category={category}
+					counts={counts}
+					q={q}
+					sort={sort}
+					type={type.id}
+				/>
 				<form
 					action={DIRECTORY_PATH}
 					className="flex h-10 w-full items-center gap-2 rounded-full bg-frame pr-1.5 pl-4 lg:max-w-sm"

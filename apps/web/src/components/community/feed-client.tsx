@@ -36,6 +36,7 @@ import {
 	withServerPage,
 } from "./feed-live/feed-pages";
 import { FeedFoot, FeedRows, type FeedStatus } from "./feed-live/feed-rows";
+import { FeedSlide } from "./feed-live/feed-slide";
 import { feedView } from "./feed-live/feed-view";
 import { TabsWithNewPosts } from "./feed-live/new-posts-pill";
 import { PullToRefresh } from "./feed-live/pull-to-refresh";
@@ -422,9 +423,7 @@ export function FeedClient({
 				/>
 			</TabsWithNewPosts>
 
-			{/* On a phone the rows reach a little into the page margin, so the
-			    words keep their width beside the pictures. */}
-			<div className="-mx-2 mt-5 sm:mx-0">
+			<FeedSlide sort={sort}>
 				{forYou && (
 					<ForYouFeed
 						authenticated={Boolean(viewer)}
@@ -481,7 +480,7 @@ export function FeedClient({
 						title="No posts yet"
 					/>
 				)}
-			</div>
+			</FeedSlide>
 			{/* Visitors read the feed. Only a signed-in person gets the composer. */}
 			{viewer && (
 				<FloatingComposer

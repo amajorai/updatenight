@@ -26,6 +26,7 @@ import {
 	useState,
 } from "react";
 import { SlidingTabs } from "@/src/components/motion/sliding-tabs";
+import { TabSlide } from "@/src/components/motion/tab-slide";
 import { NextAgentImage } from "@/src/components/next-agent-image";
 import { describeChatError } from "@/src/lib/ai-chat-error";
 import { requireConnection, useOnline } from "@/src/lib/offline/use-online";
@@ -35,11 +36,6 @@ import {
 	actionResultParts,
 	isWaitingForApproval,
 	type PendingAction,
-	parseSettledStore,
-	putSettled,
-	SETTLED_STORAGE_KEY,
-	type SettledAction,
-	type SettledStore,
 	shouldTellModel,
 } from "./agent-actions";
 import { agentChatUrl, fetchConversation } from "./agent-api";
@@ -53,6 +49,7 @@ import { SLOTS, STARTERS } from "./popup-slots";
 import { withSavedMessages } from "./saved-messages";
 import { useSendAsked } from "./use-asked";
 import { ChatPicturesContext, useChatPictures } from "./use-chat-pictures";
+import { useSettledStore } from "./use-settled-store";
 import { useShownMessages } from "./use-shown-messages";
 
 export type AgentTab = "chat" | "history" | "activity";
@@ -65,32 +62,6 @@ const TABS = [
 
 const iconButton =
 	"flex size-8 shrink-0 items-center justify-center rounded-full text-muted-foreground outline-none transition-colors hover:bg-muted hover:text-foreground focus-visible:ring-2 focus-visible:ring-ring aria-expanded:bg-muted aria-expanded:text-foreground [&_svg]:size-[18px]";
-
-/** The settled actions of this browser, read once and written on change. */
-function useSettledStore() {
-	const [settled, setSettled] = useState<SettledStore>({});
-	useEffect(() => {
-		try {
-			setSettled(
-				parseSettledStore(window.localStorage.getItem(SETTLED_STORAGE_KEY))
-			);
-		} catch {
-			// Storage is off: settled lines last for this page only.
-		}
-	}, []);
-	const settle = useCallback((actionId: string, value: SettledAction) => {
-		setSettled((current) => {
-			const next = putSettled(current, actionId, value, Date.now());
-			try {
-				window.localStorage.setItem(SETTLED_STORAGE_KEY, JSON.stringify(next));
-			} catch {
-				// Kept in memory only.
-			}
-			return next;
-		});
-	}, []);
-	return { settled, settle };
-}
 
 export interface AgentPopupProps {
 	/** Questions from the composer dock that are not sent yet. */
@@ -355,8 +326,25 @@ export default function AgentPopup({
 			/>
 		</>
 	);
-	let view =
-		openChat.loading === "idle" ? (
+	const viewOf = (which: string) => {
+		if (which === "activity") {
+			return <ActivityList />;
+		}
+		if (which === "history") {
+			return (
+				<HistoryList
+					activeId={chatId}
+					onDeleted={(id) => {
+						if (id === chatId) {
+							newChat();
+							setTab("history");
+						}
+					}}
+					onOpen={reopen}
+				/>
+			);
+		}
+		return openChat.loading === "idle" ? (
 			conversation
 		) : (
 			<ChatLoading
@@ -365,22 +353,7 @@ export default function AgentPopup({
 				onRetry={openChat.retry}
 			/>
 		);
-	if (tab === "activity") {
-		view = <ActivityList />;
-	} else if (tab === "history") {
-		view = (
-			<HistoryList
-				activeId={chatId}
-				onDeleted={(id) => {
-					if (id === chatId) {
-						newChat();
-						setTab("history");
-					}
-				}}
-				onOpen={reopen}
-			/>
-		);
-	}
+	};
 	const body = (
 		<div
 			className="flex min-h-0 flex-1 flex-col"
@@ -388,7 +361,9 @@ export default function AgentPopup({
 		>
 			<PageContextProvider value={pageContext.state}>
 				<ChatPicturesContext.Provider value={pictures.state}>
-					{view}
+					<TabSlide fill name="agent" peek={viewOf} value={tab}>
+						{viewOf(tab)}
+					</TabSlide>
 				</ChatPicturesContext.Provider>
 			</PageContextProvider>
 		</div>

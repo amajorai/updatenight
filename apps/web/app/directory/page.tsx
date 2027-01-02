@@ -13,9 +13,11 @@ import { HomeSpotlight } from "@/src/components/home/home-spotlight";
 import { InfiniteList } from "@/src/components/infinite-list";
 import { JsonLd } from "@/src/components/json-ld";
 import { ListingError } from "@/src/components/listing-error";
+import { TabSlide } from "@/src/components/motion/tab-slide";
 import { PageHeader } from "@/src/components/page-header";
 import { PAGE_FRAME, PAGE_TOP } from "@/src/components/page-shell";
 import { PullToReload } from "@/src/components/pull-to-reload";
+import { DirectoryListSample } from "@/src/components/route-loading";
 import { ListShare } from "@/src/components/share/list-share";
 import {
 	type ComponentsView,
@@ -321,125 +323,136 @@ export default async function DirectoryPage({
 				view={view}
 			/>
 
-			{/* The count of the list, its order and, on Components, the switch
-			    between its libraries and every component. The switch stays over
-			    an empty list, so a search that finds no library can try the
-			    components. On a phone the count and the order share the first
-			    line and the switch takes the second. */}
-			{(shown > 0 || type.id === "components") && (
-				<div className="mb-5 flex flex-wrap items-center gap-x-2 gap-y-3">
-					<h2 className="mr-auto text-[13.5px] text-foreground/60 tabular-nums">
-						{shown > 0 && countLine}
-					</h2>
-					{type.id === "components" && (
-						<div className="order-last w-full sm:order-none sm:w-auto">
-							<ComponentsViewSwitch
-								category={category}
-								q={q}
+			<TabSlide name="directory" peek={<DirectoryListSample />} value={type.id}>
+				{/* The count of the list, its order and, on Components, the switch
+				    between its libraries and every component. The switch stays over
+				    an empty list, so a search that finds no library can try the
+				    components. On a phone the count and the order share the first
+				    line and the switch takes the second. */}
+				{(shown > 0 || type.id === "components") && (
+					<div className="mb-5 flex flex-wrap items-center gap-x-2 gap-y-3">
+						<h2 className="mr-auto text-[13.5px] text-foreground/60 tabular-nums">
+							{shown > 0 && countLine}
+						</h2>
+						{type.id === "components" && (
+							<div className="order-last w-full sm:order-none sm:w-auto">
+								<ComponentsViewSwitch
+									category={category}
+									q={q}
+									sort={sort}
+									view={view}
+								/>
+							</div>
+						)}
+						{shown > 0 && (
+							<DirectorySortMenu
+								options={sorts.map((value) => ({
+									value,
+									label: DIRECTORY_SORT_LABELS[value],
+									href: directoryHref({
+										type: type.id,
+										view,
+										category,
+										q,
+										sort: value,
+									}),
+								}))}
 								sort={sort}
-								view={view}
 							/>
-						</div>
-					)}
-					{shown > 0 && (
-						<DirectorySortMenu
-							options={sorts.map((value) => ({
-								value,
-								label: DIRECTORY_SORT_LABELS[value],
-								href: directoryHref({
-									type: type.id,
-									view,
-									category,
-									q,
-									sort: value,
-								}),
-							}))}
-							sort={sort}
-						/>
-					)}
-				</div>
-			)}
+						)}
+					</div>
+				)}
 
-			{data.sponsors.length > 0 && (
-				<section
-					aria-label="Sponsored"
-					className="mb-9 grid grid-cols-1 gap-x-5 gap-y-9 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4"
-				>
-					{data.sponsors.map((entry) => (
-						<CatalogEntryCard
-							entry={entry}
-							feedback="directory"
-							key={`sponsor-${entry._id}`}
-						/>
-					))}
-				</section>
-			)}
+				{data.sponsors.length > 0 && (
+					<section
+						aria-label="Sponsored"
+						className="mb-9 grid grid-cols-1 gap-x-5 gap-y-9 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4"
+					>
+						{data.sponsors.map((entry) => (
+							<CatalogEntryCard
+								entry={entry}
+								feedback="directory"
+								key={`sponsor-${entry._id}`}
+							/>
+						))}
+					</section>
+				)}
 
-			{shown === 0 ? (
-				<EmptyState
-					action={
-						page > 1 && (
-							<Link
-								className={pillClass(false)}
-								href={directoryHref({ type: type.id, view, category, q, sort })}
-							>
-								Go to the first page
-							</Link>
-						)
-					}
-					title={emptyDirectoryTitle({
-						category: listCategory,
-						noun,
-						page,
-						q,
-						total: data.total,
-					})}
+				{shown === 0 ? (
+					<EmptyState
+						action={
+							page > 1 && (
+								<Link
+									className={pillClass(false)}
+									href={directoryHref({
+										type: type.id,
+										view,
+										category,
+										q,
+										sort,
+									})}
+								>
+									Go to the first page
+								</Link>
+							)
+						}
+						title={emptyDirectoryTitle({
+							category: listCategory,
+							noun,
+							page,
+							q,
+							total: data.total,
+						})}
+					/>
+				) : (
+					<InfiniteList
+						className="grid grid-cols-1 gap-x-5 gap-y-9 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4"
+						// A new list for every filter: pages loaded for one never stay
+						// under another.
+						key={[type.id, view, category, q, sort].join("|")}
+						loadPage={loadDirectoryPage.bind(null, BUILD_ID, {
+							category,
+							q,
+							sort,
+							type: type.id,
+							view,
+						})}
+						nextHref={directoryHref({
+							type: type.id,
+							view,
+							category,
+							q,
+							sort,
+							page: page + 1,
+						})}
+						noun={noun}
+						page={page}
+						pages={data.pages}
+					>
+						{data.items.map((entry) => (
+							<EntryCard
+								entry={entry}
+								feedback="directory"
+								key={entry._id}
+								showChanged={showChanged}
+							/>
+						))}
+						{data.components.map((component) => (
+							<ComponentListCard
+								feedback="directory"
+								key={component.entry._id}
+								showChanged={showChanged}
+								{...component}
+							/>
+						))}
+					</InfiniteList>
+				)}
+
+				<ListShare
+					path={directoryHref({ type: type.id, view })}
+					title={title}
 				/>
-			) : (
-				<InfiniteList
-					className="grid grid-cols-1 gap-x-5 gap-y-9 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4"
-					// A new list for every filter: pages loaded for one never stay
-					// under another.
-					key={[type.id, view, category, q, sort].join("|")}
-					loadPage={loadDirectoryPage.bind(null, BUILD_ID, {
-						category,
-						q,
-						sort,
-						type: type.id,
-						view,
-					})}
-					nextHref={directoryHref({
-						type: type.id,
-						view,
-						category,
-						q,
-						sort,
-						page: page + 1,
-					})}
-					noun={noun}
-					page={page}
-					pages={data.pages}
-				>
-					{data.items.map((entry) => (
-						<EntryCard
-							entry={entry}
-							feedback="directory"
-							key={entry._id}
-							showChanged={showChanged}
-						/>
-					))}
-					{data.components.map((component) => (
-						<ComponentListCard
-							feedback="directory"
-							key={component.entry._id}
-							showChanged={showChanged}
-							{...component}
-						/>
-					))}
-				</InfiniteList>
-			)}
-
-			<ListShare path={directoryHref({ type: type.id, view })} title={title} />
+			</TabSlide>
 		</div>
 	);
 }

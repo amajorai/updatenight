@@ -1,12 +1,9 @@
 "use client";
 
-import {
-	Tabs,
-	TabsContent,
-	TabsList,
-	TabsTrigger,
-} from "@updatenight/ui/components/tabs";
+import { Tabs, TabsList, TabsTrigger } from "@updatenight/ui/components/tabs";
+import { useState } from "react";
 import { PRIMARY_ACTION } from "@/src/components/gallery/gallery-classes";
+import { TabPanels } from "@/src/components/motion/tab-panels";
 import { AGENT_CLIENTS, agentSetup } from "@/src/lib/agent-onboarding";
 import { AgentLogo } from "./agent-logo";
 import { CopyBlock } from "./copy-block";
@@ -17,6 +14,7 @@ import { CopyBlock } from "./copy-block";
  * so it never widens the dialog.
  */
 export function AgentSetupTabs({ url }: { url: string }) {
+	const [chosen, setChosen] = useState<string>(AGENT_CLIENTS[0]);
 	const setups = AGENT_CLIENTS.map((client) => ({
 		client,
 		...agentSetup(client, url),
@@ -25,7 +23,8 @@ export function AgentSetupTabs({ url }: { url: string }) {
 		<Tabs
 			className="min-w-0"
 			data-swipe-tabs=""
-			defaultValue={AGENT_CLIENTS[0]}
+			onValueChange={(value) => setChosen(String(value))}
+			value={chosen}
 		>
 			<TabsList className="w-full min-w-0 max-w-full justify-start overflow-x-auto [scrollbar-width:none]">
 				{setups.map((setup) => (
@@ -39,23 +38,33 @@ export function AgentSetupTabs({ url }: { url: string }) {
 					</TabsTrigger>
 				))}
 			</TabsList>
-			{setups.map((setup) => (
-				<TabsContent
-					className="grid min-w-0 gap-2 pt-1"
-					key={setup.client}
-					value={setup.client}
-				>
-					{setup.install && (
-						<a className={`${PRIMARY_ACTION} w-fit`} href={setup.install.href}>
-							{setup.install.label}
-						</a>
-					)}
-					<p className="text-[13px] text-foreground/60 leading-5">
-						{setup.where}
-					</p>
-					<CopyBlock label={`Copy ${setup.label} setup`} text={setup.text} />
-				</TabsContent>
-			))}
+			<TabPanels
+				className="grid min-w-0 gap-2 pt-1"
+				name="agent-setup"
+				panels={setups.map((setup) => ({
+					content: (
+						<>
+							{setup.install && (
+								<a
+									className={`${PRIMARY_ACTION} w-fit`}
+									href={setup.install.href}
+								>
+									{setup.install.label}
+								</a>
+							)}
+							<p className="text-[13px] text-foreground/60 leading-5">
+								{setup.where}
+							</p>
+							<CopyBlock
+								label={`Copy ${setup.label} setup`}
+								text={setup.text}
+							/>
+						</>
+					),
+					value: setup.client,
+				}))}
+				value={chosen}
+			/>
 		</Tabs>
 	);
 }

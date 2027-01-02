@@ -10,8 +10,8 @@ import {
 } from "@/src/components/gallery/gallery-classes";
 import { NetworkLayout } from "@/src/components/network-layout";
 import { StackCard } from "@/src/components/stacks/stack-card";
-import { StacksHeader } from "@/src/components/stacks/stacks-header";
 import { StacksRail } from "@/src/components/stacks/stacks-rail";
+import { StacksTabs } from "@/src/components/stacks/stacks-tabs";
 import { sectionRobots } from "@/src/lib/community-sections-data";
 import { communityListMetadata } from "@/src/lib/seo/community-metadata";
 import type { ListMetadataInput, SearchParams } from "@/src/lib/seo/metadata";
@@ -79,82 +79,80 @@ export default async function StacksPage({
 
 	return (
 		<NetworkLayout active="stacks" rightRail={<StacksRail />}>
-			<StacksHeader
-				current="all"
-				subtitle="What well-known builders use, and the stacks people here share. Add a whole stack to yours in one go."
-			/>
-
-			{directory === null && (
-				<div className="mt-10">
+			<StacksTabs current="all">
+				{directory === null && (
 					<ErrorState
 						description="We could not load the stacks right now. Try again in a moment."
 						title="The stacks did not load"
 					/>
-				</div>
-			)}
+				)}
 
-			{known.length > 0 && (
-				<section aria-labelledby="known-stacks" className="mt-10">
-					<h2 className={SECTION_TITLE} id="known-stacks">
-						Known builders
-					</h2>
-					<p className="mt-1 text-[13px] text-foreground/60">
-						Gathered from their own videos, posts, talks and setup pages. Each
-						stack links its sources.
-					</p>
-					<div className={`mt-4 ${CARD_GRID}`}>
-						{known.map((stack) => (
-							<StackCard key={stack.id} stack={stack} />
-						))}
-					</div>
-				</section>
-			)}
-
-			{showCommunity && (
-				<section aria-labelledby="community-stacks" className="mt-12">
-					<h2 className={SECTION_TITLE} id="community-stacks">
-						{before ? "Older stacks" : "From the community"}
-					</h2>
-					{community.length > 0 ? (
+				{known.length > 0 && (
+					<section aria-labelledby="known-stacks">
+						<h2 className={SECTION_TITLE} id="known-stacks">
+							Known builders
+						</h2>
+						<p className="mt-1 text-[13px] text-foreground/60">
+							Gathered from their own videos, posts, talks and setup pages. Each
+							stack links its sources.
+						</p>
 						<div className={`mt-4 ${CARD_GRID}`}>
-							{community.map((stack) => (
+							{known.map((stack) => (
 								<StackCard key={stack.id} stack={stack} />
 							))}
 						</div>
-					) : (
-						<div className="mt-4">
-							<EmptyState
-								actionHref={YOUR_STACK_PATH}
-								actionLabel="Build your stack"
-								description="Shared stacks you choose to list show up here."
-								icon={Layers}
-								title={before ? "No older stacks" : "No shared stacks yet"}
-							/>
-						</div>
-					)}
-					{(nextBefore || before) && (
-						<nav
-							aria-label="More stacks"
-							className="mt-8 flex flex-wrap items-center gap-2"
-						>
-							{before && (
-								<Link className={SECONDARY_ACTION} href="/stacks">
-									Newest stacks
-								</Link>
-							)}
-							{nextBefore && (
-								<Link
-									className={SECONDARY_ACTION}
-									href={`/stacks?before=${encodeURIComponent(nextBefore)}`}
-								>
-									Older stacks
-									<ArrowRight aria-hidden="true" className="size-4" />
-								</Link>
-							)}
-						</nav>
-					)}
-				</section>
-			)}
+					</section>
+				)}
+
+				{showCommunity && (
+					<section
+						aria-labelledby="community-stacks"
+						className={known.length > 0 ? "mt-12" : undefined}
+					>
+						<h2 className={SECTION_TITLE} id="community-stacks">
+							{before ? "Older stacks" : "From the community"}
+						</h2>
+						{community.length > 0 ? (
+							<div className={`mt-4 ${CARD_GRID}`}>
+								{community.map((stack) => (
+									<StackCard key={stack.id} stack={stack} />
+								))}
+							</div>
+						) : (
+							<div className="mt-4">
+								<EmptyState
+									actionHref={YOUR_STACK_PATH}
+									actionLabel="Build your stack"
+									description="Shared stacks you choose to list show up here."
+									icon={Layers}
+									title={before ? "No older stacks" : "No shared stacks yet"}
+								/>
+							</div>
+						)}
+						{(nextBefore || before) && (
+							<nav
+								aria-label="More stacks"
+								className="mt-8 flex flex-wrap items-center gap-2"
+							>
+								{before && (
+									<Link className={SECONDARY_ACTION} href="/stacks">
+										Newest stacks
+									</Link>
+								)}
+								{nextBefore && (
+									<Link
+										className={SECONDARY_ACTION}
+										href={`/stacks?before=${encodeURIComponent(nextBefore)}`}
+									>
+										Older stacks
+										<ArrowRight aria-hidden="true" className="size-4" />
+									</Link>
+								)}
+							</nav>
+						)}
+					</section>
+				)}
+			</StacksTabs>
 		</NetworkLayout>
 	);
 }

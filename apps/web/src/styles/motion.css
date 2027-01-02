@@ -119,6 +119,51 @@
 	transition: color var(--motion-open) var(--motion-ease);
 }
 
+/* On a phone the page moves sideways with a finger on its tabs (lib/tab-slide):
+   the browser keeps up and down, and lists that scroll sideways by themselves
+   still do. */
+@media (max-width: 639.98px) {
+	[data-swipe-tabs],
+	main:has([data-swipe-tabs]) {
+		touch-action: pan-y pinch-zoom;
+	}
+}
+/* The copy of the old tab is a still picture. */
+[data-tab-leaving] * {
+	animation: none !important;
+	transition: none !important;
+}
+/* While the mark moves, every tab is a quiet one and the mark, with the words
+   of the tabs in its own colour, is a layer on top of them. */
+[data-tab-mark] {
+	position: absolute;
+	top: 0;
+	left: 0;
+	z-index: 2;
+	pointer-events: none;
+}
+[data-tab-row][data-sliding="on"] [data-tab] {
+	background: var(--tab-off-back) !important;
+	color: var(--tab-off-words) !important;
+}
+[data-tab-row][data-sliding="on"] [data-tab]::after {
+	opacity: 0 !important;
+}
+[data-tab-row][data-sliding="on"] [data-tab] [data-count] {
+	background: var(--foreground);
+	color: var(--background);
+}
+[data-in-mark] [data-count] {
+	background: var(--background);
+	color: var(--foreground);
+}
+[data-tab-row][data-sliding="on"] .un-tabs-pill {
+	visibility: hidden;
+}
+[data-tab-row][data-sliding] :is(.un-tabs-pill, [data-tab], [data-tab] *) {
+	transition: none !important;
+}
+
 /* ---------------------------------------------------------------------------
  * Like (transitions.dev like button): the heart squeezes and springs back,
  * and eight dots spray out of it. The icon sits in a wrapper so the SVG is
