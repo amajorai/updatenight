@@ -1,7 +1,7 @@
 // The part of feature-messages.scenes.mjs that keeps people safe: deleting,
 // blocking, reporting, who may write, and the report as an admin sees it.
 
-import { answer, startOver, talk } from "./feature-messages.people.mjs";
+import { answer, startOver, talk, write } from "./feature-messages.people.mjs";
 import {
 	at,
 	clearOfAsk,
@@ -66,6 +66,43 @@ export const scenes = [
 	},
 	{
 		as: "dee",
+		// The server never hears that the messages were read (#647).
+		name: "delete-unread",
+		play: async ({ context, open, page, shot, site }) => {
+			startOver(site);
+			const { dee, eli } = site.people;
+			await context.route("**/api/messages/conversations/*/read", (route) =>
+				route.abort()
+			);
+			const id = await write(eli, dee, "The first of two.");
+			await answer(eli, id, "The second of two.");
+			const unread = async () =>
+				(await dee.call("GET", "/messages/unread")).messages;
+			await open("/messages");
+			// On a phone the mark of the larger menu is there too, but hidden.
+			const marks = page.getByText("unread").filter({ visible: true });
+			await marks.first().waitFor();
+			await shot("delete-unread-1-mark");
+			await open(`/messages/${id}`);
+			const remove = async (words) => {
+				await pick(page, THEIRS, "Delete for you");
+				await confirm(page, "Delete this message?", "Delete for you");
+				await log(page).getByText(words).waitFor({ state: "hidden" });
+			};
+			await remove("The second of two.");
+			must((await unread()) === 1, "one is still unread, but the mark went");
+			await remove("The first of two.");
+			must((await unread()) === 0, "the mark stays with nothing left to read");
+			await open("/messages");
+			must(
+				(await page.getByText("unread").count()) === 0,
+				"the page still shows something unread"
+			);
+			await shot("delete-unread-2-gone");
+		},
+	},
+	{
+		as: "dee",
 		name: "profile",
 		play: async (scene) => {
 			const { page, shot } = scene;
@@ -110,6 +147,111 @@ export const scenes = [
 			await open(`/messages/${id}`);
 			await page.getByText(`You can't message ${ELI} right now.`).waitFor();
 			await shot("block-4-by-them");
+		},
+	},
+	{
+		as: "dee",
+		// A change here keeps the settings in this tab; the block comes later,
+		// in a conversation (#307).
+		name: "block-after-change",
+		play: async ({ open, page, shot, site }) => {
+			startOver(site);
+			const { dee, eli } = site.people;
+			await talk(eli, dee, LINES.slice(0, 2));
+			await open("/messages");
+			const toSettings = page.getByRole("link", {
+				name: "Who can message you",
+			});
+			await toSettings.click();
+			await page.getByText("You have not blocked anybody.").waitFor();
+			const saved = page.waitForResponse(
+				(answered) =>
+					answered.url().endsWith("/messages/settings") &&
+					answered.request().method() === "PUT"
+			);
+			await page.getByRole("radio", { name: /^People you follow/ }).check();
+			must((await saved).ok(), "the choice was not saved");
+			await page.goBack();
+			await at(page, "/messages");
+			await page.getByRole("link", { name: new RegExp(ELI) }).click();
+			await pick(page, HEAD, "Block");
+			await confirm(page, `Block ${ELI}?`, "Block");
+			await page.getByText(`You blocked ${ELI}.`).waitFor();
+			await page.getByRole("link", { name: "Back to messages" }).click();
+			await page.getByText("No messages yet").waitFor();
+			await toSettings.click();
+			const unblock = page.getByRole("button", { name: `Unblock ${ELI}` });
+			await unblock.waitFor();
+			await unblock.scrollIntoViewIfNeeded();
+			await shot("block-after-change");
+		},
+	},
+	{
+		as: "dee",
+		// The list came with the page, nothing was changed on it before (#536).
+		name: "unblock-fresh",
+		play: async ({ open, page, shot, site }) => {
+			startOver(site);
+			const { dee, eli } = site.people;
+			const id = await talk(eli, dee, LINES.slice(0, 2));
+			await dee.call("PUT", `/messages/conversations/${id}/block`);
+			await open("/account#account-messages");
+			const unblock = page.getByRole("button", { name: `Unblock ${ELI}` });
+			await unblock.scrollIntoViewIfNeeded();
+			await shot("unblock-fresh-1-blocked");
+			await unblock.click();
+			await page.getByText(`${ELI} is unblocked`).waitFor();
+			await page.getByText("You have not blocked anybody.").waitFor();
+			must((await unblock.count()) === 0, "the person is still in the list");
+			await shot("unblock-fresh-2-gone");
+		},
+	},
+	{
+		as: "dee",
+		// The page asks how much is unread, and the answer, from before the
+		// reading, comes after it (#453).
+		name: "read-while-asking",
+		play: async ({ context, open, page, shot, site }) => {
+			startOver(site);
+			const { dee, eli } = site.people;
+			const id = await write(eli, dee, "Read me while the page asks.");
+			const counted = Promise.withResolvers();
+			const read = Promise.withResolvers();
+			let asked = 0;
+			await context.route("**/api/messages/unread", async (route) => {
+				asked += 1;
+				if (asked > 1) {
+					await route.continue();
+					return;
+				}
+				const early = await route.fetch();
+				const body = await early.text();
+				counted.resolve(JSON.parse(body).messages);
+				await read.promise;
+				await page.waitForTimeout(500);
+				await route.fulfill({ body, response: early });
+			});
+			await context.route(
+				"**/api/messages/conversations/*/read",
+				async (route) => {
+					await counted.promise;
+					await route.fulfill({ response: await route.fetch() });
+					read.resolve();
+				}
+			);
+			await open(`/messages/${id}`);
+			await log(page).getByText("Read me while the page asks.").waitFor();
+			must((await counted.promise) === 1, "the early answer has no message");
+			await read.promise;
+			await page.waitForTimeout(3000);
+			must(asked > 1, "the page did not ask again after the reading");
+			await page.getByRole("link", { name: "Back to messages" }).click();
+			await at(page, "/messages");
+			await shot("read-while-asking");
+			must(
+				(await page.getByText("unread").count()) === 0,
+				"the mark stays after the reading"
+			);
 		},
 	},
 	{

@@ -1,5 +1,7 @@
 /** GitHub and the websites a member imports from (feature-imports.scenes.mjs). */
 
+import { todoGithub } from "./feature-todos.github.mjs";
+
 const GITHUB_ID = "4100170";
 const LONG_WORDS =
 	"Reads very long logs from many machines at once, puts them in order, says in plain words what went wrong and which change most likely did it";
@@ -97,7 +99,8 @@ export { GITHUB_ID };
 
 export const answers = {
 	"api.dicebear.com": picture,
-	"api.github.com": github,
+	"api.github.com": async (request) =>
+		(await todoGithub(request)) ?? github(request),
 	"avatars.githubusercontent.com": picture,
 	"github.com": picture,
 	"lena-links.example": () =>

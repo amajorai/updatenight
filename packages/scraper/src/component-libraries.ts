@@ -45,10 +45,11 @@ export {
 } from "./component-libraries-parse.ts";
 
 const COMPONENT_BATCH_SIZE = 3;
+// The database keeps a field that was left empty as null.
 const COMPONENT_LIBRARY_CONFIG_SCHEMA = z.object({
-	homepageUrl: z.string().url().optional(),
+	homepageUrl: z.string().url().nullish(),
 	name: z.string().trim().min(1).max(120),
-	repoUrl: z.string().url().optional(),
+	repoUrl: z.string().url().nullish(),
 });
 type ComponentLibraryConfig = z.infer<typeof COMPONENT_LIBRARY_CONFIG_SCHEMA>;
 type EntryModel = typeof import("@updatenight/db")["Entry"];
