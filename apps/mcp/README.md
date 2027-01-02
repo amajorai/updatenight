@@ -42,8 +42,6 @@ Expand-Archive "$env:TEMP\updatenight-mcp.zip" -DestinationPath "$env:TEMP\updat
 Move-Item "$env:TEMP\updatenight-mcp-bin\updatenight-mcp.exe" "C:\Windows\System32\updatenight-mcp.exe"
 ```
 
-The v0.1.0 release still points at an old API address. Until the next release, set `UPDATENIGHT_API_URL=https://api.updatenight.com` in your terminal and in your host's server config (`"env": { "UPDATENIGHT_API_URL": "https://api.updatenight.com" }`). A build from source already uses it.
-
 ### Option 2: Build from source
 
 ```sh

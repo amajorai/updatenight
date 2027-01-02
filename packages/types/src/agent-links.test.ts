@@ -134,3 +134,136 @@ describe("the names in an answer", () => {
 		expect(parseNameLinks(null)).toEqual([]);
 	});
 });
+
+// The patterns these were read with before. They are slow on long texts, so
+// they only run here, on short ones, to prove the results are equal.
+const AUTHOR_BEFORE = /^(.*?)\s*\(@([A-Za-z0-9_-]+)\)$/;
+const LINK_BEFORE = /\[([^\]\n]+)\]\(([^()\s]+)\)/g;
+const EMPHASIS_BEFORE = /^[*_`]+|[*_`]+$/g;
+const OWN_PAGE = /^\/(?![/\\])/;
+
+function authorBefore(value: string): string[] {
+	const [, name = "", handle = ""] = AUTHOR_BEFORE.exec(value.trim()) ?? [];
+	return handle ? [`@${handle}`, name].filter((text) => text.length > 1) : [];
+}
+
+function writtenBefore(text: string): string[] {
+	return [...text.matchAll(LINK_BEFORE)]
+		.filter(([, , address = ""]) => OWN_PAGE.test(address))
+		.map(([, label = ""]) => label.replace(EMPHASIS_BEFORE, ""))
+		.filter((name) => name.length > 1);
+}
+
+const MOST_SIGNS = 12;
+const STEP = 48_271;
+const ROUND = 2_147_483_647;
+
+/** The same mixed texts on every run. */
+function mixedTexts(signs: string[], count: number): string[] {
+	let seed = count;
+	const below = (limit: number) => {
+		seed = (seed * STEP) % ROUND;
+		return seed % limit;
+	};
+	return Array.from({ length: count }, () =>
+		Array.from(
+			{ length: 1 + below(MOST_SIGNS) },
+			() => signs[below(signs.length)] ?? ""
+		).join("")
+	);
+}
+
+const namesOf = (links: { name: string }[]) => links.map(({ name }) => name);
+const LONG = 100_000;
+const AT_ONCE_MS = 2000;
+const ALL_MS = 30_000;
+
+function atOnce(run: () => unknown) {
+	const start = performance.now();
+	run();
+	expect(performance.now() - start).toBeLessThan(AT_ONCE_MS);
+}
+
+describe("the names read from odd and long texts", () => {
+	it("reads an author as before", () => {
+		const authors = [
+			"Ada Example (@ada)",
+			"Ada   \t (@ada-1_x)",
+			"(@ada)",
+			"Ada (Example) (@ada)",
+			"Ada (@ada) (@bob)",
+			"Ada (@ada",
+			"Ada (@)",
+			"Ada (@a da)",
+			"Ada @ada)",
+			"Ada\nExample (@ada)",
+			"Ada \n (@ada)",
+			"Ada (@ada) ",
+			...mixedTexts(
+				["(@", ")", "(", "@", "ada", "B", "-", " ", "\n", "\r", "\t", "é."],
+				3000
+			),
+		];
+		for (const author of authors) {
+			expect([author, namesOf(namedLinks({ author }))]).toEqual([
+				author,
+				authorBefore(author),
+			]);
+		}
+	});
+
+	it("reads the links of a text as before", () => {
+		const texts = [
+			"Found [**Mail Forge**](/tools/mail-forge).",
+			"[a b](/x) [[cd](/y) [ef]gh](/z) [ij]\n(/k) [lm](/n o) [pq](/r(s))",
+			"[__`code`__](/x) [***](/y) [*a](/z) [ab](//other) [ab](x)",
+			...mixedTexts(
+				["[", "]", "(", ")", "/a", "//", "ab", "*", "_", "`", " ", "\n", "\\"],
+				5000
+			),
+		];
+		for (const text of texts) {
+			expect([text, namesOf(writtenLinks(text))]).toEqual([
+				text,
+				writtenBefore(text),
+			]);
+		}
+	});
+
+	it("keeps a label whole when the name has brackets or backslashes", () => {
+		const links = namedLinks(
+			{ name: "a[b]", path: "/tools/one" },
+			{ name: "c\\]d", path: "/tools/two" },
+			{ name: "e\\", path: "/tools/three" },
+			{ name: "f\\g", path: "/tools/four" }
+		);
+		expect(linkNames("a[b] c\\]d e\\ f\\g", links)).toBe(
+			"[a\\[b\\]](/tools/one) [c\\]d](/tools/two) [e\\\\](/tools/three) [f\\g](/tools/four)"
+		);
+	});
+
+	it(
+		"reads a long text of one repeated sign at once",
+		() => {
+			for (const end of ["", ")"]) {
+				const author = `a${" ".repeat(LONG)}b (@ada${end}`;
+				atOnce(() =>
+					expect(namesOf(namedLinks({ author }))).toEqual(end ? ["@ada"] : [])
+				);
+			}
+			atOnce(() => namedLinks({ author: `${"(@".repeat(LONG)})` }));
+			for (const sign of ["[", "[\\", "[a](", "[a]", "*", "[a**"]) {
+				atOnce(() => writtenLinks(sign.repeat(LONG)));
+			}
+			const marks = `[a${"*".repeat(LONG)}b](/tools/one)`;
+			atOnce(() => expect(namesOf(writtenLinks(marks))).toHaveLength(0));
+			const found = namedLinks({ name: "gridcn", path: "/libraries/gridcn" });
+			atOnce(() =>
+				expect(linkNames(`gridcn ${marks}`, found)).toBe(
+					`[gridcn](/libraries/gridcn) ${marks}`
+				)
+			);
+		},
+		ALL_MS
+	);
+});

@@ -4,7 +4,8 @@ import type { AppEnv } from "../types.ts";
 
 /**
  * What the setup form after checkout has to know about its link: which
- * placement was bought, for which kind of entry, and the entry it shows now.
+ * placement was bought, for which kind of entry, the entry it shows now, and
+ * the details the sponsor saved before.
  * Saving the form is in sponsorships.ts.
  */
 const sponsorshipSetup = new Hono<AppEnv>();
@@ -12,7 +13,19 @@ const sponsorshipSetup = new Hono<AppEnv>();
 const MAX_TOKEN_LENGTH = 200;
 const ENDED = new Set(["canceled", "expired"]);
 
-interface SetupRow {
+/** The sponsor's own details, as the form saves them. */
+const DETAILS = [
+	"adCopy",
+	"companyName",
+	"ctaText",
+	"ctaUrl",
+	"logoUrl",
+	"websiteUrl",
+] as const;
+
+type SavedDetails = Partial<Record<(typeof DETAILS)[number], string>>;
+
+interface SetupRow extends SavedDetails {
 	entryId?: unknown;
 	kind?: string;
 	slot: string;
@@ -24,6 +37,12 @@ interface SetupEntry {
 	kind: string;
 	name: string;
 	slug: string;
+}
+
+function savedDetails(row: SetupRow): SavedDetails {
+	return Object.fromEntries(
+		DETAILS.flatMap((field) => (row[field] ? [[field, row[field]]] : []))
+	);
 }
 
 /** The linked entry, while visitors can see it. */
@@ -59,7 +78,13 @@ sponsorshipSetup.get("/onboard", async (c) => {
 	const { Sponsorship } = await import("@updatenight/db");
 	// Only these fields are read: the buyer's address and the payment stay out.
 	const row = (await Sponsorship.findOne({ onboardToken: token })
-		.select({ entryId: 1, kind: 1, slot: 1, status: 1 })
+		.select({
+			entryId: 1,
+			kind: 1,
+			slot: 1,
+			status: 1,
+			...Object.fromEntries(DETAILS.map((field) => [field, 1])),
+		})
 		.lean()) as SetupRow | null;
 
 	// A deal slot has a token too, and it opens nothing here either.
@@ -73,6 +98,7 @@ sponsorshipSetup.get("/onboard", async (c) => {
 		slot: row.slot,
 		kind: row.kind ?? null,
 		entry: await shownEntry(row.entryId),
+		saved: savedDetails(row),
 	});
 });
 

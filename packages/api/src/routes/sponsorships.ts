@@ -10,6 +10,7 @@ import {
 	PublicWriteLimitError,
 	publicWriteIdentity,
 } from "../lib/public-writes.ts";
+import { entryLink, syncLinkedEntries } from "../lib/sponsor-entry-link.ts";
 import {
 	notifySponsorOnboarded,
 	type OnboardedSponsor,
@@ -46,10 +47,11 @@ const onboardInput = z.object({
 	token: z.string().min(1).max(200),
 	companyName: z.string().trim().max(120).optional(),
 	websiteUrl: webUrl.optional(),
-	logoUrl: webUrl.optional(),
-	ctaText: z.string().trim().max(60).optional(),
-	ctaUrl: webUrl.optional(),
-	adCopy: z.string().trim().max(500).optional(),
+	// The form sends null for a detail it was opened with and left empty.
+	logoUrl: webUrl.nullish(),
+	ctaText: z.string().trim().max(60).nullish(),
+	ctaUrl: webUrl.nullish(),
+	adCopy: z.string().trim().max(500).nullish(),
 	entryId: entryIdSchema.optional(),
 });
 
@@ -307,6 +309,18 @@ function afterUpdate(
 	return merged;
 }
 
+/** What to store: the details that were sent, without those taken back. */
+function storedUpdate(update: Record<string, unknown>) {
+	const sent = Object.entries(update);
+	const taken = sent.filter(([, value]) => value === null);
+	return {
+		...Object.fromEntries(sent.filter(([, value]) => value !== null)),
+		...(taken.length > 0
+			? { $unset: Object.fromEntries(taken.map(([field]) => [field, ""])) }
+			: {}),
+	};
+}
+
 // A field the form left empty is the same as a field it did not send.
 function withoutBlanks(raw: Record<string, unknown>): Record<string, unknown> {
 	return Object.fromEntries(
@@ -314,34 +328,6 @@ function withoutBlanks(raw: Record<string, unknown>): Record<string, unknown> {
 			([, value]) => !(typeof value === "string" && value.trim() === "")
 		)
 	);
-}
-
-// Checks the entry a sponsor wants to link. Only a published entry can be
-// sponsored, and a placement that is sold for one kind takes an entry of
-// that kind.
-async function entryLink(
-	sponsorship: OnboardedSponsorship,
-	entryId: string
-): Promise<
-	{ error: string; status: 400 | 404 } | { update: Record<string, unknown> }
-> {
-	const { Entry } = await import("@updatenight/db");
-	const entry = (await Entry.findOne({ _id: entryId, status: "published" })
-		.select("kind")
-		.lean()) as { kind?: string } | null;
-	if (!entry) {
-		return { error: "Entry not found", status: 404 };
-	}
-	if (!SPONSORSHIP_TIERS[sponsorship.slot]?.perKind) {
-		return { update: {} };
-	}
-	if (sponsorship.kind && entry.kind !== sponsorship.kind) {
-		return {
-			error: `This placement is for a ${sponsorship.kind} entry.`,
-			status: 400,
-		};
-	}
-	return { update: { kind: entry.kind } };
 }
 
 // The onboarding form of a sponsor. The token from the checkout is the only
@@ -386,19 +372,13 @@ sponsorships.post("/onboard", async (c) => {
 		Object.assign(update, link.update);
 	}
 
-	await Sponsorship.findOneAndUpdate({ onboardToken: token }, update);
+	await Sponsorship.findOneAndUpdate(
+		{ onboardToken: token },
+		storedUpdate(update)
+	);
 
 	if (fields.entryId !== undefined) {
-		// The entry is usually chosen after the payment arrived, so its sponsor
-		// fields are set here, and those of an entry it replaced are cleared.
-		const { syncSponsoredEntry } = await import(
-			"@updatenight/payments/sponsored-entries"
-		);
-		const previous = sponsorship.entryId ? String(sponsorship.entryId) : null;
-		if (previous && previous !== fields.entryId) {
-			await syncSponsoredEntry(previous);
-		}
-		await syncSponsoredEntry(fields.entryId);
+		await syncLinkedEntries(sponsorship.entryId, fields.entryId);
 	}
 
 	// The page promises a review within 24 hours, so the team is told now.

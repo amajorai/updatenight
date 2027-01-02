@@ -39,6 +39,16 @@ export const SANS =
 export const MONO =
 	"'Geist Mono', ui-monospace, SFMono-Regular, Menlo, Consolas, monospace";
 
+/**
+ * The Windows font for each web font. Classic Outlook loads no web font, and
+ * without a stand-in it takes Times New Roman for all of them.
+ */
+export const FONT_STAND_INS = {
+	Geist: "Segoe UI",
+	"Geist Mono": "Consolas",
+	"Instrument Serif": "Georgia",
+} as const;
+
 /** Loads both faces where the client allows web fonts (Apple Mail, iOS); others use the fallbacks. */
 export const FONT_CSS_URL =
 	"https://fonts.googleapis.com/css2?family=Geist:wght@400;500;600&family=Geist+Mono&family=Instrument+Serif:ital@0;1&display=swap";
@@ -95,18 +105,20 @@ img { border: 0; outline: none; }
 .un-dark-only { display: none !important; }
 @media (max-width: ${PHONE_MAX}px) {
   .un-pad { padding-left: ${size.gutterPhone}px !important; padding-right: ${size.gutterPhone}px !important; }
-  .un-h1 { font-size: 30px !important; }
+  .un-h1 { font-size: 30px !important; line-height: 33px !important; }
+  .un-button-row { width: 100% !important; }
   .un-button { display: block !important; text-align: center !important; }
   .un-cover { padding: 22px 20px 26px !important; border-radius: 22px !important; }
-  .un-cover-title { font-size: 34px !important; }
-  .un-lead-title { font-size: 28px !important; }
-  .un-story-title { font-size: 21px !important; }
+  .un-cover-title { font-size: 34px !important; line-height: 35px !important; }
+  .un-lead-title { font-size: 28px !important; line-height: 30px !important; }
+  .un-story-title { font-size: 21px !important; line-height: 24px !important; }
   .un-num { width: 28px !important; font-size: 24px !important; }
   .un-thumb-cell { width: 92px !important; padding-left: 12px !important; }
   .un-thumb { width: 80px !important; }
-  .un-col { max-width: 100% !important; margin-right: 0 !important; }
+  .un-col { max-width: 100% !important; }
+  .un-col-gap { padding-right: 0 !important; }
   .un-block { padding: 22px 20px !important; }
-  .un-block-title { font-size: 30px !important; }
+  .un-block-title { font-size: 30px !important; line-height: 31px !important; }
 }
 @media (prefers-color-scheme: dark) {
   .un-body, .un-page { background-color: ${dark.page} !important; }

@@ -1,7 +1,9 @@
-import { Img, Link, Text } from "@react-email/components";
-import type { FooterLink } from "../../components/layout.tsx";
+import { Link, Text } from "@react-email/components";
+import { Block, IfDrawn, LinkedPicture, TABLE } from "../../components/box.tsx";
+import { PillButton } from "../../components/button.tsx";
+import { Content, type FooterLink } from "../../components/layout.tsx";
 import { DIGEST_COPY, sponsoredBy, visitSponsor } from "./copy.ts";
-import { Band, Block, label, pill } from "./parts-base.tsx";
+import { ButtonRow, COLUMN_WIDTH, Frame, label } from "./parts-base.tsx";
 import { COLOR, FONT } from "./theme.ts";
 import type { DigestLinks, DigestSponsor, DigestUpgrade } from "./types.ts";
 
@@ -25,7 +27,7 @@ export function Cover({
 	const text = night ? COLOR.yellow : COLOR.ink;
 	const soft = night ? "#BEA653" : "#66592C";
 	return (
-		<Band top={28}>
+		<Content top={28}>
 			<Block
 				className={night ? "un-cover un-night" : "un-cover"}
 				style={{
@@ -52,7 +54,7 @@ export function Cover({
 						fontSize: "44px",
 						fontWeight: 400,
 						letterSpacing: "-0.01em",
-						lineHeight: 1.04,
+						lineHeight: "46px",
 						margin: "40px 0 0",
 					}}
 				>
@@ -70,7 +72,7 @@ export function Cover({
 					{meta.join("  ·  ")}
 				</Text>
 			</Block>
-		</Band>
+		</Content>
 	);
 }
 
@@ -83,14 +85,8 @@ export function PartTitle({
 	title: string;
 }) {
 	return (
-		<Band top={48}>
-			<table
-				border={0}
-				cellPadding={0}
-				cellSpacing={0}
-				role="presentation"
-				width="100%"
-			>
+		<Content top={48}>
+			<table {...TABLE} width="100%">
 				<tbody>
 					<tr>
 						<td style={{ verticalAlign: "bottom" }}>
@@ -101,7 +97,7 @@ export function PartTitle({
 									fontFamily: FONT.serif,
 									fontSize: "30px",
 									fontWeight: 400,
-									lineHeight: 1.1,
+									lineHeight: "33px",
 									margin: 0,
 								}}
 							>
@@ -110,52 +106,54 @@ export function PartTitle({
 						</td>
 						{link ? (
 							<td align="right" style={{ verticalAlign: "bottom" }}>
-								<Link
+								<Text
 									className="un-muted"
-									href={link.href}
 									style={{ ...label, lineHeight: "30px" }}
 								>
-									{link.label}
-								</Link>
+									<Link
+										className="un-muted"
+										href={link.href}
+										style={{ color: COLOR.muted }}
+									>
+										{link.label}
+									</Link>
+								</Text>
 							</td>
 						) : null}
 					</tr>
 				</tbody>
 			</table>
-		</Band>
+		</Content>
 	);
 }
+
+/** The side space in the box of the paid slot. */
+const SPONSOR_SIDE = 24;
 
 /** The paid slot. It always says that it is paid for. */
 export function SponsorBlock({ sponsor }: { sponsor: DigestSponsor }) {
 	return (
-		<Band top={48}>
-			<Block
-				className="un-frame un-block"
-				style={{
-					backgroundColor: COLOR.frame,
-					borderRadius: "24px",
-					padding: "22px 24px 24px",
-				}}
+		<Content top={48}>
+			<Frame
+				className="un-block"
+				padding={`22px ${SPONSOR_SIDE}px 24px`}
+				radius={24}
 			>
 				<Text className="un-faint" style={{ ...label, color: COLOR.faint }}>
 					{sponsoredBy(sponsor.name)}
 				</Text>
 				{sponsor.image ? (
-					<Link href={sponsor.url}>
-						<Img
-							alt={sponsor.name}
-							src={sponsor.image}
-							style={{
-								borderRadius: "16px",
-								display: "block",
-								height: "auto",
-								marginTop: "14px",
-								width: "100%",
-							}}
-							width="100%"
-						/>
-					</Link>
+					<Block above={14}>
+						<IfDrawn src={sponsor.image}>
+							<LinkedPicture
+								alt={sponsor.name}
+								href={sponsor.url}
+								radius={16}
+								src={sponsor.image}
+								width={COLUMN_WIDTH - 2 * SPONSOR_SIDE}
+							/>
+						</IfDrawn>
+					</Block>
 				) : null}
 				<Text
 					className="un-ink"
@@ -169,30 +167,34 @@ export function SponsorBlock({ sponsor }: { sponsor: DigestSponsor }) {
 				>
 					{sponsor.line}
 				</Text>
-				<Link
+				<Text
 					className="un-ink"
-					href={sponsor.url}
 					style={{
 						color: COLOR.ink,
-						display: "inline-block",
 						fontFamily: FONT.sans,
 						fontSize: "15px",
 						fontWeight: 600,
-						marginTop: "10px",
-						textDecoration: "underline",
+						lineHeight: "20px",
+						margin: "10px 0 0",
 					}}
 				>
-					{visitSponsor(sponsor.name)}
-				</Link>
-			</Block>
-		</Band>
+					<Link
+						className="un-ink"
+						href={sponsor.url}
+						style={{ color: COLOR.ink, textDecoration: "underline" }}
+					>
+						{visitSponsor(sponsor.name)}
+					</Link>
+				</Text>
+			</Frame>
+		</Content>
 	);
 }
 
 /** The offer of the daily edition, at the end of the free weekly. */
 export function UpgradeBlock({ upgrade }: { upgrade: DigestUpgrade }) {
 	return (
-		<Band top={48}>
+		<Content top={48}>
 			<Block
 				className="un-block un-flip"
 				style={{
@@ -212,7 +214,7 @@ export function UpgradeBlock({ upgrade }: { upgrade: DigestUpgrade }) {
 						fontSize: "42px",
 						fontWeight: 400,
 						letterSpacing: "-0.01em",
-						lineHeight: 1.04,
+						lineHeight: "44px",
 						margin: "10px 0 0",
 					}}
 				>
@@ -230,44 +232,32 @@ export function UpgradeBlock({ upgrade }: { upgrade: DigestUpgrade }) {
 				>
 					{DIGEST_COPY.upgrade.body}
 				</Text>
-				<table
-					border={0}
-					cellPadding={0}
-					cellSpacing={0}
-					role="presentation"
-					style={{ marginTop: "22px" }}
-				>
-					<tbody>
-						<tr>
-							<td>
-								<Link
-									className="un-flip-btn"
-									href={upgrade.url}
-									style={{
-										...pill,
-										backgroundColor: COLOR.yellow,
-										color: COLOR.ink,
-										fontWeight: 600,
-									}}
-								>
-									{DIGEST_COPY.upgrade.button}
-								</Link>
-							</td>
-							{upgrade.priceLabel ? (
-								<td style={{ paddingLeft: "14px" }}>
-									<Text
-										className="un-flip-soft"
-										style={{ ...label, color: "#BEA653" }}
-									>
-										{upgrade.priceLabel}
-									</Text>
-								</td>
-							) : null}
-						</tr>
-					</tbody>
-				</table>
+				<ButtonRow
+					above={22}
+					button={
+						<PillButton
+							background={COLOR.yellow}
+							color={COLOR.ink}
+							href={upgrade.url}
+							kind="small"
+							tone="un-flip-btn"
+						>
+							{DIGEST_COPY.upgrade.button}
+						</PillButton>
+					}
+					note={
+						upgrade.priceLabel ? (
+							<Text
+								className="un-flip-soft"
+								style={{ ...label, color: "#BEA653" }}
+							>
+								{upgrade.priceLabel}
+							</Text>
+						) : null
+					}
+				/>
 			</Block>
-		</Band>
+		</Content>
 	);
 }
 

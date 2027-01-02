@@ -5,7 +5,7 @@
  * second run finds nothing left to change. Every row it writes gets a line
  * with its id and its tags before and after: two spellings that became one
  * cannot be told apart later, so that line is the only way back: `--undo`
- * reads those lines and puts the old tags back.
+ * reads those lines and puts the old tags back, and the follows of them.
  */
 import { readFileSync } from "node:fs";
 import {
@@ -14,7 +14,7 @@ import {
 	tagKey,
 } from "@updatenight/types/tags";
 import type { Model } from "./deps.ts";
-import { normalizeFollows } from "./normalize-follows.ts";
+import { normalizeFollows, undoNormalizeFollows } from "./normalize-follows.ts";
 
 const SAMPLES = 15;
 const DEFAULT_LIMIT = 5000;
@@ -251,13 +251,18 @@ export async function runNormalizeTagsCommand(
 	deps: NormalizeTagsDeps,
 	{ undo, ...options }: NormalizeTagsOptions
 ): Promise<void> {
+	const { log, models } = deps;
+	const follows = models.Follow ? { Follow: models.Follow, log } : null;
 	if (undo) {
-		await undoNormalizeTags(deps, readFileSync(undo, "utf8"), options.write);
+		const text = readFileSync(undo, "utf8");
+		await undoNormalizeTags(deps, text, options.write);
+		if (follows) {
+			await undoNormalizeFollows(follows, text, options.write);
+		}
 		return;
 	}
 	await runNormalizeTags(deps, options);
-	const { Follow } = deps.models;
-	if (Follow) {
-		await normalizeFollows({ Follow, log: deps.log }, options.write);
+	if (follows) {
+		await normalizeFollows(follows, options.write);
 	}
 }

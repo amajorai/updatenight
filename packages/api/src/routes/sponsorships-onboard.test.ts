@@ -186,6 +186,31 @@ describe("sponsor onboarding", () => {
 		);
 	});
 
+	it("takes back a saved detail the form sends as null", async () => {
+		onboardedSponsorship = {
+			onboardToken: "onboard-1",
+			slot: "platinum",
+			companyName: "Vector Co",
+			logoUrl: "https://vector.example.test/logo.png",
+		};
+		const response = await post("/onboard", {
+			token: "onboard-1",
+			companyName: "Vector Co",
+			logoUrl: null,
+		});
+
+		expect(response.status).toBe(200);
+		expect(updateSponsorship).toHaveBeenCalledWith(
+			{ onboardToken: "onboard-1" },
+			{ companyName: "Vector Co", $unset: { logoUrl: "" } }
+		);
+		expect(sendTeamNotice.mock.calls[0]?.[0]?.text).not.toContain("logo.png");
+		// The company and its website are always there.
+		expect(
+			(await post("/onboard", { token: "onboard-1", companyName: null })).status
+		).toBe(400);
+	});
+
 	it("never lets the form change the status, the slot, the kind or the dates", async () => {
 		onboardedSponsorship = { onboardToken: "onboard-1", slot: "spotlight" };
 		const response = await post("/onboard", {

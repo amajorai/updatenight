@@ -1,4 +1,5 @@
-import { Link, Section } from "@react-email/components";
+import { Link } from "@react-email/components";
+import { SoftBox } from "../components/box.tsx";
 import { BaseLayout, Content, Paragraph } from "../components/layout.tsx";
 import { copyFor, type Locale } from "../copy.ts";
 import { renderHtml } from "../render.ts";
@@ -59,24 +60,16 @@ export function DealInviteEmail({
 			<Content top={32}>
 				<Paragraph>{greeting}</Paragraph>
 				<Paragraph>{intro}</Paragraph>
-				<Section className="un-box" style={formBox}>
+				<SoftBox above={4} below={20} padding="16px 18px" radius={14}>
 					<Link className="un-link" href={formUrl} style={formLink}>
 						{formUrl}
 					</Link>
-				</Section>
+				</SoftBox>
 				<Paragraph>{featured}</Paragraph>
 			</Content>
 		</BaseLayout>
 	);
 }
-
-const formBox = {
-	backgroundColor: light.surface,
-	border: `1px solid ${light.border}`,
-	borderRadius: 14,
-	margin: "4px 0 20px",
-	padding: "16px 18px",
-};
 
 const formLink = {
 	color: light.ink,

@@ -9,6 +9,7 @@ import {
 	holdClock,
 	type LimitBody,
 } from "../../test-fixtures/rate-limits.ts";
+import { ENTRIES_WITH_PAGE } from "../lib/open-components.ts";
 import {
 	accountSearch,
 	budgets,
@@ -27,6 +28,7 @@ import {
 	semanticSearch,
 	stubs,
 	visitorSearch,
+	withoutProvider,
 } from "./search.fixtures.ts";
 
 /** The typed name, in any case, and nothing around it. */
@@ -97,6 +99,30 @@ describe("semantic search response contract", () => {
 		expect(find.mock.calls[0]?.[0]).toEqual({
 			_id: { $in: ["entry-1"] },
 			status: "published",
+			...ENTRIES_WITH_PAGE,
+		});
+	});
+
+	it("asks for no component without a page, in both modes", async () => {
+		await visitorSearch("203.0.113.7", "islandcn", { kind: "component" });
+		withoutProvider();
+		await visitorSearch("203.0.113.7", "islandcn");
+
+		expect(findCalls.length).toBeGreaterThan(2);
+		for (const call of findCalls) {
+			expect(call.filter.$nor).toEqual([
+				{ componentLibrarySlug: { $in: [null, ""] }, kind: "component" },
+				{ componentSlug: { $in: [null, ""] }, kind: "component" },
+			]);
+		}
+	});
+
+	it("takes null as no kind, as older local MCP servers send it", async () => {
+		const response = await accountSearch({ kind: null, q: "pixel art" });
+
+		expect(response.status).toBe(200);
+		expect(semanticSearch.mock.calls[0]?.[1]).toMatchObject({
+			kind: undefined,
 		});
 	});
 

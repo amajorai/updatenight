@@ -11,6 +11,7 @@ import {
 	searchEntriesByKeyword,
 } from "../lib/entry-keyword-search.ts";
 import { planKeywordSearch } from "../lib/keyword-search.ts";
+import { ENTRIES_WITH_PAGE } from "../lib/open-components.ts";
 import {
 	admitAnonymousSearch,
 	admitKeywordSearch,
@@ -155,11 +156,14 @@ const INDEX_MARGIN = 3;
 // Asked once more with this one when the first answer held too many of them.
 const WIDE_INDEX_MARGIN = 15;
 
-// Only published entries are ever returned, to visitors and accounts.
-function publishedFilter(body: SearchBody): Record<string, unknown> {
-	return body.kind
-		? { status: "published", kind: body.kind }
-		: { status: "published" };
+// Only published entries are ever returned, to visitors and accounts, and no
+// component that has no page to open.
+function publishedFilter({ kind }: SearchBody): Record<string, unknown> {
+	return {
+		status: "published",
+		...(kind ? { kind } : {}),
+		...(kind && kind !== "component" ? {} : ENTRIES_WITH_PAGE),
+	};
 }
 
 /** The published entries among the ids the index named, in that order. */
@@ -332,7 +336,11 @@ search.post(
 		"json",
 		z.object({
 			q: z.string().min(1).max(500),
-			kind: z.enum(CATALOG_ENTRY_KINDS).optional(),
+			// Version 0.1.1 and older of our local MCP server send null for none.
+			kind: z
+				.enum(CATALOG_ENTRY_KINDS)
+				.nullish()
+				.transform((kind) => kind ?? undefined),
 			limit: z.coerce.number().min(1).max(50).default(24),
 		})
 	),

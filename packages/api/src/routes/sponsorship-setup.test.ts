@@ -57,15 +57,22 @@ describe("the setup form's link", () => {
 			slot: "starter",
 			kind: "mcp",
 			entry: null,
+			saved: {},
 		});
 		expect(response.headers.get("cache-control")).toBe("private, no-store");
 		expect(findSponsorship).toHaveBeenCalledWith({ onboardToken: "onboard-1" });
-		expect(selectRow).toHaveBeenCalledWith({
-			entryId: 1,
-			kind: 1,
-			slot: 1,
-			status: 1,
-		});
+		expect(Object.keys(selectRow.mock.calls[0]?.[0] ?? {}).sort()).toEqual([
+			"adCopy",
+			"companyName",
+			"ctaText",
+			"ctaUrl",
+			"entryId",
+			"kind",
+			"logoUrl",
+			"slot",
+			"status",
+			"websiteUrl",
+		]);
 		expect(findEntry).not.toHaveBeenCalled();
 	});
 
@@ -81,6 +88,7 @@ describe("the setup form's link", () => {
 			slot: "spotlight",
 			kind: null,
 			entry: { id: ENTRY_ID, kind: "tool", name: "Vector", slug: "vector" },
+			saved: {},
 		});
 		expect(findEntry).toHaveBeenCalledWith({
 			_id: ENTRY_ID,
@@ -92,6 +100,27 @@ describe("the setup form's link", () => {
 			slot: "spotlight",
 			kind: null,
 			entry: null,
+			saved: {},
+		});
+	});
+
+	it("gives the sponsor the details back that were saved before", async () => {
+		row = {
+			slot: "platinum",
+			status: "active",
+			adCopy: "",
+			buyerEmail: "buyer@vector.example.test",
+			companyName: "Vector Co",
+			websiteUrl: "https://vector.example.test",
+		};
+		expect(await (await setup("onboard-1")).json()).toEqual({
+			slot: "platinum",
+			kind: null,
+			entry: null,
+			saved: {
+				companyName: "Vector Co",
+				websiteUrl: "https://vector.example.test",
+			},
 		});
 	});
 

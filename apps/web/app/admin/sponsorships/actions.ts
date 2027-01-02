@@ -22,6 +22,17 @@ export async function bulkApproveSponsorshipsAction(
 	);
 }
 
+export async function linkSponsorToolAction(
+	id: string,
+	entryId: string
+): Promise<ActionResult> {
+	return await runAction("The tool was not linked.", () =>
+		sendJson(`/api/admin/sponsorships/${encodeURIComponent(id)}/entry`, "PUT", {
+			entryId,
+		})
+	);
+}
+
 export async function bulkCancelSponsorshipsAction(
 	ids: string[]
 ): Promise<ActionResult> {

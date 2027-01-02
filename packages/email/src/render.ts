@@ -1,6 +1,7 @@
 import { plainTextSelectors, render } from "@react-email/components";
 import type { ReactElement } from "react";
 import { SKIP_IN_TEXT_CLASS } from "./components/layout.tsx";
+import { unwrapComments } from "./components/mso.tsx";
 
 /** A mail ready to send: what every `render*` helper returns. */
 export interface RenderedEmail {
@@ -51,7 +52,11 @@ const IMAGE_PRELOAD_RE = /<link rel="preload" as="image"[^>]*\/?>/g;
  */
 const CLIENT_FALLBACK_RE = /<template data-msg="([^"]*)"/;
 
-/** The HTML of one mail, without preload links, or an error when a part failed. */
+/**
+ * The HTML of one mail, without preload links and with the comments for
+ * Outlook in place, or an error when a part failed. Every mail goes through
+ * here: the plain `render` of react-email leaves those comments wrapped.
+ */
 export async function renderHtml(element: ReactElement): Promise<string> {
 	const html = await render(element);
 	const failed = html.match(CLIENT_FALLBACK_RE);
@@ -60,7 +65,7 @@ export async function renderHtml(element: ReactElement): Promise<string> {
 			`The email template failed to render: ${failed[1]?.slice(0, 300)}`
 		);
 	}
-	return html.replace(IMAGE_PRELOAD_RE, "");
+	return unwrapComments(html.replace(IMAGE_PRELOAD_RE, ""));
 }
 
 /** The HTML and the plain text version of one mail, with its subject. */

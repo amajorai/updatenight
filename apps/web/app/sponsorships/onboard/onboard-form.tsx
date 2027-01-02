@@ -13,6 +13,7 @@ import { Input } from "@updatenight/ui/components/input";
 import { Label } from "@updatenight/ui/components/label";
 import { Skeleton } from "@updatenight/ui/components/skeleton";
 import { Textarea } from "@updatenight/ui/components/textarea";
+import type { ToolChoice } from "@updatenight/ui/components/tool-combobox";
 import { useSearchParams } from "next/navigation";
 import { type ReactNode, useCallback, useEffect, useState } from "react";
 import { toast } from "sonner";
@@ -25,31 +26,15 @@ import {
 	refusedText,
 } from "@/src/lib/sponsor-checkout";
 import {
+	type FormState,
+	firstForm,
 	loadSetup,
 	type SetupLoad,
 	type SponsorSetup,
-	type ToolChoice,
+	sentFields,
 	toolMissing,
 } from "./setup";
 import { TOOL_FIELD_ID, ToolField } from "./tool-field";
-
-export interface FormState {
-	adCopy: string;
-	companyName: string;
-	ctaText: string;
-	ctaUrl: string;
-	logoUrl: string;
-	websiteUrl: string;
-}
-
-/** The fields that were filled in, trimmed. An empty field is not sent. */
-export function filledFields(form: FormState): Partial<FormState> {
-	return Object.fromEntries(
-		Object.entries(form)
-			.map(([key, value]) => [key, value.trim()] as const)
-			.filter(([, value]) => value !== "")
-	);
-}
 
 /** What the page says instead of the form. */
 function Notice({ children, title }: { children: ReactNode; title: string }) {
@@ -173,14 +158,7 @@ export function SetupForm({
 	setup: SponsorSetup;
 	token: string;
 }) {
-	const [form, setForm] = useState<FormState>({
-		companyName: "",
-		websiteUrl: "",
-		logoUrl: "",
-		ctaText: "",
-		ctaUrl: "",
-		adCopy: "",
-	});
+	const [form, setForm] = useState<FormState>(() => firstForm(setup));
 	const [submitting, setSubmitting] = useState(false);
 	const [done, setDone] = useState(false);
 	const [submitError, setSubmitError] = useState<string | null>(null);
@@ -213,7 +191,7 @@ export function SetupForm({
 					headers: { "Content-Type": "application/json" },
 					body: JSON.stringify({
 						token,
-						...filledFields(form),
+						...sentFields(form, setup.saved),
 						...(asksTool && tool ? { entryId: tool.id } : {}),
 					}),
 				}

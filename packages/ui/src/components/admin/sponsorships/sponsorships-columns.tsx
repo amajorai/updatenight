@@ -9,6 +9,9 @@ export interface SponsorshipRow {
 	endsAt?: string;
 	/** The entry the place shows. */
 	entryId?: string | null;
+	entryName?: string;
+	/** The kind of entry a category place is for. */
+	kind?: string;
 	polarOrderId?: string;
 	polarSubscriptionId?: string;
 	slot: string;
@@ -37,13 +40,21 @@ export const SPONSORSHIP_SLOTS = [
 ] as const;
 
 const NO_TOOL_YET = "No tool yet";
+const ENDED = new Set(["canceled", "expired"]);
 
-/** Says when a place that runs shows nothing, because no tool is linked. */
+/** Whether the place shows a tool that can be picked, now or once it runs. */
+export function takesTool(
+	row: Pick<SponsorshipRow, "slot" | "status">
+): boolean {
+	return needsEntry(row.slot) && !ENDED.has(row.status);
+}
+
+/** The tool a place shows, or that a running place still shows nothing. */
 export function toolLabel(
-	row: Pick<SponsorshipRow, "entryId" | "slot" | "status">
+	row: Pick<SponsorshipRow, "entryId" | "entryName" | "slot" | "status">
 ): string {
 	if (row.entryId) {
-		return "Linked";
+		return row.entryName || "Linked";
 	}
 	return row.status === "active" && needsEntry(row.slot) ? NO_TOOL_YET : "None";
 }
@@ -108,7 +119,7 @@ export const SPONSORSHIP_COLUMNS: ColumnDef<SponsorshipRow>[] = [
 		id: "tool",
 		accessorFn: toolLabel,
 		header: "Tool",
-		size: 110,
+		size: 150,
 		cell: ({ getValue }) => {
 			const label = getValue() as string;
 			return (

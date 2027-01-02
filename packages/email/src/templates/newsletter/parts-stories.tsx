@@ -1,7 +1,9 @@
 import { Link, Text } from "@react-email/components";
+import { PillButton } from "../../components/button.tsx";
 import { Card } from "../../components/cards.tsx";
+import { Content } from "../../components/layout.tsx";
 import { DIGEST_COPY } from "./copy.ts";
-import { Band, Block, Framed, label, pill } from "./parts-base.tsx";
+import { ButtonRow, Frame, Framed, label } from "./parts-base.tsx";
 import { COLOR, FONT } from "./theme.ts";
 import type { DigestStory } from "./types.ts";
 
@@ -23,14 +25,17 @@ export function LeadStory({
 	story: DigestStory;
 }) {
 	return (
-		<Band top={40}>
+		<Content top={40}>
 			<Text className="un-muted" style={label}>
 				{kicker}
 			</Text>
 			{story.image ? (
-				<div style={{ marginTop: "14px" }}>
-					<Framed href={story.url} label={story.title} src={story.image} />
-				</div>
+				<Framed
+					above={14}
+					href={story.url}
+					label={story.title}
+					src={story.image}
+				/>
 			) : null}
 			<Text
 				className="un-ink un-lead-title"
@@ -40,7 +45,7 @@ export function LeadStory({
 					fontSize: "34px",
 					fontWeight: 400,
 					letterSpacing: "-0.01em",
-					lineHeight: 1.08,
+					lineHeight: "37px",
 					margin: "20px 0 0",
 				}}
 			>
@@ -61,59 +66,44 @@ export function LeadStory({
 				{story.summary}
 			</Text>
 			{story.whyItMatters ? (
-				<div style={{ marginTop: "18px" }}>
-					<Block
-						className="un-frame"
+				<Frame above={18} padding="16px 20px 18px" radius={18}>
+					<Text className="un-muted" style={label}>
+						{DIGEST_COPY.whyItMatters}
+					</Text>
+					<Text
+						className="un-ink"
 						style={{
-							backgroundColor: COLOR.frame,
-							borderRadius: "18px",
-							padding: "16px 20px 18px",
+							color: COLOR.ink,
+							fontFamily: FONT.sans,
+							fontSize: "15px",
+							lineHeight: "24px",
+							margin: "4px 0 0",
 						}}
 					>
-						<Text className="un-muted" style={label}>
-							{DIGEST_COPY.whyItMatters}
-						</Text>
-						<Text
-							className="un-ink"
-							style={{
-								color: COLOR.ink,
-								fontFamily: FONT.sans,
-								fontSize: "15px",
-								lineHeight: "24px",
-								margin: "4px 0 0",
-							}}
-						>
-							{story.whyItMatters}
-						</Text>
-					</Block>
-				</div>
+						{story.whyItMatters}
+					</Text>
+				</Frame>
 			) : null}
-			<table
-				border={0}
-				cellPadding={0}
-				cellSpacing={0}
-				role="presentation"
-				style={{ marginTop: "20px" }}
-			>
-				<tbody>
-					<tr>
-						<td>
-							<Link className="un-btn" href={story.url} style={pill}>
-								{DIGEST_COPY.readStory}
-							</Link>
-						</td>
-						<td style={{ paddingLeft: "14px" }}>
-							<Text
-								className="un-faint"
-								style={{ ...label, color: COLOR.faint }}
-							>
-								{sourceLine(story)}
-							</Text>
-						</td>
-					</tr>
-				</tbody>
-			</table>
-		</Band>
+			<ButtonRow
+				above={20}
+				button={
+					<PillButton
+						background={COLOR.ink}
+						color={COLOR.page}
+						href={story.url}
+						kind="small"
+						tone="un-btn"
+					>
+						{DIGEST_COPY.readStory}
+					</PillButton>
+				}
+				note={
+					<Text className="un-faint" style={{ ...label, color: COLOR.faint }}>
+						{sourceLine(story)}
+					</Text>
+				}
+			/>
+		</Content>
 	);
 }
 
@@ -126,7 +116,7 @@ export function StoryList({
 	stories: DigestStory[];
 }) {
 	return (
-		<Band top={8}>
+		<Content top={8}>
 			{stories.map((story, offset) => (
 				<Card
 					body={story.summary}
@@ -139,6 +129,6 @@ export function StoryList({
 					{...(story.image ? { image: story.image } : {})}
 				/>
 			))}
-		</Band>
+		</Content>
 	);
 }

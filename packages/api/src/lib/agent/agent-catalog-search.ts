@@ -1,6 +1,7 @@
 import { CATALOG_ENTRY_KINDS, type CatalogEntryKind } from "@updatenight/types";
 import { connectedDb } from "../connected-db.ts";
 import { searchEntriesByKeyword } from "../entry-keyword-search.ts";
+import { ENTRIES_WITH_PAGE } from "../open-components.ts";
 import { logSearchFailure, semanticSearchReady } from "../search-mode.ts";
 import {
 	asksForComponents,
@@ -121,7 +122,7 @@ async function byWords(
 			tellingWords(query).join(" "),
 			{
 				fields: ENTRY_FIELDS,
-				filter: { status: "published", kind },
+				filter: { status: "published", kind, ...ENTRIES_WITH_PAGE },
 				limit: LIST_LENGTH,
 			}
 		);
@@ -232,7 +233,7 @@ async function readMissing(
 	}
 	const { Entry } = await connectedDb();
 	const rows = (await Entry.find(
-		{ _id: { $in: missing }, status: "published" },
+		{ _id: { $in: missing }, status: "published", ...ENTRIES_WITH_PAGE },
 		ENTRY_FIELDS
 	).lean()) as unknown as SearchedEntry[];
 	for (const row of rows) {

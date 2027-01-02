@@ -5,6 +5,8 @@
  * linked, and a name that two pages share is left as text.
  */
 
+import { keptPieces } from "./agent-links-kept.ts";
+
 /** The data part with the names an answer took from no lookup step. */
 export const NAME_LINKS_PART = "data-name-links";
 
@@ -30,11 +32,13 @@ const MIN_TITLE_WORDS = 3;
 const COMPONENT_PATH = /^\/libraries\/[^/]+\/[^/]+$/;
 const ENTRY_PATH = /^\/(?:tools|skills|mcp|libraries)\//;
 const SITE_PATH = /^\/(?![/\\])/;
-const AUTHOR = /^(.*?)\s*\(@([A-Za-z0-9_-]+)\)$/;
+const HANDLE = /^[A-Za-z0-9_-]+$/;
+const LINE_BREAK = /[\n\r\u2028\u2029]/;
 const SPACES = /\s+/;
 const ONE_WORD = /^[\p{L}]+$/u;
-const MARKDOWN_LINK = /\[([^\]\n]+)\]\(([^()\s]+)\)/g;
-const EMPHASIS = /^[*_`]+|[*_`]+$/g;
+const LABEL_STOP = /[\]\n]/g;
+const LINK_ADDRESS = /\(([^()\s]+)\)/y;
+const EMPHASIS_MARKS = "*_`";
 
 type Fields = Record<string, unknown>;
 
@@ -88,6 +92,18 @@ function addPerson(links: NamedLink[], name: string, handle: string) {
 	add(links, name, { ...link, plain: ONE_WORD.test(name) });
 }
 
+/** "Ada Example (@ada)" as the name and the handle, each sign read once. */
+function authorOf(value: unknown): [name: string, handle: string] | null {
+	const text = textOf(value);
+	const open = text.lastIndexOf("(@");
+	if (open < 0 || !text.endsWith(")")) {
+		return null;
+	}
+	const handle = text.slice(open + 2, -1);
+	const name = text.slice(0, open).trimEnd();
+	return HANDLE.test(handle) && !LINE_BREAK.test(name) ? [name, handle] : null;
+}
+
 function addRecord(links: NamedLink[], record: Fields, opened: boolean) {
 	const href = linkTarget(record.path) ?? linkTarget(record.url);
 	const name = textOf(record.name);
@@ -102,9 +118,9 @@ function addRecord(links: NamedLink[], record: Fields, opened: boolean) {
 	} else if (href && title.split(SPACES).length >= MIN_TITLE_WORDS) {
 		add(links, title, { href, rank: OTHER });
 	}
-	const author = AUTHOR.exec(textOf(record.author));
-	if (author?.[2]) {
-		addPerson(links, author[1] ?? "", author[2]);
+	const author = authorOf(record.author);
+	if (author) {
+		addPerson(links, author[0], author[1]);
 	}
 	if (textOf(record.handle)) {
 		addPerson(links, textOf(record.displayName), textOf(record.handle));
@@ -141,12 +157,51 @@ export function namedLinks(...found: unknown[]): NamedLink[] {
 	return links;
 }
 
+/** A label without the marks for bold, slanted and code around it. */
+function unmarked(label: string): string {
+	let from = 0;
+	let to = label.length;
+	while (from < to && EMPHASIS_MARKS.includes(label.charAt(from))) {
+		from += 1;
+	}
+	while (to > from && EMPHASIS_MARKS.includes(label.charAt(to - 1))) {
+		to -= 1;
+	}
+	return label.slice(from, to);
+}
+
+/** Each `[label](address)` of a text. No sign is read more than twice. */
+function markdownLinks(text: string): [label: string, address: string][] {
+	const found: [string, string][] = [];
+	let open = text.indexOf("[");
+	while (open >= 0) {
+		LABEL_STOP.lastIndex = open + 1;
+		const stop = LABEL_STOP.exec(text)?.index ?? -1;
+		if (stop < 0) {
+			break;
+		}
+		// A label that does not end in a link ends every "[" inside it too.
+		let next = stop + 1;
+		LINK_ADDRESS.lastIndex = next;
+		const address =
+			stop > open + 1 && text.charAt(stop) === "]"
+				? LINK_ADDRESS.exec(text)
+				: null;
+		if (address) {
+			found.push([text.slice(open + 1, stop), address[1] ?? ""]);
+			next = LINK_ADDRESS.lastIndex;
+		}
+		open = text.indexOf("[", next);
+	}
+	return found;
+}
+
 /** The names a text already links, such as the result of a task. */
 export function writtenLinks(text: string): NamedLink[] {
 	const links: NamedLink[] = [];
-	for (const [, label = "", address] of text.matchAll(MARKDOWN_LINK)) {
+	for (const [label, address] of markdownLinks(text)) {
 		const href = linkTarget(address);
-		const name = label.replace(EMPHASIS, "");
+		const name = unmarked(label);
 		if (href) {
 			const rank = rankOf(href, false);
 			add(links, name, { href, plain: ONE_WORD.test(name), rank });
@@ -205,14 +260,10 @@ export function namesIn(text: string, links: NamedLink[]): NamedLink[] {
 	return [...kept.values()];
 }
 
-// What stays as it is: code, links and pictures, also half written ones at
-// the end of an answer that is still coming in, bare addresses and HTML.
-const KEPT =
-	/(?:^|\n)[ \t]*(```|~~~)[\s\S]*?(?:\n[ \t]*\1|$)|(`+)(?!`)[\s\S]*?\2|!?\[(?:[^[\]\n]|\[[^\]\n]*\])*\](?:\([^)\n]*(?:\)|$)|\[[^\]\n]*\])|\[[^\]\n]*$|<[^>\n]+>|\b(?:https?:\/\/|www\.)\S+/g;
 const INLINE_CODE = /^`([^`\n]+)`$/;
 const LINK_PARTS = /^\[([\s\S]*)\]\(([^)\s]*)/;
 const REGEX_SPECIAL = /[.*+?^${}()|[\]\\/]/g;
-const LABEL_SPECIAL = /[[\]]/g;
+const ESCAPABLE = /[!-/:-@[-`{-~]/;
 const LINE_START = /^[ \t]*(?:(?:[-*+]|\d+\.)[ \t]+|#+[ \t]+)?$/;
 const AFTER_LABEL = /^[ \t]*(?::|\||\n|$|[-–—] )/;
 const CELL_START = /\|[ \t]*$/;
@@ -228,8 +279,31 @@ function standsOut(before: string, after: string): boolean {
 	);
 }
 
+/**
+ * A label with its brackets escaped. An escape that the text has already is
+ * kept as it is, and a backslash at the end is doubled.
+ */
+function escapeLabel(label: string): string {
+	let text = "";
+	let at = 0;
+	while (at < label.length) {
+		const sign = label.charAt(at);
+		const next = label.charAt(at + 1);
+		if (sign === "\\" && ESCAPABLE.test(next)) {
+			text += sign + next;
+			at += 2;
+		} else {
+			const bare =
+				sign === "[" || sign === "]" || (sign === "\\" && next === "");
+			text += bare ? `\\${sign}` : sign;
+			at += 1;
+		}
+	}
+	return text;
+}
+
 const linkTo = (label: string, { href }: NamedLink) =>
-	`[${label.replace(LABEL_SPECIAL, "\\$&")}](${href})`;
+	`[${escapeLabel(label)}](${href})`;
 
 /**
  * Links the first mention of each name in a Markdown text. `used` holds the
@@ -282,7 +356,7 @@ export function linkNames(
 		const [, label = "", href] = LINK_PARTS.exec(piece) ?? [];
 		if (href) {
 			used.add(href);
-			const same = pages.get(label.replace(EMPHASIS, ""));
+			const same = pages.get(unmarked(label));
 			if (same) {
 				used.add(same.href);
 			}
@@ -292,9 +366,9 @@ export function linkNames(
 
 	let linked = "";
 	let end = 0;
-	for (const match of text.matchAll(KEPT)) {
-		linked += inWords(end, match.index) + asWritten(match[0]);
-		end = match.index + match[0].length;
+	for (const [from, to] of keptPieces(text)) {
+		linked += inWords(end, from) + asWritten(text.slice(from, to));
+		end = to;
 	}
 	return linked + inWords(end, text.length);
 }

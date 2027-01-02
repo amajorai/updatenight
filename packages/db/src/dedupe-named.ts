@@ -1,4 +1,5 @@
 import { canonicalizeUrl } from "@updatenight/types/canonical-url";
+import { entryOwnRepo } from "@updatenight/types/entry-dedupe";
 import type { EntryMerge, EntryPlan, PlanEntry } from "./dedupe-plan.ts";
 
 /**
@@ -77,7 +78,11 @@ function homepageOf(keep: PlanEntry, repeats: readonly PlanEntry[]) {
 	return found;
 }
 
-function fillOf(keep: PlanEntry, repeats: readonly PlanEntry[]): KeepFill {
+/** What `keep` does not have itself and a repeat does. */
+export function fillOf(
+	keep: PlanEntry,
+	repeats: readonly PlanEntry[]
+): KeepFill {
 	const fill: KeepFill = {};
 	const homepageUrl = homepageOf(keep, repeats);
 	if (homepageUrl) {
@@ -108,16 +113,27 @@ function refusal(keep: PlanEntry, repeats: readonly PlanEntry[]) {
 		: undefined;
 }
 
-/** A group is merged only when the plan finds exactly the named entries. */
+const hasTwoRepos = ({ archive, keep }: EntryMerge) =>
+	new Set([keep, ...archive].map(entryOwnRepo).filter(Boolean)).size > 1;
+
+/**
+ * A group is merged only when the plan finds exactly the named entries. With
+ * `components` a repeat may have components of its own: the caller merges
+ * those too (issue #706).
+ */
 export function planNamedMerges(
 	plan: Pick<EntryPlan, "held" | "merges">,
-	asked: readonly NamedMerge[]
+	asked: readonly NamedMerge[],
+	{ components = false } = {}
 ): NamedPlan {
 	const out: NamedPlan = { ready: [], refused: [] };
+	const open = components
+		? [...plan.merges, ...plan.held.filter((group) => !hasTwoRepos(group))]
+		: plan.merges;
 	for (const named of asked) {
 		const slugs = [named.keep, ...named.repeats];
 		const exact = (group: EntryMerge) => sameSlugs(slugsOf(group), slugs);
-		const group = plan.merges.find(exact);
+		const group = open.find(exact);
 		const keep =
 			group &&
 			[group.keep, ...group.archive].find((entry) => entry.slug === named.keep);

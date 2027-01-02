@@ -1,6 +1,8 @@
 import { Img, Link, Text } from "@react-email/components";
 import type { CSSProperties, ReactNode } from "react";
 import { light, SANS, SERIF } from "../theme.ts";
+import { IfDrawn, TABLE } from "./box.tsx";
+import { MsoSpace } from "./mso.tsx";
 
 // The shared rows of every list in a mail: the stories of a digest, the
 // tools of the picks mail, the first moves of the welcome mail. One table
@@ -26,13 +28,12 @@ export interface CardProps {
 	variant?: "item" | "story";
 }
 
-const TABLE = {
-	border: 0,
-	cellPadding: 0,
-	cellSpacing: 0,
-	role: "presentation",
-	width: "100%",
-} as const;
+/** The room over a row, and between the line above it and its words. */
+const ROW_SPACE = 20;
+const FIRST_ROW_SPACE = 8;
+const NUM_WIDTH = 40;
+const THUMB_WIDTH = 122;
+const THUMB_GAP = 18;
 
 function Title({
 	children,
@@ -60,7 +61,10 @@ function Title({
 	);
 }
 
-/** One row of a list: an optional number, the words, an optional picture. */
+/**
+ * One row of a list: an optional number, the words, an optional picture. The
+ * line above it is on each cell, since Word draws no border on a table.
+ */
 export function Card({
 	body,
 	first = false,
@@ -72,80 +76,80 @@ export function Card({
 	title,
 	variant = "story",
 }: CardProps) {
+	const space = first ? FIRST_ROW_SPACE : ROW_SPACE;
+	const cell: CSSProperties = {
+		borderTop: first ? "none" : `1px solid ${light.border}`,
+		paddingTop: first ? 0 : ROW_SPACE,
+		verticalAlign: "top",
+	};
 	return (
-		<table
-			{...TABLE}
-			className="un-rule"
-			style={{
-				borderTop: first ? "none" : `1px solid ${light.border}`,
-				marginTop: first ? "8px" : "20px",
-			}}
-		>
-			<tbody>
-				<tr>
-					{index === undefined ? null : (
-						<td
-							className="un-faint un-num"
-							style={{ ...styles.num, paddingTop: first ? 0 : "20px" }}
-						>
-							{index}
+		<>
+			<MsoSpace px={space} side="above" />
+			<table {...TABLE} style={{ marginTop: space }} width="100%">
+				<tbody>
+					<tr>
+						{index === undefined ? null : (
+							<td
+								className="un-faint un-num un-rule"
+								style={{ ...styles.num, ...cell }}
+								width={NUM_WIDTH}
+							>
+								{index}
+							</td>
+						)}
+						<td className="un-rule" style={cell}>
+							{label ? (
+								<Text className="un-faint" style={styles.label}>
+									{label}
+								</Text>
+							) : null}
+							<Title href={href} variant={variant}>
+								{title}
+							</Title>
+							{body ? (
+								<Text className="un-muted" style={styles.body}>
+									{body}
+								</Text>
+							) : null}
+							{meta ? (
+								<Text className="un-faint" style={styles.meta}>
+									{meta}
+								</Text>
+							) : null}
 						</td>
-					)}
-					<td style={{ paddingTop: first ? 0 : "20px", verticalAlign: "top" }}>
-						{label ? (
-							<Text className="un-faint" style={styles.label}>
-								{label}
-							</Text>
-						) : null}
-						<Title href={href} variant={variant}>
-							{title}
-						</Title>
-						{body ? (
-							<Text className="un-muted" style={styles.body}>
-								{body}
-							</Text>
-						) : null}
-						{meta ? (
-							<Text className="un-faint" style={styles.meta}>
-								{meta}
-							</Text>
-						) : null}
-					</td>
-					{image ? (
-						<td
-							className="un-thumb-cell"
-							style={{
-								paddingLeft: "18px",
-								paddingTop: first ? 0 : "20px",
-								verticalAlign: "top",
-								width: "122px",
-							}}
-						>
-							{href ? (
-								<Link aria-label={title} href={href}>
+						{image ? (
+							<td
+								className="un-thumb-cell un-rule"
+								style={{ ...cell, ...styles.thumbCell }}
+							>
+								{href ? (
+									<Link aria-label={title} href={href}>
+										<Thumb src={image} />
+									</Link>
+								) : (
 									<Thumb src={image} />
-								</Link>
-							) : (
-								<Thumb src={image} />
-							)}
-						</td>
-					) : null}
-				</tr>
-			</tbody>
-		</table>
+								)}
+							</td>
+						) : null}
+					</tr>
+				</tbody>
+			</table>
+		</>
 	);
 }
 
 /** A small picture with its own height, so no client squeezes it. */
 function Thumb({ src }: { src: string }) {
 	return (
-		<Img
-			alt=""
-			className="un-thumb"
-			src={src}
-			style={styles.thumb}
-			width={122}
-		/>
+		<IfDrawn src={src}>
+			<Img
+				alt=""
+				className="un-thumb"
+				src={src}
+				style={styles.thumb}
+				width={THUMB_WIDTH}
+			/>
+		</IfDrawn>
 	);
 }
 
@@ -155,8 +159,7 @@ const styles = {
 		fontFamily: SERIF,
 		fontSize: "28px",
 		lineHeight: "30px",
-		verticalAlign: "top",
-		width: "40px",
+		width: `${NUM_WIDTH}px`,
 	},
 	label: {
 		color: light.faint,
@@ -171,7 +174,7 @@ const styles = {
 		fontFamily: SERIF,
 		fontSize: "24px",
 		fontWeight: 400,
-		lineHeight: "1.15",
+		lineHeight: "28px",
 		margin: 0,
 	},
 	itemTitle: {
@@ -202,11 +205,15 @@ const styles = {
 		lineHeight: "18px",
 		margin: "8px 0 0",
 	},
+	thumbCell: {
+		paddingLeft: THUMB_GAP,
+		width: `${THUMB_WIDTH}px`,
+	},
 	thumb: {
 		borderRadius: "12px",
 		display: "block",
 		height: "auto",
 		maxWidth: "100%",
-		width: "122px",
+		width: `${THUMB_WIDTH}px`,
 	},
 } satisfies Record<string, CSSProperties>;

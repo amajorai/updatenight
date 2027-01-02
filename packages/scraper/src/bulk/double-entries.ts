@@ -4,6 +4,7 @@
  * repeats are archived and their address leads to the entry that stays. It
  * takes over their views and news, and what it does not have itself: the
  * repository, the docs link and the texts. Without --write it only reports.
+ * A component library goes with its components, see double-libraries.ts.
  */
 import { applyEntryMerge, loadEntries } from "@updatenight/db/dedupe-cleanup";
 import {
@@ -21,6 +22,13 @@ import { Entry } from "@updatenight/db/models/entry.model";
 import { News } from "@updatenight/db/models/news.model";
 import { Save } from "@updatenight/db/models/save.model";
 import { SharedStack } from "@updatenight/db/models/shared-stack.model";
+import {
+	type LibraryStore,
+	libraryStore,
+	oldValues,
+	planNamedLibraries,
+	runLibraryMerge,
+} from "./double-libraries.ts";
 
 export interface DoubleEntriesOptions {
 	merges: NamedMerge[];
@@ -45,6 +53,8 @@ export interface DoubleEntryStore {
 	entries: () => Promise<PlanEntry[]>;
 	/** Writes the fields and the keys that the repeats gave up. */
 	fill: (keep: PlanEntry, fill: KeepFill) => Promise<void>;
+	/** Without it a library with components of its own is left alone. */
+	libraries?: LibraryStore;
 	merge: (merge: EntryMerge) => Promise<number>;
 	usesOf: (id: string) => Promise<EntryUses>;
 }
@@ -59,6 +69,7 @@ export const doubleEntryStore: DoubleEntryStore = {
 			{ $set: { ...fill, name: keep.name } }
 		);
 	},
+	libraries: libraryStore,
 	merge: applyEntryMerge,
 	usesOf: async (id) => {
 		const held = await Promise.all([
@@ -76,40 +87,36 @@ export const doubleEntryStore: DoubleEntryStore = {
 	},
 };
 
-/** All that a merge changes, as it was: what an undo needs. */
-function oldValues(entry: PlanEntry, news: readonly string[]): string {
-	return JSON.stringify({
-		_id: entry._id,
-		dedupeKeys: entry.dedupeKeys,
-		description: entry.description,
-		docsUrl: entry.docsUrl,
-		homepageUrl: entry.homepageUrl,
-		name: entry.name,
-		news,
-		repoUrl: entry.repoUrl,
-		status: entry.status,
-		tagline: entry.tagline,
-		viewCount: entry.viewCount,
-	});
-}
-
 export async function runDoubleEntries(
 	store: DoubleEntryStore,
 	options: DoubleEntriesOptions,
 	log: (line: string) => void
 ): Promise<DoubleEntriesResult> {
 	const label = options.write ? "double-entries" : "double-entries (dry run)";
-	const { ready, refused } = planNamedMerges(
-		planEntryCleanup(await store.entries()),
-		options.merges
-	);
-	const result: DoubleEntriesResult = {
-		archived: 0,
-		merged: 0,
-		refused: refused.length,
-	};
-	for (const { asked, reason } of refused) {
+	const entries = await store.entries();
+	const plan = planEntryCleanup(entries);
+	const libraries = store.libraries
+		? planNamedLibraries(entries, plan, options.merges)
+		: { ready: [], refused: [], rest: options.merges };
+	const { ready, refused } = planNamedMerges(plan, libraries.rest);
+	const result: DoubleEntriesResult = { archived: 0, merged: 0, refused: 0 };
+	for (const { asked, reason } of [...libraries.refused, ...refused]) {
+		result.refused++;
 		log(`${label}: ${asked.keep} left alone: ${reason}`);
+	}
+	if (store.libraries) {
+		const context = { label, log, write: options.write === true };
+		for (const merge of libraries.ready) {
+			const done = await runLibraryMerge(
+				store.libraries,
+				merge,
+				store.fill,
+				context
+			);
+			result.archived += done.archived;
+			result.merged += done.merged;
+			result.refused += done.refused;
+		}
 	}
 	for (const { archive, fill, keep } of ready) {
 		const name = `${keep.kind}/${keep.slug}`;

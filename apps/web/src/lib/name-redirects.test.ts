@@ -40,6 +40,7 @@ describe("NAME_REDIRECTS", () => {
 		expect(destinationOf("/challenges")).toBe("/events");
 		expect(PLACE_NAMES["/library"]).toBe("Saved");
 		expect(destinationOf("/saved")).toBe("/library");
+		expect(destinationOf("/careers")).toBe("/jobs");
 		expect(destinationOf("/sign-in")).toBe("/login");
 		expect(destinationOf("/sign-up")).toBe("/signup");
 	});

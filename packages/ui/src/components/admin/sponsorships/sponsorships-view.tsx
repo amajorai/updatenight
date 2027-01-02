@@ -11,12 +11,18 @@ import {
 	AdminPageMeta,
 } from "@updatenight/ui/components/admin/admin-page";
 import {
+	type FindTools,
+	LinkToolDialog,
+} from "@updatenight/ui/components/admin/sponsorships/link-tool-dialog";
+import {
 	SPONSORSHIP_COLUMNS,
 	SPONSORSHIP_SLOTS,
 	type SponsorshipRow,
+	takesTool,
 } from "@updatenight/ui/components/admin/sponsorships/sponsorships-columns";
 import { Badge } from "@updatenight/ui/components/badge";
 import { DropDrawerItem } from "@updatenight/ui/components/drop-drawer";
+import type { ToolChoice } from "@updatenight/ui/components/tool-combobox";
 import { useAdminGrid } from "@updatenight/ui/hooks/admin/use-admin-grid";
 import { useAdminRows } from "@updatenight/ui/hooks/admin/use-admin-rows";
 import { useBulkRunner } from "@updatenight/ui/hooks/admin/use-bulk-runner";
@@ -25,12 +31,17 @@ import {
 	countLabel,
 } from "@updatenight/ui/lib/admin/action-result";
 import { rowAt, selectedRowIds } from "@updatenight/ui/lib/admin/grid-rows";
+import { useState } from "react";
 
-/** The app's reads and writes for sponsorships. Without `bulkApprove` there is no Approve action. */
+/**
+ * The app's reads and writes for sponsorships. Without `bulkApprove` there is
+ * no Approve action, and without `linkTool` no way to pick a tool.
+ */
 export interface SponsorshipsApi {
 	bulkApprove?: (ids: string[]) => Promise<AdminActionResult>;
 	bulkCancel: (ids: string[]) => Promise<AdminActionResult>;
 	fetchAll: () => Promise<SponsorshipRow[]>;
+	linkTool?: (id: string, entryId: string) => Promise<AdminActionResult>;
 }
 
 const SPONSORSHIPS_QUERY_KEY = ["admin", "sponsorships"] as const;
@@ -47,11 +58,17 @@ function SlotCounts({ rows }: { rows: SponsorshipRow[] }) {
 	);
 }
 
+const linkLabel = (row: SponsorshipRow) =>
+	row.entryId ? "Change tool" : "Link tool";
+
 export function SponsorshipsView({
 	api,
+	findTools,
 	items,
 }: {
 	api: SponsorshipsApi;
+	/** The search behind the tool field. */
+	findTools?: FindTools;
 	items: SponsorshipRow[];
 }) {
 	const {
@@ -72,6 +89,7 @@ export function SponsorshipsView({
 		onSettled: () => grid.table.resetRowSelection(),
 	});
 	const selectedIds = selectedRowIds(grid.table);
+	const [linking, setLinking] = useState<SponsorshipRow | null>(null);
 
 	function setStatus(
 		ids: string[],
@@ -87,7 +105,28 @@ export function SponsorshipsView({
 			success: `${verb} ${countLabel(ids.length, "sponsorship")}`,
 		});
 	}
-	const { bulkApprove, bulkCancel } = api;
+	const { bulkApprove, bulkCancel, linkTool } = api;
+	const canLink = (row: SponsorshipRow) =>
+		Boolean(linkTool && findTools) && takesTool(row);
+
+	async function link(
+		row: SponsorshipRow,
+		{ id, name }: ToolChoice
+	): Promise<boolean> {
+		if (!linkTool) {
+			return false;
+		}
+		return await sponsorships.write({
+			apply: (rows) =>
+				rows.map((s) =>
+					s._id === row._id ? { ...s, entryId: id, entryName: name } : s
+				),
+			failure: "The tool was not linked.",
+			request: () => linkTool(row._id, id),
+			success: `Linked ${name}`,
+		});
+	}
+
 	const approve = bulkApprove
 		? (ids: string[]) => setStatus(ids, "active", "Approved", bulkApprove)
 		: undefined;
@@ -107,6 +146,18 @@ export function SponsorshipsView({
 		onClick: () => bulk.run(() => cancel(selectedIds)),
 	});
 
+	const chosen =
+		selectedIds.length === 1
+			? sponsorships.rows.find((row) => row._id === selectedIds[0])
+			: undefined;
+	if (chosen && canLink(chosen)) {
+		actions.push({
+			label: linkLabel(chosen),
+			variant: "secondary",
+			onClick: () => setLinking(chosen),
+		});
+	}
+
 	function contextMenuExtraItems(rowIndex: number | null) {
 		const row = rowAt(grid.table, rowIndex);
 		if (!row) {
@@ -114,6 +165,11 @@ export function SponsorshipsView({
 		}
 		return (
 			<>
+				{canLink(row) && (
+					<DropDrawerItem onClick={() => setLinking(row)}>
+						{linkLabel(row)}
+					</DropDrawerItem>
+				)}
 				{approve && (
 					<DropDrawerItem onClick={() => approve([row._id])}>
 						Approve
@@ -147,6 +203,14 @@ export function SponsorshipsView({
 				fill
 				label="Sponsorships"
 			/>
+			{findTools && (
+				<LinkToolDialog
+					findTools={findTools}
+					onClose={() => setLinking(null)}
+					onLink={link}
+					row={linking}
+				/>
+			)}
 		</AdminPage>
 	);
 }

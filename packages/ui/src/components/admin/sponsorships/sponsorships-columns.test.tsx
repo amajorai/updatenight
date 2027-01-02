@@ -1,5 +1,9 @@
 import { describe, expect, test } from "bun:test";
-import { SPONSORSHIP_COLUMNS, toolLabel } from "./sponsorships-columns";
+import {
+	SPONSORSHIP_COLUMNS,
+	takesTool,
+	toolLabel,
+} from "./sponsorships-columns";
 
 const ENTRY_ID = "a".repeat(24);
 
@@ -22,6 +26,24 @@ describe("the Tool column of the sponsor list", () => {
 		for (const status of ["pending", "canceled", "expired"]) {
 			expect(toolLabel({ slot: "starter", status })).toBe("None");
 		}
+	});
+
+	test("names the tool that is linked", () => {
+		expect(
+			toolLabel({
+				entryId: ENTRY_ID,
+				entryName: "Vector",
+				slot: "starter",
+				status: "active",
+			})
+		).toBe("Vector");
+	});
+
+	test("lets one pick a tool only where a place shows one", () => {
+		expect(takesTool({ slot: "starter", status: "active" })).toBe(true);
+		expect(takesTool({ slot: "spotlight", status: "pending" })).toBe(true);
+		expect(takesTool({ slot: "platinum", status: "active" })).toBe(false);
+		expect(takesTool({ slot: "starter", status: "expired" })).toBe(false);
 	});
 
 	test("is in the list", () => {

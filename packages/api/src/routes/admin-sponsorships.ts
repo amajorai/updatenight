@@ -1,9 +1,17 @@
-// The sponsorships: list, and approve or cancel many at once.
+// The sponsorships: list, link the tool of one, and approve or cancel many at
+// once.
 // Mounted in admin.ts, behind its guard: admins only.
 
 import { zValidator } from "@hono/zod-validator";
+import { needsEntry } from "@updatenight/config/sponsor-plans";
 import { Hono } from "hono";
 import { z } from "zod";
+import { entryIdSchema } from "../lib/public-writes.ts";
+import {
+	entryLink,
+	type SponsoredPlace,
+	syncLinkedEntries,
+} from "../lib/sponsor-entry-link.ts";
 import type { AppEnv } from "../types.ts";
 
 // After an admin changed sponsorships by hand, the sponsor fields of their
@@ -33,15 +41,73 @@ function notApproved(count: number, chosen: number): string {
 		: `${count} of ${chosen} sponsorships have no paid time left and were not approved. ${why}`;
 }
 
+/** The names of the linked entries, by id. */
+async function entryNames(
+	rows: { entryId?: unknown }[]
+): Promise<Map<string, string>> {
+	const ids = rows.flatMap(({ entryId }) => (entryId ? [entryId] : []));
+	if (ids.length === 0) {
+		return new Map();
+	}
+	const { Entry } = await import("@updatenight/db");
+	const entries = (await Entry.find(
+		{ _id: { $in: ids } },
+		{ name: 1 }
+	).lean()) as { _id: unknown; name: string }[];
+	return new Map(entries.map(({ _id, name }) => [String(_id), name]));
+}
+
+const ENDED = new Set(["canceled", "expired"]);
+
 const admin = new Hono<AppEnv>();
 
 admin.get("/sponsorships", async (c) => {
 	const { Sponsorship } = await import("@updatenight/db");
-	const sponsorships = await Sponsorship.find({})
+	const sponsorships = (await Sponsorship.find({})
 		.sort({ createdAt: -1 })
-		.lean();
-	return c.json(sponsorships);
+		.lean()) as { entryId?: unknown }[];
+	const names = await entryNames(sponsorships);
+	return c.json(
+		sponsorships.map((row) => {
+			const entryName = names.get(String(row.entryId));
+			return entryName ? { ...row, entryName } : row;
+		})
+	);
 });
+
+// For a sponsor who paid and did not pick a tool, or picked the wrong one.
+admin.put(
+	"/sponsorships/:id/entry",
+	zValidator("param", z.object({ id: entryIdSchema })),
+	zValidator("json", z.object({ entryId: entryIdSchema })),
+	async (c) => {
+		const { Sponsorship } = await import("@updatenight/db");
+		const { id } = c.req.valid("param");
+		const { entryId } = c.req.valid("json");
+		const place = (await Sponsorship.findById(id, {
+			entryId: 1,
+			kind: 1,
+			slot: 1,
+			status: 1,
+		}).lean()) as (SponsoredPlace & { status?: string }) | null;
+		if (!place) {
+			return c.json({ error: "Sponsorship not found" }, 404);
+		}
+		if (!needsEntry(place.slot)) {
+			return c.json({ error: "This placement shows no tool." }, 400);
+		}
+		if (place.status && ENDED.has(place.status)) {
+			return c.json({ error: "This sponsorship has ended." }, 409);
+		}
+		const link = await entryLink(place, entryId);
+		if ("error" in link) {
+			return c.json({ error: link.error }, link.status);
+		}
+		await Sponsorship.updateOne({ _id: id }, { $set: link.update });
+		await syncLinkedEntries(place.entryId, entryId);
+		return c.json({ ok: true });
+	}
+);
 
 admin.post(
 	"/sponsorships/bulk-approve",

@@ -30,6 +30,15 @@ describe("the setup form after checkout", () => {
 		expect(html).not.toContain("not on Update Night yet");
 	});
 
+	test("opens with what the sponsor saved before", () => {
+		const html = form({
+			saved: { adCopy: "Search for agents", companyName: "Vector Co" },
+		});
+		expect(html).toContain('value="Vector Co"');
+		expect(html).toContain("Search for agents");
+		expect(html).toContain("17/150 characters");
+	});
+
 	test("shows the tool that is linked already", () => {
 		const html = form({ entry: TOOL });
 		expect(html).toContain('value="Vector Search"');

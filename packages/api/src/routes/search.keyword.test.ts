@@ -14,6 +14,7 @@ import {
 	type LimitBody,
 	sendInTurn,
 } from "../../test-fixtures/rate-limits.ts";
+import { ENTRIES_WITH_PAGE } from "../lib/open-components.ts";
 import {
 	accountSearch,
 	budgets,
@@ -182,6 +183,7 @@ describe("keyword search without an embedding provider", () => {
 		expect(findCalls[2]?.filter).toEqual({
 			name: { $regex: "^Pix\\.\\*\\(", $options: "i" },
 			status: "published",
+			...ENTRIES_WITH_PAGE,
 		});
 		expect(findCalls[2]?.limit).toBe(5);
 		expect(data.mode).toBe("keyword");

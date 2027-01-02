@@ -6,13 +6,14 @@
 //
 // props.json holds WeeklyDigestProps or DailyDigestProps.
 import { readFile, writeFile } from "node:fs/promises";
-import { render } from "@react-email/components";
-import { DailyDigestEmail } from "../src/templates/newsletter/daily-digest.tsx";
+import {
+	renderDailyDigest,
+	renderWeeklyDigest,
+} from "../src/templates/newsletter/render.tsx";
 import type {
 	DailyDigestProps,
 	WeeklyDigestProps,
 } from "../src/templates/newsletter/types.ts";
-import { WeeklyDigestEmail } from "../src/templates/newsletter/weekly-digest.tsx";
 
 const [edition, propsPath, outPath] = process.argv.slice(2);
 
@@ -25,7 +26,7 @@ if (!(edition && propsPath && outPath)) {
 const props: unknown = JSON.parse(await readFile(propsPath, "utf8"));
 const html =
 	edition === "daily"
-		? await render(<DailyDigestEmail {...(props as DailyDigestProps)} />)
-		: await render(<WeeklyDigestEmail {...(props as WeeklyDigestProps)} />);
+		? await renderDailyDigest(props as DailyDigestProps)
+		: await renderWeeklyDigest(props as WeeklyDigestProps);
 
 await writeFile(outPath, html);

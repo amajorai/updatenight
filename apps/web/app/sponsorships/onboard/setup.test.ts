@@ -1,10 +1,10 @@
 import { describe, expect, test } from "bun:test";
-import { RefusedError } from "@/src/lib/sponsor-checkout";
 import {
+	firstForm,
 	loadSetup,
 	type SetupLoad,
 	type SponsorSetup,
-	searchTools,
+	sentFields,
 	toolHint,
 	toolMissing,
 } from "./setup";
@@ -57,71 +57,6 @@ describe("what the setup link is for", () => {
 	});
 });
 
-describe("the search of the tool field", () => {
-	test("asks only for the kind the place is for", async () => {
-		const { calls, fetcher } = answering(
-			Response.json({
-				items: [
-					{ entryId: TOOL.id, name: "Vector", tagline: "Search for agents" },
-					{
-						componentLibrarySlug: "example-ui",
-						entryId: "b".repeat(24),
-						name: "Button",
-						tagline: "A button",
-					},
-					{ name: "Without an id" },
-				],
-			})
-		);
-		expect(
-			await searchTools({ base: BASE, fetcher, kind: "mcp", q: "vec" })
-		).toEqual([
-			{ detail: "Search for agents", id: TOOL.id, name: "Vector" },
-			{ detail: "example-ui", id: "b".repeat(24), name: "Button" },
-		]);
-		expect(calls[0]?.url).toBe(`${BASE}/api/search`);
-		expect(JSON.parse(String(calls[0]?.init?.body))).toEqual({
-			kind: "mcp",
-			limit: 8,
-			q: "vec",
-		});
-	});
-
-	test("asks for every kind where the place is not for one", async () => {
-		const { calls, fetcher } = answering(Response.json({ items: [] }));
-		expect(
-			await searchTools({ base: BASE, fetcher, kind: null, q: "vec" })
-		).toEqual([]);
-		expect(JSON.parse(String(calls[0]?.init?.body))).toEqual({
-			limit: 8,
-			q: "vec",
-		});
-	});
-
-	test("passes on the words about its limit, and no other error text", async () => {
-		const search = (answer: Response) =>
-			searchTools({
-				base: BASE,
-				fetcher: answering(answer).fetcher,
-				kind: null,
-				q: "vec",
-			}).catch((error: unknown) => error);
-
-		const limited = await search(
-			Response.json({ error: "Too many searches." }, { status: 429 })
-		);
-		expect(limited).toBeInstanceOf(RefusedError);
-		expect((limited as Error).message).toBe("Too many searches.");
-
-		const broken = await search(
-			Response.json({ error: "E11000 duplicate key" }, { status: 500 })
-		);
-		expect((broken as Error).message).toBe(
-			"Search is not working right now. Try again in a moment."
-		);
-	});
-});
-
 describe("whether the form asks for a tool", () => {
 	const place = (slot: string): SponsorSetup => ({
 		entry: null,
@@ -142,5 +77,47 @@ describe("whether the form asks for a tool", () => {
 		expect(toolHint({ kind: null })).toBe(
 			"Type its name and pick it from the list."
 		);
+	});
+});
+
+describe("the details of the form", () => {
+	const saved = {
+		companyName: "Vector Co",
+		logoUrl: "https://vector.example.test/logo.png",
+		websiteUrl: "https://vector.example.test",
+	};
+
+	test("open as the sponsor saved them", () => {
+		expect(firstForm({ saved })).toEqual({
+			adCopy: "",
+			ctaText: "",
+			ctaUrl: "",
+			...saved,
+		});
+		expect(firstForm({}).companyName).toBe("");
+	});
+
+	test("are sent trimmed, without the empty ones", () => {
+		expect(
+			sentFields({
+				...firstForm({}),
+				companyName: " Vector Co ",
+				ctaText: "  ",
+				websiteUrl: "https://vector.example.test",
+			})
+		).toEqual({
+			companyName: "Vector Co",
+			websiteUrl: "https://vector.example.test",
+		});
+	});
+
+	test("take a saved one back when it was emptied", () => {
+		expect(
+			sentFields({ ...firstForm({ saved }), logoUrl: " " }, saved)
+		).toEqual({
+			companyName: "Vector Co",
+			logoUrl: null,
+			websiteUrl: "https://vector.example.test",
+		});
 	});
 });

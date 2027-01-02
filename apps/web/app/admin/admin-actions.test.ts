@@ -237,6 +237,7 @@ describe("admin server actions", () => {
 		await sponsorships.fetchAdminSponsorshipsAction();
 		await sponsorships.bulkApproveSponsorshipsAction(["slot-1"]);
 		await sponsorships.bulkCancelSponsorshipsAction(["slot-2", "slot-3"]);
+		await sponsorships.linkSponsorToolAction("slot-1", "entry-1");
 
 		expect(api.methods()).toEqual([
 			["/api/admin/brand-claims", "GET"],
@@ -251,6 +252,7 @@ describe("admin server actions", () => {
 			["/api/admin/sponsorships", "GET"],
 			["/api/admin/sponsorships/bulk-approve", "POST"],
 			["/api/admin/sponsorships/bulk-cancel", "POST"],
+			["/api/admin/sponsorships/slot-1/entry", "PUT"],
 		]);
 		expect(api.body(4)).toMatchObject({
 			title: "Build challenge",
@@ -259,6 +261,7 @@ describe("admin server actions", () => {
 		expect(api.body(5)).toEqual({ status: "cancelled" });
 		expect(api.body(7)).toEqual({ ids: ["request-1", "request-2"] });
 		expect(api.body(11)).toEqual({ ids: ["slot-2", "slot-3"] });
+		expect(api.body(12)).toEqual({ entryId: "entry-1" });
 	});
 
 	it("routes the directory request decisions and shows the API's refusal", async () => {

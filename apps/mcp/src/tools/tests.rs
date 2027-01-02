@@ -1,4 +1,5 @@
 use super::responses::{paginated_news_response, search_ui_response};
+use super::router::search_body;
 use super::validation::{is_safe_handle, is_safe_slug, is_search_text};
 use fixture::start_api_fixture;
 use rmcp::{
@@ -77,6 +78,18 @@ fn counts_search_text_in_characters_like_the_api() {
     assert!(!is_search_text(&"a".repeat(501)));
     assert!(!is_search_text(&"\u{6309}".repeat(501)));
     assert!(!is_search_text("  "));
+}
+
+#[test]
+fn leaves_out_the_kind_of_a_search_without_one() {
+    assert_eq!(
+        search_body("bun", None, None),
+        json!({"q": "bun", "limit": 24})
+    );
+    assert_eq!(
+        search_body("bun", Some("tool"), Some(80)),
+        json!({"q": "bun", "kind": "tool", "limit": 50})
+    );
 }
 
 #[test]

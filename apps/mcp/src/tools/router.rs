@@ -20,6 +20,19 @@ use super::{
     ENTRY_KINDS, NEWS_PAGE_SIZE, SEARCH_UI_HTML, SEARCH_UI_URI, USAGE_PERIODS, USAGE_RANKS,
 };
 
+/// What a plain search sends. The API refuses an empty kind, so without one
+/// the field is left out.
+pub(super) fn search_body(q: &str, kind: Option<&str>, limit: Option<u32>) -> serde_json::Value {
+    let mut body = serde_json::json!({
+        "q": q,
+        "limit": limit.unwrap_or(24).clamp(1, 50),
+    });
+    if let Some(kind) = kind {
+        body["kind"] = kind.into();
+    }
+    body
+}
+
 #[tool_router]
 impl UpdateNightMcp {
     #[tool(
@@ -60,11 +73,7 @@ impl UpdateNightMcp {
             let response = self
                 .post_api(
                     &["search"],
-                    serde_json::json!({
-                        "q": params.q,
-                        "kind": params.kind,
-                        "limit": params.limit.unwrap_or(24).clamp(1, 50),
-                    }),
+                    search_body(&params.q, params.kind.as_deref(), params.limit),
                 )
                 .await;
             return search_ui_response(&response, "");
@@ -206,7 +215,7 @@ impl ServerHandler for UpdateNightMcp {
                 .enable_resources()
                 .build(),
         )
-        .with_server_info(Implementation::new("updatenight", "1.0.0"))
+        .with_server_info(Implementation::new("updatenight", env!("CARGO_PKG_VERSION")))
         .with_instructions("Search, browse, and install files from the Update Night catalog.")
     }
 

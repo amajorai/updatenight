@@ -41,8 +41,9 @@ Merges only the entries you name: the one that stays, then its repeats. A
 repeat is archived and its address leads to the entry that stays, which takes
 over its views and news, and the repository, docs link and texts that it does
 not have itself. A name is left alone when the group has other entries than the
-ones named, two repositories, components in a repeat, or a repeat that somebody
-saved. Every other double entry, story and key stays as it is.
+ones named, two repositories, or a repeat that somebody saved. Every other
+double entry, story and key stays as it is. A component library goes with its
+components, see the next part.
 
 ```sh
 bun run bulk double-entries --merge papra=papra-64l1ux+papra-kpb4xa,treg=treg-mlsm3g
@@ -52,6 +53,50 @@ bun run bulk double-entries --merge papra=papra-64l1ux+papra-kpb4xa,treg=treg-ml
 Keep the output: the `was` lines hold every value as it was before. Do not use
 `POST /api/cron/dedupe-cleanup?apply=1` for this: it chooses by itself what
 stays and also archives junk and double stories.
+
+### A component library with its components (#706)
+
+```sh
+bun run bulk double-entries --merge paceui=paceui-n7p9dj
+bun run bulk double-entries --merge paceui=paceui-n7p9dj --write
+```
+
+The report writes nothing. It lists the components that both libraries have,
+those only a repeat has and those only the kept one has. For each library and
+component it counts what points to it: saves, likes, comments, views, feed
+signals, reports, change requests, saved pages, picks, shared stacks, news,
+deals, sponsorships, source rows, install files, tool requests, outreach,
+picture changes, newsletters and shares. There are no reviews or votes apart
+from these: a review is a comment and a vote is a like.
+
+`--write` does this, the components first and the library last:
+
+- A component that only a repeat has moves to the kept library.
+- One that both have is archived in the repeat. The kept one takes over its
+  views and the texts and pictures it does not have. A draft that is public in
+  the repeat becomes public.
+- What points to an archived one moves to the kept one, once for each person.
+  A second save gives its tags, folders and note to the first one. The second
+  row itself stays with the archived entry.
+- The repeat is archived. Nothing is deleted.
+
+Picture changes, newsletters, shares and the audit log stay with the archived
+entry. Its count of unique visitors is not added, because people who saw both
+would count twice.
+
+The group is left alone when it has two repositories, when a sponsorship runs
+on something that would be archived, or when a component is archived in the
+kept library and public in the repeat. The report names them: restore the
+first or archive the second, then run it again.
+
+The old addresses of the library and its component pages lead to the kept
+ones. For component pages that is new, so the site has to run the release with
+it before you write.
+
+After a stop, run the same command again: it goes on where it was. A second
+run after a whole one says that nothing is left to do. To undo, set the values
+of the `was` lines back, the last line first, and remove `duplicateOf` from
+the entries that were archived.
 
 ## Categories in an old spelling (#687)
 

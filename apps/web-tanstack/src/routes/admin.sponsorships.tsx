@@ -23,6 +23,7 @@ const fetchSponsorships = createServerFn({ method: "GET" }).middleware([adminMid
 			// biome-ignore lint/suspicious/noExplicitAny: mongoose lean type
 			return (rawItems as any[]).map((s) => ({
 				_id: s._id.toString(),
+				entryId: s.entryId ? String(s.entryId) : null,
 				slot: s.slot as string,
 				status: (s.status as string) ?? "pending",
 				companyName: s.companyName as string | undefined,
