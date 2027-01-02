@@ -60,11 +60,11 @@ const HTTP_UNAVAILABLE = 503;
 /** "José" with the accent as a mark of its own, as some keyboards write it. */
 const APART = "Jose\u0301 Harbour";
 
-/** Nia, Oto and Ray only live here. */
+/** Faye, Oto and Ray only live here. */
 export async function prepare({ people }) {
 	const Person = people.ada.constructor;
 	const made = {
-		nia: new Person("Nia Ferry", "nia-ferry"),
+		faye: new Person("Faye Ferry", "faye-ferry"),
 		oto: new Person("Oto Pier", "oto-pier"),
 		ray: new Person("Ray Jetty", "ray-jetty"),
 	};
@@ -72,9 +72,9 @@ export async function prepare({ people }) {
 		await person.join();
 		await person.profile();
 	}
-	const { nia, oto } = made;
-	await nia.call("PUT", `/follows/person/${oto.handle}`);
-	await oto.call("PUT", `/follows/person/${nia.handle}`);
+	const { faye, oto } = made;
+	await faye.call("PUT", `/follows/person/${oto.handle}`);
+	await oto.call("PUT", `/follows/person/${faye.handle}`);
 	// Nine people with the name in the middle, and one who starts with it.
 	mongo(`
 		const one = db.builderprofiles.findOne({ handle: "ray-jetty" });
@@ -110,12 +110,12 @@ const historyOf = (page) => page.getByRole("dialog", { name: "Edit history" });
 
 export const scenes = [
 	{
-		as: "nia",
+		as: "faye",
 		name: "hidden-answer",
 		play: async ({ open, page, shot, site, stamp }) => {
 			fresh();
-			const { nia, oto, ray, root } = site.people;
-			const top = await write(nia, `Which pier is open? ${stamp}`, {
+			const { faye, oto, ray, root } = site.people;
+			const top = await write(faye, `Which pier is open? ${stamp}`, {
 				type: "discussion",
 			});
 			const gone = await write(oto, "The long one.", { replyToId: top });
@@ -125,7 +125,7 @@ export const scenes = [
 			await page.getByText(DELETED).waitFor();
 			await shot("1-deleted-with-an-answer");
 
-			await nia.call("POST", "/reports", {
+			await faye.call("POST", "/reports", {
 				reason: "spam",
 				targetId: spam,
 				targetType: "post",
@@ -158,7 +158,7 @@ export const scenes = [
 		name: "staff-history",
 		play: async ({ open, page, shot, site, stamp }) => {
 			fresh();
-			const { nia, oto } = site.people;
+			const { faye, oto } = site.people;
 			const first = `The ferry leaves at nine. ${stamp}`;
 			const id = await write(oto, first, { type: "discussion" });
 			// Written ten minutes ago, so a change is no quick fix.
@@ -216,7 +216,7 @@ export const scenes = [
 			assert.ok(log.includes("post.edit"), `the log has ${log}`);
 			assert.ok(log.includes("post.version_remove"), `the log has ${log}`);
 			// Somebody else never gets the words that were taken out.
-			const seen = await nia.call("GET", `/community/posts/${id}/history`);
+			const seen = await faye.call("GET", `/community/posts/${id}/history`);
 			assert.ok(!JSON.stringify(seen).includes("at nine"), "a member sees it");
 			// Deleted: only moderators can still read it.
 			await oto.call("DELETE", `/community/posts/${id}`);
@@ -230,11 +230,16 @@ export const scenes = [
 				JSON.stringify(staff)?.slice(0, 200)
 			);
 			assert.ok(JSON.stringify(staff).includes("at nine"));
-			await nia.call("GET", `/community/posts/${id}/history`, undefined, [404]);
+			await faye.call(
+				"GET",
+				`/community/posts/${id}/history`,
+				undefined,
+				[404]
+			);
 		},
 	},
 	{
-		as: "nia",
+		as: "faye",
 		name: "emoji-in-a-message",
 		play: async ({ open, page, shot, site, view }) => {
 			fresh();
@@ -244,7 +249,7 @@ export const scenes = [
 				{
 					body: `Are you there? ${view.name}`,
 					clientId: randomUUID(),
-					handle: site.people.nia.handle,
+					handle: site.people.faye.handle,
 				}
 			);
 			await open(`/messages/${sent.conversationId}`);
@@ -266,7 +271,7 @@ export const scenes = [
 		},
 	},
 	{
-		as: "nia",
+		as: "faye",
 		name: "emoji-inside-a-post",
 		play: async ({ open, page, shot }) => {
 			fresh();
@@ -286,7 +291,7 @@ export const scenes = [
 		},
 	},
 	{
-		as: "nia",
+		as: "faye",
 		name: "accent-apart",
 		play: async ({ open, page, shot }) => {
 			fresh();

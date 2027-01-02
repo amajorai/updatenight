@@ -6,10 +6,7 @@ import {
 	type TodoProject,
 } from "@updatenight/types/todos";
 import { Input } from "@updatenight/ui/components/input";
-import {
-	NativeSelect,
-	NativeSelectOption,
-} from "@updatenight/ui/components/native-select";
+import { SelectField } from "@updatenight/ui/components/select-field";
 import { type FormEvent, useState } from "react";
 import {
 	PANEL_ACTION,
@@ -84,19 +81,17 @@ export function TodoForm({
 				/>
 			)}
 			{choices.length > 0 && (
-				<NativeSelect
+				<SelectField
 					aria-label="Project"
 					className="w-full rounded-3xl bg-background sm:w-44"
-					onChange={(event) => setProjectId(event.target.value)}
+					onValueChange={setProjectId}
+					options={[
+						{ label: "No project", value: "" },
+						...choices.map(({ id, title }) => ({ label: title, value: id })),
+					]}
+					triggerClassName="data-[size=default]:h-10"
 					value={projectId}
-				>
-					<NativeSelectOption value="">No project</NativeSelectOption>
-					{choices.map((project) => (
-						<NativeSelectOption key={project.id} value={project.id}>
-							{project.title}
-						</NativeSelectOption>
-					))}
-				</NativeSelect>
+				/>
 			)}
 			<div className="flex gap-2">
 				<button

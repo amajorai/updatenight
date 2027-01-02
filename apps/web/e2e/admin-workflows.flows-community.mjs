@@ -13,6 +13,7 @@ import {
 	seedShowcaseProject,
 } from "./admin-workflows.seeds.mjs";
 import { state } from "./admin-workflows.state.mjs";
+import { pickOption, typeDate, valueInput } from "./pick.mjs";
 
 /** The reply button of a post: a link to its page, whatever the count. */
 const OPEN_THREAD = /replies?, open the thread/;
@@ -51,7 +52,7 @@ export function registerCommunityFlows() {
 
 			await page.getByLabel("Display name").fill("Regression Builder");
 			await page.getByLabel("Profile handle").fill("regression-builder");
-			await page.getByLabel("I am here as").selectOption("builder");
+			await pickOption(page.getByLabel("I am here as"), "builder");
 			await page.getByLabel("Headline").fill("Building tools that ship");
 			await page.getByLabel("Location").fill("Singapore");
 			await page.getByLabel("Website").fill("https://portfolio.example.test");
@@ -59,7 +60,7 @@ export function registerCommunityFlows() {
 				.getByLabel("About")
 				.fill("I build small tools for software teams.");
 			await page.getByLabel("Skills").fill("TypeScript, UX, AI");
-			await page.getByLabel("Open to work").check();
+			await page.getByRole("checkbox", { name: "Open to work" }).check();
 			await page.getByRole("button", { name: "Create profile" }).click();
 			await waitForMockState(
 				"the builder profile to persist",
@@ -83,7 +84,7 @@ export function registerCommunityFlows() {
 			await page
 				.getByLabel("Project name")
 				.fill("Regression Portfolio Project");
-			await page.getByLabel("What is it?").selectOption("website");
+			await pickOption(page.getByLabel("What is it?"), "website");
 			await page
 				.getByLabel("One-line description")
 				.fill("A complete portfolio project flow.");
@@ -98,7 +99,7 @@ export function registerCommunityFlows() {
 			await page
 				.getByLabel("What did you build?")
 				.fill("A project created by the browser regression suite.");
-			await page.getByLabel("Card color").selectOption("blue");
+			await pickOption(page.getByLabel("Card color"), "blue");
 			await page.getByRole("button", { name: "Add project" }).click();
 			await waitForMockState(
 				"the portfolio project to persist",
@@ -154,7 +155,7 @@ export function registerCommunityFlows() {
 				.waitFor();
 			await waitForShowcaseProjects(page, { secondShown: true });
 
-			await page.getByLabel("Filter by project type").selectOption("website");
+			await pickOption(page.getByLabel("Filter by project type"), "website");
 			await submitSearch(projectSearchForm);
 			await waitForShowcaseProjects(page, { secondShown: false });
 			await page.getByRole("link", { name: "AI", exact: true }).first().click();
@@ -215,7 +216,7 @@ export function registerCommunityFlows() {
 			.getByText("Design Builder", { exact: true })
 			.waitFor({ state: "hidden" });
 
-		await page.getByLabel("Open to work").check();
+		await page.getByRole("checkbox", { name: "Open to work" }).check();
 		await submitSearch(talentSearchForm);
 		await waitForQuery(page, "openToWork", "true");
 		await page.getByText("Regression Builder", { exact: true }).waitFor();
@@ -255,10 +256,10 @@ export function registerCommunityFlows() {
 				.getByRole("heading", { name: "Host something worth building for" })
 				.waitFor();
 			await page.getByLabel("Event name").fill("Hosted Regression Meetup");
-			await page.getByLabel("Format").selectOption("meetup");
-			await page.getByLabel("Starts").fill("2030-10-01T10:00");
-			await page.getByLabel("Ends").fill("2030-10-01T12:00");
-			await page.getByLabel("Where").selectOption("in-person");
+			await pickOption(page.getByLabel("Format"), "meetup");
+			await typeDate(page.getByLabel("Starts"), "2030-10-01T10:00");
+			await typeDate(page.getByLabel("Ends"), "2030-10-01T12:00");
+			await pickOption(page.getByLabel("Where"), "in-person");
 			await page.getByLabel("Location").fill("Singapore");
 			await page.getByLabel("Prize (optional)").fill("Community credits");
 			await page
@@ -333,8 +334,8 @@ export function registerCommunityFlows() {
 				waitUntil: "domcontentloaded",
 			});
 			await page.getByLabel("Event name").fill("Profile-gated Event");
-			await page.getByLabel("Starts").fill("2030-10-02T10:00");
-			await page.getByLabel("Ends").fill("2030-10-02T12:00");
+			await typeDate(page.getByLabel("Starts"), "2030-10-02T10:00");
+			await typeDate(page.getByLabel("Ends"), "2030-10-02T12:00");
 			await page
 				.getByLabel("What will people do?")
 				.fill("A profile-gated community event.");
@@ -361,7 +362,7 @@ export function registerCommunityFlows() {
 				"Profile-gated Event"
 			);
 			assert.equal(
-				await page.getByLabel("Starts").inputValue(),
+				await valueInput(page.getByLabel("Starts")).inputValue(),
 				"2030-10-02T10:00"
 			);
 		}

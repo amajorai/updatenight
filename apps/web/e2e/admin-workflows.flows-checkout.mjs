@@ -13,6 +13,7 @@ import {
 	waitForText,
 } from "./admin-workflows.page-helpers.mjs";
 import { state } from "./admin-workflows.state.mjs";
+import { pickedValue, pickOption } from "./pick.mjs";
 
 export function registerCheckoutFlows() {
 	flow(
@@ -329,14 +330,14 @@ export function registerCheckoutFlows() {
 			assert.equal(await page.getByText("Newsletter sponsor").count(), 0);
 			// Tools are full, so the kind picker opens on the first open kind.
 			const kind = page.getByLabel("Kind of entry");
-			assert.equal(await kind.inputValue(), "skill");
+			assert.equal(await pickedValue(kind), "skill");
 			await page.getByText("1 place left", { exact: true }).waitFor();
 			await page.getByRole("button", { name: "Sold out" }).waitFor();
 			assert.equal(
 				await page.getByRole("button", { name: "Sold out" }).isDisabled(),
 				true
 			);
-			await kind.selectOption("mcp");
+			await pickOption(kind, "mcp");
 			await page.getByText("5 places left", { exact: true }).waitFor();
 			await page.getByRole("button", { name: "Get started" }).nth(1).click();
 			await page.waitForURL(

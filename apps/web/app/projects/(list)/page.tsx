@@ -1,8 +1,5 @@
 import type { PageResult, ShowcaseProject } from "@updatenight/types";
-import {
-	NativeSelect,
-	NativeSelectOption,
-} from "@updatenight/ui/components/native-select";
+import { SelectField } from "@updatenight/ui/components/select-field";
 import { FolderKanban, Search } from "lucide-react";
 import type { Metadata } from "next";
 import Link from "next/link";
@@ -57,6 +54,14 @@ const categories = [
 	{ label: "Productivity", value: "Productivity" },
 	{ label: "Open source", value: "Open source" },
 ] as const;
+
+const TYPE_OPTIONS = [
+	{ label: "Every type", value: "" },
+	{ label: "Apps", value: "app" },
+	{ label: "Developer tools", value: "tool" },
+	{ label: "Websites", value: "website" },
+	{ label: "Open source", value: "open-source" },
+];
 
 /** One page of the list, or null when the API could not answer. */
 async function getProjects(
@@ -212,21 +217,13 @@ export default async function ProjectsPage({
 						<label className="sr-only" htmlFor="project-type-filter">
 							Filter by project type
 						</label>
-						<NativeSelect
-							defaultValue={params.type ?? ""}
+						<SelectField
+							// Only a type that is on the list; anything else is every type.
+							defaultValue={filters.type ?? ""}
 							id="project-type-filter"
 							name="type"
-						>
-							<NativeSelectOption value="">Every type</NativeSelectOption>
-							<NativeSelectOption value="app">Apps</NativeSelectOption>
-							<NativeSelectOption value="tool">
-								Developer tools
-							</NativeSelectOption>
-							<NativeSelectOption value="website">Websites</NativeSelectOption>
-							<NativeSelectOption value="open-source">
-								Open source
-							</NativeSelectOption>
-						</NativeSelect>
+							options={TYPE_OPTIONS}
+						/>
 						{params.category && (
 							<input name="category" type="hidden" value={params.category} />
 						)}

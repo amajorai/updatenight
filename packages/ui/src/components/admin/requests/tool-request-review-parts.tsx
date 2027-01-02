@@ -5,19 +5,14 @@ import {
 	TOOL_REQUEST_KINDS,
 	TOOL_REQUEST_PRICING,
 	type ToolRequestDraft,
-	type ToolRequestKind,
 	type ToolRequestMatch,
-	type ToolRequestPricing,
 } from "@updatenight/types/tool-request";
 import type { ToolRequestRow } from "@updatenight/ui/components/admin/requests/requests-columns";
 import { StatusBadge } from "@updatenight/ui/components/badge";
 import { Button } from "@updatenight/ui/components/button";
 import { Input } from "@updatenight/ui/components/input";
 import { Label } from "@updatenight/ui/components/label";
-import {
-	NativeSelect,
-	NativeSelectOption,
-} from "@updatenight/ui/components/native-select";
+import { SelectField } from "@updatenight/ui/components/select-field";
 import { Textarea } from "@updatenight/ui/components/textarea";
 import { LocalTime } from "@updatenight/ui/components/time-zone";
 import {
@@ -35,6 +30,14 @@ import type { ReactNode } from "react";
 // links to directory entries.
 
 export const LABEL = "font-normal text-foreground/60 text-xs";
+const KIND_OPTIONS = TOOL_REQUEST_KINDS.map((kind) => ({
+	label: KIND_LABELS[kind],
+	value: kind,
+}));
+const PRICING_OPTIONS = TOOL_REQUEST_PRICING.map((pricing) => ({
+	label: PRICING_LABELS[pricing],
+	value: pricing,
+}));
 
 /** The draft the form starts from when a request has none stored. */
 export function startingDraft(row: ToolRequestRow): ToolRequestDraft {
@@ -161,18 +164,13 @@ export function DraftFields({
 					<Label className={LABEL} htmlFor="tr-kind">
 						Type
 					</Label>
-					<NativeSelect
+					<SelectField
 						className="w-full"
 						id="tr-kind"
-						onChange={(e) => set("kind", e.target.value as ToolRequestKind)}
+						onValueChange={(kind) => set("kind", kind)}
+						options={KIND_OPTIONS}
 						value={form.kind}
-					>
-						{TOOL_REQUEST_KINDS.map((kind) => (
-							<NativeSelectOption key={kind} value={kind}>
-								{KIND_LABELS[kind]}
-							</NativeSelectOption>
-						))}
-					</NativeSelect>
+					/>
 				</div>
 				<div className="flex flex-col gap-1 sm:col-span-2">
 					<Label className={LABEL} htmlFor="tr-tagline">
@@ -253,20 +251,13 @@ export function DraftFields({
 					<Label className={LABEL} htmlFor="tr-pricing">
 						Pricing
 					</Label>
-					<NativeSelect
+					<SelectField
 						className="w-full"
 						id="tr-pricing"
-						onChange={(e) =>
-							set("pricing", e.target.value as ToolRequestPricing)
-						}
+						onValueChange={(pricing) => set("pricing", pricing)}
+						options={PRICING_OPTIONS}
 						value={form.pricing}
-					>
-						{TOOL_REQUEST_PRICING.map((pricing) => (
-							<NativeSelectOption key={pricing} value={pricing}>
-								{PRICING_LABELS[pricing]}
-							</NativeSelectOption>
-						))}
-					</NativeSelect>
+					/>
 				</div>
 			</div>
 		</Section>

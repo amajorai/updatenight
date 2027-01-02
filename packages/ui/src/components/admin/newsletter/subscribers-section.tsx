@@ -13,10 +13,7 @@ import {
 import { Button } from "@updatenight/ui/components/button";
 import { useConfirm } from "@updatenight/ui/components/confirm-dialog";
 import { Input } from "@updatenight/ui/components/input";
-import {
-	NativeSelect,
-	NativeSelectOption,
-} from "@updatenight/ui/components/native-select";
+import { SelectField } from "@updatenight/ui/components/select-field";
 import {
 	Table,
 	TableBody,
@@ -49,6 +46,14 @@ import {
 	useNewsletterWrite,
 } from "./newsletter-parts";
 
+/** "Every status" is a real choice: it takes the filter off. */
+const STATUS_OPTIONS: { label: string; value: SubscriberStatus | "" }[] = [
+	{ label: "Every status", value: "" },
+	...SUBSCRIBER_STATUSES.map((status) => ({
+		label: SUBSCRIBER_STATUS_LABEL[status],
+		value: status,
+	})),
+];
 const REMOVABLE: readonly SubscriberStatus[] = ["pending", "active"];
 /** The name of the running download in `busy`; readers have their ids. */
 const CSV = "csv";
@@ -105,21 +110,15 @@ function SubscriberFilters({
 					<Search className="size-4" />
 				</Button>
 			</div>
-			<NativeSelect
+			<SelectField
 				aria-label="Show readers by status"
-				onChange={(event) => {
-					const value = event.target.value as SubscriberStatus | "";
-					onChange({ ...query, page: 1, status: value || undefined });
-				}}
+				className="min-w-40"
+				onValueChange={(status) =>
+					onChange({ ...query, page: 1, status: status || undefined })
+				}
+				options={STATUS_OPTIONS}
 				value={query.status ?? ""}
-			>
-				<NativeSelectOption value="">Every status</NativeSelectOption>
-				{SUBSCRIBER_STATUSES.map((status) => (
-					<NativeSelectOption key={status} value={status}>
-						{SUBSCRIBER_STATUS_LABEL[status]}
-					</NativeSelectOption>
-				))}
-			</NativeSelect>
+			/>
 		</div>
 	);
 }

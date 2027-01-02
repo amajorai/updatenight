@@ -25,10 +25,7 @@ import {
 	CardDescription,
 } from "@updatenight/ui/components/card";
 import { Label } from "@updatenight/ui/components/label";
-import {
-	NativeSelect,
-	NativeSelectOption,
-} from "@updatenight/ui/components/native-select";
+import { SelectField } from "@updatenight/ui/components/select-field";
 import { toast } from "sonner";
 import { ADS_ENABLED } from "@/lib/ads-flag";
 
@@ -73,6 +70,10 @@ export const Route = createFileRoute("/advertise")({
 });
 
 const KIND_SELECT_ID = "sponsor-kind";
+const KIND_OPTIONS = SPONSOR_KINDS.map((kind) => ({
+	label: SPONSOR_KIND_LABELS[kind],
+	value: kind,
+}));
 
 function AdvertisePage() {
 	const slots = Route.useLoaderData();
@@ -181,21 +182,14 @@ function AdvertisePage() {
 								{plan.perKind && (
 									<div className="mt-4 space-y-2">
 										<Label htmlFor={KIND_SELECT_ID}>Kind of entry</Label>
-										<NativeSelect
+										<SelectField
 											className="w-full"
 											id={KIND_SELECT_ID}
-											onChange={(event) =>
-												setKind(event.target.value as SponsorKind)
-											}
+											onValueChange={setKind}
+											options={KIND_OPTIONS}
 											size="sm"
 											value={kind}
-										>
-											{SPONSOR_KINDS.map((option) => (
-												<NativeSelectOption key={option} value={option}>
-													{SPONSOR_KIND_LABELS[option]}
-												</NativeSelectOption>
-											))}
-										</NativeSelect>
+										/>
 									</div>
 								)}
 							</CardContent>

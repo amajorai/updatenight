@@ -6,6 +6,10 @@ import type {
 	MessageSettings as Settings,
 } from "@updatenight/types";
 import { MESSAGE_AUDIENCES } from "@updatenight/types";
+import {
+	RadioGroup,
+	RadioGroupItem,
+} from "@updatenight/ui/components/radio-group";
 import { LocalTime } from "@updatenight/ui/components/time-zone";
 import { UserAvatar } from "@updatenight/ui/components/user-avatar";
 import { cn } from "@updatenight/ui/lib/utils";
@@ -58,37 +62,47 @@ function AudienceChoice({ settings }: { settings: Settings }) {
 	}
 
 	return (
-		<fieldset className="-mx-3" disabled={saving !== null}>
-			<legend className="px-3 pb-1 font-medium text-[14px] text-foreground">
+		<div className="-mx-3">
+			<p
+				className="px-3 pb-1 font-medium text-[14px] text-foreground"
+				id={`${name}-title`}
+			>
 				Who can start a conversation with you
-			</legend>
-			{MESSAGE_AUDIENCES.map((value) => (
-				<label
-					className={cn(
-						"flex cursor-pointer items-start gap-3 rounded-2xl px-3 py-2.5 transition-colors hover:bg-background/60",
-						chosen === value && "bg-background/60"
-					)}
-					key={value}
-				>
-					<input
-						checked={chosen === value}
-						className="mt-1 size-4 shrink-0 accent-foreground"
-						name={name}
-						onChange={() => choose(value)}
-						type="radio"
-						value={value}
-					/>
-					<span className="min-w-0">
-						<span className="block font-medium text-[14px] text-foreground">
-							{AUDIENCES[value].label}
+			</p>
+			<RadioGroup
+				aria-labelledby={`${name}-title`}
+				className="gap-0"
+				disabled={saving !== null}
+				name={name}
+				onValueChange={choose}
+				value={chosen}
+			>
+				{MESSAGE_AUDIENCES.map((value) => (
+					<label
+						className={cn(
+							"relative flex cursor-pointer items-start gap-3 rounded-2xl px-3 py-2.5 transition-colors hover:bg-background/60",
+							chosen === value && "bg-background/60"
+						)}
+						htmlFor={`${name}-${value}`}
+						key={value}
+					>
+						<RadioGroupItem
+							className="mt-1"
+							id={`${name}-${value}`}
+							value={value}
+						/>
+						<span className="min-w-0">
+							<span className="block font-medium text-[14px] text-foreground">
+								{AUDIENCES[value].label}
+							</span>
+							<span className="block text-[13px] text-foreground/60 leading-snug">
+								{AUDIENCES[value].hint}
+							</span>
 						</span>
-						<span className="block text-[13px] text-foreground/60 leading-snug">
-							{AUDIENCES[value].hint}
-						</span>
-					</span>
-				</label>
-			))}
-		</fieldset>
+					</label>
+				))}
+			</RadioGroup>
+		</div>
 	);
 }
 

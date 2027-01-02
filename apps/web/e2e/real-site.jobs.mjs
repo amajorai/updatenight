@@ -8,6 +8,8 @@ import assert from "node:assert/strict";
 import { mkdirSync } from "node:fs";
 import path from "node:path";
 import { it } from "node:test";
+import { CARD } from "./phone-drawers.steps.mjs";
+import { pickOption } from "./pick.mjs";
 import {
 	ABOUT,
 	addDataTeam,
@@ -127,7 +129,7 @@ export function jobCases({ out, site, views, windowFor }) {
 			const drawer = page.getByRole("dialog", { exact: true, name: "Role" });
 			await drawer.waitFor();
 			await page.waitForTimeout(STILL_MS);
-			const box = await drawer.boundingBox();
+			const box = await drawer.locator(CARD).boundingBox();
 			assert.ok(
 				box.height <= phone.height / 2 + 1,
 				`the drawer is ${box.height}px high`
@@ -338,8 +340,8 @@ export function jobCases({ out, site, views, windowFor }) {
 				await form.getByRole("button", { name: "Post job" }).click();
 				await form.getByText("Add a job title.").waitFor();
 				await field("Job title").fill(title);
-				await field("Role").selectOption("marketing");
-				await field("Where they work").selectOption("remote");
+				await pickOption(field("Role"), "marketing");
+				await pickOption(field("Where they work"), "remote");
 				await field("Place (optional)").fill("Osaka");
 				await field("Tools and languages").fill("Markdown, TypeScript");
 				await field("About the job").fill(ABOUT);

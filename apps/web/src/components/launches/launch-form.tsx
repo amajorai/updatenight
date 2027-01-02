@@ -5,10 +5,7 @@ import {
 	type LaunchDayPlaces,
 	launchDayStart,
 } from "@updatenight/types/launches";
-import {
-	NativeSelect,
-	NativeSelectOption,
-} from "@updatenight/ui/components/native-select";
+import { SelectField } from "@updatenight/ui/components/select-field";
 import { LocalTime } from "@updatenight/ui/components/time-zone";
 import { type FormEvent, useState, useTransition } from "react";
 import { toast } from "sonner";
@@ -97,45 +94,38 @@ export function LaunchForm({
 				<label className={LABEL} htmlFor="launch-project">
 					Project
 				</label>
-				<NativeSelect
+				<SelectField
 					className="w-full"
 					disabled={pending}
 					id="launch-project"
-					onChange={(event) => setProjectId(event.target.value)}
+					onValueChange={setProjectId}
+					options={projects.map(({ id, title }) => ({
+						label: title,
+						value: id,
+					}))}
 					value={projectId}
-				>
-					{projects.map((project) => (
-						<NativeSelectOption key={project.id} value={project.id}>
-							{project.title}
-						</NativeSelectOption>
-					))}
-				</NativeSelect>
+				/>
 			</div>
 			<div>
 				<label className={LABEL} htmlFor="launch-day">
 					Launch day
 				</label>
-				<NativeSelect
+				<SelectField
 					aria-describedby="launch-day-note"
 					className="w-full"
 					disabled={pending}
 					id="launch-day"
-					onChange={(event) => {
-						setDay(event.target.value);
+					onValueChange={(next) => {
+						setDay(next);
 						setError(undefined);
 					}}
+					options={days.map((item) => ({
+						disabled: !laneOf(item, paid),
+						label: dayOptionLabel(item, paid),
+						value: item.day,
+					}))}
 					value={day}
-				>
-					{days.map((item) => (
-						<NativeSelectOption
-							disabled={!laneOf(item, paid)}
-							key={item.day}
-							value={item.day}
-						>
-							{dayOptionLabel(item, paid)}
-						</NativeSelectOption>
-					))}
-				</NativeSelect>
+				/>
 				<p
 					className="mt-2 text-[13px] text-foreground/60 leading-relaxed"
 					id="launch-day-note"

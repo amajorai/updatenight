@@ -5,8 +5,16 @@ import { getEntryPageUrl } from "@/lib/catalog";
 import { saveTypeLabel, typeFromEntryKind } from "@/lib/page-meta";
 import type { Entry } from "@/lib/types";
 import { Icon } from "../Icon";
+import { PickField } from "./PickField";
 
 type Kind = "" | "tool" | "skill" | "mcp";
+
+const KINDS: { label: string; value: Kind }[] = [
+  { label: "All", value: "" },
+  { label: "Tools", value: "tool" },
+  { label: "Skills", value: "skill" },
+  { label: "MCPs", value: "mcp" },
+];
 
 export function SearchView({ onSignedOut }: { onSignedOut: () => void }) {
   const [q, setQ] = useState("");
@@ -99,17 +107,9 @@ export function SearchView({ onSignedOut }: { onSignedOut: () => void }) {
           onKeyDown={handleKey}
           autoFocus
         />
-        <select
-          className="kind-select"
-          aria-label="Kind"
-          value={kind}
-          onChange={(e) => changeKind(e.target.value as Kind)}
-        >
-          <option value="">All</option>
-          <option value="tool">Tools</option>
-          <option value="skill">Skills</option>
-          <option value="mcp">MCPs</option>
-        </select>
+        <PickField className="kind-select" label="Kind" onChange={changeKind} options={KINDS} value={kind}>
+          <span>{KINDS.find((option) => option.value === kind)?.label}</span>
+        </PickField>
       </div>
       <div className="popup-body" style={{ flex: 1 }}>
         {loading && (

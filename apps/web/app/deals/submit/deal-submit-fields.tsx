@@ -1,12 +1,13 @@
 "use client";
 
 import { Checkbox } from "@updatenight/ui/components/checkbox";
+import { DateField } from "@updatenight/ui/components/date-field";
 import { Input } from "@updatenight/ui/components/input";
 import { Label } from "@updatenight/ui/components/label";
 import {
-	NativeSelect,
-	NativeSelectOption,
-} from "@updatenight/ui/components/native-select";
+	SelectField,
+	type SelectOption,
+} from "@updatenight/ui/components/select-field";
 import {
 	useTimeZone,
 	ViewerZoneName,
@@ -26,6 +27,11 @@ import {
 
 const LABEL = "font-medium text-foreground text-sm";
 export const HINT = "text-foreground/60 text-xs";
+
+const KIND_OPTIONS: SelectOption<DealKind>[] = [
+	{ label: "Software", value: "software" },
+	{ label: "Shop", value: "shop" },
+];
 
 export function Field({
 	children,
@@ -206,19 +212,15 @@ export function DealFields({
 
 			{campaign.kinds.length !== 1 && (
 				<Field error={errors.kind} htmlFor="kind" label="Kind" required>
-					<NativeSelect
+					<SelectField
 						aria-invalid={Boolean(errors.kind)}
 						className="w-full"
 						id="kind"
-						onChange={(event) =>
-							onChange({ kind: event.target.value as DealKind | "" })
-						}
+						onValueChange={(kind) => onChange({ kind })}
+						options={KIND_OPTIONS}
+						placeholder="Choose one"
 						value={state.kind}
-					>
-						<NativeSelectOption value="">Choose one</NativeSelectOption>
-						<NativeSelectOption value="software">Software</NativeSelectOption>
-						<NativeSelectOption value="shop">Shop</NativeSelectOption>
-					</NativeSelect>
+					/>
 				</Field>
 			)}
 
@@ -231,25 +233,25 @@ export function DealFields({
 
 			<div className="grid gap-4 sm:grid-cols-2">
 				<Field error={errors.startsAt} htmlFor="startsAt" label="Starts">
-					<Input
+					<DateField
 						aria-invalid={Boolean(errors.startsAt)}
 						id="startsAt"
 						max={max}
 						min={min}
-						onChange={(event) => onChange({ startsAt: event.target.value })}
-						type="datetime-local"
+						onValueChange={(startsAt) => onChange({ startsAt })}
 						value={state.startsAt}
+						withTime
 					/>
 				</Field>
 				<Field error={errors.endsAt} htmlFor="endsAt" label="Ends">
-					<Input
+					<DateField
 						aria-invalid={Boolean(errors.endsAt)}
 						id="endsAt"
 						max={max}
 						min={min}
-						onChange={(event) => onChange({ endsAt: event.target.value })}
-						type="datetime-local"
+						onValueChange={(endsAt) => onChange({ endsAt })}
 						value={state.endsAt}
+						withTime
 					/>
 				</Field>
 			</div>

@@ -175,7 +175,7 @@ function validDate(value: string | Date | undefined | null): Date | null {
 	return Number.isNaN(date.getTime()) ? null : date;
 }
 
-/** ISO string to the value of an `<input type="date">` (UTC day). */
+/** ISO string to the value of a DateField (UTC day). */
 export function isoToDateInput(value: string | undefined | null): string {
 	const date = validDate(value);
 	return date ? date.toISOString().slice(0, 10) : "";

@@ -7,10 +7,7 @@ import {
 import { Button, buttonVariants } from "@updatenight/ui/components/button";
 import { useConfirm } from "@updatenight/ui/components/confirm-dialog";
 import { Label } from "@updatenight/ui/components/label";
-import {
-	NativeSelect,
-	NativeSelectOption,
-} from "@updatenight/ui/components/native-select";
+import { SelectField } from "@updatenight/ui/components/select-field";
 import { LocalTime } from "@updatenight/ui/components/time-zone";
 import { useState } from "react";
 import { toast } from "sonner";
@@ -102,19 +99,18 @@ function TregSummary({
 							<Label htmlFor="treg-team">Team</Label>
 						</dt>
 						<dd>
-							<NativeSelect
+							<SelectField
 								className="w-full sm:w-80"
 								disabled={busy}
 								id="treg-team"
-								onChange={(event) => chooseTeam(event.target.value)}
+								onValueChange={chooseTeam}
+								options={status.teams.map((team) => ({
+									label: team.name,
+									value: team.slug,
+								}))}
+								placeholder="Pick a team"
 								value={status.teamSlug ?? ""}
-							>
-								{status.teams.map((team) => (
-									<NativeSelectOption key={team.slug} value={team.slug}>
-										{team.name}
-									</NativeSelectOption>
-								))}
-							</NativeSelect>
+							/>
 						</dd>
 					</div>
 				) : (

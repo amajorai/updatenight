@@ -1,0 +1,107 @@
+/* The popup's own select (views/PickField.tsx). */
+.pick {
+  border: none;
+  cursor: pointer;
+  text-align: left;
+}
+.pick:disabled { cursor: default; opacity: 0.7; }
+.pick > .icon:last-child { opacity: 0.6; }
+
+/* Shown in the browser's top layer; the place is set in the component. */
+.pick-menu {
+  position: fixed;
+  inset: auto;
+  max-width: calc(100vw - 16px);
+  margin: 0;
+  padding: 4px;
+  border: none;
+  border-radius: calc(var(--radius) + 4px);
+  background: var(--popover);
+  color: var(--foreground);
+  font-size: 12.5px;
+  font-weight: 400;
+  box-shadow: 0 0 0 1px color-mix(in oklch, var(--foreground) 8%, transparent), 0 8px 24px rgb(0 0 0 / 0.16);
+  overflow: hidden;
+}
+.pick-menu:popover-open { display: flex; flex-direction: column; }
+
+.pick-search {
+  display: flex;
+  flex-shrink: 0;
+  align-items: center;
+  gap: 8px;
+  height: 32px;
+  margin-bottom: 4px;
+  padding: 0 10px;
+  border-radius: calc(var(--radius) + 1px);
+  background: var(--fill);
+  color: var(--muted-foreground);
+}
+.pick-search input {
+  flex: 1;
+  min-width: 0;
+  border: none;
+  background: none;
+  color: var(--foreground);
+  outline: none;
+}
+.pick-search input::placeholder { color: var(--muted-foreground); }
+
+.pick-list {
+  min-height: 0;
+  outline: none;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  scrollbar-width: thin;
+  scrollbar-color: var(--fill-strong) transparent;
+}
+.pick-option {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  min-height: 32px;
+  padding: 6px 10px;
+  border-radius: calc(var(--radius) + 1px);
+  cursor: pointer;
+}
+.pick-option > span { min-width: 0; overflow-wrap: anywhere; }
+.pick-option.is-active { background: var(--fill-strong); }
+.pick-option[aria-selected="true"] { font-weight: 500; }
+.pick-none { padding: 10px; color: var(--muted-foreground); }
+
+/* The row that picks the folder of a save. */
+.sv-folder {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  width: 100%;
+  height: 38px;
+  padding: 0 12px;
+  border-radius: calc(var(--radius) + 2px);
+  background: var(--fill);
+  color: var(--text-soft);
+  font-size: 12.5px;
+}
+.sv-folder-name {
+  flex: 1;
+  min-width: 0;
+  color: var(--foreground);
+  font-weight: 500;
+  text-align: right;
+}
+
+/* The kind, next to the search field. */
+.kind-select {
+  display: flex;
+  flex-shrink: 0;
+  align-items: center;
+  gap: 4px;
+  height: 34px;
+  padding: 0 10px 0 12px;
+  border-radius: 999px;
+  background: var(--fill);
+  color: var(--text-soft);
+  font-size: 12px;
+}
+.kind-select:hover { background: var(--fill-strong); }

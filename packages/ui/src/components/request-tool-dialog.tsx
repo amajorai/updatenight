@@ -11,10 +11,7 @@ import {
 	CredenzaTrigger,
 } from "@updatenight/ui/components/credenza";
 import { Input } from "@updatenight/ui/components/input";
-import {
-	NativeSelect,
-	NativeSelectOption,
-} from "@updatenight/ui/components/native-select";
+import { SelectField } from "@updatenight/ui/components/select-field";
 import type { Notifier } from "@updatenight/ui/lib/notifier";
 import {
 	type ComponentType,
@@ -306,18 +303,13 @@ export function RequestToolDialog({
 								<label className={FIELD_LABEL} htmlFor="request-kind">
 									Type
 								</label>
-								<NativeSelect
+								<SelectField
 									className="w-full sm:w-40"
 									id="request-kind"
-									onChange={(e) => setKind(e.target.value as ToolRequestKind)}
+									onValueChange={setKind}
+									options={KIND_OPTIONS}
 									value={kind}
-								>
-									{KIND_OPTIONS.map((option) => (
-										<NativeSelectOption key={option.value} value={option.value}>
-											{option.label}
-										</NativeSelectOption>
-									))}
-								</NativeSelect>
+								/>
 							</div>
 						</div>
 

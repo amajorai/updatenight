@@ -31,7 +31,7 @@ const TRAILING_DASHES = /-+$/g;
 export interface CampaignFormValues {
 	countries: string[];
 	description: string;
-	/** `<input type="date">` values, UTC days. */
+	/** DateField values ("YYYY-MM-DD"), UTC days. */
 	endsAt: string;
 	inviteAt: string;
 	kinds: DealKind[];

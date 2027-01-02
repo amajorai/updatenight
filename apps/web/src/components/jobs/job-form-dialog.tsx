@@ -25,10 +25,7 @@ import {
 	FieldLabel,
 } from "@updatenight/ui/components/field";
 import { Input } from "@updatenight/ui/components/input";
-import {
-	NativeSelect,
-	NativeSelectOption,
-} from "@updatenight/ui/components/native-select";
+import { SelectField } from "@updatenight/ui/components/select-field";
 import { Textarea } from "@updatenight/ui/components/textarea";
 import { type FormEvent, type ReactNode, useId, useState } from "react";
 import { toast } from "sonner";
@@ -43,6 +40,19 @@ import {
 import { changeJob, JobError, postJob, type TeamJob } from "./jobs-api";
 
 type TextField = keyof typeof JOB_DRAFT_MAX;
+
+const ROLE_OPTIONS = JOB_ROLES.map((role) => ({
+	label: JOB_ROLE_LABELS[role],
+	value: role,
+}));
+const REMOTE_OPTIONS = JOB_REMOTE.map((kind) => ({
+	label: JOB_REMOTE_LABELS[kind],
+	value: kind,
+}));
+const TYPE_OPTIONS = JOB_TYPES.map((type) => ({
+	label: JOB_TYPE_LABELS[type],
+	value: type,
+}));
 
 interface JobFormProps {
 	/** What the form starts with: the job, or what was typed before. */
@@ -170,68 +180,37 @@ function JobForm({
 			</FormField>
 			<div className="grid gap-5 sm:grid-cols-3">
 				<FormField id={idOf("role")} label="Role" problem={problemOf("role")}>
-					<NativeSelect
+					<SelectField
 						{...control("role")}
 						className="w-full"
-						onChange={(event) =>
-							change({
-								role:
-									JOB_ROLES.find((role) => role === event.target.value) ?? "",
-							})
-						}
+						onValueChange={(role) => change({ role })}
+						options={ROLE_OPTIONS}
+						placeholder="Pick a role"
 						value={draft.role}
-					>
-						<NativeSelectOption value="">Pick a role</NativeSelectOption>
-						{JOB_ROLES.map((role) => (
-							<NativeSelectOption key={role} value={role}>
-								{JOB_ROLE_LABELS[role]}
-							</NativeSelectOption>
-						))}
-					</NativeSelect>
+					/>
 				</FormField>
 				<FormField
 					id={idOf("remote")}
 					label="Where they work"
 					problem={problemOf("remote")}
 				>
-					<NativeSelect
+					<SelectField
 						{...control("remote")}
 						className="w-full"
-						onChange={(event) =>
-							change({
-								remote:
-									JOB_REMOTE.find((kind) => kind === event.target.value) ?? "",
-							})
-						}
+						onValueChange={(remote) => change({ remote })}
+						options={REMOTE_OPTIONS}
+						placeholder="Pick one"
 						value={draft.remote}
-					>
-						<NativeSelectOption value="">Pick one</NativeSelectOption>
-						{JOB_REMOTE.map((kind) => (
-							<NativeSelectOption key={kind} value={kind}>
-								{JOB_REMOTE_LABELS[kind]}
-							</NativeSelectOption>
-						))}
-					</NativeSelect>
+					/>
 				</FormField>
 				<FormField id={idOf("type")} label="Type" problem={problemOf("type")}>
-					<NativeSelect
+					<SelectField
 						{...control("type")}
 						className="w-full"
-						onChange={(event) =>
-							change({
-								type:
-									JOB_TYPES.find((type) => type === event.target.value) ??
-									draft.type,
-							})
-						}
+						onValueChange={(type) => change({ type })}
+						options={TYPE_OPTIONS}
 						value={draft.type}
-					>
-						{JOB_TYPES.map((type) => (
-							<NativeSelectOption key={type} value={type}>
-								{JOB_TYPE_LABELS[type]}
-							</NativeSelectOption>
-						))}
-					</NativeSelect>
+					/>
 				</FormField>
 			</div>
 			<div className="grid gap-5 sm:grid-cols-2">

@@ -9,7 +9,13 @@ import { Button } from "@updatenight/ui/components/button";
 import { EmptyState } from "@updatenight/ui/components/empty";
 import { Label } from "@updatenight/ui/components/label";
 import { Textarea } from "@updatenight/ui/components/textarea";
-import { type ChangeEvent, type FormEvent, useId, useState } from "react";
+import {
+	type ChangeEvent,
+	type FormEvent,
+	useId,
+	useRef,
+	useState,
+} from "react";
 import { toast } from "sonner";
 import { guardActions } from "@/src/lib/two-step/confirm";
 import {
@@ -66,13 +72,17 @@ function PlanRow({ item }: { item: OutreachPlanItem }) {
 
 function ImportForm({ onChanged }: { onChanged: () => Promise<void> }) {
 	const id = useId();
+	const fileInput = useRef<HTMLInputElement>(null);
 	const [csv, setCsv] = useState("");
+	const [fileName, setFileName] = useState("");
 	const [busy, setBusy] = useState(false);
 	const [error, setError] = useState<string | null>(null);
 	const [report, setReport] = useState<OutreachImportResult | null>(null);
 
 	const pickFile = async (event: ChangeEvent<HTMLInputElement>) => {
 		const file = event.target.files?.[0];
+		// The same file can be picked again after it was changed.
+		event.target.value = "";
 		if (!file) {
 			return;
 		}
@@ -81,6 +91,7 @@ function ImportForm({ onChanged }: { onChanged: () => Promise<void> }) {
 			return;
 		}
 		setError(null);
+		setFileName(file.name);
 		setCsv(await file.text());
 	};
 
@@ -94,6 +105,7 @@ function ImportForm({ onChanged }: { onChanged: () => Promise<void> }) {
 			if (result.ok) {
 				setReport(result);
 				setCsv("");
+				setFileName("");
 				toast.success(`${plural(result.queued ?? 0, "target")} queued.`);
 				await onChanged();
 			} else {
@@ -113,13 +125,28 @@ function ImportForm({ onChanged }: { onChanged: () => Promise<void> }) {
 	return (
 		<form className="flex flex-col gap-3" onSubmit={submit}>
 			<Label htmlFor={id}>Import candidates from a CSV file</Label>
-			<input
-				accept=".csv,text/csv"
-				aria-label="Choose a CSV file"
-				className="text-foreground/70 text-sm file:mr-3 file:rounded-md file:border-0 file:bg-background file:px-3 file:py-1.5 file:text-foreground"
-				onChange={pickFile}
-				type="file"
-			/>
+			<div className="flex flex-wrap items-center gap-3">
+				<input
+					accept=".csv,text/csv"
+					aria-hidden="true"
+					className="hidden"
+					onChange={pickFile}
+					ref={fileInput}
+					tabIndex={-1}
+					type="file"
+				/>
+				<Button
+					onClick={() => fileInput.current?.click()}
+					size="sm"
+					type="button"
+					variant="secondary"
+				>
+					Choose a CSV file
+				</Button>
+				<span className="min-w-0 truncate text-foreground/70 text-sm">
+					{fileName || "No file chosen"}
+				</span>
+			</div>
 			<Textarea
 				aria-describedby={`${id}-hint${error ? ` ${id}-error` : ""}`}
 				aria-invalid={error ? true : undefined}

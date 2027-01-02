@@ -6,6 +6,9 @@
 import assert from "node:assert/strict";
 import { mongo, mongoJson } from "./real-site.stack.mjs";
 
+/** While one event is broken, no other page with a list of events loads. */
+export const alone = true;
+
 /** The history of the AI panel is only there while the chat is on. */
 export const switches = { OPENCODE_API_KEY: "made-up-for-the-test" };
 
@@ -16,7 +19,7 @@ const STORY = "Rope ladder";
 const RACE = "Tide race";
 const HOST = "/events?host=true";
 
-/** 60 old updates, 30 challenges to come and one that cannot be read. */
+/** 60 old updates, 30 challenges to come and a past one. */
 export function prepare(site) {
 	mongo(`
 		const day = 86400000;
@@ -39,13 +42,22 @@ export function prepare(site) {
 			startsAt: new Date(Date.now() + (40 + n) * day),
 			endsAt: new Date(Date.now() + (41 + n) * day),
 		})));
-		const broken = db.buildevents.insertOne({
-			...event, participantIds: null, title: "Unreadable race",
+		const past = db.buildevents.insertOne({
+			...event, participantIds: [], title: "Unreadable race",
 			startsAt: new Date(Date.now() - 9 * day), endsAt: new Date(Date.now() - 8 * day),
 		}).insertedId;
-		JSON.stringify(String(broken));
+		JSON.stringify(String(past));
 	`);
 }
+
+/**
+ * Makes an event the API cannot read, or readable again. While it is broken
+ * no list with it loads, the admin's included, so only for a moment.
+ */
+const setBroken = (id, broken) =>
+	mongo(
+		`db.buildevents.updateOne({ _id: ObjectId("${id}") }, { $set: { participantIds: ${broken ? "null" : "[]"} } })`
+	);
 
 /** The box in place of an empty list. */
 const boxed = (page, title) =>
@@ -122,12 +134,18 @@ export const scenes = [
 			await boxed(page, "No challenges fit these filters").waitFor();
 			await shot("3-challenges-no-match");
 			// One of the past ones cannot be read, so the API answers with 500.
-			await open("/events?window=past");
-			await failed(page, "The challenges did not load").waitFor();
-			await shot("4-challenges-failed");
-			await open(`/events/${site["more-lists"]}`);
-			await button(page, "Retry").first().waitFor();
-			await shot("5-one-challenge-failed");
+			const unreadable = site["more-lists"];
+			setBroken(unreadable, true);
+			try {
+				await open("/events?window=past");
+				await failed(page, "The challenges did not load").waitFor();
+				await shot("4-challenges-failed");
+				await open(`/events/${unreadable}`);
+				await button(page, "Retry").first().waitFor();
+				await shot("5-one-challenge-failed");
+			} finally {
+				setBroken(unreadable, false);
+			}
 		},
 	},
 	{

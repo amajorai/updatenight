@@ -1,23 +1,25 @@
 "use client";
 
-import {
-	NativeSelect,
-	NativeSelectOption,
-} from "@updatenight/ui/components/native-select";
+import { SelectField } from "@updatenight/ui/components/select-field";
 import { useTimeZone } from "@updatenight/ui/components/time-zone";
 import {
 	browserTimeZone,
 	timeZoneNames,
 	zoneLongLabel,
+	zoneOffsetLabel,
 } from "@updatenight/ui/lib/time-zone";
 import { useEffect, useState } from "react";
 import { PANEL, SECTION_TITLE } from "@/src/components/gallery/gallery-classes";
 
 const AUTO = "auto";
 
-/** "America/New_York" as "America/New York". */
-function zoneOption(zone: string): string {
-	return zone.replaceAll("_", " ");
+/** "America/New_York" as "America/New York", also found by "GMT-5". */
+function zoneOption(zone: string) {
+	return {
+		keywords: zoneOffsetLabel(null, zone),
+		label: zone.replaceAll("_", " "),
+		value: zone,
+	};
 }
 
 /**
@@ -27,16 +29,16 @@ function zoneOption(zone: string): string {
 export function TimeZoneSettings() {
 	const { choose, mode, zone } = useTimeZone();
 	// The list and the browser's own zone are only known in the browser.
-	const [names, setNames] = useState<string[]>([]);
+	const [zones, setZones] = useState<ReturnType<typeof zoneOption>[]>([]);
 	const [detected, setDetected] = useState<string | null>(null);
 	useEffect(() => {
-		setNames(timeZoneNames());
+		setZones(timeZoneNames().map(zoneOption));
 		setDetected(browserTimeZone());
 	}, []);
 
 	const picked = mode === "fixed" ? zone : AUTO;
 	// A zone under an older name may be missing from the browser's list.
-	const extra = picked !== AUTO && !names.includes(picked);
+	const extra = picked !== AUTO && !zones.some(({ value }) => value === picked);
 
 	return (
 		<section aria-labelledby="account-timezone-title" className={PANEL}>
@@ -50,29 +52,21 @@ export function TimeZoneSettings() {
 				Dates and times on the site show in this zone. Auto follows your device,
 				also when you travel. Saved in this browser.
 			</p>
-			<NativeSelect
+			<SelectField
 				aria-describedby="account-timezone-hint"
 				aria-labelledby="account-timezone-title"
 				className="w-full sm:max-w-sm"
-				onChange={(event) =>
-					choose(event.target.value === AUTO ? null : event.target.value)
-				}
+				onValueChange={(next) => choose(next === AUTO ? null : next)}
+				options={[
+					{
+						label: detected ? `Auto: ${zoneLongLabel(null, detected)}` : "Auto",
+						value: AUTO,
+					},
+					...(extra ? [zoneOption(picked)] : []),
+					...zones,
+				]}
 				value={picked}
-			>
-				<NativeSelectOption value={AUTO}>
-					{detected ? `Auto: ${zoneLongLabel(null, detected)}` : "Auto"}
-				</NativeSelectOption>
-				{extra && (
-					<NativeSelectOption value={picked}>
-						{zoneOption(picked)}
-					</NativeSelectOption>
-				)}
-				{names.map((name) => (
-					<NativeSelectOption key={name} value={name}>
-						{zoneOption(name)}
-					</NativeSelectOption>
-				))}
-			</NativeSelect>
+			/>
 		</section>
 	);
 }

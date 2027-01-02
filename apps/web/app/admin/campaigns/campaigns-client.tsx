@@ -12,12 +12,10 @@ import {
 	CredenzaHeader,
 	CredenzaTitle,
 } from "@updatenight/ui/components/credenza";
+import { DateField } from "@updatenight/ui/components/date-field";
 import { EmptyState } from "@updatenight/ui/components/empty";
 import { Input } from "@updatenight/ui/components/input";
-import {
-	NativeSelect,
-	NativeSelectOption,
-} from "@updatenight/ui/components/native-select";
+import { SelectField } from "@updatenight/ui/components/select-field";
 import { Textarea } from "@updatenight/ui/components/textarea";
 import type { BadgeState } from "@updatenight/ui/lib/badge-classes";
 import { CalendarPlus, Pencil } from "lucide-react";
@@ -194,12 +192,11 @@ function CampaignEditor({
 					>
 						Starts
 					</label>
-					<Input
+					<DateField
 						aria-describedby={describedBy("startsAt")}
 						aria-invalid={Boolean(errors.startsAt)}
 						id="campaign-startsAt"
-						onChange={(event) => set("startsAt", event.target.value)}
-						type="date"
+						onValueChange={(value) => set("startsAt", value)}
 						value={values.startsAt}
 					/>
 					<FieldError id="campaign-startsAt-error" message={errors.startsAt} />
@@ -211,12 +208,11 @@ function CampaignEditor({
 					>
 						Ends
 					</label>
-					<Input
+					<DateField
 						aria-describedby={describedBy("endsAt")}
 						aria-invalid={Boolean(errors.endsAt)}
 						id="campaign-endsAt"
-						onChange={(event) => set("endsAt", event.target.value)}
-						type="date"
+						onValueChange={(value) => set("endsAt", value)}
 						value={values.endsAt}
 					/>
 					<FieldError id="campaign-endsAt-error" message={errors.endsAt} />
@@ -229,12 +225,11 @@ function CampaignEditor({
 						Invites go out{" "}
 						{defaults.inviteAt ? `(default ${defaults.inviteAt})` : ""}
 					</label>
-					<Input
+					<DateField
 						aria-describedby={describedBy("inviteAt")}
 						aria-invalid={Boolean(errors.inviteAt)}
 						id="campaign-inviteAt"
-						onChange={(event) => set("inviteAt", event.target.value)}
-						type="date"
+						onValueChange={(value) => set("inviteAt", value)}
 						value={values.inviteAt}
 					/>
 					<FieldError id="campaign-inviteAt-error" message={errors.inviteAt} />
@@ -247,12 +242,11 @@ function CampaignEditor({
 						Reminders go out{" "}
 						{defaults.reminderAt ? `(default ${defaults.reminderAt})` : ""}
 					</label>
-					<Input
+					<DateField
 						aria-describedby={describedBy("reminderAt")}
 						aria-invalid={Boolean(errors.reminderAt)}
 						id="campaign-reminderAt"
-						onChange={(event) => set("reminderAt", event.target.value)}
-						type="date"
+						onValueChange={(value) => set("reminderAt", value)}
 						value={values.reminderAt}
 					/>
 					<FieldError
@@ -289,20 +283,13 @@ function CampaignEditor({
 					>
 						Status (the calendar job also moves it)
 					</label>
-					<NativeSelect
+					<SelectField
 						className="w-full"
 						id="campaign-status"
-						onChange={(event) =>
-							set("status", event.target.value as CampaignStatus)
-						}
+						onValueChange={(status) => set("status", status)}
+						options={CAMPAIGN_STATUS_OPTIONS}
 						value={values.status}
-					>
-						{CAMPAIGN_STATUS_OPTIONS.map((option) => (
-							<NativeSelectOption key={option.value} value={option.value}>
-								{option.label}
-							</NativeSelectOption>
-						))}
-					</NativeSelect>
+					/>
 				</div>
 			</div>
 			<CredenzaFooter className="flex-row justify-end pt-2">

@@ -8,14 +8,15 @@ import {
 import { StatusBadge } from "@updatenight/ui/components/badge";
 import { Button } from "@updatenight/ui/components/button";
 import { useConfirm } from "@updatenight/ui/components/confirm-dialog";
-import {
-	NativeSelect,
-	NativeSelectOption,
-} from "@updatenight/ui/components/native-select";
+import { SelectField } from "@updatenight/ui/components/select-field";
 import { useState } from "react";
 import { toast } from "sonner";
 import { guardActions } from "@/src/lib/two-step/confirm";
-import { type AccountDraft, AccountForm } from "./account-form";
+import {
+	type AccountDraft,
+	AccountForm,
+	PLATFORM_OPTIONS,
+} from "./account-form";
 import {
 	type AccountInput,
 	removeSocialAccountAction,
@@ -25,7 +26,6 @@ import {
 import {
 	isSocialPlatform,
 	PLATFORM_INFO,
-	SOCIAL_PLATFORMS,
 	type SocialAccount,
 	type SocialPlatform,
 	type SocialsStatus,
@@ -65,22 +65,13 @@ function LinkOnTreg({ onLinked }: { onLinked: () => Promise<void> }) {
 				Sign in to the account on Treg first. It opens in a new tab.
 			</p>
 			<div className="flex flex-wrap items-center gap-2">
-				<NativeSelect
+				<SelectField
 					aria-label="Network"
-					onChange={(event) => {
-						if (isSocialPlatform(event.target.value)) {
-							setPlatform(event.target.value);
-						}
-					}}
+					onValueChange={setPlatform}
+					options={PLATFORM_OPTIONS}
 					size="sm"
 					value={platform}
-				>
-					{SOCIAL_PLATFORMS.map((item) => (
-						<NativeSelectOption key={item} value={item}>
-							{PLATFORM_INFO[item].label}
-						</NativeSelectOption>
-					))}
-				</NativeSelect>
+				/>
 				<Button disabled={busy} onClick={start} size="sm">
 					{busy ? "Opening" : "Link on Treg"}
 				</Button>

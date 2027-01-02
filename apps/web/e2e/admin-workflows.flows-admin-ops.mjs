@@ -22,6 +22,7 @@ import {
 	seedUser,
 } from "./admin-workflows.seeds.mjs";
 import { state } from "./admin-workflows.state.mjs";
+import { pickOption } from "./pick.mjs";
 
 // The two bulk actions of the sponsorship grid: flow name verb, action bar
 // button, word of the wait message, status and row label after it, and route.
@@ -378,7 +379,7 @@ export function registerAdminOperationFlows() {
 		await createDialog.getByLabel("Email").fill("new-builder@example.test");
 		await createDialog.getByLabel("Full name").fill("New Builder");
 		await createDialog.getByLabel("Password").fill("test-password-123");
-		await createDialog.locator("select").selectOption("editor");
+		await pickOption(createDialog.getByLabel("Role"), "editor");
 		await createDialog
 			.getByRole("button", { name: "Create", exact: true })
 			.click();

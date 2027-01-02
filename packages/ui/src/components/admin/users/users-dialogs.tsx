@@ -11,10 +11,7 @@ import {
 } from "@updatenight/ui/components/credenza";
 import { Input } from "@updatenight/ui/components/input";
 import { Label } from "@updatenight/ui/components/label";
-import {
-	NativeSelect,
-	NativeSelectOption,
-} from "@updatenight/ui/components/native-select";
+import { SelectField } from "@updatenight/ui/components/select-field";
 import { Textarea } from "@updatenight/ui/components/textarea";
 import { LocalTime } from "@updatenight/ui/components/time-zone";
 import {
@@ -29,6 +26,8 @@ import {
 	type SetStateAction,
 	useState,
 } from "react";
+
+const ROLE_OPTIONS = USER_ROLES.map((role) => ({ label: role, value: role }));
 
 type Setter<T> = Dispatch<SetStateAction<T>>;
 
@@ -356,20 +355,13 @@ export function CreateUserDialog({
 					</div>
 					<div className="space-y-1.5">
 						<Label htmlFor="create-user-role">Role</Label>
-						<NativeSelect
+						<SelectField
 							className="w-full"
 							id="create-user-role"
-							onChange={(e) =>
-								setCreateForm((f) => ({ ...f, role: e.target.value }))
-							}
+							onValueChange={(role) => setCreateForm((f) => ({ ...f, role }))}
+							options={ROLE_OPTIONS}
 							value={createForm.role}
-						>
-							{USER_ROLES.map((role) => (
-								<NativeSelectOption key={role} value={role}>
-									{role}
-								</NativeSelectOption>
-							))}
-						</NativeSelect>
+						/>
 					</div>
 				</div>
 				<CredenzaFooter>

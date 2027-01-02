@@ -4,15 +4,29 @@ import type { BuildCoverStyle, BuildProjectType } from "@updatenight/types";
 import { COMMUNITY_MAX_TAGS } from "@updatenight/types/community-limits";
 import { Input } from "@updatenight/ui/components/input";
 import {
-	NativeSelect,
-	NativeSelectOption,
-} from "@updatenight/ui/components/native-select";
+	SelectField,
+	type SelectOption,
+} from "@updatenight/ui/components/select-field";
 import { Textarea } from "@updatenight/ui/components/textarea";
 import type { ReactNode } from "react";
 import { commaList, formText, listHint } from "@/src/lib/form-values";
 
 /** What the tags field of a project takes. */
 export const PROJECT_TAGS = { max: COMMUNITY_MAX_TAGS, noun: "tag" } as const;
+
+const PROJECT_TYPES = [
+	{ label: "App", value: "app" },
+	{ label: "Developer tool", value: "tool" },
+	{ label: "Website", value: "website" },
+	{ label: "Open source project", value: "open-source" },
+] as const satisfies readonly SelectOption<BuildProjectType>[];
+
+const COVER_STYLES = [
+	{ label: "Violet", value: "violet" },
+	{ label: "Blue", value: "blue" },
+	{ label: "Mint", value: "mint" },
+	{ label: "Orange", value: "orange" },
+] as const satisfies readonly SelectOption<BuildCoverStyle>[];
 
 interface ProjectPayload {
 	category: string;
@@ -85,14 +99,12 @@ export function ProjectFormFields() {
 			</div>
 			<div>
 				<FieldLabel htmlFor="project-type">What is it?</FieldLabel>
-				<NativeSelect className="w-full" id="project-type" name="type">
-					<NativeSelectOption value="app">App</NativeSelectOption>
-					<NativeSelectOption value="tool">Developer tool</NativeSelectOption>
-					<NativeSelectOption value="website">Website</NativeSelectOption>
-					<NativeSelectOption value="open-source">
-						Open source project
-					</NativeSelectOption>
-				</NativeSelect>
+				<SelectField
+					className="w-full"
+					id="project-type"
+					name="type"
+					options={PROJECT_TYPES}
+				/>
 			</div>
 			<div className="sm:col-span-2">
 				<FieldLabel htmlFor="project-tagline">One-line description</FieldLabel>
@@ -162,16 +174,12 @@ export function ProjectFormFields() {
 			</div>
 			<div>
 				<FieldLabel htmlFor="project-cover-style">Frame color</FieldLabel>
-				<NativeSelect
+				<SelectField
 					className="w-full"
 					id="project-cover-style"
 					name="coverStyle"
-				>
-					<NativeSelectOption value="violet">Violet</NativeSelectOption>
-					<NativeSelectOption value="blue">Blue</NativeSelectOption>
-					<NativeSelectOption value="mint">Mint</NativeSelectOption>
-					<NativeSelectOption value="orange">Orange</NativeSelectOption>
-				</NativeSelect>
+					options={COVER_STYLES}
+				/>
 			</div>
 		</div>
 	);

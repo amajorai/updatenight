@@ -18,8 +18,7 @@
 		[data-slot="button"],
 		[data-slot="input"],
 		[data-slot="textarea"],
-		[data-slot="select-trigger"],
-		[data-slot="native-select"]
+		[data-slot="select-trigger"]
 	) {
 	border-radius: 0.625rem;
 }

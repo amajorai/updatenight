@@ -9,10 +9,7 @@ import { Button } from "@updatenight/ui/components/button";
 import { useConfirm } from "@updatenight/ui/components/confirm-dialog";
 import { EmptyState } from "@updatenight/ui/components/empty";
 import { Label } from "@updatenight/ui/components/label";
-import {
-	NativeSelect,
-	NativeSelectOption,
-} from "@updatenight/ui/components/native-select";
+import { SelectField } from "@updatenight/ui/components/select-field";
 import { Textarea } from "@updatenight/ui/components/textarea";
 import { LocalTime } from "@updatenight/ui/components/time-zone";
 import { useId, useState } from "react";
@@ -104,22 +101,17 @@ function ReplyComposer({
 		<div className="flex flex-col gap-3 border-border border-t pt-4">
 			<Label htmlFor={`${id}-template`}>Answer with an approved reply</Label>
 			<div className="flex flex-col gap-2 sm:flex-row">
-				<NativeSelect
+				<SelectField
 					className="w-full sm:w-80"
 					disabled={busy}
 					id={`${id}-template`}
-					onChange={(event) => {
-						setTemplateId(event.target.value);
+					onValueChange={(next) => {
+						setTemplateId(next);
 						setSubject(null);
 					}}
+					options={REPLY_TEMPLATE_OPTIONS}
 					value={templateId}
-				>
-					{REPLY_TEMPLATE_OPTIONS.map((option) => (
-						<NativeSelectOption key={option.value} value={option.value}>
-							{option.label}
-						</NativeSelectOption>
-					))}
-				</NativeSelect>
+				/>
 				<Button
 					disabled={busy}
 					onClick={() => fill(templateId)}

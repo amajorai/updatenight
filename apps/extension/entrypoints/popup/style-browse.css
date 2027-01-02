@@ -26,17 +26,6 @@
 .search-input:focus { background: var(--fill-strong); }
 .search-input:focus-visible { outline: 2px solid color-mix(in oklch, var(--ring) 70%, transparent); }
 
-.kind-select {
-  background: var(--fill);
-  border: none;
-  color: var(--text-soft);
-  font-size: 12px;
-  height: 34px;
-  padding: 0 10px;
-  border-radius: 999px;
-  cursor: pointer;
-}
-
 /* Empty / error states */
 .empty-state {
   display: flex;

@@ -1,9 +1,9 @@
 // Seasonal deals (#172): the calendar of coming sales, /deals with and without
-// a campaign, proposing a deal and everything it refuses, a merchant's own
-// link, the admin review, and the prices and caps of the pricing and sponsor
-// pages. No checkout is ever started.
+// a campaign, proposing a deal and all it refuses, a merchant's own link, the
+// admin review, the prices and caps of ads. No checkout is ever started.
 
 import { createHmac } from "node:crypto";
+import { pickOption } from "./pick.mjs";
 import { mongo, mongoJson } from "./real-site.stack.mjs";
 
 const SECRET = "made-up-deals-secret-for-the-tests-0001";
@@ -16,7 +16,7 @@ export const switches = {
 
 const DAY_MS = 86_400_000;
 const at = (days) => new Date(Date.now() + days * DAY_MS).toISOString();
-// What a datetime field takes, some days from now.
+// What a date field takes, some days from now.
 const local = (days) => at(days).slice(0, 16);
 const ids = {};
 const INVITE_BOX = /Invite me/;
@@ -241,7 +241,7 @@ const played = [
 			await shot("03-wrong-values", { fullPage: true });
 
 			await page.getByRole("checkbox", { name: "Worldwide" }).click();
-			await page.locator("#kind").selectOption("shop");
+			await pickOption(page.locator("#kind"), "shop");
 			const good = {
 				code: "LAMP20",
 				dealUrl: "https://lantern-lamps.example/sale",
@@ -282,7 +282,7 @@ const played = [
 			await shot("10-sent", { fullPage: true });
 			await page.getByRole("button", { name: "Propose another deal" }).click();
 			await fill(page, { ...good, merchantName: "Lantern Lamps" });
-			await page.locator("#kind").selectOption("shop");
+			await pickOption(page.locator("#kind"), "shop");
 			await send(page);
 			await alertText(page, "Somebody already sent in this deal link");
 			await shot("11-duplicate", { fullPage: true });
@@ -297,7 +297,7 @@ const played = [
 			await shot("12-too-many", { fullPage: true });
 
 			mongo("db.public_write_budgets.deleteMany({})");
-			await page.locator("#campaign").selectOption("harbour-days");
+			await pickOption(page.locator("#campaign"), "harbour-days");
 			await shot("13-other-sale", { fullPage: true });
 			await page.getByRole("checkbox", { name: "Singapore" }).click();
 			await fill(page, {
@@ -356,7 +356,7 @@ const played = [
 				dealUrl: "https://kettle-works.example/week",
 				headline: "Two kettles for the price of one",
 			});
-			await page.locator("#kind").selectOption("shop");
+			await pickOption(page.locator("#kind"), "shop");
 			await page.getByRole("checkbox", { name: INVITE_BOX }).click();
 			await button.click();
 			await page.getByText("Your deal is saved").waitFor();
@@ -396,7 +396,7 @@ const played = [
 			await save.click();
 			await shot("3-refused", { fullPage: true });
 			await page.getByRole("button", { name: "Undo changes" }).click();
-			await page.locator("#deal-status").selectOption("published");
+			await pickOption(page.locator("#deal-status"), "published");
 			await save.click();
 			await page.getByText("Deal saved").waitFor();
 			await shot("4-published");
@@ -445,7 +445,7 @@ const played = [
 			await shot("2-pricing-monthly", { fullPage: true });
 			await open("/advertise");
 			await shot("3-advertise", { fullPage: true });
-			await page.getByLabel("Kind of entry").selectOption("skill");
+			await pickOption(page.getByLabel("Kind of entry"), "skill");
 			await page.getByText("Sold out").first().waitFor();
 			await shot("4-advertise-sold-out", { fullPage: true });
 		},

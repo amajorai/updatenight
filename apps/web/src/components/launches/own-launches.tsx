@@ -12,10 +12,7 @@ import {
 	CredenzaHeader,
 	CredenzaTitle,
 } from "@updatenight/ui/components/credenza";
-import {
-	NativeSelect,
-	NativeSelectOption,
-} from "@updatenight/ui/components/native-select";
+import { SelectField } from "@updatenight/ui/components/select-field";
 import { LocalTime } from "@updatenight/ui/components/time-zone";
 import { cn } from "@updatenight/ui/lib/utils";
 import Link from "next/link";
@@ -102,19 +99,17 @@ function MoveDialog({
 					</CredenzaDescription>
 				</CredenzaHeader>
 				{day ? (
-					<NativeSelect
+					<SelectField
 						aria-label="New launch day"
 						className="w-full"
 						disabled={pending}
-						onChange={(event) => setChosen(event.target.value)}
+						onValueChange={setChosen}
+						options={open.map((places) => ({
+							label: launchDayLabel(places.day),
+							value: places.day,
+						}))}
 						value={day}
-					>
-						{open.map((places) => (
-							<NativeSelectOption key={places.day} value={places.day}>
-								{launchDayLabel(places.day)}
-							</NativeSelectOption>
-						))}
-					</NativeSelect>
+					/>
 				) : (
 					<p className="text-[14px] text-foreground/60">
 						No other day has a place left right now. A new day opens each night.

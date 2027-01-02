@@ -2,11 +2,12 @@
 
 import type { BuildEventType } from "@updatenight/types";
 import { COMMUNITY_MAX_TAGS } from "@updatenight/types/community-limits";
+import { DateField } from "@updatenight/ui/components/date-field";
 import { Input } from "@updatenight/ui/components/input";
 import {
-	NativeSelect,
-	NativeSelectOption,
-} from "@updatenight/ui/components/native-select";
+	SelectField,
+	type SelectOption,
+} from "@updatenight/ui/components/select-field";
 import { Textarea } from "@updatenight/ui/components/textarea";
 import {
 	useTimeZone,
@@ -40,6 +41,17 @@ import { attemptFor, type SendAttempt } from "../composer/drafts";
 import { FieldLabel } from "./portfolio-project-fields";
 
 type EventMode = "online" | "in-person";
+
+const TYPE_OPTIONS: SelectOption<BuildEventType>[] = [
+	{ label: "Build challenge", value: "challenge" },
+	{ label: "Hackathon", value: "hackathon" },
+	{ label: "Meetup or event", value: "meetup" },
+];
+
+const MODE_OPTIONS: SelectOption<EventMode>[] = [
+	{ label: "Online", value: "online" },
+	{ label: "In person", value: "in-person" },
+];
 
 interface EventPayload {
 	description: string;
@@ -207,42 +219,35 @@ export function EventForm({
 				</div>
 				<div>
 					<FieldLabel htmlFor="event-type">Format</FieldLabel>
-					<NativeSelect
+					<SelectField
 						className="w-full"
 						defaultValue={eventType(kept.type ?? "")}
 						id="event-type"
 						name="type"
-					>
-						<NativeSelectOption value="challenge">
-							Build challenge
-						</NativeSelectOption>
-						<NativeSelectOption value="hackathon">Hackathon</NativeSelectOption>
-						<NativeSelectOption value="meetup">
-							Meetup or event
-						</NativeSelectOption>
-					</NativeSelect>
+						options={TYPE_OPTIONS}
+					/>
 				</div>
 				<div>
 					<FieldLabel htmlFor="event-starts-at">Starts</FieldLabel>
-					<Input
+					<DateField
 						aria-describedby="event-zone"
 						defaultValue={kept.startsAt}
 						id="event-starts-at"
 						name="startsAt"
-						onChange={(event) => setStartsAt(event.target.value)}
+						onValueChange={setStartsAt}
 						required
-						type="datetime-local"
+						withTime
 					/>
 				</div>
 				<div>
 					<FieldLabel htmlFor="event-ends-at">Ends</FieldLabel>
-					<Input
+					<DateField
 						aria-describedby="event-zone"
 						defaultValue={kept.endsAt}
 						id="event-ends-at"
 						name="endsAt"
 						required
-						type="datetime-local"
+						withTime
 					/>
 				</div>
 				<p
@@ -254,16 +259,14 @@ export function EventForm({
 				</p>
 				<div>
 					<FieldLabel htmlFor="event-mode">Where</FieldLabel>
-					<NativeSelect
+					<SelectField
 						className="w-full"
 						id="event-mode"
 						name="mode"
-						onChange={(event) => setMode(eventMode(event.target.value))}
+						onValueChange={(next) => setMode(next)}
+						options={MODE_OPTIONS}
 						value={mode}
-					>
-						<NativeSelectOption value="online">Online</NativeSelectOption>
-						<NativeSelectOption value="in-person">In person</NativeSelectOption>
-					</NativeSelect>
+					/>
 				</div>
 				<div>
 					<FieldLabel htmlFor="event-location">

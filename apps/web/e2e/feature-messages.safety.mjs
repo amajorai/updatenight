@@ -271,7 +271,7 @@ export const scenes = [
 			await shot("report-2-dialog");
 			// A phone's sheet scrolls as a whole, so no reason hides in a small box.
 			const hidden = await dialog
-				.getByRole("group", { name: "Reason" })
+				.getByRole("radiogroup", { name: "Reason" })
 				.evaluate((reasons) => reasons.scrollHeight - reasons.clientHeight);
 			must(!onPhone(page) || hidden <= 1, `${hidden} px of reasons are hidden`);
 			await dialog.getByText("Something else", { exact: true }).click();

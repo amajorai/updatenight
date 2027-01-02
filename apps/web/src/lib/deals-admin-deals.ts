@@ -200,7 +200,7 @@ export interface DealFormValues {
 	countries: string[];
 	dealUrl: string;
 	discountPercent: string;
-	/** `<input type="datetime-local">` values, in the viewer's time zone. */
+	/** DateField values with a time, in the viewer's time zone. */
 	endsAt: string;
 	headline: string;
 	kind: DealKind;

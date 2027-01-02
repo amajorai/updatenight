@@ -1,6 +1,13 @@
 // The launchpad (#130): a project gets a day, moves, votes come in, the day
 // passes. Paid places are off, as on the live site.
 
+import {
+	openOptions,
+	optionOf,
+	optionsGone,
+	pickOption,
+	readOptions,
+} from "./pick.mjs";
 import { mongo, mongoJson } from "./real-site.stack.mjs";
 
 const DAY_MS = 86_400_000;
@@ -102,14 +109,14 @@ export const scenes = [
 			startAgain();
 			await open("/launches/new");
 			const day = page.getByLabel("Launch day");
-			const full = day.locator(`option[value="${FULL_DAY}"]`);
-			if (!(await full.isDisabled())) {
+			const days = await readOptions(day);
+			if (!days.find(({ value }) => value === FULL_DAY)?.disabled) {
 				throw new Error("a full day can be chosen");
 			}
-			await page.getByLabel("Project", { exact: true }).selectOption({
+			await pickOption(page.getByLabel("Project", { exact: true }), {
 				label: "Night Reader",
 			});
-			await day.selectOption(FREE_DAY);
+			await pickOption(day, FREE_DAY);
 			await shot("1-form");
 			await page.getByRole("button", { name: "Schedule launch" }).click();
 			await page.getByText("Launch scheduled for").waitFor();
@@ -125,7 +132,7 @@ export const scenes = [
 			await page.keyboard.press("Escape");
 			await dialog.waitFor({ state: "hidden" });
 			await row.getByRole("button", { name: "Move" }).click();
-			await dialog.getByLabel("New launch day").selectOption(NEXT_DAY);
+			await pickOption(dialog.getByLabel("New launch day"), NEXT_DAY);
 			await dialog.getByRole("button", { name: "Save day" }).click();
 			await page.getByText("Launch moved to").waitFor();
 			await dialog.waitFor({ state: "hidden" });
@@ -148,7 +155,8 @@ export const scenes = [
 		play: async ({ open, page, shot }) => {
 			startAgain();
 			await open("/launches/new");
-			await page.getByLabel("Launch day").selectOption(LAST_PLACE_DAY);
+			const day = page.getByLabel("Launch day");
+			await pickOption(day, LAST_PLACE_DAY);
 			mongo(`db.launches.insertOne({ day: ${JSON.stringify(LAST_PLACE_DAY)},
 				lane: "free", likedBy: [], openFor: "nobody", ownerId: "nobody",
 				place: 10, projectId: "nobody", status: "scheduled" })`);
@@ -156,15 +164,14 @@ export const scenes = [
 			const note = page.getByRole("alert").filter({ hasText: "is full now." });
 			await note.waitFor();
 			// It names the day that the next press takes.
-			const next = await page
-				.getByLabel("Launch day")
-				.evaluate((list) => list.selectedOptions[0].text.split(",")[0]);
+			const [next] = (await day.textContent()).split(",");
 			await note.filter({ hasText: `${next} is chosen instead.` }).waitFor();
 			// The list of days no longer offers the place that is gone.
-			await page
-				.locator(`option[value="${LAST_PLACE_DAY}"]`)
+			await optionOf(await openOptions(day), LAST_PLACE_DAY)
 				.filter({ hasText: "1 free place" })
 				.waitFor({ state: "detached" });
+			await page.keyboard.press("Escape");
+			await optionsGone(page);
 			await shot("last-place-gone");
 			startAgain();
 		},

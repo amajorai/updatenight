@@ -1,8 +1,9 @@
 "use client";
 
+import { Checkbox } from "@updatenight/ui/components/checkbox";
 import { cn } from "@updatenight/ui/lib/utils";
 import { Check, Copy } from "lucide-react";
-import { useState } from "react";
+import { useId, useState } from "react";
 import { buildBadgeSnippets } from "@/src/lib/share/badge-snippets";
 import {
 	BADGE_SIZES,
@@ -75,6 +76,7 @@ export function BadgePanel({
 	countLabel?: string;
 	className?: string;
 }) {
+	const countId = useId();
 	const [theme, setTheme] = useState<BadgeTheme>("light");
 	const [size, setSize] = useState<BadgeSize>("regular");
 	const [showCount, setShowCount] = useState(count !== undefined);
@@ -155,12 +157,14 @@ export function BadgePanel({
 						value={size}
 					/>
 					{count !== undefined && (
-						<label className="inline-flex h-9 cursor-pointer items-center gap-2 rounded-full px-2 text-[13px] text-foreground/70">
-							<input
+						<label
+							className="inline-flex h-9 cursor-pointer items-center gap-2 rounded-full px-2 text-[13px] text-foreground/70 max-sm:h-11"
+							htmlFor={countId}
+						>
+							<Checkbox
 								checked={showCount}
-								className="size-4 accent-foreground"
-								onChange={(e) => setShowCount(e.target.checked)}
-								type="checkbox"
+								id={countId}
+								onCheckedChange={setShowCount}
 							/>
 							Show {countLabel ?? "count"}
 						</label>

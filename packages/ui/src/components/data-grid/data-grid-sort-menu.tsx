@@ -17,13 +17,7 @@ import {
 	PopoverDrawerContent,
 	PopoverDrawerTrigger,
 } from "@updatenight/ui/components/popover-drawer";
-import {
-	Select,
-	SelectContent,
-	SelectItem,
-	SelectTrigger,
-	SelectValue,
-} from "@updatenight/ui/components/select";
+import { SelectField } from "@updatenight/ui/components/select-field";
 import {
 	Sortable,
 	SortableContent,
@@ -302,7 +296,6 @@ function DataTableSortItem({
 }: DataTableSortItemProps) {
 	const fieldListboxId = `${sortItemId}-field-listbox`;
 	const fieldTriggerId = `${sortItemId}-field-trigger`;
-	const directionListboxId = `${sortItemId}-direction-listbox`;
 
 	const [showFieldSelector, setShowFieldSelector] = React.useState(false);
 	const [showDirectionSelector, setShowDirectionSelector] =
@@ -380,34 +373,18 @@ function DataTableSortItem({
 					</Command>
 				</PopoverDrawerContent>
 			</PopoverDrawer>
-			<Select
+			<SelectField
+				aria-label={`Order of ${columnLabels.get(sort.id) ?? sort.id}`}
+				className="w-24"
 				onOpenChange={setShowDirectionSelector}
-				onValueChange={(value: string | null) => {
-					if (value !== null) {
-						onSortUpdate(sort.id, { desc: value === "desc" });
-					}
-				}}
-				open={showDirectionSelector}
+				onValueChange={(value) =>
+					onSortUpdate(sort.id, { desc: value === "desc" })
+				}
+				options={SORT_ORDERS}
+				size="sm"
+				triggerClassName="rounded"
 				value={sort.desc ? "desc" : "asc"}
-			>
-				<SelectTrigger
-					aria-controls={directionListboxId}
-					className="w-24 rounded"
-					size="sm"
-				>
-					<SelectValue />
-				</SelectTrigger>
-				<SelectContent
-					className="min-w-(--radix-select-trigger-width)"
-					id={directionListboxId}
-				>
-					{SORT_ORDERS.map((order) => (
-						<SelectItem key={order.value} value={order.value}>
-							{order.label}
-						</SelectItem>
-					))}
-				</SelectContent>
-			</Select>
+			/>
 			<Button
 				aria-controls={sortItemId}
 				className="size-8 shrink-0 rounded"

@@ -32,6 +32,15 @@
 	html {
 		@apply font-sans;
 	}
+	/* Number fields are typed in: no small arrows of the browser's own. */
+	input[type="number"] {
+		appearance: textfield;
+	}
+	input[type="number"]::-webkit-inner-spin-button,
+	input[type="number"]::-webkit-outer-spin-button {
+		margin: 0;
+		appearance: none;
+	}
 	/*
 	 * Lucide icons at the titan.tf stroke the rail and phone bar use at rest:
 	 * 1.8 where the library would draw 2. An icon that sets its own

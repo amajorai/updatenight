@@ -15,10 +15,7 @@ import { DataGridViewMenu } from "@updatenight/ui/components/data-grid/data-grid
 import { DataGridFilterMenu } from "@updatenight/ui/components/data-grid/filter/data-grid-filter-menu";
 import { DropDrawerItem } from "@updatenight/ui/components/drop-drawer";
 import { EmptyState } from "@updatenight/ui/components/empty";
-import {
-	NativeSelect,
-	NativeSelectOption,
-} from "@updatenight/ui/components/native-select";
+import { SelectField } from "@updatenight/ui/components/select-field";
 import { LocalTime } from "@updatenight/ui/components/time-zone";
 import { useDataGrid } from "@updatenight/ui/hooks/data-grid/use-data-grid";
 import type { BadgeState } from "@updatenight/ui/lib/badge-classes";
@@ -66,6 +63,9 @@ const BULK_DONE: Record<BulkAction, string> = {
 	draft: "Rejected to draft",
 	expired: "Rejected as expired",
 };
+
+/** No filter: every deal shows. */
+const ALL_OPTION = { label: "All", value: "" };
 
 const LINK_CLASS =
 	"text-foreground underline-offset-4 hover:underline focus-visible:underline";
@@ -235,23 +235,17 @@ function FilterSelect({
 	value: string;
 }) {
 	return (
-		<div className="flex flex-col gap-1">
+		<div className="flex min-w-0 flex-col gap-1">
 			<label className="text-muted-foreground text-xs" htmlFor={id}>
 				{label}
 			</label>
-			<NativeSelect
+			<SelectField
 				id={id}
-				onChange={(event) => onChange(event.target.value)}
+				onValueChange={onChange}
+				options={[ALL_OPTION, ...options]}
 				size="sm"
 				value={value}
-			>
-				<NativeSelectOption value="">All</NativeSelectOption>
-				{options.map((option) => (
-					<NativeSelectOption key={option.value} value={option.value}>
-						{option.label}
-					</NativeSelectOption>
-				))}
-			</NativeSelect>
+			/>
 		</div>
 	);
 }

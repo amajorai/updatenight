@@ -1,4 +1,5 @@
 import { Button, buttonVariants } from "@updatenight/ui/components/button";
+import { SelectField } from "@updatenight/ui/components/select-field";
 import { cn } from "@updatenight/ui/lib/utils";
 import {
 	ChevronDownIcon,
@@ -6,6 +7,7 @@ import {
 	ChevronRightIcon,
 } from "lucide-react";
 import {
+	type ChangeEvent,
 	type ComponentProps,
 	type ReactNode,
 	type Ref,
@@ -15,6 +17,7 @@ import {
 import {
 	type DayButton,
 	DayPicker,
+	type DropdownProps,
 	getDefaultClassNames,
 	type Locale,
 } from "react-day-picker";
@@ -48,6 +51,37 @@ function CalendarChevron({
 	}
 
 	return <ChevronDownIcon className={cn("size-4", className)} {...props} />;
+}
+
+/** The month and year menus, as the app's own select. */
+function CalendarDropdown({
+	"aria-label": label,
+	disabled,
+	onChange,
+	options = [],
+	value,
+}: DropdownProps) {
+	return (
+		<SelectField
+			aria-label={label}
+			disabled={disabled}
+			onValueChange={(next) =>
+				// DayPicker only reads the value of the event.
+				onChange?.({
+					target: { value: next },
+				} as ChangeEvent<HTMLSelectElement>)
+			}
+			options={options.map((option) => ({
+				disabled: option.disabled,
+				label: option.label,
+				value: String(option.value),
+			}))}
+			search={false}
+			size="sm"
+			triggerClassName="bg-transparent px-2.5 hover:bg-muted aria-expanded:bg-muted"
+			value={String(value)}
+		/>
+	);
 }
 
 function CalendarWeekNumber({
@@ -113,16 +147,8 @@ function Calendar({
 					defaultClassNames.month_caption
 				),
 				dropdowns: cn(
-					"flex h-(--cell-size) w-full items-center justify-center gap-1.5 font-medium text-sm",
+					"relative z-10 flex h-(--cell-size) w-fit items-center justify-center font-medium text-sm",
 					defaultClassNames.dropdowns
-				),
-				dropdown_root: cn(
-					"relative rounded-(--cell-radius)",
-					defaultClassNames.dropdown_root
-				),
-				dropdown: cn(
-					"absolute inset-0 bg-popover opacity-0",
-					defaultClassNames.dropdown
 				),
 				caption_label: cn(
 					"select-none font-medium",
@@ -184,6 +210,7 @@ function Calendar({
 				DayButton: ({ ...props }) => (
 					<CalendarDayButton locale={locale} {...props} />
 				),
+				Dropdown: CalendarDropdown,
 				WeekNumber: CalendarWeekNumber,
 				...components,
 			}}

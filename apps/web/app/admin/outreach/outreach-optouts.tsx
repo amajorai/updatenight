@@ -9,10 +9,7 @@ import { Button } from "@updatenight/ui/components/button";
 import { EmptyState } from "@updatenight/ui/components/empty";
 import { Input } from "@updatenight/ui/components/input";
 import { Label } from "@updatenight/ui/components/label";
-import {
-	NativeSelect,
-	NativeSelectOption,
-} from "@updatenight/ui/components/native-select";
+import { SelectField } from "@updatenight/ui/components/select-field";
 import { LocalTime } from "@updatenight/ui/components/time-zone";
 import { type FormEvent, useId, useState } from "react";
 import { toast } from "sonner";
@@ -81,18 +78,13 @@ function SuppressForm({ onChanged }: { onChanged: () => Promise<void> }) {
 				</div>
 				<div className="flex min-w-0 flex-col gap-2">
 					<Label htmlFor={`${id}-reason`}>Why</Label>
-					<NativeSelect
+					<SelectField
 						className="w-full"
 						id={`${id}-reason`}
-						onChange={(event) => setReason(event.target.value)}
+						onValueChange={setReason}
+						options={SUPPRESS_REASON_OPTIONS}
 						value={reason}
-					>
-						{SUPPRESS_REASON_OPTIONS.map((option) => (
-							<NativeSelectOption key={option.value} value={option.value}>
-								{option.label}
-							</NativeSelectOption>
-						))}
-					</NativeSelect>
+					/>
 				</div>
 			</div>
 			{error && (

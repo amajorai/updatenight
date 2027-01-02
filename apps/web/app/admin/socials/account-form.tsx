@@ -4,15 +4,11 @@ import { AdminFormDialog } from "@updatenight/ui/components/admin/admin-form-dia
 import { Button } from "@updatenight/ui/components/button";
 import { Input } from "@updatenight/ui/components/input";
 import { Label } from "@updatenight/ui/components/label";
-import {
-	NativeSelect,
-	NativeSelectOption,
-} from "@updatenight/ui/components/native-select";
+import { SelectField } from "@updatenight/ui/components/select-field";
 import { Switch } from "@updatenight/ui/components/switch";
 import { type FormEvent, useId, useState } from "react";
 import type { AccountInput } from "./actions";
 import {
-	isSocialPlatform,
 	linksFor,
 	PLATFORM_INFO,
 	SOCIAL_PLATFORMS,
@@ -20,6 +16,12 @@ import {
 	type SocialPlatform,
 	type TregLink,
 } from "./socials-types";
+
+/** The networks an account can be on, for a select. */
+export const PLATFORM_OPTIONS = SOCIAL_PLATFORMS.map((platform) => ({
+	label: PLATFORM_INFO[platform].label,
+	value: platform,
+}));
 
 /** What the dialog opens on: an account to change, or a new one. */
 export type AccountDraft =
@@ -106,6 +108,7 @@ function AccountFields({
 	);
 	const info = PLATFORM_INFO[values.platform];
 	const choices = linksFor(links, values.platform);
+	const noLink = choices.length > 0 ? "Treg picks the link" : "None linked yet";
 	const set = (patch: Partial<AccountInput>) =>
 		setValues((current) => ({ ...current, ...patch }));
 
@@ -122,52 +125,40 @@ function AccountFields({
 			<div className="grid gap-4 sm:grid-cols-2">
 				<div className="flex min-w-0 flex-col gap-2">
 					<Label htmlFor={`${id}-platform`}>Network</Label>
-					<NativeSelect
+					<SelectField
 						className="w-full"
 						disabled={draft.kind === "edit"}
 						id={`${id}-platform`}
-						onChange={(event) => {
-							const next = event.target.value;
-							if (isSocialPlatform(next)) {
-								set({
-									platform: next,
-									tregConnectionId: null,
-									maxLength: PLATFORM_INFO[next].defaultMaxLength,
-								});
-							}
-						}}
+						onValueChange={(platform) =>
+							set({
+								platform,
+								tregConnectionId: null,
+								maxLength: PLATFORM_INFO[platform].defaultMaxLength,
+							})
+						}
+						options={PLATFORM_OPTIONS}
 						value={values.platform}
-					>
-						{SOCIAL_PLATFORMS.map((platform) => (
-							<NativeSelectOption key={platform} value={platform}>
-								{PLATFORM_INFO[platform].label}
-							</NativeSelectOption>
-						))}
-					</NativeSelect>
+					/>
 				</div>
 				<div className="flex min-w-0 flex-col gap-2">
 					<Label htmlFor={`${id}-link`}>Treg link</Label>
-					<NativeSelect
+					<SelectField
 						className="w-full"
 						id={`${id}-link`}
-						onChange={(event) =>
-							set({
-								tregConnectionId: event.target.value
-									? Number(event.target.value)
-									: null,
-							})
+						onValueChange={(next) =>
+							set({ tregConnectionId: next ? Number(next) : null })
 						}
-						value={values.tregConnectionId ?? ""}
-					>
-						<NativeSelectOption value="">
-							{choices.length > 0 ? "Treg picks the link" : "None linked yet"}
-						</NativeSelectOption>
-						{choices.map((link) => (
-							<NativeSelectOption key={link.id} value={link.id}>
-								{linkName(link)}
-							</NativeSelectOption>
-						))}
-					</NativeSelect>
+						options={[
+							{ label: noLink, value: "" },
+							...choices.map((link) => ({
+								label: linkName(link),
+								value: String(link.id),
+							})),
+						]}
+						// Also shown for a saved link that Treg no longer lists.
+						placeholder={noLink}
+						value={String(values.tregConnectionId ?? "")}
+					/>
 				</div>
 				<div className="flex min-w-0 flex-col gap-2">
 					<Label htmlFor={`${id}-label`}>Name</Label>

@@ -2,18 +2,13 @@
 
 import { Badge, StatusBadge } from "@updatenight/ui/components/badge";
 import { DataGridCellWrapper } from "@updatenight/ui/components/data-grid/cells/data-grid-cell-wrapper";
-import {
-	Select,
-	SelectContent,
-	SelectItem,
-	SelectTrigger,
-	SelectValue,
-} from "@updatenight/ui/components/select";
+import { SelectField } from "@updatenight/ui/components/select-field";
 import { TypeBadge } from "@updatenight/ui/components/type-badge";
 import {
 	useCellDraft,
 	useCellEditing,
 } from "@updatenight/ui/hooks/data-grid/use-cell-editing";
+import { getDataGridColumnLabel } from "@updatenight/ui/lib/data-grid/column-label";
 import type {
 	CellSelectOption,
 	DataGridCellProps,
@@ -71,8 +66,8 @@ export function SelectCell<TData>(props: DataGridCellProps<TData>) {
 		});
 
 	const onValueChange = React.useCallback(
-		(newValue: string | null) => {
-			if (props.readOnly || newValue === null) {
+		(newValue: string) => {
+			if (props.readOnly) {
 				return;
 			}
 			setValue(newValue);
@@ -88,42 +83,17 @@ export function SelectCell<TData>(props: DataGridCellProps<TData>) {
 	return (
 		<DataGridCellWrapper<TData> {...props} onKeyDown={onWrapperKeyDown}>
 			{isEditing && (
-				<Select
+				<SelectField
+					aria-label={getDataGridColumnLabel(cell.column)}
+					className="w-full"
 					onOpenChange={onOpenChange}
 					onValueChange={onValueChange}
 					open={isEditing}
+					options={options}
+					size="sm"
+					triggerClassName="w-fit max-w-full border-none bg-secondary px-1.5 py-px font-medium text-xs shadow-none focus-visible:ring-0 data-[size=sm]:h-auto dark:bg-secondary [&_svg]:hidden"
 					value={value}
-				>
-					<SelectTrigger
-						className="size-full items-start border-none p-0 shadow-none focus-visible:ring-0 dark:bg-transparent [&_svg]:hidden"
-						size="sm"
-					>
-						{displayLabel ? (
-							<Badge
-								className="whitespace-pre-wrap px-1.5 py-px"
-								variant="secondary"
-							>
-								<SelectValue />
-							</Badge>
-						) : (
-							<SelectValue />
-						)}
-					</SelectTrigger>
-					<SelectContent
-						// compensate for the wrapper padding
-						align="start"
-						alignOffset={-8}
-						className="min-w-[calc(var(--radix-select-trigger-width)+16px)]"
-						data-grid-cell-editor=""
-						sideOffset={-8}
-					>
-						{options.map((option) => (
-							<SelectItem key={option.value} value={option.value}>
-								{option.label}
-							</SelectItem>
-						))}
-					</SelectContent>
-				</Select>
+				/>
 			)}
 			{!isEditing && displayLabel && (
 				<OptionBadge

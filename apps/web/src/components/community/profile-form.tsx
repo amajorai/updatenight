@@ -2,11 +2,9 @@
 
 import type { PublicBuilderProfile } from "@updatenight/types";
 import { COMMUNITY_MAX_SKILLS } from "@updatenight/types/community-limits";
+import { Checkbox } from "@updatenight/ui/components/checkbox";
 import { Input } from "@updatenight/ui/components/input";
-import {
-	NativeSelect,
-	NativeSelectOption,
-} from "@updatenight/ui/components/native-select";
+import { SelectField } from "@updatenight/ui/components/select-field";
 import { Textarea } from "@updatenight/ui/components/textarea";
 import { Check, Globe2, Save } from "lucide-react";
 import type { FormEvent } from "react";
@@ -37,6 +35,11 @@ const MARKED_INPUT =
 	"min-w-0 flex-1 bg-transparent text-base outline-none placeholder:text-muted-foreground md:text-sm";
 
 const SKILLS = { max: COMMUNITY_MAX_SKILLS, noun: "skill" } as const;
+
+const ACCOUNT_TYPES = [
+	{ label: "Builder", value: "builder" },
+	{ label: "Employer or team", value: "employer" },
+] as const;
 
 /** What the API takes as a handle; the pattern of the field checks the same. */
 const HANDLE_RULE =
@@ -159,17 +162,13 @@ export function ProfileForm({
 				</div>
 				<div>
 					<FieldLabel htmlFor="profile-account-type">I am here as</FieldLabel>
-					<NativeSelect
+					<SelectField
 						className="w-full"
 						defaultValue={profile?.accountType ?? "builder"}
 						id="profile-account-type"
 						name="accountType"
-					>
-						<NativeSelectOption value="builder">Builder</NativeSelectOption>
-						<NativeSelectOption value="employer">
-							Employer or team
-						</NativeSelectOption>
-					</NativeSelect>
+						options={ACCOUNT_TYPES}
+					/>
 				</div>
 				<div>
 					<FieldLabel htmlFor="profile-headline">Headline</FieldLabel>
@@ -234,12 +233,15 @@ export function ProfileForm({
 				</p>
 			</div>
 			<div className="flex flex-col gap-3 rounded-2xl bg-input/50 p-4 sm:flex-row sm:items-center sm:justify-between">
-				<label className="flex items-start gap-2.5 text-[13px]">
-					<input
-						className="mt-0.5 size-4 accent-foreground"
+				<label
+					className="relative flex items-start gap-2.5 text-[13px]"
+					htmlFor="profile-is-public"
+				>
+					<Checkbox
+						className="mt-0.5"
 						defaultChecked={profile?.isPublic ?? true}
+						id="profile-is-public"
 						name="isPublic"
-						type="checkbox"
 					/>
 					<span>
 						<span className="block font-medium">
@@ -251,12 +253,15 @@ export function ProfileForm({
 						</span>
 					</span>
 				</label>
-				<label className="flex items-start gap-2.5 text-[13px]">
-					<input
-						className="mt-0.5 size-4 accent-foreground"
+				<label
+					className="relative flex items-start gap-2.5 text-[13px]"
+					htmlFor="profile-open-to-work"
+				>
+					<Checkbox
+						className="mt-0.5"
 						defaultChecked={profile?.openToWork ?? false}
+						id="profile-open-to-work"
 						name="openToWork"
-						type="checkbox"
 					/>
 					<span>
 						<span className="block font-medium">Open to work</span>

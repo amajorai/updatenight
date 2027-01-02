@@ -9,10 +9,7 @@ import {
 	CardTitle,
 } from "@updatenight/ui/components/card";
 import { Input } from "@updatenight/ui/components/input";
-import {
-	NativeSelect,
-	NativeSelectOption,
-} from "@updatenight/ui/components/native-select";
+import { SelectField } from "@updatenight/ui/components/select-field";
 import {
 	LocalTime,
 	useTimeZone,
@@ -141,18 +138,16 @@ function CampaignPicker({
 			label="Sale"
 			required
 		>
-			<NativeSelect
+			<SelectField
 				className="w-full"
 				id="campaign"
-				onChange={(event) => onPick(event.target.value)}
+				onValueChange={onPick}
+				options={campaigns.map(({ name, slug }) => ({
+					label: name,
+					value: slug,
+				}))}
 				value={campaign.slug}
-			>
-				{campaigns.map((option) => (
-					<NativeSelectOption key={option.slug} value={option.slug}>
-						{option.name}
-					</NativeSelectOption>
-				))}
-			</NativeSelect>
+			/>
 		</Field>
 	);
 }

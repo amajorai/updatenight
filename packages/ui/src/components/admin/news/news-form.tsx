@@ -2,14 +2,17 @@
 
 import { Button } from "@updatenight/ui/components/button";
 import { CredenzaFooter } from "@updatenight/ui/components/credenza";
+import { DateField } from "@updatenight/ui/components/date-field";
 import { Input } from "@updatenight/ui/components/input";
-import {
-	NativeSelect,
-	NativeSelectOption,
-} from "@updatenight/ui/components/native-select";
+import { SelectField } from "@updatenight/ui/components/select-field";
 import { Textarea } from "@updatenight/ui/components/textarea";
 import type { NewsInput } from "@updatenight/ui/lib/admin/news";
 import { type FormEvent, useState } from "react";
+
+const STATUS_OPTIONS: { label: string; value: NewsInput["status"] }[] = [
+	{ label: "draft", value: "draft" },
+	{ label: "published", value: "published" },
+];
 
 export interface NewsFormProps {
 	error: string | null;
@@ -117,11 +120,10 @@ export function NewsForm({
 					>
 						Posted at <span className="text-destructive">*</span>
 					</label>
-					<Input
+					<DateField
 						id="n-postedAt"
-						onChange={(e) => set("postedAt", e.target.value)}
+						onValueChange={(value) => set("postedAt", value)}
 						required
-						type="date"
 						value={form.postedAt.slice(0, 10)}
 					/>
 				</div>
@@ -132,17 +134,13 @@ export function NewsForm({
 					>
 						Status
 					</label>
-					<NativeSelect
+					<SelectField
 						className="w-full"
 						id="n-status"
-						onChange={(e) =>
-							set("status", e.target.value as NewsInput["status"])
-						}
+						onValueChange={(value) => set("status", value)}
+						options={STATUS_OPTIONS}
 						value={form.status}
-					>
-						<NativeSelectOption value="draft">draft</NativeSelectOption>
-						<NativeSelectOption value="published">published</NativeSelectOption>
-					</NativeSelect>
+					/>
 				</div>
 			</div>
 			<div className="flex flex-col gap-1">

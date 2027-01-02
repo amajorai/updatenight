@@ -7,7 +7,7 @@ const TEAM: ClaimTeam = { id: "team-1", name: "Acme", slug: "acme" };
 const NO_TEAM = "have a publisher team yet";
 const NOT_LOADED = "We could not load your publisher teams.";
 
-function field(teams: ClaimTeam[] | null): string {
+function field(teams: ClaimTeam[] | null, value = ""): string {
 	return renderToStaticMarkup(
 		<ClaimTeamField
 			disabled={false}
@@ -15,7 +15,7 @@ function field(teams: ClaimTeam[] | null): string {
 			onChange={() => undefined}
 			onRetry={() => undefined}
 			teams={teams}
-			value=""
+			value={value}
 		/>
 	);
 }
@@ -45,9 +45,9 @@ describe("the team that claims a publisher page", () => {
 		expect(html).not.toContain(NO_TEAM);
 	});
 
-	test("without a team it leads to making one, else it lists them", () => {
+	test("without a team it leads to making one, else it shows the picked one", () => {
 		expect(field([])).toContain(NO_TEAM);
-		const html = field([TEAM]);
+		const html = field([TEAM], TEAM.id);
 		expect(html).toContain("Acme");
 		expect(html).not.toContain(NOT_LOADED);
 	});

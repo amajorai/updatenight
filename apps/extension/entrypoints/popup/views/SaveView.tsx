@@ -35,6 +35,7 @@ import {
 import { addTags } from "@/lib/tags";
 import { getCatalogEntryUrl } from "@/lib/catalog";
 import { Icon } from "../Icon";
+import { PickField } from "./PickField";
 import { Cover, EntryLogo, isTyping, resolveTargetTab } from "./save-parts";
 import { SaveAlert } from "./SaveAlert";
 import { SaveDone } from "./SaveDone";
@@ -316,6 +317,10 @@ export function SaveView({ onSuggest, onSignedOut }: SaveViewProps) {
 
   const saving = phase.name === "saving";
   const suggestions = suggestTags(meta, draft.tags);
+  const folderOptions = [
+    { label: "No folder", value: "" },
+    ...(folders.status === "ready" ? folders.folders.map((f) => ({ label: f.name, value: f._id })) : []),
+  ];
 
   return (
     <form
@@ -393,21 +398,15 @@ export function SaveView({ onSuggest, onSignedOut }: SaveViewProps) {
           </label>
 
           <div className="sv-row">
-            <label className="sv-chip sv-type">
-              <span aria-hidden="true">{saveTypeLabel(draft.type)}</span>
-              <select
-                aria-label={`Type, detected as ${saveTypeLabel(draft.type)}`}
-                value={draft.type}
-                onChange={(e) => update({ type: e.target.value as SaveDraft["type"] })}
-              >
-                {SAVE_TYPES.map((t) => (
-                  <option key={t.value} value={t.value}>
-                    {t.label}
-                  </option>
-                ))}
-              </select>
-              <Icon name="chevronDown" size={13} />
-            </label>
+            <PickField
+              className="sv-chip sv-type"
+              label={`Type, detected as ${saveTypeLabel(draft.type)}`}
+              onChange={(type) => update({ type })}
+              options={SAVE_TYPES}
+              value={draft.type}
+            >
+              <span>{saveTypeLabel(draft.type)}</span>
+            </PickField>
             <span className="sv-domain sv-one-line">{domain}</span>
           </div>
 
@@ -434,24 +433,22 @@ export function SaveView({ onSuggest, onSignedOut }: SaveViewProps) {
             />
           </label>
 
-          <label className="sv-folder">
+          <PickField
+            className="sv-folder"
+            disabled={folders.status === "loading"}
+            label="Folder"
+            onChange={(folderId) => update({ folderId: folderId || null })}
+            options={folderOptions}
+            value={draft.folderId ?? ""}
+          >
             <Icon name="folder" size={15} />
-            <span className="sv-folder-label">Folder</span>
-            <select
-              value={draft.folderId ?? ""}
-              onChange={(e) => update({ folderId: e.target.value || null })}
-              disabled={folders.status === "loading"}
-            >
-              <option value="">{folders.status === "loading" ? "Loading folders" : "No folder"}</option>
-              {folders.status === "ready" &&
-                folders.folders.map((f) => (
-                  <option key={f._id} value={f._id}>
-                    {f.name}
-                  </option>
-                ))}
-            </select>
-            <Icon name="chevronDown" size={13} />
-          </label>
+            <span aria-hidden="true">Folder</span>
+            <span className="sv-folder-name sv-one-line">
+              {folders.status === "loading"
+                ? "Loading folders"
+                : (folderOptions.find((option) => option.value === draft.folderId)?.label ?? "No folder")}
+            </span>
+          </PickField>
           {folders.status === "failed" && <p className="sv-hint">Your folders could not load. The save goes in no folder.</p>}
         </fieldset>
       </div>

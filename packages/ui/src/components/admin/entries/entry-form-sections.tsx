@@ -2,16 +2,23 @@
 
 import { COMPONENT_DEMO_IDS } from "@updatenight/types";
 import { Input } from "@updatenight/ui/components/input";
-import {
-	NativeSelect,
-	NativeSelectOption,
-} from "@updatenight/ui/components/native-select";
+import { SelectField } from "@updatenight/ui/components/select-field";
 import { Textarea } from "@updatenight/ui/components/textarea";
 import {
 	type EntryInput,
 	type EntryRow,
 	makeComponentPreview,
 } from "@updatenight/ui/lib/admin/entries";
+
+const PREVIEW_OPTIONS = [
+	{ label: "Live shadcn demo", value: "demo" },
+	{ label: "Screenshot", value: "image" },
+	{ label: "Video", value: "video" },
+];
+const DEMO_OPTIONS = COMPONENT_DEMO_IDS.map((demoId) => ({
+	label: demoId,
+	value: demoId,
+}));
 
 type SetEntryField = <K extends keyof EntryInput>(
 	key: K,
@@ -42,23 +49,16 @@ export function EntrySelectField<TValue extends string>({
 			<label className="font-normal text-foreground/60 text-xs" htmlFor={id}>
 				{label}
 			</label>
-			<NativeSelect
+			<SelectField
 				className="w-full"
 				id={id}
-				onChange={(e) => {
-					const option = options.find((o) => o.value === e.target.value);
-					if (option) {
-						onChange(option.value);
-					}
-				}}
+				onValueChange={onChange}
+				options={options.map((option) => ({
+					label: option.label.toLowerCase(),
+					value: option.value,
+				}))}
 				value={value}
-			>
-				{options.map((option) => (
-					<NativeSelectOption key={option.value} value={option.value}>
-						{option.label.toLowerCase()}
-					</NativeSelectOption>
-				))}
-			</NativeSelect>
+			/>
 		</div>
 	);
 }
@@ -79,24 +79,17 @@ export function EntryComponentFields({
 					>
 						Library folder <span className="text-destructive">*</span>
 					</label>
-					<NativeSelect
+					<SelectField
 						className="w-full"
 						id="f-parent-library"
-						onChange={(e) => set("parentLibraryId", e.target.value)}
+						onValueChange={(value) => set("parentLibraryId", value)}
+						options={libraries
+							.filter((library) => library.status !== "archived")
+							.map((library) => ({ label: library.name, value: library._id }))}
+						placeholder="Choose a component library"
 						required
 						value={form.parentLibraryId ?? ""}
-					>
-						<NativeSelectOption disabled value="">
-							Choose a component library
-						</NativeSelectOption>
-						{libraries
-							.filter((library) => library.status !== "archived")
-							.map((library) => (
-								<NativeSelectOption key={library._id} value={library._id}>
-									{library.name}
-								</NativeSelectOption>
-							))}
-					</NativeSelect>
+					/>
 				</div>
 				<div className="flex flex-col gap-1">
 					<label
@@ -105,24 +98,17 @@ export function EntryComponentFields({
 					>
 						Preview type <span className="text-destructive">*</span>
 					</label>
-					<NativeSelect
+					<SelectField
 						className="w-full"
 						id="f-component-preview-type"
-						onChange={(e) =>
-							set("componentPreview", makeComponentPreview(e.target.value))
+						onValueChange={(value) =>
+							set("componentPreview", makeComponentPreview(value))
 						}
+						options={PREVIEW_OPTIONS}
+						placeholder="Choose a preview"
 						required
 						value={form.componentPreview?.type ?? ""}
-					>
-						<NativeSelectOption disabled value="">
-							Choose a preview
-						</NativeSelectOption>
-						<NativeSelectOption value="demo">
-							Live shadcn demo
-						</NativeSelectOption>
-						<NativeSelectOption value="image">Screenshot</NativeSelectOption>
-						<NativeSelectOption value="video">Video</NativeSelectOption>
-					</NativeSelect>
+					/>
 				</div>
 				{form.componentPreview?.type === "demo" && (
 					<div className="flex flex-col gap-1 sm:col-span-2">
@@ -132,26 +118,16 @@ export function EntryComponentFields({
 						>
 							Live demo <span className="text-destructive">*</span>
 						</label>
-						<NativeSelect
+						<SelectField
 							className="w-full"
 							id="f-component-demo"
-							onChange={(e) => {
-								const demoId = COMPONENT_DEMO_IDS.find(
-									(value) => value === e.target.value
-								);
-								if (demoId) {
-									set("componentPreview", { type: "demo", demoId });
-								}
-							}}
+							onValueChange={(demoId) =>
+								set("componentPreview", { type: "demo", demoId })
+							}
+							options={DEMO_OPTIONS}
 							required
 							value={form.componentPreview.demoId}
-						>
-							{COMPONENT_DEMO_IDS.map((demoId) => (
-								<NativeSelectOption key={demoId} value={demoId}>
-									{demoId}
-								</NativeSelectOption>
-							))}
-						</NativeSelect>
+						/>
 					</div>
 				)}
 				{(form.componentPreview?.type === "image" ||

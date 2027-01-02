@@ -16,13 +16,7 @@ import {
 	PopoverDrawerContent,
 	PopoverDrawerTrigger,
 } from "@updatenight/ui/components/popover-drawer";
-import {
-	Select,
-	SelectContent,
-	SelectItem,
-	SelectTrigger,
-	SelectValue,
-} from "@updatenight/ui/components/select";
+import { SelectField } from "@updatenight/ui/components/select-field";
 import {
 	SortableItem,
 	SortableItemHandle,
@@ -75,7 +69,6 @@ export function DataGridFilterItem<TData>({
 }: DataGridFilterItemProps<TData>) {
 	const fieldListboxId = `${filterItemId}-field-listbox`;
 	const fieldTriggerId = `${filterItemId}-field-trigger`;
-	const operatorListboxId = `${filterItemId}-operator-listbox`;
 	const inputId = `${filterItemId}-input`;
 
 	const [showFieldSelector, setShowFieldSelector] = React.useState(false);
@@ -85,7 +78,10 @@ export function DataGridFilterItem<TData>({
 	const filterValue = filter.value as FilterValue | undefined;
 	const operator = filterValue?.operator ?? getDefaultOperator(variant);
 
-	const operators = getOperatorsForVariant(variant);
+	const operators = getOperatorsForVariant(variant).map((op) => ({
+		label: op.label.toLowerCase(),
+		value: op.value,
+	}));
 	const needsValue = !OPERATORS_WITHOUT_VALUE.has(operator);
 
 	const column = table.getColumn(filter.id);
@@ -112,10 +108,7 @@ export function DataGridFilterItem<TData>({
 	);
 
 	const onOperatorChange = React.useCallback(
-		(newOperator: FilterOperator | null) => {
-			if (newOperator === null) {
-				return;
-			}
+		(newOperator: FilterOperator) => {
 			onFilterUpdate(filter.id, {
 				value: {
 					operator: newOperator,
@@ -238,29 +231,16 @@ export function DataGridFilterItem<TData>({
 					</Command>
 				</PopoverDrawerContent>
 			</PopoverDrawer>
-			<Select
+			<SelectField
+				aria-label={`How to compare ${columnLabels.get(filter.id) ?? filter.id}`}
+				className="w-32"
 				onOpenChange={setShowOperatorSelector}
 				onValueChange={onOperatorChange}
-				open={showOperatorSelector}
+				options={operators}
+				size="sm"
+				triggerClassName="rounded"
 				value={operator}
-			>
-				<SelectTrigger
-					aria-controls={operatorListboxId}
-					className="w-32 rounded lowercase"
-					size="sm"
-				>
-					<div className="truncate">
-						<SelectValue />
-					</div>
-				</SelectTrigger>
-				<SelectContent id={operatorListboxId}>
-					{operators.map((op) => (
-						<SelectItem className="lowercase" key={op.value} value={op.value}>
-							{op.label}
-						</SelectItem>
-					))}
-				</SelectContent>
-			</Select>
+			/>
 			<div className="min-w-36 max-w-60 flex-1">
 				{needsValue && column ? (
 					<DataGridFilterInput

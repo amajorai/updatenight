@@ -1,8 +1,5 @@
 import { Button } from "@updatenight/ui/components/button";
-import {
-	NativeSelect,
-	NativeSelectOption,
-} from "@updatenight/ui/components/native-select";
+import { SelectField } from "@updatenight/ui/components/select-field";
 import { ContentSkeleton } from "@/src/components/skeletons/content-skeleton";
 import type { ClaimTeam } from "./claim-teams";
 
@@ -56,18 +53,13 @@ export function ClaimTeamField({
 		);
 	}
 	return (
-		<NativeSelect
+		<SelectField
 			className="w-full"
 			disabled={disabled}
 			id="org-select"
-			onChange={(e) => onChange(e.target.value)}
+			onValueChange={onChange}
+			options={teams.map((team) => ({ label: team.name, value: team.id }))}
 			value={value}
-		>
-			{teams.map((team) => (
-				<NativeSelectOption key={team.id} value={team.id}>
-					{team.name}
-				</NativeSelectOption>
-			))}
-		</NativeSelect>
+		/>
 	);
 }

@@ -9,6 +9,10 @@ import {
 	CredenzaHeader,
 	CredenzaTitle,
 } from "@updatenight/ui/components/credenza";
+import {
+	RadioGroup,
+	RadioGroupItem,
+} from "@updatenight/ui/components/radio-group";
 import { cn } from "@updatenight/ui/lib/utils";
 import { usePathname, useRouter } from "next/navigation";
 import { useId, useState } from "react";
@@ -153,22 +157,25 @@ export function ReportDialog({
 				</CredenzaHeader>
 				{/* A phone's sheet scrolls as a whole; a box that scrolls inside it
 				    would be squeezed to half a line. */}
-				<fieldset className="-mx-2 space-y-0.5 sm:max-h-[46vh] sm:overflow-y-auto">
-					<legend className="sr-only">Reason</legend>
+				<RadioGroup
+					aria-label="Reason"
+					className="-mx-2 w-auto gap-0.5 sm:max-h-[46vh] sm:overflow-y-auto"
+					name={name}
+					onValueChange={setReason}
+					value={reason}
+				>
 					{REPORT_REASONS.map((option) => (
 						<label
 							className={cn(
-								"flex cursor-pointer items-start gap-3 rounded-2xl px-3 py-2.5 transition-colors hover:bg-frame",
+								"relative flex cursor-pointer items-start gap-3 rounded-2xl px-3 py-2.5 transition-colors hover:bg-frame",
 								reason === option.value && "bg-frame"
 							)}
+							htmlFor={`${name}-${option.value}`}
 							key={option.value}
 						>
-							<input
-								checked={reason === option.value}
-								className="mt-1 size-4 shrink-0 accent-foreground"
-								name={name}
-								onChange={() => setReason(option.value)}
-								type="radio"
+							<RadioGroupItem
+								className="mt-1"
+								id={`${name}-${option.value}`}
 								value={option.value}
 							/>
 							<span className="min-w-0">
@@ -181,7 +188,7 @@ export function ReportDialog({
 							</span>
 						</label>
 					))}
-				</fieldset>
+				</RadioGroup>
 				<label className="block">
 					<span className="font-medium text-[13px] text-foreground/70">
 						Anything else? (optional)

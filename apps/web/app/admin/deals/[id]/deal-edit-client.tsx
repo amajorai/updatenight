@@ -1,13 +1,8 @@
 "use client";
 
-import type { DealKind, DealStatus } from "@updatenight/types";
 import { AdminPageHeader as PageHeader } from "@updatenight/ui/components/admin/admin-page";
 import { Button } from "@updatenight/ui/components/button";
-import { Input } from "@updatenight/ui/components/input";
-import {
-	NativeSelect,
-	NativeSelectOption,
-} from "@updatenight/ui/components/native-select";
+import { SelectField } from "@updatenight/ui/components/select-field";
 import {
 	LocalTime,
 	useTimeZone,
@@ -42,6 +37,7 @@ import {
 	focusFirstError,
 } from "../../campaigns/deal-pickers";
 import { bulkDealStatusAction, updateDealAction } from "../actions";
+import { DateTimeField, TextField } from "./deal-fields";
 
 // The API may ask for a second step before it does these.
 const guarded = guardActions({ bulkDealStatusAction, updateDealAction });
@@ -60,56 +56,6 @@ function ReadOnlyRow({
 		<div className="flex flex-col gap-0.5">
 			<dt className="text-muted-foreground text-xs">{label}</dt>
 			<dd className="break-all text-sm">{children}</dd>
-		</div>
-	);
-}
-
-function TextField({
-	error,
-	field,
-	hint,
-	label,
-	maxLength,
-	onChange,
-	placeholder,
-	type = "text",
-	value,
-}: {
-	error?: string;
-	field: DealField;
-	hint?: string;
-	label: string;
-	maxLength?: number;
-	onChange: (value: string) => void;
-	placeholder?: string;
-	type?: "datetime-local" | "number" | "text" | "url";
-	value: string;
-}) {
-	const id = `deal-${field}`;
-	const describedBy = [hint && `${id}-hint`, error && `${id}-error`]
-		.filter(Boolean)
-		.join(" ");
-	return (
-		<div className="flex flex-col gap-1">
-			<label className="text-muted-foreground text-xs" htmlFor={id}>
-				{label}
-			</label>
-			<Input
-				aria-describedby={describedBy || undefined}
-				aria-invalid={Boolean(error)}
-				id={id}
-				maxLength={maxLength}
-				onChange={(event) => onChange(event.target.value)}
-				placeholder={placeholder}
-				type={type}
-				value={value}
-			/>
-			{hint ? (
-				<p className="text-muted-foreground text-xs" id={`${id}-hint`}>
-					{hint}
-				</p>
-			) : null}
-			<FieldError id={`${id}-error`} message={error} />
 		</div>
 	);
 }
@@ -321,20 +267,18 @@ export function DealEditClient({
 						<ViewerZoneName at={zonedInputToIso(values.startsAt, zone)} />.
 					</p>
 					<div className="grid gap-4 sm:grid-cols-2">
-						<TextField
+						<DateTimeField
 							error={errors.startsAt}
 							field="startsAt"
 							label="Starts"
 							onChange={(value) => set("startsAt", value)}
-							type="datetime-local"
 							value={values.startsAt}
 						/>
-						<TextField
+						<DateTimeField
 							error={errors.endsAt}
 							field="endsAt"
 							label="Ends"
 							onChange={(value) => set("endsAt", value)}
-							type="datetime-local"
 							value={values.endsAt}
 						/>
 					</div>
@@ -356,22 +300,15 @@ export function DealEditClient({
 							>
 								Kind
 							</label>
-							<NativeSelect
+							<SelectField
 								aria-describedby={errors.kind ? "deal-kind-error" : undefined}
 								aria-invalid={Boolean(errors.kind)}
 								className="w-full"
 								id="deal-kind"
-								onChange={(event) =>
-									set("kind", event.target.value as DealKind)
-								}
+								onValueChange={(kind) => set("kind", kind)}
+								options={DEAL_KIND_OPTIONS}
 								value={values.kind}
-							>
-								{DEAL_KIND_OPTIONS.map((option) => (
-									<NativeSelectOption key={option.value} value={option.value}>
-										{option.label}
-									</NativeSelectOption>
-								))}
-							</NativeSelect>
+							/>
 							<FieldError id="deal-kind-error" message={errors.kind} />
 						</div>
 						<div className="flex flex-col gap-1">
@@ -381,22 +318,15 @@ export function DealEditClient({
 							>
 								Status
 							</label>
-							<NativeSelect
+							<SelectField
 								aria-describedby={errors.status ? "status-error" : undefined}
 								aria-invalid={Boolean(errors.status)}
 								className="w-full"
 								id="deal-status"
-								onChange={(event) =>
-									set("status", event.target.value as DealStatus)
-								}
+								onValueChange={(status) => set("status", status)}
+								options={DEAL_STATUS_OPTIONS}
 								value={values.status}
-							>
-								{DEAL_STATUS_OPTIONS.map((option) => (
-									<NativeSelectOption key={option.value} value={option.value}>
-										{option.label}
-									</NativeSelectOption>
-								))}
-							</NativeSelect>
+							/>
 							<FieldError id="status-error" message={errors.status} />
 						</div>
 					</div>

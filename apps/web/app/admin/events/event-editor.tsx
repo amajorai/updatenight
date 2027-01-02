@@ -2,11 +2,12 @@
 
 import { Button } from "@updatenight/ui/components/button";
 import { CredenzaFooter } from "@updatenight/ui/components/credenza";
+import { DateField } from "@updatenight/ui/components/date-field";
 import { Input } from "@updatenight/ui/components/input";
 import {
-	NativeSelect,
-	NativeSelectOption,
-} from "@updatenight/ui/components/native-select";
+	SelectField,
+	type SelectOption,
+} from "@updatenight/ui/components/select-field";
 import { Textarea } from "@updatenight/ui/components/textarea";
 import {
 	useTimeZone,
@@ -18,10 +19,21 @@ import { listHint } from "@/src/lib/form-values";
 import type { AdminEventType } from "./actions";
 import { type EventFormValues, TOPICS } from "./events-helpers";
 
+const TYPE_OPTIONS: readonly SelectOption<AdminEventType>[] = [
+	{ label: "Build challenge", value: "challenge" },
+	{ label: "Hackathon", value: "hackathon" },
+	{ label: "Meetup", value: "meetup" },
+];
+
+const MODE_OPTIONS: readonly SelectOption<EventFormValues["mode"]>[] = [
+	{ label: "Online", value: "online" },
+	{ label: "In person", value: "in-person" },
+];
+
 export interface EventEditorProps {
 	initial: EventFormValues;
 	onCancel: () => void;
-	/** The values, and the zone the date inputs are in. */
+	/** The values, and the zone the date fields are in. */
 	onSubmit: (values: EventFormValues, zone: string) => Promise<void>;
 	saving: boolean;
 	submitLabel: string;
@@ -82,20 +94,13 @@ export function EventEditor({
 					<label className="text-muted-foreground text-xs" htmlFor="event-type">
 						Type
 					</label>
-					<NativeSelect
+					<SelectField
 						className="w-full"
 						id="event-type"
-						onChange={(event) =>
-							set("type", event.target.value as AdminEventType)
-						}
+						onValueChange={(type) => set("type", type)}
+						options={TYPE_OPTIONS}
 						value={values.type}
-					>
-						<NativeSelectOption value="challenge">
-							Build challenge
-						</NativeSelectOption>
-						<NativeSelectOption value="hackathon">Hackathon</NativeSelectOption>
-						<NativeSelectOption value="meetup">Meetup</NativeSelectOption>
-					</NativeSelect>
+					/>
 				</div>
 			</div>
 			<div className="flex flex-col gap-1">
@@ -122,24 +127,24 @@ export function EventEditor({
 					>
 						Starts
 					</label>
-					<Input
+					<DateField
 						id="event-starts"
-						onChange={(event) => set("startsAt", event.target.value)}
+						onValueChange={(value) => set("startsAt", value)}
 						required
-						type="datetime-local"
 						value={values.startsAt}
+						withTime
 					/>
 				</div>
 				<div className="flex flex-col gap-1">
 					<label className="text-muted-foreground text-xs" htmlFor="event-ends">
 						Ends
 					</label>
-					<Input
+					<DateField
 						id="event-ends"
-						onChange={(event) => set("endsAt", event.target.value)}
+						onValueChange={(value) => set("endsAt", value)}
 						required
-						type="datetime-local"
 						value={values.endsAt}
+						withTime
 					/>
 				</div>
 				<p className="text-muted-foreground text-xs sm:col-span-2">
@@ -152,17 +157,13 @@ export function EventEditor({
 					<label className="text-muted-foreground text-xs" htmlFor="event-mode">
 						Format
 					</label>
-					<NativeSelect
+					<SelectField
 						className="w-full"
 						id="event-mode"
-						onChange={(event) =>
-							set("mode", event.target.value as EventFormValues["mode"])
-						}
+						onValueChange={(mode) => set("mode", mode)}
+						options={MODE_OPTIONS}
 						value={values.mode}
-					>
-						<NativeSelectOption value="online">Online</NativeSelectOption>
-						<NativeSelectOption value="in-person">In person</NativeSelectOption>
-					</NativeSelect>
+					/>
 				</div>
 				<div className="flex flex-col gap-1">
 					<label

@@ -17,10 +17,7 @@ import {
 	DropDrawerTrigger,
 } from "@updatenight/ui/components/drop-drawer";
 import { Input } from "@updatenight/ui/components/input";
-import {
-	NativeSelect,
-	NativeSelectOption,
-} from "@updatenight/ui/components/native-select";
+import { SelectField } from "@updatenight/ui/components/select-field";
 import { UserAvatar } from "@updatenight/ui/components/user-avatar";
 import { MoreHorizontal, UserMinus, UserPlus } from "lucide-react";
 import { useRouter } from "next/navigation";
@@ -35,6 +32,11 @@ import {
 import { pendingInvitations } from "@/src/lib/pending-invitations";
 import { answered } from "@/src/lib/reach";
 import type { FullOrg, OrgInvitation, OrgMember } from "./org-settings-types";
+
+const INVITE_ROLES = [
+	{ label: "Member", value: "member" },
+	{ label: "Admin", value: "admin" },
+] as const;
 
 export function MembersTab({
 	org,
@@ -279,14 +281,12 @@ export function InvitationsTab({
 								type="email"
 								value={email}
 							/>
-							<NativeSelect
+							<SelectField
 								aria-label="Invitation role"
-								onChange={(e) => setRole(e.target.value as "admin" | "member")}
+								onValueChange={setRole}
+								options={INVITE_ROLES}
 								value={role}
-							>
-								<NativeSelectOption value="member">Member</NativeSelectOption>
-								<NativeSelectOption value="admin">Admin</NativeSelectOption>
-							</NativeSelect>
+							/>
 							<Button
 								disabled={!email.trim() || inviting}
 								size="sm"

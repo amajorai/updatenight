@@ -93,7 +93,7 @@ body {
 
 #root { height: 100%; }
 
-button, input, textarea, select {
+button, input, textarea {
   font: inherit;
   color: inherit;
 }

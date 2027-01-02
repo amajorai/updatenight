@@ -1,5 +1,6 @@
 "use client";
 
+import { SelectField } from "@updatenight/ui/components/select-field";
 import { Share2 } from "lucide-react";
 import { useEffect, useState } from "react";
 import {
@@ -143,24 +144,26 @@ export function PublisherShare({
 				</ul>
 			)}
 
-			<label className="mb-3 flex flex-wrap items-center gap-2 text-foreground/70 text-sm">
-				Badge and card for
-				<select
-					className="h-8 rounded-lg border border-foreground/15 bg-background px-2 text-foreground text-sm"
-					onChange={(event) => setTarget(event.target.value)}
+			<div className="mb-3 flex flex-wrap items-center gap-2 text-sm">
+				<label className="text-foreground/70" htmlFor="publisher-share-target">
+					Badge and card for
+				</label>
+				<SelectField
+					className="max-w-full"
+					id="publisher-share-target"
+					onValueChange={setTarget}
+					options={[
+						{ label: `${name} (publisher page)`, value: "publisher" },
+						...listings.map((entry) => ({
+							label: entry.name,
+							value: `${entry.kind}:${entry.slug}`,
+						})),
+					]}
+					size="sm"
+					triggerClassName="bg-background"
 					value={target}
-				>
-					<option value="publisher">{name} (publisher page)</option>
-					{listings.map((entry) => (
-						<option
-							key={`${entry.kind}:${entry.slug}`}
-							value={`${entry.kind}:${entry.slug}`}
-						>
-							{entry.name}
-						</option>
-					))}
-				</select>
-			</label>
+				/>
+			</div>
 			<ListingPromote
 				defaultOpen
 				key={target}

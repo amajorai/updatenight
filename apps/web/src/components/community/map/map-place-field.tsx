@@ -1,10 +1,8 @@
 "use client";
 
 import type { MapCountry } from "@updatenight/types/map-places";
-import {
-	NativeSelect,
-	NativeSelectOption,
-} from "@updatenight/ui/components/native-select";
+import { Checkbox } from "@updatenight/ui/components/checkbox";
+import { SelectField } from "@updatenight/ui/components/select-field";
 import { useEffect, useState } from "react";
 import { FieldLabel } from "../portfolio-project-fields";
 
@@ -53,13 +51,16 @@ export function MapPlaceField({
 
 	return (
 		<div className="space-y-4 rounded-2xl bg-input/50 p-4">
-			<label className="flex items-start gap-2.5 text-[13px]">
-				<input
+			<label
+				className="relative flex items-start gap-2.5 text-[13px]"
+				htmlFor="profile-on-map"
+			>
+				<Checkbox
 					checked={on}
-					className="mt-0.5 size-4 accent-foreground"
+					className="mt-0.5"
+					id="profile-on-map"
 					name="onMap"
-					onChange={(event) => setOn(event.target.checked)}
-					type="checkbox"
+					onCheckedChange={setOn}
 				/>
 				<span>
 					<span className="block font-medium">Show me on the world map</span>
@@ -75,41 +76,37 @@ export function MapPlaceField({
 				<div className="grid gap-4 sm:grid-cols-2">
 					<div>
 						<FieldLabel htmlFor="profile-map-country">Country</FieldLabel>
-						<NativeSelect
+						<SelectField
 							className="w-full"
 							id="profile-map-country"
-							onChange={(event) => setPlace(event.target.value)}
+							onValueChange={setPlace}
+							options={countries.map(({ id, name }) => ({
+								label: name,
+								value: id,
+							}))}
+							placeholder="Pick a country"
 							required
 							value={country?.id ?? ""}
-						>
-							<NativeSelectOption value="">Pick a country</NativeSelectOption>
-							{countries.map(({ id, name }) => (
-								<NativeSelectOption key={id} value={id}>
-									{name}
-								</NativeSelectOption>
-							))}
-						</NativeSelect>
+						/>
 					</div>
 					{country && country.cities.length > 0 && (
 						<div>
 							<FieldLabel htmlFor="profile-map-city">
 								City (optional)
 							</FieldLabel>
-							<NativeSelect
+							<SelectField
 								className="w-full"
 								id="profile-map-city"
-								onChange={(event) => setPlace(event.target.value)}
+								onValueChange={setPlace}
+								options={[
+									{ label: "Only the country", value: country.id },
+									...country.cities.map(({ id, name }) => ({
+										label: name,
+										value: id,
+									})),
+								]}
 								value={place}
-							>
-								<NativeSelectOption value={country.id}>
-									Only the country
-								</NativeSelectOption>
-								{country.cities.map(({ id, name }) => (
-									<NativeSelectOption key={id} value={id}>
-										{name}
-									</NativeSelectOption>
-								))}
-							</NativeSelect>
+							/>
 						</div>
 					)}
 				</div>

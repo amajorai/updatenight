@@ -16,6 +16,7 @@ import {
 	setUpApp,
 	signIn,
 } from "./feature-admin-return.steps.mjs";
+import { pickedValue } from "./pick.mjs";
 import { WEB } from "./real-site.stack.mjs";
 
 export const prepare = addPeople;
@@ -56,7 +57,7 @@ async function seesDrafts(page) {
 		["country", "SG"],
 	]) {
 		assert.equal(
-			await page.locator(`#deals-filter-${filter}`).inputValue(),
+			await pickedValue(page.locator(`#deals-filter-${filter}`)),
 			value,
 			`the ${filter} filter`
 		);

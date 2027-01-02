@@ -14,12 +14,18 @@ import {
 	DropDrawerTrigger,
 } from "@updatenight/ui/components/drop-drawer";
 import { Input } from "@updatenight/ui/components/input";
+import { SelectField } from "@updatenight/ui/components/select-field";
 import { getDiceBearUrl } from "@updatenight/ui/lib/avatar";
 import { MoreHorizontal, UserMinus, UserPlus } from "lucide-react";
 import { useState } from "react";
 import { sileo } from "sileo";
 import { authClient } from "@/lib/auth-client";
 import { type FullOrg, type OrgInvitation, type OrgMember, RoleBadge } from "./org-shared";
+
+const ROLE_OPTIONS: { label: string; value: "admin" | "member" }[] = [
+	{ label: "Member", value: "member" },
+	{ label: "Admin", value: "admin" },
+];
 
 export function MembersTab({
 	org,
@@ -206,14 +212,12 @@ export function InvitationsTab({
 								value={email}
 								onChange={(e) => setEmail(e.target.value)}
 							/>
-							<select
-								className="rounded-xl border border-border bg-background px-3 py-2 text-sm outline-none focus:ring-2 focus:ring-ring"
+							<SelectField
+								aria-label="Role"
+								onValueChange={setRole}
+								options={ROLE_OPTIONS}
 								value={role}
-								onChange={(e) => setRole(e.target.value as "admin" | "member")}
-							>
-								<option value="member">Member</option>
-								<option value="admin">Admin</option>
-							</select>
+							/>
 							<Button disabled={!email.trim() || inviting} size="sm" type="submit">
 								<UserPlus className="h-3.5 w-3.5" />
 								{inviting ? "Sending…" : "Invite"}

@@ -5,6 +5,7 @@ import { flow, pageForRole, webUrl } from "./admin-workflows.fixture.mjs";
 import { waitForMockState } from "./admin-workflows.page-helpers.mjs";
 import { seedOrganization } from "./admin-workflows.seeds.mjs";
 import { state } from "./admin-workflows.state.mjs";
+import { pickOption } from "./pick.mjs";
 
 export function registerOrganizationFlows() {
 	flow(
@@ -104,7 +105,7 @@ export function registerOrganizationFlows() {
 			});
 
 			await page.getByRole("tab", { name: "Invitations" }).click();
-			await page.getByLabel("Invitation role").selectOption("admin");
+			await pickOption(page.getByLabel("Invitation role"), "admin");
 			await page
 				.getByPlaceholder("Email address")
 				.fill("new-invite@example.test");
@@ -246,7 +247,7 @@ export function registerOrganizationFlows() {
 
 			const privateToolUrl = "https://private.example.test/tool";
 			await page.getByLabel("Add a tool URL").fill(privateToolUrl);
-			await page.getByLabel("We made this").check();
+			await page.getByRole("checkbox", { name: "We made this" }).check();
 			await page.getByRole("button", { name: "Add", exact: true }).click();
 			await waitForMockState(
 				"the private tool to persist",

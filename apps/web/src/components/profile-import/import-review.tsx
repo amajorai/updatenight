@@ -1,9 +1,10 @@
 "use client";
 
 import { IMPORT_MAX_PROJECTS } from "@updatenight/types/profile-import";
+import { Checkbox } from "@updatenight/ui/components/checkbox";
 import { Input } from "@updatenight/ui/components/input";
 import { cn } from "@updatenight/ui/lib/utils";
-import { type ReactNode, useEffect, useRef } from "react";
+import { type ReactNode, useEffect, useId, useRef } from "react";
 import {
 	PANEL_FIELD,
 	SECTION_TITLE,
@@ -38,6 +39,7 @@ function Choice({
 	extra?: ReactNode;
 	onToggle: () => void;
 }) {
+	const id = useId();
 	return (
 		<li className="rounded-2xl bg-frame">
 			<label
@@ -45,13 +47,14 @@ function Choice({
 					"flex items-start gap-3 p-4",
 					disabled ? "opacity-60" : "cursor-pointer"
 				)}
+				htmlFor={id}
 			>
-				<input
+				<Checkbox
 					checked={checked}
-					className="mt-0.5 size-4 shrink-0 accent-foreground"
+					className="mt-0.5"
 					disabled={disabled}
-					onChange={onToggle}
-					type="checkbox"
+					id={id}
+					onCheckedChange={onToggle}
 				/>
 				<span className="min-w-0 flex-1 break-words text-[14px]">
 					{children}
@@ -168,14 +171,15 @@ function ProfileBasics({
 					/>
 				</div>
 			)}
-			<label className="flex cursor-pointer items-start gap-2.5 text-[13px]">
-				<input
+			<label
+				className="flex cursor-pointer items-start gap-2.5 text-[13px]"
+				htmlFor="import-is-public"
+			>
+				<Checkbox
 					checked={draft.isPublic}
-					className="mt-0.5 size-4 accent-foreground"
-					onChange={(event) =>
-						setDraft({ ...draft, isPublic: event.target.checked })
-					}
-					type="checkbox"
+					className="mt-0.5"
+					id="import-is-public"
+					onCheckedChange={(isPublic) => setDraft({ ...draft, isPublic })}
 				/>
 				<span>
 					<span className="block font-medium">

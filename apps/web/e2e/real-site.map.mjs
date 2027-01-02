@@ -6,6 +6,7 @@ import assert from "node:assert/strict";
 import { mkdirSync } from "node:fs";
 import path from "node:path";
 import { it } from "node:test";
+import { pickedValue, pickOption, valueInput } from "./pick.mjs";
 import { API, mongo, WEB } from "./real-site.stack.mjs";
 
 const TIME = { timeout: 180_000 };
@@ -276,11 +277,13 @@ export function mapCases({ out, people, views, windowFor }) {
 				await country.waitFor();
 				await sheet.getByRole("button", { name: "Save profile" }).click();
 				assert.ok(
-					await country.evaluate((field) => field.validity.valueMissing),
+					await valueInput(country).evaluate(
+						(field) => field.validity.valueMissing
+					),
 					"the map takes no country"
 				);
-				await country.selectOption("au");
-				await city.selectOption("au-sydney");
+				await pickOption(country, "au");
+				await pickOption(city, "au-sydney");
 				await city.scrollIntoViewIfNeeded();
 				await shot(page, `${phone.name}-edit`);
 				await save();
@@ -291,8 +294,8 @@ export function mapCases({ out, people, views, windowFor }) {
 				await page.getByRole("link", { name: "Change your place" }).click();
 				await sheet.waitFor();
 				await city.waitFor();
-				assert.equal(await city.inputValue(), "au-sydney");
-				await city.selectOption("au");
+				assert.equal(await pickedValue(city), "au-sydney");
+				await pickOption(city, "au");
 				await save();
 				assert.deepEqual(await cyPins(), ["Australia: 1 builder"]);
 

@@ -369,7 +369,18 @@ describe("Update Night extension, loaded unpacked", () => {
 		assert.match(await tab.getByLabel("Title", { exact: true }).inputValue(), /Ledger MCP/);
 		await tab.getByLabel("Add a tag, then press Enter").fill("finance");
 		await tab.getByLabel("Add a tag, then press Enter").press("Enter");
-		await tab.locator(".sv-folder select").selectOption("f-1");
+		const folder = tab.getByRole("combobox", { name: "Folder" });
+		await folder.click();
+		await tab.getByRole("option", { name: "No folder", selected: true }).waitFor();
+		await shoot(tab, "popup-save-folders");
+		// Escape closes the menu, not the popup; the keys pick as well.
+		await tab.keyboard.press("Escape");
+		await tab.getByRole("listbox").waitFor({ state: "detached" });
+		await folder.press("ArrowDown");
+		await tab.keyboard.press("ArrowDown");
+		await tab.keyboard.press("Enter");
+		assert.equal(await folder.getAttribute("data-value"), "f-1");
+		assert.equal(await tab.locator("select").count(), 0);
 		await shoot(tab, "popup-save");
 		await tab.locator("button.sv-save").click();
 		await tab.getByText("Added to Saved").waitFor();

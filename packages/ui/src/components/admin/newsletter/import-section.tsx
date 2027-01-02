@@ -8,10 +8,7 @@ import {
 import { Button } from "@updatenight/ui/components/button";
 import { Checkbox } from "@updatenight/ui/components/checkbox";
 import { Label } from "@updatenight/ui/components/label";
-import {
-	NativeSelect,
-	NativeSelectOption,
-} from "@updatenight/ui/components/native-select";
+import { SelectField } from "@updatenight/ui/components/select-field";
 import { Textarea } from "@updatenight/ui/components/textarea";
 import { useId, useRef, useState } from "react";
 import { ImportResultView, useImportSteps } from "./import-steps";
@@ -22,6 +19,11 @@ import { plural } from "./newsletter-format";
 const MAX_FILE_BYTES = 8 * 1024 * 1024;
 
 type ImportSource = "admin" | "substack";
+
+const SOURCE_OPTIONS: { label: string; value: ImportSource }[] = [
+	{ label: "Substack", value: "substack" },
+	{ label: "Somewhere else", value: "admin" },
+];
 
 /**
  * Adds readers from the Substack export (picked as a file and read in the
@@ -79,12 +81,22 @@ function FileImport({ api }: { api: NewsletterApi }) {
 				</p>
 				<input
 					accept=".csv,text/csv,text/plain"
-					className="text-[14px] text-foreground/70 file:mr-3 file:rounded-full file:border-0 file:bg-background file:px-3 file:py-1.5 file:font-medium file:text-foreground file:text-sm"
-					id={ids.file}
+					aria-label="Substack subscriber export file"
+					hidden
 					onChange={(event) => pickFile(event.target.files?.[0])}
 					ref={fileRef}
 					type="file"
 				/>
+				<Button
+					className="w-fit"
+					id={ids.file}
+					onClick={() => fileRef.current?.click()}
+					size="sm"
+					type="button"
+					variant="outline"
+				>
+					{fileName ? `Picked: ${fileName}` : "Choose a file"}
+				</Button>
 				{fileError && (
 					<p className="text-[14px] text-destructive" role="alert">
 						{fileError}
@@ -114,16 +126,13 @@ function FileImport({ api }: { api: NewsletterApi }) {
 			<div className="flex flex-wrap items-end gap-x-6 gap-y-3">
 				<div className="flex flex-col gap-2">
 					<Label htmlFor={ids.source}>The list came from</Label>
-					<NativeSelect
+					<SelectField
+						className="min-w-44"
 						id={ids.source}
-						onChange={(event) => setSource(event.target.value as ImportSource)}
+						onValueChange={setSource}
+						options={SOURCE_OPTIONS}
 						value={source}
-					>
-						<NativeSelectOption value="substack">Substack</NativeSelectOption>
-						<NativeSelectOption value="admin">
-							Somewhere else
-						</NativeSelectOption>
-					</NativeSelect>
+					/>
 				</div>
 				<div className="flex max-w-md items-start gap-2.5 pb-1.5">
 					<Checkbox

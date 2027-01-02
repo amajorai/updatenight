@@ -21,7 +21,7 @@ describe("keys on a card that acts as a button", () => {
 });
 
 describe("Escape in the popup", () => {
-	const escape = { defaultPrevented: false, isComposing: false, key: "Escape", keyCode: 27, target: { tagName: "INPUT" } };
+	const escape = { defaultPrevented: false, isComposing: false, key: "Escape", keyCode: 27 };
 
 	it("closes the popup", () => {
 		expect(closesPopup(escape)).toBe(true);
@@ -32,8 +32,7 @@ describe("Escape in the popup", () => {
 		expect(closesPopup({ ...escape, keyCode: 229 })).toBe(false);
 	});
 
-	it("leaves an open select, a field that took the key, and other keys alone", () => {
-		expect(closesPopup({ ...escape, target: { tagName: "SELECT" } })).toBe(false);
+	it("leaves a menu or field that took the key, and other keys, alone", () => {
 		expect(closesPopup({ ...escape, defaultPrevented: true })).toBe(false);
 		expect(closesPopup({ ...escape, key: "a" })).toBe(false);
 	});

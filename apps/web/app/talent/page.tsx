@@ -1,4 +1,5 @@
 import type { PageResult, PublicBuilderProfile } from "@updatenight/types";
+import { Checkbox } from "@updatenight/ui/components/checkbox";
 import { Search, UsersRound } from "lucide-react";
 import type { Metadata } from "next";
 import Link from "next/link";
@@ -221,12 +222,18 @@ export default async function TalentPage({
 									</Link>
 								);
 							})}
-							<label className={pillClass(false, "ml-auto cursor-pointer")}>
-								<input
-									className="size-3.5 accent-foreground"
+							{/* As high as the other pills, but 44px to the finger. */}
+							<label
+								className={pillClass(
+									false,
+									"relative ml-auto cursor-pointer after:absolute after:inset-x-0 after:-inset-y-1"
+								)}
+								htmlFor="talent-open-to-work"
+							>
+								<Checkbox
 									defaultChecked={params.openToWork === "true"}
+									id="talent-open-to-work"
 									name="openToWork"
-									type="checkbox"
 									value="true"
 								/>
 								Open to work

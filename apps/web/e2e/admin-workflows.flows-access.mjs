@@ -26,6 +26,7 @@ import {
 	seedRejectClaim,
 } from "./admin-workflows.seeds.mjs";
 import { state } from "./admin-workflows.state.mjs";
+import { pickOption, typeDate } from "./pick.mjs";
 
 export function registerAccessFlows() {
 	flow("redirects guests and hides controls from editors", async () => {
@@ -104,13 +105,13 @@ export function registerAccessFlows() {
 				name: "Create a challenge or event",
 			});
 			await createDialog.getByLabel("Title").fill("Regression proof hackathon");
-			await createDialog.getByLabel("Type").selectOption("hackathon");
+			await pickOption(createDialog.getByLabel("Type"), "hackathon");
 			await createDialog
 				.getByLabel("Description")
 				.fill("Test a complete admin workflow.");
-			await createDialog.getByLabel("Starts").fill("2030-08-10T10:00");
-			await createDialog.getByLabel("Ends").fill("2030-08-10T18:00");
-			await createDialog.getByLabel("Format").selectOption("online");
+			await typeDate(createDialog.getByLabel("Starts"), "2030-08-10T10:00");
+			await typeDate(createDialog.getByLabel("Ends"), "2030-08-10T18:00");
+			await pickOption(createDialog.getByLabel("Format"), "online");
 			await createDialog
 				.getByLabel("Topics (comma-separated)")
 				.fill("ai, tests, ai");
@@ -217,7 +218,7 @@ export function registerAccessFlows() {
 		await page
 			.getByRole("heading", { name: "Claim Example Publisher" })
 			.waitFor();
-		await page.getByLabel("Publisher team").selectOption("organization-1");
+		await pickOption(page.getByLabel("Publisher team"), "organization-1");
 		await page
 			.getByLabel("Note (optional)")
 			.fill("Our team maintains the Example Publisher tools.");

@@ -12,10 +12,7 @@ import { DataGrid } from "@updatenight/ui/components/data-grid/data-grid";
 import { DataGridSortMenu } from "@updatenight/ui/components/data-grid/data-grid-sort-menu";
 import { DataGridViewMenu } from "@updatenight/ui/components/data-grid/data-grid-view-menu";
 import { EmptyState } from "@updatenight/ui/components/empty";
-import {
-	NativeSelect,
-	NativeSelectOption,
-} from "@updatenight/ui/components/native-select";
+import { SelectField } from "@updatenight/ui/components/select-field";
 import { LocalTime, useFormatTime } from "@updatenight/ui/components/time-zone";
 import { useDataGrid } from "@updatenight/ui/hooks/data-grid/use-data-grid";
 import type { BadgeState } from "@updatenight/ui/lib/badge-classes";
@@ -270,25 +267,20 @@ export function MerchantContactsClient({
 			)}
 
 			<div className="flex flex-wrap items-end gap-3">
-				<div className="flex flex-col gap-1">
+				<div className="flex min-w-0 flex-col gap-1">
 					<label
 						className="text-muted-foreground text-xs"
 						htmlFor="contacts-filter"
 					>
 						Show
 					</label>
-					<NativeSelect
+					<SelectField
 						id="contacts-filter"
-						onChange={(event) => setFilter(event.target.value as ContactFilter)}
+						onValueChange={setFilter}
+						options={FILTER_OPTIONS}
 						size="sm"
 						value={filter}
-					>
-						{FILTER_OPTIONS.map((option) => (
-							<NativeSelectOption key={option.value} value={option.value}>
-								{option.label}
-							</NativeSelectOption>
-						))}
-					</NativeSelect>
+					/>
 				</div>
 				{shown.length > 0 ? (
 					<>
