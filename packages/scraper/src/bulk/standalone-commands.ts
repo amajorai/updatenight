@@ -22,6 +22,20 @@ import {
 } from "./normalize-tags.ts";
 import type { PicturesOptions } from "./pictures.ts";
 
+/**
+ * The database package, before it connects. A command that only reports
+ * leaves the collections and indexes as they are. That setting is for the
+ * whole process, so it is made here and never in a job that the cron routes
+ * of the running server share.
+ */
+async function loadDatabase(write = false) {
+	const db = await import("@updatenight/db");
+	if (!write) {
+		db.leaveIndexesAlone();
+	}
+	return db;
+}
+
 /** The number after a flag: the next word, taken from the same iterator. */
 function takeLimit(flags: Iterator<string>, flag = "--limit"): number {
 	const limit = Number(flags.next().value);
@@ -185,12 +199,7 @@ async function runEntryRepair(
 	argv: readonly string[]
 ): Promise<number> {
 	const options = parseRepairArgs(command, argv);
-	const { connectMongo, Entry, leaveIndexesAlone } = await import(
-		"@updatenight/db"
-	);
-	if (!options.write) {
-		leaveIndexesAlone();
-	}
+	const { connectMongo, Entry } = await loadDatabase(options.write);
 	const repair = await load();
 	await connectMongo();
 	const { errors } = await repair(Entry, options, (line) => console.log(line));
@@ -210,13 +219,10 @@ export function parseFailuresArgs(argv: readonly string[]): boolean {
 /** Merges only the double entries that are named (bulk/double-entries.ts). */
 async function runNamedDoubles(argv: readonly string[]): Promise<number> {
 	const options = parseDoubleEntriesArgs(argv);
-	const { connectMongo, leaveIndexesAlone } = await import("@updatenight/db");
+	const { connectMongo } = await loadDatabase(options.write);
 	const { doubleEntryStore, runDoubleEntries } = await import(
 		"./double-entries.ts"
 	);
-	if (!options.write) {
-		leaveIndexesAlone();
-	}
 	await connectMongo();
 	const { refused } = await runDoubleEntries(
 		doubleEntryStore,
@@ -243,7 +249,7 @@ export async function runStandaloneCommand(
 	if (command === "failures") {
 		// The failed rows of the bulk pipeline by cause (bulk/failures.ts).
 		const resolve = parseFailuresArgs(rest);
-		const { connectMongo, RawSource } = await import("@updatenight/db");
+		const { connectMongo, RawSource } = await loadDatabase(resolve);
 		const { runFailures } = await import("./failures.ts");
 		await connectMongo();
 		await runFailures(RawSource, { resolve }, (line) => console.log(line));
@@ -251,7 +257,7 @@ export async function runStandaloneCommand(
 	}
 	if (command === "requeue-no-name") {
 		const options = parseRepairArgs(command, rest);
-		const { connectMongo, RawSource } = await import("@updatenight/db");
+		const { connectMongo, RawSource } = await loadDatabase(options.write);
 		const { runRequeueNoName } = await import("./requeue-no-name.ts");
 		await connectMongo();
 		await runRequeueNoName(RawSource, options, (line) => console.log(line));
@@ -266,6 +272,7 @@ export async function runStandaloneCommand(
 	if (command === "entry-texts") {
 		// Published entries without a text, by the AI (bulk/entry-texts.ts).
 		const options = parseRepairArgs(command, rest);
+		await loadDatabase(options.write);
 		const { loadPipelineDeps } = await import("./deps.ts");
 		const { runEntryTexts } = await import("./entry-texts.ts");
 		const { errors } = await runEntryTexts(await loadPipelineDeps(), options);
@@ -276,16 +283,19 @@ export async function runStandaloneCommand(
 	}
 	if (command === "pictures") {
 		const options = parseRepairArgs(command, rest);
+		await loadDatabase(options.write);
 		const { runPicturesCommand } = await import("./pictures.ts");
 		return await runPicturesCommand(options);
 	}
 	if (command === "store-pictures") {
 		const options = parseStorePicturesArgs(rest);
+		await loadDatabase(options.write);
 		const { runStorePicturesCommand } = await import("./app-store-pictures.ts");
 		return await runStorePicturesCommand(options);
 	}
 	if (command === "replace-cards" || command === "capture-previews") {
 		const options = parsePictureJobArgs(command, rest);
+		await loadDatabase(options.write);
 		const { runPictureCommand } = await import(
 			"../directory-gaps/picture-jobs.ts"
 		);
@@ -294,8 +304,8 @@ export async function runStandaloneCommand(
 	if (command === "normalize-tags") {
 		// Stored tags and topics into their main form (bulk/normalize-tags.ts).
 		const options = parseNormalizeTagsArgs(rest);
-		const { connectMongo, Entry, Follow, News } = await import(
-			"@updatenight/db"
+		const { connectMongo, Entry, Follow, News } = await loadDatabase(
+			options.write
 		);
 		await connectMongo();
 		await runNormalizeTagsCommand(
@@ -306,7 +316,9 @@ export async function runStandaloneCommand(
 	}
 	const sweep = Object.hasOwn(SWEEPS, command) ? SWEEPS[command] : undefined;
 	if (sweep) {
-		const result = await sweep(parseSweepArgs(command, rest));
+		const options = parseSweepArgs(command, rest);
+		await loadDatabase(!options.dryRun);
+		const result = await sweep(options);
 		console.log(`${command}: ${JSON.stringify(result)}`);
 		return result.errors > 0 ? 1 : 0;
 	}

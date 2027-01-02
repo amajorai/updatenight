@@ -103,28 +103,49 @@ integrationTest(
 	"a report makes no collection and no index",
 	async () => {
 		const name = `${dbName}_report`;
+		const db = mongoose.connection.useDb(name);
 		const reports = [
 			["entry-dates"],
 			["repo-links"],
 			["double-entries", "--merge", "a=a-2"],
 			["normalize-categories", "--no-ai", "--dry-run"],
+			["failures"],
+			["requeue-no-name"],
+			["normalize-tags"],
+			["entry-texts"],
+			["pictures"],
+			["store-pictures"],
+			["replace-cards"],
+			["capture-previews"],
+			["outlets", "--dry-run"],
+			["makers", "--dry-run"],
+			["media-backfill", "--dry-run"],
+			["video-shapes", "--dry-run"],
 		];
 		for (const argv of reports) {
 			const run = spawnSync(["bun", CLI, ...argv], {
 				env: {
 					...process.env,
 					DATABASE_URL: `${uri}/${name}`,
+					// Only read as the start of an address: a report uploads nothing.
+					R2_PUBLIC_URL: "https://files.example.com",
 					SKIP_ENV_VALIDATION: "1",
 				},
 			});
 			const said = `${run.stdout}${run.stderr}`;
-			expect(said).toContain(argv[0]);
+			// The one of the app stores writes its name with a space.
+			expect(said.replaceAll(" ", "-")).toContain(argv[0]);
 			expect(said).not.toContain("rror:");
+			// double-entries finds neither of its two entries here.
+			const exit = argv[0] === "double-entries" ? 1 : 0;
+			expect({ argv, exit: run.exitCode }).toEqual({ argv, exit });
+			expect({ argv, made: await db.listCollections() }).toEqual({
+				argv,
+				made: [],
+			});
 		}
-		const db = mongoose.connection.useDb(name);
-		expect(await db.listCollections()).toEqual([]);
 	},
-	60_000
+	100_000
 );
 
 integrationTest("double-entries on a real database", async () => {
