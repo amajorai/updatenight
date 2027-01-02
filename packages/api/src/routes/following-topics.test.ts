@@ -224,6 +224,7 @@ describe("topics in GET /feed/following", () => {
 		const answer = await page("?limit=10");
 		expect(answer.items).toHaveLength(3);
 		expect(answer.items[0]).toMatchObject({
+			at: expect.any(String),
 			itemKind: "entry",
 			kind: "group",
 			names: ["Tool 0", "Tool 1", "Tool 2"],

@@ -26,6 +26,7 @@ import { dealsOwner } from "./routes/deals-owner.ts";
 import { dealsPropose } from "./routes/deals-propose.ts";
 import { entries } from "./routes/entries.ts";
 import { eventWebhooks } from "./routes/event-webhooks.ts";
+import { feedReading } from "./routes/feed-reading.ts";
 import { follows } from "./routes/follows.ts";
 import { forYouFeed, me } from "./routes/for-you.ts";
 import { ingest } from "./routes/ingest.ts";
@@ -131,6 +132,8 @@ app.route("/security-advisories", securityAdvisories);
 app.route("/chat", chat);
 app.route("/agent", agent);
 app.route("/community", community);
+// Where the reader stopped in the feed.
+app.route("/feed/reading", feedReading);
 // For you and the signals it learns from.
 app.route("/feed", forYouFeed);
 app.route("/me", me);

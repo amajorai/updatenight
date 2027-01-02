@@ -106,6 +106,8 @@ export const FOLLOWING_GROUP_NAMES = 3;
  * stands where its newest row would.
  */
 export interface FollowingGroup {
+	/** When its newest row came out, which is where the group stands. */
+	at?: string;
 	/** The newest row. */
 	id: string;
 	/** The rows, newest first, at most FOLLOWING_GROUP_MAX. */

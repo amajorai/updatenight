@@ -59,7 +59,7 @@ async function mayOpen(postId: string, viewerId?: string): Promise<boolean> {
 }
 
 community.get("/feed", zValidator("query", feedQuerySchema), async (c) => {
-	const { limit, page, since, sort } = c.req.valid("query");
+	const { limit, page, since, sort, until } = c.req.valid("query");
 	const { CommunityPost } = await import("@updatenight/db");
 	const skip = pageSkip({ limit, page });
 	const viewer = c.get("user");
@@ -69,7 +69,14 @@ community.get("/feed", zValidator("query", feedQuerySchema), async (c) => {
 		...LISTED,
 		...THREAD_STARTS,
 		...notReported(hiddenIds),
-		...(since ? { createdAt: { $gt: since } } : {}),
+		...(since || until
+			? {
+					createdAt: {
+						...(since ? { $gt: since } : {}),
+						...(until ? { $lte: until } : {}),
+					},
+				}
+			: {}),
 	};
 	const [posts, total] = await Promise.all([
 		sort === "trending"

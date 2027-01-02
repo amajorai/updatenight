@@ -7,7 +7,7 @@ import { z } from "zod";
 import { connectedDb } from "../lib/connected-db.ts";
 import { followSuggestions } from "../lib/follow-suggestions.ts";
 import { followingGroup, followingPage } from "../lib/following-feed.ts";
-import { readCursor } from "../lib/following-rows.ts";
+import { endOf, readCursor } from "../lib/following-rows.ts";
 import { forYouPage, type SignalRef } from "../lib/for-you-data.ts";
 import { reportedPostIds } from "../lib/reported-posts.ts";
 import {
@@ -193,6 +193,8 @@ feed.get(
 					return cursor;
 				}),
 			limit: z.coerce.number().int().min(1).max(30).default(20),
+			/** Start at the first row of this time or older, not at the top. */
+			until: z.iso.datetime({ offset: true }).optional(),
 		})
 	),
 	async (c) => {
@@ -200,10 +202,11 @@ feed.get(
 		if (!user) {
 			return c.json({ error: "Unauthorized" }, 401);
 		}
-		const { after, limit } = c.req.valid("query");
+		const { after, limit, until } = c.req.valid("query");
 		return c.json(
 			await followingPage({
-				cursor: after,
+				cursor:
+					after ?? (until ? endOf(new Date(Date.parse(until) + 1)) : null),
 				hidden: await reportedPostIds(user.id),
 				limit,
 				userId: user.id,

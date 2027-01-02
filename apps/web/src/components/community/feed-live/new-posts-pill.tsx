@@ -6,8 +6,10 @@ import { ArrowUp } from "lucide-react";
 import { type ReactNode, useRef } from "react";
 import { createPortal } from "react-dom";
 import { newPostsLabel } from "@/src/lib/feed-live";
+import { useReadingOffer } from "@/src/lib/feed-reading/offer-store";
 import { PILL_LAYER, PILL_MOTION } from "@/src/lib/new-posts-place";
 import { scrollToListTop } from "@/src/lib/scroll-area";
+import { ContinueButton } from "../feed-reading/continue-button";
 import type { NewPostsAuthor } from "./use-new-posts";
 import { usePillPlacement } from "./use-pill-placement";
 
@@ -58,7 +60,9 @@ function NewPostsPill({ authors, busy, count, onShow }: PillProps) {
  * screens it sits right of the tabs while they are in view, clear of the
  * composer, and stays at the top of the feed once it scrolls. It is gone
  * while nothing is new and never moves the rows. Tapping it puts the new
- * posts on top and brings the tabs to the top of the view.
+ * posts on top and brings the tabs to the top of the view. While the feed
+ * offers to go back to where the reader stopped, that button has the spot and
+ * the pill waits: never both.
  */
 export function TabsWithNewPosts({
 	authors,
@@ -79,8 +83,14 @@ export function TabsWithNewPosts({
 			scrollToListTop(row.current, { upOnly: placement !== "fixed" });
 		}
 	};
-	const pill = count > 0 && (
-		<NewPostsPill authors={authors} busy={busy} count={count} onShow={show} />
+	const offer = useReadingOffer();
+	const waiting = count > 0 && !offer;
+	const pill = offer ? (
+		<ContinueButton offer={offer} />
+	) : (
+		waiting && (
+			<NewPostsPill authors={authors} busy={busy} count={count} onShow={show} />
+		)
 	);
 
 	return (
@@ -117,7 +127,7 @@ export function TabsWithNewPosts({
 					document.body
 				)}
 			<p aria-live="polite" className="sr-only">
-				{count > 0 ? newPostsLabel(count) : ""}
+				{waiting ? newPostsLabel(count) : ""}
 			</p>
 		</>
 	);

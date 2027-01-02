@@ -270,6 +270,8 @@ export const feedQuerySchema = z.object({
 	/** Only the posts written after this time: the ones the new posts pill counts. */
 	since: sinceField.optional(),
 	sort: z.enum(["recent", "trending"]).default("recent"),
+	/** Only the posts of this time or older: the feed from a kept place on. */
+	until: sinceField.optional(),
 });
 
 export const newPostsQuerySchema = z.object({ since: sinceField });

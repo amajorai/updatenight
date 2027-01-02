@@ -7,6 +7,7 @@ export * from "./community.ts";
 export * from "./component-library.ts";
 export * from "./deals.ts";
 export * from "./entry.ts";
+export * from "./feed-reading.ts";
 export * from "./follows.ts";
 export * from "./messages.ts";
 export * from "./news.ts";

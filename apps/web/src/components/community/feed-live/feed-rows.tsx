@@ -10,6 +10,8 @@ import type { CardFeedbackSurface } from "@/src/lib/self-library";
 import { FeedIssueCard } from "../feed-issue-card";
 import { FeedNewsCard } from "../feed-news-card";
 import { FeedPostCard } from "../feed-post-card";
+import { useHiddenRows, useReadingGap } from "../feed-reading/reading-context";
+import { ReadingRow } from "../feed-reading/reading-row";
 import { FeedSkeleton } from "./feed-skeleton";
 
 export type FeedStatus = "idle" | "loading" | "error";
@@ -63,10 +65,16 @@ export function FeedRows({
 	surface: CardFeedbackSurface;
 	switching: boolean;
 }) {
+	const hidden = useHiddenRows();
 	if (switching) {
 		return <FeedSkeleton label="Loading the feed" rows={3} />;
 	}
-	const items = withIssues(mixFeed(posts, news), issues, done);
+	const mixed = withIssues(mixFeed(posts, news), issues, done);
+	// The list below goes on from here: no stories without their posts.
+	const end = mixed.findIndex(
+		(item) => item.kind === "post" && hidden?.has(`post-${item.post.id}`)
+	);
+	const items = end < 0 ? mixed : mixed.slice(0, end);
 	const cardAt = Math.min(ROWS_BEFORE_CARD, items.length) - 1;
 	return (
 		<div
@@ -78,11 +86,13 @@ export function FeedRows({
 			{items.map((item, index) => (
 				<Fragment key={rowKey(item)}>
 					{item.kind === "post" && (
-						<FeedPostCard
-							authenticated={authenticated}
-							initialPost={item.post}
-							surface={surface}
-						/>
+						<ReadingRow rowKey={`post-${item.post.id}`}>
+							<FeedPostCard
+								authenticated={authenticated}
+								initialPost={item.post}
+								surface={surface}
+							/>
+						</ReadingRow>
 					)}
 					{item.kind === "news" && (
 						<FeedNewsCard
@@ -102,7 +112,9 @@ export function FeedRows({
 
 /**
  * The end of the feed, watched to load the next page: the rows on their way,
- * a retry when a page failed, or word that everything is read.
+ * a retry when a page failed, or word that everything is read. Over the rows
+ * of a place far down (feed-reading/) it is the row that fills the gap between,
+ * and it goes once the gap is closed.
  */
 export function FeedFoot({
 	done,
@@ -118,6 +130,14 @@ export function FeedFoot({
 	sentinel: RefObject<HTMLDivElement | null>;
 	status: FeedStatus;
 }) {
+	const gap = useReadingGap();
+	if (gap && !gap.open) {
+		return null;
+	}
+	const load = () => {
+		gap?.hold();
+		onRetry();
+	};
 	return (
 		<div
 			aria-live="polite"
@@ -125,12 +145,15 @@ export function FeedFoot({
 				"flex min-h-20 items-center justify-center pb-10",
 				status === "loading" ? "pt-1" : "pt-6"
 			)}
-			ref={sentinel}
+			// A new box while the gap is open, so nothing watches it any more:
+			// the posts between load by a tap, not by scrolling.
+			key={gap ? "gap" : "end"}
+			ref={gap ? undefined : sentinel}
 		>
 			{status === "error" && (
 				<button
 					className="inline-flex min-h-11 items-center rounded-full bg-frame px-4 text-[13.5px] text-foreground transition-colors hover:bg-frame-hover"
-					onClick={onRetry}
+					onClick={load}
 					type="button"
 				>
 					{nothing
@@ -141,7 +164,16 @@ export function FeedFoot({
 			{status === "loading" && (
 				<FeedSkeleton label="Loading more of the feed" rows={2} />
 			)}
-			{status === "idle" && done && (
+			{status === "idle" && gap && (
+				<button
+					className="inline-flex min-h-11 items-center rounded-full bg-frame px-4 text-[13.5px] text-foreground transition-colors hover:bg-frame-hover"
+					onClick={load}
+					type="button"
+				>
+					Show the posts in between
+				</button>
+			)}
+			{status === "idle" && done && !gap && (
 				<p className="text-[13.5px] text-foreground/60">
 					You're all caught up. More lands every night.
 				</p>

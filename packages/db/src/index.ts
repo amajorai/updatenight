@@ -137,6 +137,8 @@ export { EventWebhookDelivery } from "./models/event-webhook-delivery.model.ts";
 export type { EventWebhookStateRecord } from "./models/event-webhook-state.model.ts";
 export { EventWebhookState } from "./models/event-webhook-state.model.ts";
 export { ExtractionCache } from "./models/extraction-cache.model.ts";
+export type { FeedReadingRecord } from "./models/feed-reading.model.ts";
+export { FeedReading } from "./models/feed-reading.model.ts";
 export type { FeedSignalRecord } from "./models/feed-signal.model.ts";
 export {
 	FEED_SIGNAL_ACTIONS,

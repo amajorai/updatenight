@@ -5,6 +5,7 @@ import { useState } from "react";
 import { apiGet } from "@/src/lib/api";
 import { ApiError } from "@/src/lib/api-error";
 import { EmptyState } from "./empty-state";
+import { ReadingList } from "./feed-reading/reading-list";
 import { FollowingStart } from "./following-start";
 import { type ApiMixedItem, toMixedItems } from "./mixed-items";
 import { PagedFeed } from "./paged-feed";
@@ -69,18 +70,27 @@ export function FollowingFeed({
 		);
 	}
 	return (
-		<PagedFeed
+		<ReadingList
 			authenticated={authenticated}
-			empty={
-				<FollowingStart
-					busy={feed.status === "loading"}
-					failed={feed.status === "error"}
-					following={following}
-					onShow={feed.restart}
-				/>
-			}
-			feed={feed}
-			loadingLabel="Loading who you follow"
-		/>
+			done={feed.done}
+			items={feed.items}
+			loadMore={feed.loadMore}
+			status={feed.status}
+			tab="following"
+		>
+			<PagedFeed
+				authenticated={authenticated}
+				empty={
+					<FollowingStart
+						busy={feed.status === "loading"}
+						failed={feed.status === "error"}
+						following={following}
+						onShow={feed.restart}
+					/>
+				}
+				feed={feed}
+				loadingLabel="Loading who you follow"
+			/>
+		</ReadingList>
 	);
 }

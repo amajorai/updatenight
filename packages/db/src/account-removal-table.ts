@@ -141,6 +141,7 @@ export const ACCOUNT_DATA: Readonly<Record<string, AccountDataRule>> = {
 	},
 	EventWebhookState: nothing("eventwebhookstates"),
 	ExtractionCache: nothing("extractioncaches"),
+	FeedReading: own("feedreadings"),
 	FeedSignal: own("feedsignals"),
 	Follow: {
 		collection: "follows",

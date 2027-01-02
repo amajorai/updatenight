@@ -14,6 +14,8 @@ interface Row {
 }
 
 interface EntryRow<Entry> extends Row {
+	/** When it came out, which is where it stands in Following. */
+	at?: string;
 	entry: Entry;
 	kind: "entry";
 }
@@ -40,7 +42,11 @@ export type ApiSingleItem = EntryRow<ApiEntry> | NewsRow | PostRow;
 export type ApiMixedItem = ApiSingleItem | FollowingGroup;
 
 export function toSingleItem(item: ApiSingleItem): SingleItem {
-	return item.kind === "entry" ? { ...item, entry: toEntry(item.entry) } : item;
+	if (item.kind !== "entry") {
+		return item;
+	}
+	const { publishedAt } = item.entry as { publishedAt?: string };
+	return { ...item, at: publishedAt, entry: toEntry(item.entry) };
 }
 
 /** The rows of an answer as the cards read them. */

@@ -35,10 +35,11 @@ import {
 	postsPath,
 	withServerPage,
 } from "./feed-live/feed-pages";
-import { FeedFoot, FeedRows, type FeedStatus } from "./feed-live/feed-rows";
+import type { FeedStatus } from "./feed-live/feed-rows";
 import { FeedSlide } from "./feed-live/feed-slide";
 import { feedView } from "./feed-live/feed-view";
 import { TabsWithNewPosts } from "./feed-live/new-posts-pill";
+import { PostRows } from "./feed-live/post-rows";
 import { PullToRefresh } from "./feed-live/pull-to-refresh";
 import { useFeedEnd } from "./feed-live/use-feed-end";
 import { useFeedReturn, useKeepFeed } from "./feed-live/use-feed-return";
@@ -387,7 +388,6 @@ export function FeedClient({
 	useFeedSpot(root, comeBack.back, sort);
 	useKeepFeed({ news, posts, sort, trendingOn });
 
-	const surface = forYou ? "for-you" : "feed";
 	// Under 1280px there is no right column: its first card stands in the feed.
 	const toolsCard = onboardCard && (
 		<AgentOnboardingCard
@@ -446,28 +446,22 @@ export function FeedClient({
 				)}
 
 				{postRows && (
-					<FeedRows
+					<PostRows
 						arrival={arrival}
 						authenticated={Boolean(viewer)}
 						card={toolsCard}
 						done={done}
+						empty={empty}
 						issues={issues}
 						news={feedNews}
+						nothing={nothing}
+						onMore={loadMore}
 						posts={feedPosts}
 						priorityStory={news.items[0]}
-						status={footStatus}
-						surface={surface}
-						switching={switching}
-					/>
-				)}
-
-				{postRows && !(empty || switching) && (
-					<FeedFoot
-						done={done}
-						nothing={nothing}
-						onRetry={loadMore}
 						sentinel={sentinel}
+						sort={sort}
 						status={footStatus}
+						switching={switching}
 					/>
 				)}
 

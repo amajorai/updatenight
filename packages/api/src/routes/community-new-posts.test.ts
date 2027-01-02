@@ -124,6 +124,18 @@ describe("new posts count", () => {
 });
 
 describe("feed since", () => {
+	it("starts at a kept place with `until`", async () => {
+		results["CommunityPost.find"] = [storedPost];
+		results["CommunityPost.countDocuments"] = 1;
+		const response = await send("GET", `/feed?sort=recent&until=${SINCE}`);
+
+		expect(response.status).toBe(200);
+		expect(calls["CommunityPost.find"]?.[0]?.[0]).toEqual({
+			...FEED_FILTER,
+			createdAt: { $lte: new Date(SINCE) },
+		});
+	});
+
 	it("lists only the posts written after `since`", async () => {
 		results["CommunityPost.find"] = [storedPost];
 		results["CommunityPost.countDocuments"] = 1;

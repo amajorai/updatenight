@@ -223,6 +223,19 @@ describe("GET /feed/following", () => {
 		expect(await page()).toEqual({ following: 0, items: [], next: null });
 	});
 
+	it("starts at a kept place with `until`, and pages on from there", async () => {
+		follow("person", ADA);
+		follow("publisher", ACME);
+		addPost(1);
+		const at = addEntry(20);
+		const below = addPost(30);
+		const until = encodeURIComponent(minutesAgo(20).toISOString());
+		const answer = await page(`?limit=1&until=${until}`);
+		expect(keys(answer)).toEqual([at]);
+		const next = await page(`?limit=1&after=${answer.next}`);
+		expect(keys(next)).toEqual([below]);
+	});
+
 	it("mixes posts, entries and news of who is followed, newest first", async () => {
 		follow("person", ADA);
 		follow("publisher", ACME);

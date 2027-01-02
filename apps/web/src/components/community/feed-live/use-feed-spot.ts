@@ -12,6 +12,9 @@ import {
 /** How long Back keeps putting the reader on their row while pictures settle. */
 const SETTLE_MS = 2000;
 
+/** Sent to the scroll box by what moves the reader itself: Back gives up. */
+export const TAKE_OVER = "un-take-over";
+
 /** The box the page scrolls in: the page area, else the window. */
 export function scroller(element: HTMLElement): HTMLElement {
 	return (
@@ -108,7 +111,13 @@ export function useFeedSpot(
 		const frame = requestAnimationFrame(place);
 		const settle = window.setInterval(place, 100);
 		const end = window.setTimeout(giveUp, SETTLE_MS);
-		const takeOver = ["wheel", "touchstart", "keydown", "pointerdown"];
+		const takeOver = [
+			"wheel",
+			"touchstart",
+			"keydown",
+			"pointerdown",
+			TAKE_OVER,
+		];
 		for (const name of takeOver) {
 			area.addEventListener(name, giveUp, { passive: true });
 		}

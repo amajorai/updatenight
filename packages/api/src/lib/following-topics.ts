@@ -186,6 +186,7 @@ const nameOf = (row: Row) =>
 function asGroup(rows: PlacedRow[], topic: FollowTopicRef): FollowingGroup {
 	const names = rows.map(({ row }) => nameOf(row)).filter(Boolean);
 	return {
+		at: rows[0]?.at.toISOString(),
 		id: rows[0]?.id ?? "",
 		ids: rows.slice(0, FOLLOWING_GROUP_MAX).map((row) => row.id),
 		itemKind: rows[0]?.kind ?? "entry",
