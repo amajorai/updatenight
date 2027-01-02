@@ -24,7 +24,10 @@ const ASKS = /[A-Z]+_TEST_MONGO_URL|\.\/readers\.fixtures\.ts/;
 const PASSED = /^\s*[1-9]\d* pass$/m;
 const LEFT_OUT = /^\s*[1-9]\d* skip$/m;
 const AT_ONCE = 4;
-const FILE_MS = 120_000;
+const FILE_MS = 180_000;
+// Beside the whole site, making a database with its indexes takes longer than
+// the five seconds a test and its hooks have by default.
+const TEST_MS = 60_000;
 
 /** Every test file of the packages that asks for a database. */
 function files() {
@@ -44,11 +47,15 @@ function files() {
 /** Runs one file. Gives what it said when a test failed or was left out. */
 function run(file) {
 	return new Promise((resolve) => {
-		const child = spawn("bun", ["test", "--isolate", `./${file}`], {
-			cwd: REPO,
-			env: { ...process.env, ...ADDRESSES, SKIP_ENV_VALIDATION: "1" },
-			timeout: FILE_MS,
-		});
+		const child = spawn(
+			"bun",
+			["test", "--isolate", `--timeout=${TEST_MS}`, `./${file}`],
+			{
+				cwd: REPO,
+				env: { ...process.env, ...ADDRESSES, SKIP_ENV_VALIDATION: "1" },
+				timeout: FILE_MS,
+			}
+		);
 		let words = "";
 		for (const stream of [child.stdout, child.stderr]) {
 			stream.on("data", (part) => {

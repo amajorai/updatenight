@@ -1,0 +1,80 @@
+name: Daily browser scenes
+
+# Every feature scene and the tests that need a database, once a day on master,
+# in Chromium and in WebKit. They take too long for every push (ci.yml), and a
+# scene nobody asked for would otherwise stay broken unseen. A failure opens an
+# issue, or adds a comment to the one that is still open.
+on:
+  schedule:
+    - cron: "37 19 * * *"
+  workflow_dispatch:
+
+concurrency:
+  group: daily-scenes
+  cancel-in-progress: true
+
+permissions:
+  contents: read
+
+jobs:
+  scenes:
+    name: Scenes in ${{ matrix.engine }} ${{ matrix.third }}
+    # Not latest: Playwright 1.60 has no browsers for Ubuntu 26.04.
+    runs-on: ubuntu-24.04
+    timeout-minutes: 45
+    strategy:
+      fail-fast: false
+      matrix:
+        engine: [chromium, webkit]
+        third: ["1 of 3", "2 of 3", "3 of 3"]
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: ./.github/actions/setup-bun
+      - name: Play the scenes
+        env:
+          ENGINE: ${{ matrix.engine }}
+          FEATURES_PART: ${{ matrix.third }}
+          WEB_E2E_BROWSER: ${{ matrix.engine }}
+        run: |
+          bun x playwright install --with-deps "$ENGINE"
+          node --test --test-force-exit apps/web/e2e/features.browser.mjs
+      - name: Keep the pictures
+        if: always()
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: ${{ matrix.engine }} ${{ matrix.third }}
+          path: screenshots/site
+          retention-days: 7
+          if-no-files-found: ignore
+
+  report:
+    name: Open an issue
+    needs: scenes
+    if: failure() && github.ref == 'refs/heads/master'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    permissions:
+      actions: read
+      issues: write
+    steps:
+      - name: Say which jobs failed
+        env:
+          GH_REPO: ${{ github.repository }}
+          GH_TOKEN: ${{ github.token }}
+          RUN: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
+          TITLE: The daily browser scenes fail on master
+        run: |
+          set -euo pipefail
+          failed=$(gh api "repos/$GH_REPO/actions/runs/$GITHUB_RUN_ID/jobs?per_page=50" \
+            --jq '.jobs[] | select(.conclusion == "failure") | "- [" + .name + "](" + .html_url + ")"')
+          body=$(printf 'The run on %s failed: %s\n\n%s\n\nThe pictures are kept there for a week. Find out for each scene whether the site or the test is wrong.' \
+            "$GITHUB_SHA" "$RUN" "$failed")
+          open=$(gh issue list --state open --limit 200 --json number,title \
+            --jq "[.[] | select(.title == \"$TITLE\")][0].number // empty")
+          if [ -n "$open" ]; then
+            gh issue comment "$open" --body "$body"
+          else
+            gh issue create --title "$TITLE" --body "$body" --label type:bug --label priority:medium --label area:web
+          fi

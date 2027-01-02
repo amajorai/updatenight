@@ -229,9 +229,7 @@ export const scenes = [
 				.getByRole("button", { name: /rocket/i })
 				.first()
 				.click();
-			if (await search.isVisible()) {
-				await page.keyboard.press("Escape");
-			}
+			// It closes by itself: an Escape here could reach the composer instead.
 			await search.waitFor({ state: "hidden" });
 			await words.filter({ hasText: "\u{1F680}" }).waitFor();
 			assert.ok(await large(page).count(), "the emoji closed the dialog");

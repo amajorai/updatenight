@@ -28,9 +28,7 @@ async function pickRocket(page, place, look = async () => null) {
 		.getByRole("button", { name: /rocket/i })
 		.first()
 		.click();
-	if (await search.isVisible()) {
-		await page.keyboard.press("Escape");
-	}
+	// It closes by itself. An Escape here could come after that, and fold the box.
 	await search.waitFor({ state: "hidden" });
 	// The cursor goes back to the text once the picker is gone.
 	await page.waitForFunction(() =>

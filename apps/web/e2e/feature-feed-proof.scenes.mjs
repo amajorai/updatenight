@@ -51,6 +51,23 @@ const forget = () =>
 		db.public_write_budgets.deleteMany({});
 	`);
 
+/**
+ * A post of this minute. The notes are old: the posts other features leave
+ * behind push them off the first page, and this one still stands on it.
+ */
+function writeFresh(words) {
+	mongo(`
+		const note = db.communityposts.findOne({ body: "${NOTE} 1" });
+		const at = new Date();
+		db.communityposts.insertOne({
+			...note, _id: new ObjectId(), body: "${words}", createdAt: at, updatedAt: at,
+		});
+	`);
+}
+
+const wordsOf = (page, words) =>
+	page.locator("main").getByText(words, { exact: true }).first();
+
 const noteOf = (page, n) =>
 	page.locator("main").getByText(`${NOTE} ${n}`, { exact: true }).first();
 
@@ -151,8 +168,10 @@ export const scenes = [
 		as: "pia",
 		expected: AWAY,
 		name: "first-page-failed",
-		play: async ({ open, page, shot }) => {
+		play: async ({ open, page, shot, view }) => {
 			forget();
+			const fresh = `${NEW_POST}, first page ${view.name}`;
+			writeFresh(fresh);
 			try {
 				await stopApi();
 				await open("/?sort=recent");
@@ -163,9 +182,10 @@ export const scenes = [
 				await startApi(SWITCHES);
 			}
 			await tryAgain(page, FAILED).click();
-			await noteOf(page, 1).waitFor({ state: "attached" });
+			await wordsOf(page, fresh).waitFor({ state: "attached" });
 			await tryAgain(page, FAILED).waitFor({ state: "hidden" });
 			await shot("3-after-try-again");
+			forget();
 		},
 	},
 	{
@@ -212,7 +232,10 @@ export const scenes = [
 		as: "pia",
 		expected: ["answered 5"],
 		name: "one-half-failed",
-		play: async ({ open, page, shot }) => {
+		play: async ({ open, page, shot, view }) => {
+			forget();
+			const fresh = `${NEW_POST}, one half ${view.name}`;
+			writeFresh(fresh);
 			// A view that cannot be read stands in for the news.
 			mongo(`
 				db.news.renameCollection("news_kept");
@@ -220,11 +243,7 @@ export const scenes = [
 			`);
 			try {
 				await open("/?sort=recent");
-				await page
-					.locator("main")
-					.getByText(NOTE)
-					.first()
-					.waitFor({ state: "attached" });
+				await wordsOf(page, fresh).waitFor({ state: "attached" });
 				await shot("5-news-failed");
 			} finally {
 				mongo('db.news.drop(); db.news_kept.renameCollection("news");');
@@ -238,6 +257,7 @@ export const scenes = [
 				.first()
 				.waitFor({ state: "attached" });
 			await shot("6-news-after-try-again");
+			forget();
 		},
 	},
 ];
