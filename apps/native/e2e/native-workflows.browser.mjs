@@ -1,5 +1,6 @@
 import assert from "node:assert/strict";
 import { after, before, describe, it } from "node:test";
+import { faultSteps } from "./faults.steps.mjs";
 import {
 	followExternalUrl,
 	lastExactText,
@@ -449,4 +450,5 @@ describe("native app browser workflows", () => {
 	});
 
 	reactionSteps();
+	faultSteps();
 });

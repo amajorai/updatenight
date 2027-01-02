@@ -274,6 +274,42 @@ const lostConnection = async ({ entry, people: { ada }, posts }) => {
 	}
 };
 
+const linksAndSearch = async () => {
+	await open("/search?q=photos", { cold: true });
+	await see(FEED_POST);
+	// A link into a page that is open already: its words win over the old ones.
+	await open("/search?q=boring");
+	await see("boring");
+	await seeNo(FEED_POST);
+	// The old words would come back after a moment.
+	await sleep(3);
+	await see("boring");
+	shot("search-from-a-link");
+	await open("/directory");
+	await see("Filter tools");
+	await open("/directory?kind=skill");
+	await see("Filter skills");
+	await sleep(3);
+	await see("Filter skills");
+};
+
+const signOutAlone = async ({ people: { ada } }) => {
+	await signedIn(ada);
+	try {
+		swipeUp();
+		await sleep(1);
+		connect(false);
+		await tap("Sign out");
+		await see("Create account");
+		shot("signed-out-no-connection");
+	} finally {
+		connect(true);
+	}
+	// The phone has forgotten the sign-in, not only this page.
+	await open("/profile", { cold: true });
+	await see("Create account");
+};
+
 const securityCheck = async ({ people: { ada } }) => {
 	forget();
 	try {
@@ -335,6 +371,8 @@ export const scenes = {
 	"like and react": reactions,
 	"save, and a sign-in that ended": saves,
 	"lost connection": lostConnection,
+	"links into an open page": linksAndSearch,
+	"sign out without a connection": signOutAlone,
 	"security check that cannot load": securityCheck,
 	"dark and large text": looks,
 };
