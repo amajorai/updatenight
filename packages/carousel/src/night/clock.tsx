@@ -1,7 +1,8 @@
-import { clockSvg, svgUri } from "./og-art";
-import { oklch } from "./og-theme";
+import { clockSvg, svgUri } from "./art";
+import { oklch } from "./theme";
 
-// Pieces shared by the templates in og-templates.tsx and its sibling modules.
+// Pieces shared by the share images of the site (apps/web/app/og) and the
+// banners of the newsletter.
 
 const CLOCK = svgUri(clockSvg(240));
 

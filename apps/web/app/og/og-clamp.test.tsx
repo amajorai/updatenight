@@ -1,5 +1,6 @@
 import { expect, test } from "bun:test";
 import { ImageResponse } from "@takumi-rs/image-response";
+import { OG_SIZE } from "@updatenight/carousel/night/theme";
 import { isValidElement, type ReactElement, type ReactNode } from "react";
 import { fakeFetch } from "@/src/testing/fake-fetch";
 import {
@@ -12,7 +13,6 @@ import {
 	OgSite,
 } from "./og-templates";
 import { OgStack } from "./og-templates-stack";
-import { OG_SIZE } from "./og-theme";
 
 const { answer } = fakeFetch();
 

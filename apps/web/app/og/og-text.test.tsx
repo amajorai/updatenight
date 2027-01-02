@@ -1,11 +1,11 @@
 import { describe, expect, test } from "bun:test";
 import { existsSync, readFileSync } from "node:fs";
 import { join } from "node:path";
+import { fitTitle, hueFor, monogram } from "@updatenight/carousel/night/theme";
 import { fakeFetch } from "@/src/testing/fake-fetch";
 import { CJK_FONT_FILE, cjkFonts, hasCjk } from "./og-cjk";
 import { renderOg } from "./og-render";
 import { OgNews, OgSite } from "./og-templates";
-import { fitTitle, hueFor, monogram } from "./og-theme";
 
 const WEB = join(import.meta.dir, "../..");
 const { answer, calls } = fakeFetch();

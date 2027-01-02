@@ -12,6 +12,7 @@ import type {
 	IssueStatus,
 	NewsletterKind,
 } from "@updatenight/types/newsletter";
+import { makeWaitingBanners } from "./banner.ts";
 import { sendImportConfirmations } from "./import-confirmations.ts";
 import { buildIssue } from "./issue.ts";
 import {
@@ -104,6 +105,7 @@ export async function newsletterTick(
 		confirmImports: () => confirmImports(env, log),
 		findIssue,
 		log,
+		makeBanners: () => makeWaitingBanners({ log }),
 		resume: () => resumeSends({ env, log }),
 		start: (issueId) => startIssueSend(issueId, { env, log }),
 	});

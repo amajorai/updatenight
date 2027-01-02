@@ -11,6 +11,7 @@ import {
 	renderWeeklyDigest,
 } from "@updatenight/email/templates/newsletter/render";
 import type {
+	IssueBanner,
 	IssueContent,
 	NewsletterKind,
 } from "@updatenight/types/newsletter";
@@ -18,7 +19,7 @@ import { safeUrl } from "./select-urls.ts";
 import { type DigestProps, digestProps } from "./template-props.ts";
 import { digestText } from "./template-text.ts";
 
-export const TEMPLATE_VERSION = "newsletter-2026-12-30.1";
+export const TEMPLATE_VERSION = "newsletter-2027-01-02.1";
 
 /** Gmail cuts a message whose HTML is longer than about 102 kB. */
 export const HTML_BYTE_LIMIT = 100_000;
@@ -43,6 +44,8 @@ export interface RenderedIssue {
 }
 
 export interface RenderableIssue {
+	/** The picture on top. An issue without one starts with its title. */
+	banner?: IssueBanner;
 	content: IssueContent;
 	kind: NewsletterKind;
 	periodKey: string;

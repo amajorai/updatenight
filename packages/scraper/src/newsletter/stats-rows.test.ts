@@ -64,6 +64,21 @@ describe("issue rows", () => {
 		});
 	});
 
+	it("gives the banner without what only the server needs", () => {
+		const banner = {
+			alt: "Weekly digest, 5 December 2026.",
+			height: 630,
+			url: "https://pictures.example.com/newsletter/weekly-1.jpg",
+			width: 1200,
+		};
+		const row = issueRow({
+			banner: { ...banner, madeAt: new Date(0), take: 2 },
+		});
+		expect(toIssueWithStats(row).banner).toEqual(banner);
+		expect(toAdminIssue(row).banner).toEqual(banner);
+		expect(toIssueWithStats(issueRow())).not.toHaveProperty("banner");
+	});
+
 	it("answers a draft with empty lists, its links and the fixed writer", () => {
 		const issue = toAdminIssue(
 			issueRow({

@@ -14,10 +14,11 @@ const CONVERT_ABOVE_WIDTH = 2000;
 
 // Bun 1.4 has an image codec built in. The bun-types of the lockfile do not
 // describe it yet, so the few calls used here are declared locally.
-interface BunImage {
+export interface BunImage {
 	bytes: () => Promise<Uint8Array>;
 	jpeg: (options?: { quality?: number }) => BunImage;
 	metadata: () => Promise<{ format?: string; height: number; width: number }>;
+	png: () => BunImage;
 	resize: (width: number, height?: number) => BunImage;
 	webp: (options?: { quality?: number }) => BunImage;
 }
@@ -26,7 +27,7 @@ type BunImageConstructor = new (
 	options?: { maxPixels?: number }
 ) => BunImage;
 
-function bunImage(): BunImageConstructor {
+export function bunImage(): BunImageConstructor {
 	const ctor = (globalThis as { Bun?: { Image?: BunImageConstructor } }).Bun
 		?.Image;
 	if (!ctor) {

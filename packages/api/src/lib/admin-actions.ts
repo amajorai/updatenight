@@ -55,6 +55,7 @@ export const ROUTINE = [
 	"POST /admin/outreach/kill-switch",
 	"POST /admin/outreach/suppress",
 	"POST /admin/newsletter/issues/draft",
+	"POST /admin/newsletter/issues/:id/banner",
 	"POST /admin/outreach/replies/:id/preview",
 	"POST /admin/outreach/replies/:id/handled",
 	"POST /auth/admin/has-permission",

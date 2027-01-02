@@ -337,6 +337,27 @@ describe("answer readers", () => {
 		});
 	});
 
+	test("an issue keeps its banner, and one the page cannot show is left out", () => {
+		const banner = {
+			alt: "Weekly digest, 5 December 2026.",
+			height: 630,
+			url: "https://pictures.example.com/newsletter/weekly-1.jpg",
+			width: 1200,
+		};
+		const read = (value: unknown) =>
+			readIssuePage({ issues: [{ ...ISSUE, banner: value }] })?.issues;
+		expect(read(banner)).toEqual([{ ...ISSUE, banner }]);
+		expect(read({ ...banner, take: 2 })).toEqual([{ ...ISSUE, banner }]);
+		for (const broken of [
+			null,
+			"https://pictures.example.com/1.jpg",
+			{ ...banner, url: "javascript:alert(1)" },
+			{ ...banner, width: "1200" },
+		]) {
+			expect(read(broken)).toEqual([ISSUE]);
+		}
+	});
+
 	test("the member settings accept no subscription but not a broken one", () => {
 		expect(
 			readMyNewsletter({ preferences: null, dailyAvailable: false })

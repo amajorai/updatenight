@@ -23,6 +23,27 @@ describe("a newsletter issue in the feed", () => {
 		expect(html).toContain("Weekly digest");
 	});
 
+	test("shows the banner of the issue, with its words", () => {
+		const html = renderToStaticMarkup(
+			<FeedIssueCard
+				issue={{
+					...ISSUE,
+					banner: {
+						alt: "Weekly digest, 26 December 2026.",
+						height: 630,
+						url: "https://pictures.example.com/newsletter/weekly-1.jpg",
+						width: 1200,
+					},
+				}}
+			/>
+		);
+		expect(html).toContain('alt="Weekly digest, 26 December 2026."');
+		expect(html).toContain("pictures.example.com%2Fnewsletter%2Fweekly-1.jpg");
+		expect(renderToStaticMarkup(<FeedIssueCard issue={ISSUE} />)).not.toContain(
+			"_next/image"
+		);
+	});
+
 	test("has no empty line when the issue has no preheader", () => {
 		const html = renderToStaticMarkup(
 			<FeedIssueCard issue={{ ...ISSUE, preheader: "" }} />

@@ -3,6 +3,7 @@ import { ArrowLeft } from "lucide-react";
 import Link from "next/link";
 import { EYEBROW, QUIET_LINK } from "@/src/components/gallery/gallery-classes";
 import { PageShell } from "@/src/components/page-shell";
+import { IssueBanner } from "./issue-banner";
 import { IssueSponsorBlock, IssueTrending } from "./issue-extras";
 import {
 	archiveHref,
@@ -79,6 +80,12 @@ export function IssueView({
 		<PageShell width="narrow">
 			<article>
 				<IssueHeader issue={issue} />
+				<IssueBanner
+					banner={issue.banner}
+					className="mt-8 rounded-2xl"
+					first
+					sizes="(min-width: 768px) 720px, 100vw"
+				/>
 				{content ? (
 					<>
 						{content.intro && (

@@ -5,6 +5,7 @@
  * checked without a database or a provider.
  */
 import type {
+	IssueBanner,
 	IssueContent,
 	IssueStats,
 	IssueStatus,
@@ -14,6 +15,7 @@ import type {
 
 /** An issue as the send loop needs it. */
 export interface SendIssue {
+	banner?: IssueBanner;
 	content: IssueContent;
 	haltReason: string | null;
 	id: string;

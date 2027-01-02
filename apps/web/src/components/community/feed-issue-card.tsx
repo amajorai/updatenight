@@ -2,6 +2,7 @@ import type { IssueSummary } from "@updatenight/types/newsletter";
 import { cn } from "@updatenight/ui/lib/utils";
 import { ArrowRight } from "lucide-react";
 import Link from "next/link";
+import { IssueBanner } from "@/src/components/newsletter/issue-banner";
 import {
 	issueHref,
 	KIND_LABELS,
@@ -63,6 +64,11 @@ export function FeedIssueCard({ issue }: { issue: IssueSummary }) {
 						{issue.preheader}
 					</p>
 				)}
+				<IssueBanner
+					banner={issue.banner}
+					className="mt-3 rounded-xl"
+					sizes="(min-width: 768px) 560px, 85vw"
+				/>
 				<p className="mt-2.5 flex items-center gap-1 font-medium text-[13px] text-foreground/60 transition-colors duration-200 group-hover/row:text-foreground">
 					Read the issue
 					<ArrowRight aria-hidden="true" className="size-3.5 shrink-0" />

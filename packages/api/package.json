@@ -40,6 +40,9 @@
     "./agent-picture-data": {
       "default": "./src/lib/agent/agent-picture-data.ts"
     },
+    "./newsletter-banners": {
+      "default": "./src/lib/newsletter-banners.ts"
+    },
     "./newsletter-test-send": {
       "default": "./src/lib/newsletter-test-send.ts"
     },

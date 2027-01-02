@@ -11,6 +11,7 @@
 import { serverStop } from "@updatenight/config/server-stop";
 import { readNewsletterTokenKeys } from "@updatenight/db/newsletter-tokens";
 import type {
+	IssueBanner,
 	IssueContent,
 	NewsletterKind,
 } from "@updatenight/types/newsletter";
@@ -225,6 +226,7 @@ export async function settleSends(): Promise<SendRunResult[]> {
 /** The html of an issue with plain (untracked) links, for the admin preview. */
 export async function previewIssueHtml(
 	issue: {
+		banner?: IssueBanner;
 		content: IssueContent;
 		kind: NewsletterKind;
 		periodKey: string;

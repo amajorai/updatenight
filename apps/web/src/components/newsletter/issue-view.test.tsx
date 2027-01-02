@@ -110,6 +110,28 @@ describe("IssueView", () => {
 		expect(html).not.toContain("Paid plans");
 	});
 
+	test("the banner is under the headline and loads first", () => {
+		const html = renderToStaticMarkup(
+			<IssueView
+				issue={issue({
+					banner: {
+						alt: "Weekly digest, 5 December 2026.",
+						height: 630,
+						url: "https://pictures.example.com/newsletter/weekly-1.jpg",
+						width: 1200,
+					},
+				})}
+				signedIn={false}
+			/>
+		);
+		const at = html.indexOf('alt="Weekly digest, 5 December 2026."');
+		expect(at).toBeGreaterThan(html.indexOf("</h1>"));
+		expect(at).toBeLessThan(html.indexOf(CONTENT.intro));
+		const picture = html.slice(html.lastIndexOf("<img", at), at + 400);
+		expect(picture).toContain('fetchPriority="high"');
+		expect(picture).not.toContain('loading="lazy"');
+	});
+
 	test("a stored GitHub card copy is replaced by the name tile", () => {
 		const html = renderToStaticMarkup(
 			<IssueView issue={issue()} signedIn={false} />

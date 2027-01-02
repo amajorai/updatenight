@@ -1,5 +1,5 @@
 // Colours, sizes and small helpers shared by every share image.
-// Share images are drawn by takumi, which reads no stylesheet, so the night
+// They are drawn by takumi, which reads no stylesheet, so the night
 // sky and the 2026 accent are rebuilt here from the same oklch values the
 // site's CSS uses (globals.css and the deals styles).
 
@@ -60,8 +60,10 @@ export function oklch(l: number, c: number, h: number, alpha = 1): string {
 	return `#${[r, g, b].map((v) => v.toString(16).padStart(2, "0")).join("")}`;
 }
 
-/** The bright stops of the 2026 accent, as [lightness, chroma, hue, position]. */
-const ACCENT_STOPS: [number, number, number, number][] = [
+/** A bright stop of the 2026 accent: lightness, chroma, hue and position. */
+type AccentStop = [number, number, number, number];
+
+const ACCENT_STOPS: [AccentStop, ...AccentStop[]] = [
 	[0.831, 0.139, 72, 0],
 	[0.699, 0.226, 351.9, 14],
 	[0.674, 0.289, 320.6, 29],

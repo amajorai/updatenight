@@ -2,6 +2,7 @@ import { DEFAULT_SITE_URL } from "@updatenight/env/site";
 import { BaseLayout } from "../../components/layout.tsx";
 import { DIGEST_COPY } from "./copy.ts";
 import { Cover, footerLinks, PartTitle, SponsorBlock } from "./parts.tsx";
+import { IssuePicture } from "./parts-base.tsx";
 import { StoryList } from "./parts-stories.tsx";
 import { ToolLines } from "./parts-tools.tsx";
 import type { DailyDigestProps } from "./types.ts";
@@ -17,6 +18,7 @@ function countOf(count: number, one: string, many: string): string {
  * edition of a member uses the same form with its own words.
  */
 export function DailyDigestEmail({
+	banner,
 	dateLabel,
 	edition = "daily",
 	headline,
@@ -54,6 +56,7 @@ export function DailyDigestEmail({
 			preview={preview || headline}
 			siteUrl={siteUrl}
 		>
+			{banner ? <IssuePicture banner={banner} /> : null}
 			<Cover
 				edition={copy.edition}
 				headline={headline}

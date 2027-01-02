@@ -2,6 +2,7 @@ import type { IssueSummary } from "@updatenight/types/newsletter";
 import { cn } from "@updatenight/ui/lib/utils";
 import { Lock } from "lucide-react";
 import Link from "next/link";
+import { IssueBanner } from "./issue-banner";
 import {
 	issueDateLabel,
 	issueHref,
@@ -26,8 +27,8 @@ export function PaidPlanLabel({ className }: { className?: string }) {
 
 /**
  * One sent issue in the archive: its day and kind, then the subject as a
- * serif headline and the preheader. The subject is the one link and
- * stretches over the row.
+ * serif headline and the preheader, and its banner when it has one. The
+ * subject is the one link and stretches over the row.
  */
 export function IssueRow({
 	dailyAvailable,
@@ -38,7 +39,12 @@ export function IssueRow({
 }) {
 	const locked = issueLockedFor(issue.kind, dailyAvailable);
 	return (
-		<li className="group/issue relative grid gap-x-8 gap-y-1.5 border-border border-b py-6 first:pt-0 sm:grid-cols-[9.5rem_minmax(0,1fr)]">
+		<li
+			className={cn(
+				"group/issue relative grid gap-x-8 gap-y-1.5 border-border border-b py-6 first:pt-0 sm:grid-cols-[9.5rem_minmax(0,1fr)]",
+				issue.banner && "lg:grid-cols-[9.5rem_minmax(0,1fr)_12rem]"
+			)}
+		>
 			<p className="flex items-center gap-1.5 self-start text-[13px] text-foreground/60 tabular-nums sm:pt-2.5">
 				<time dateTime={issue.periodKey}>{issueDateLabel(issue)}</time>
 				<span aria-hidden="true">·</span>
@@ -60,6 +66,12 @@ export function IssueRow({
 				)}
 				{locked && <PaidPlanLabel className="mt-3" />}
 			</div>
+			<IssueBanner
+				alt=""
+				banner={issue.banner}
+				className="mt-3 max-w-md rounded-xl sm:col-start-2 lg:col-start-3 lg:mt-1"
+				sizes="(min-width: 1024px) 192px, (min-width: 480px) 448px, 100vw"
+			/>
 		</li>
 	);
 }

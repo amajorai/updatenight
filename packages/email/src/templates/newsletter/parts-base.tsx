@@ -2,9 +2,13 @@ import { Img, Link } from "@react-email/components";
 import type { CSSProperties, ReactNode } from "react";
 import { size } from "../../theme.ts";
 import { COLOR, FONT } from "./theme.ts";
+import type { DigestBanner } from "./types.ts";
 
 // The small pieces every part of an issue shares. The frame of the issue
 // (logo, footer, dark mode, phone rules) is the shared BaseLayout.
+
+/** A banner fills the mail between its side spaces. */
+const BANNER_WIDTH = size.width - 2 * size.gutter;
 
 export const label: CSSProperties = {
 	color: COLOR.muted,
@@ -72,6 +76,36 @@ export function Band({
 		>
 			{children}
 		</Block>
+	);
+}
+
+/**
+ * The picture of the issue on top of the mail. It links nowhere, since the
+ * title and the stories under it do. Width and height are attributes, so a
+ * mail app keeps the room before it loads, and while pictures are blocked the
+ * alt text stands there in the letters of the mail.
+ */
+export function IssuePicture({ banner }: { banner: DigestBanner }) {
+	return (
+		<Band top={28}>
+			<Img
+				alt={banner.alt}
+				className="un-ink"
+				height={Math.round((BANNER_WIDTH * banner.height) / banner.width)}
+				src={banner.src}
+				style={{
+					borderRadius: "22px",
+					color: COLOR.ink,
+					display: "block",
+					fontFamily: FONT.sans,
+					fontSize: "15px",
+					height: "auto",
+					lineHeight: "22px",
+					width: "100%",
+				}}
+				width={BANNER_WIDTH}
+			/>
+		</Band>
 	);
 }
 

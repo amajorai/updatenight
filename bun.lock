@@ -180,6 +180,7 @@
         "@tanstack/react-virtual": "^3.13.24",
         "@updatenight/analytics": "workspace:*",
         "@updatenight/auth": "workspace:*",
+        "@updatenight/carousel": "workspace:*",
         "@updatenight/env": "workspace:*",
         "@updatenight/icons": "workspace:*",
         "@updatenight/types": "workspace:*",
@@ -498,6 +499,7 @@
       "version": "0.0.0",
       "dependencies": {
         "@updatenight/ai": "workspace:*",
+        "@updatenight/carousel": "workspace:*",
         "@updatenight/config": "workspace:*",
         "@updatenight/db": "workspace:*",
         "@updatenight/email": "workspace:*",

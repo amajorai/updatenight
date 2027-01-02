@@ -14,6 +14,12 @@ export const PENDING_ID = "b00000000000000000000003";
 export const UNKNOWN_ID = "f00000000000000000000009";
 export const ADMIN_EMAIL = "admin@example.com";
 export const TEST_RECIPIENT = "auth-test@example.com";
+export const BANNER = {
+	alt: "Weekly digest, 12 December 2026.",
+	height: 630,
+	url: "https://pictures.example.com/newsletter/weekly-2026-12-12-1.jpg",
+	width: 1200,
+};
 export const NOT_A_TEST_RECIPIENT = "The address is not on the test list";
 
 export class NewsletterSendError extends Error {}
@@ -45,6 +51,7 @@ export const answers: {
 	auditError: Error | null;
 	/** Thrown by the faked audit log when a line is completed. */
 	auditUpdateError: Error | null;
+	banner: Record<string, unknown>;
 	/** Thrown by the faked database connection. */
 	dbError: Error | null;
 	halt: boolean;
@@ -56,6 +63,7 @@ export const answers: {
 } = {
 	auditError: null,
 	auditUpdateError: null,
+	banner: {},
 	dbError: null,
 	halt: true,
 	importError: null,
@@ -221,6 +229,14 @@ mock.module("@updatenight/scraper", () => ({
 		record("ensureIssueDraft", kind, options);
 		return Promise.resolve({ issueId: ISSUE_ID, status: "made" });
 	},
+	makeFirstBanner: (id: string, options: unknown) => {
+		record("makeFirstBanner", id, options);
+		return Promise.resolve({ reason: "no bucket", status: "failed" });
+	},
+	makeBannerAgain: (id: string) => {
+		record("makeBannerAgain", id);
+		return Promise.resolve(answers.banner);
+	},
 	// The list of NEWSLETTER_TEST_RECIPIENTS holds TEST_RECIPIENT only.
 	listedTestAddress: (to: string) => {
 		if (to.trim().toLowerCase() !== TEST_RECIPIENT) {
@@ -339,6 +355,7 @@ export function resetAdminNewsletter() {
 	answers.importStopped = null;
 	answers.auditError = null;
 	answers.auditUpdateError = null;
+	answers.banner = { banner: BANNER, status: "made" };
 	answers.dbError = null;
 	auditsAtImport.length = 0;
 	auditIds.clear();

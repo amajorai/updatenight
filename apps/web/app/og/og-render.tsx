@@ -1,8 +1,8 @@
 import { ImageResponse } from "@takumi-rs/image-response";
+import { BRICOLAGE_GROTESQUE_WOFF2 } from "@updatenight/carousel/night/bricolage";
+import { OG_SIZE } from "@updatenight/carousel/night/theme";
 import type { ReactElement } from "react";
 import { cjkFonts } from "./og-cjk";
-import { BRICOLAGE_GROTESQUE_WOFF2 } from "./og-fonts";
-import { OG_SIZE } from "./og-theme";
 
 const FONTS = [
 	{

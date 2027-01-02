@@ -8,6 +8,7 @@
  */
 import { NewsletterIssue } from "@updatenight/db";
 import type {
+	IssueBanner,
 	IssueContent,
 	IssueStatus,
 	IssueSummary,
@@ -15,6 +16,7 @@ import type {
 	PublicIssue,
 } from "@updatenight/types/newsletter";
 import { ARCHIVE_KINDS, type ArchiveKind } from "@updatenight/types/newsletter";
+import { issueBanner } from "./banner-view.ts";
 import { accountIncludesDaily } from "./reader-state.ts";
 
 export const MAX_ARCHIVE_PAGE = 50;
@@ -23,10 +25,11 @@ export const MAX_ARCHIVE_PAGE = 50;
 const SLUG_RE = /^[a-z0-9]+(?:-[a-z0-9]+)*$/;
 const MAX_SLUG_LENGTH = 80;
 const SUMMARY_FIELDS =
-	"kind periodKey slug status sentAt content.subject content.preheader";
+	"kind periodKey slug status sentAt banner content.subject content.preheader";
 
 interface IssueRow {
 	_id: unknown;
+	banner?: IssueBanner | null;
 	content?: Partial<IssueContent> & { preheader?: string; subject?: string };
 	kind: NewsletterKind;
 	periodKey: string;
@@ -45,6 +48,7 @@ function summaryOf(row: IssueRow): IssueSummary {
 		subject: row.content?.subject ?? "",
 		preheader: row.content?.preheader ?? "",
 		sentAt: row.sentAt ? row.sentAt.toISOString() : null,
+		...(row.banner ? { banner: issueBanner(row.banner) } : {}),
 	};
 }
 
@@ -104,7 +108,7 @@ export async function publicIssue(
 		return null;
 	}
 	const row = await NewsletterIssue.findOne({ slug, status: "sent" })
-		.select("kind periodKey slug status sentAt content")
+		.select("kind periodKey slug status sentAt banner content")
 		.lean<IssueRow | null>();
 	if (!row || row.kind === "for-you") {
 		return null;

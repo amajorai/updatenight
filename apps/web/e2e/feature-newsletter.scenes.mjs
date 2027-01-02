@@ -4,6 +4,7 @@
 
 import assert from "node:assert/strict";
 import { MAIL_HOST, outbox } from "./feature-newsletter.outside.mjs";
+import { BUCKET, PHOTOS } from "./feature-photos.outside.mjs";
 import { API, mongo, mongoJson } from "./real-site.stack.mjs";
 
 const LEAVE_BUTTON = /Unsubscribe|Never send/;
@@ -17,6 +18,11 @@ export const switches = {
 	NEWSLETTER_TOKEN_SECRET: "made-up-secret-only-for-the-test-site-00",
 	NEWSLETTER_USESEND_API_KEY: "made-up",
 	NEWSLETTER_WRITER: "rules",
+	R2_ACCESS_KEY_ID: "made-up",
+	R2_ACCOUNT_ID: "made-up",
+	R2_BUCKET: BUCKET,
+	R2_PUBLIC_URL: PHOTOS,
+	R2_SECRET_ACCESS_KEY: "made-up",
 	USESEND_API_KEY: "made-up",
 	USESEND_URL: `https://${MAIL_HOST}`,
 };
@@ -59,6 +65,40 @@ async function mailShot(page, shot, name, mail) {
 }
 
 const links = {};
+
+/** The banners of issues on a page, also through the image route of Next. */
+const BANNER = ["/newsletter/", "%2Fnewsletter%2F"]
+	.map((folder) => `img[src*="${folder}"]`)
+	.join(", ");
+
+/** Waits until the first banner on the page has loaded, and shows it. */
+async function bannerOn(place) {
+	const banner = place.locator(BANNER).first();
+	await banner.waitFor();
+	await banner.scrollIntoViewIfNeeded();
+	const width = await banner.evaluate(async (image) => {
+		await image.decode();
+		return image.naturalWidth;
+	});
+	assert.ok(width > 0, "the banner has no picture");
+	return banner;
+}
+
+/** The feed, the past issues and the issue on a tablet too, upright. */
+async function onTablet({ open, page, shot }, issue) {
+	const before = page.viewportSize();
+	await page.setViewportSize({ height: 1180, width: 820 });
+	for (const [name, address] of [
+		["feed", "/"],
+		["archive", "/newsletter"],
+		["issue", issue],
+	]) {
+		await open(address);
+		await bannerOn(page.getByRole("main"));
+		await shot(`7-tablet-${name}`);
+	}
+	await page.setViewportSize(before);
+}
 
 async function signUp(page, address) {
 	const field = page.getByRole("main").getByRole("textbox", { name: "Email" });
@@ -129,6 +169,31 @@ export const scenes = [
 		},
 	},
 	{
+		as: "root",
+		// Playwright looks at the service worker in the closed frame of the
+		// preview, which has none.
+		expected: ["lacks the 'allow-same-origin' flag"],
+		name: "banner",
+		play: async ({ open, page, shot, site }) => {
+			const made = await site.people.root.call(
+				"POST",
+				"/admin/newsletter/issues/draft",
+				{ kind: "weekly" }
+			);
+			await open(`/admin/newsletter/issues/${made.issueId}`);
+			const first = await (await bannerOn(page)).getAttribute("src");
+			await shot("1-banner", { fullPage: true });
+			await page.getByRole("button", { name: "Make again" }).click();
+			await page.getByText("New banner made").first().waitFor();
+			await page.waitForFunction(
+				([found, old]) => document.querySelector(found)?.src !== old,
+				[BANNER, first]
+			);
+			await bannerOn(page);
+			await shot("2-made-again", { fullPage: true });
+		},
+	},
+	{
 		name: "issues",
 		play: async ({ open, page, shot, site, stamp, view }) => {
 			const { root } = site.people;
@@ -146,6 +211,7 @@ export const scenes = [
 				}
 			`);
 			await open("/newsletter");
+			await bannerOn(page.getByRole("list", { name: "Past issues" }));
 			await shot("1-archive", { fullPage: true });
 			await page.getByRole("button", { name: "Load more" }).click();
 			await page
@@ -158,10 +224,23 @@ export const scenes = [
 				.first()
 				.click();
 			await page.getByRole("link", { name: "All issues" }).waitFor();
+			await bannerOn(page.getByRole("main"));
 			await shot("3-issue", { fullPage: true });
+			const issue = new URL(page.url()).pathname;
+			const shared = await page
+				.locator('meta[property="og:image"]')
+				.first()
+				.getAttribute("content");
+			assert.ok(shared.startsWith(`${PHOTOS}/newsletter/`), shared);
 			await page.goBack();
 			await page.getByRole("list", { name: "Past issues" }).waitFor();
 			await shot("4-back");
+			await open("/");
+			await bannerOn(page.getByRole("main"));
+			await shot("6-feed");
+			if (view.width > 1000) {
+				await onTablet({ open, page, shot }, issue);
+			}
 
 			// The test mail's links are for root's own subscription, so there
 			// has to be one; the view before has unsubscribed it.
@@ -170,6 +249,8 @@ export const scenes = [
 			await root.call("POST", `/admin/newsletter/issues/${made.issueId}/test`);
 			const mail = await mailTo(root.email, from, (one) => one.headers);
 			await mailShot(page, shot, "5-issue-mail", mail);
+			await bannerOn(page);
+			assert.ok(mail.html.includes(`${PHOTOS}/newsletter/`), "no banner");
 			links[view.name] ??= {};
 			links[view.name].oneClick = mail.headers["List-Unsubscribe"].slice(1, -1);
 			links[view.name].testSettings = linkIn(mail, "/newsletter/preferences");

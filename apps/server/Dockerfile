@@ -31,6 +31,9 @@ COPY --from=builder /prod/package.json ./
 COPY --from=builder /prod/node_modules ./node_modules
 COPY --from=builder /app/catalog-store ./catalog-store
 COPY --from=builder /app/apps/mcp/src/ui/search.html ./apps/mcp/src/ui/search.html
+# The font of a newsletter banner whose headline is Chinese, Japanese or Korean:
+# the bundle looks for it beside dist, as packages/carousel/src/fonts.ts does.
+COPY --from=builder /app/packages/carousel/assets/noto-sans-cjk-subset.woff2 ./assets/
 COPY --from=builder /app/apps/server/dist ./dist
 EXPOSE 3000
 ENV NODE_ENV=production

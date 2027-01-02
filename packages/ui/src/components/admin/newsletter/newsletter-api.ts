@@ -69,6 +69,8 @@ export interface NewsletterApi {
 	issue: (id: string) => Promise<AdminIssueDetail | null>;
 	/** The page of one issue. */
 	issueHref: (id: string) => string;
+	/** Draws the banner of a draft, another one when it has one. */
+	makeBanner: (id: string) => Promise<NewsletterWriteResult>;
 	makeDraft: (kind: NewsletterKind, replace: boolean) => Promise<DraftResult>;
 	overview: () => Promise<AdminNewsletterOverview>;
 	/** The newsletter page itself, for the way back from an issue. */

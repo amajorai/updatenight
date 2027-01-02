@@ -62,7 +62,10 @@ export interface BuildMetadataInput {
 	description?: string | null;
 	/** Feeds to link with rel="alternate" in the head. */
 	feeds?: FeedLinks;
-	/** Site path of the share card, an app/og route. Defaults to "/og". */
+	/**
+	 * Site path of the share card, an app/og route, or the absolute address of
+	 * a picture in the size of one. Defaults to "/og".
+	 */
 	image?: string;
 	imageAlt?: string;
 	modifiedTime?: string;

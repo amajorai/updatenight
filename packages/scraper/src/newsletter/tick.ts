@@ -130,6 +130,12 @@ export interface TickDeps {
 	/** The kinds to look at; tickKinds of the settings when left out. */
 	kinds?: readonly NewsletterKind[];
 	log: (line: string) => void;
+	/**
+	 * Starts making the banners that issues still miss, in the background. It
+	 * comes after every send of the tick, which neither waits for it nor ends
+	 * with it.
+	 */
+	makeBanners?: () => void;
 	resume: () => Promise<string[]>;
 	start: (issueId: string) => Promise<{ reason?: string; started: boolean }>;
 }
@@ -334,6 +340,9 @@ export async function runNewsletterTick(
 	const summary = tickSummary(report);
 	if (summary) {
 		deps.log(summary);
+	}
+	if (read.settings.enabled) {
+		deps.makeBanners?.();
 	}
 	if (failures.length > 0) {
 		throw new Error(failures.join("; "));

@@ -1,7 +1,7 @@
 import { readFileSync } from "node:fs";
 import { join } from "node:path";
+import { CJK_FAMILY, CJK_LETTER } from "@updatenight/carousel/night/theme";
 import { isValidElement } from "react";
-import { CJK_FAMILY, CJK_LETTER } from "./og-theme";
 
 // The share cards' own fonts have no Chinese, Japanese or Korean letters. A
 // card with such text also gets the font of the carousel slides

@@ -209,8 +209,23 @@ export const EMPTY_ISSUE_STATS: IssueStats = {
 	complained: 0,
 };
 
+/**
+ * The picture of an issue, drawn once from what is in it and then kept: the
+ * feed, the archive, the page, its share picture and the email show the same
+ * one. An issue without one is shown with its words only.
+ */
+export interface IssueBanner {
+	/** Says what the picture shows, for readers who do not see it. */
+	alt: string;
+	height: number;
+	/** An absolute https address. */
+	url: string;
+	width: number;
+}
+
 /** An issue as the archive lists it. */
 export interface IssueSummary {
+	banner?: IssueBanner;
 	id: string;
 	kind: NewsletterKind;
 	/** The local day the issue is for, "2026-12-05". */

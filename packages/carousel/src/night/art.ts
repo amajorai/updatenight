@@ -2,7 +2,7 @@
 // rasterises them as images, the same way it draws the logo, so no part of
 // the art depends on layout support in the renderer.
 
-import { INK, oklch, seeded } from "./og-theme";
+import { INK, oklch, seeded } from "./theme";
 
 export function svgUri(svg: string): string {
 	return `data:image/svg+xml;base64,${Buffer.from(svg).toString("base64")}`;

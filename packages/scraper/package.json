@@ -10,6 +10,9 @@
     "./guarded-fetch": {
       "default": "./src/bulk/guarded-fetch.ts"
     },
+    "./newsletter-banners": {
+      "default": "./src/newsletter/command.ts"
+    },
     "./newsletter-test-send": {
       "default": "./src/newsletter/internal-test-send.ts"
     },
@@ -31,6 +34,7 @@
   },
   "dependencies": {
     "@updatenight/ai": "workspace:*",
+    "@updatenight/carousel": "workspace:*",
     "@updatenight/config": "workspace:*",
     "@updatenight/db": "workspace:*",
     "@updatenight/email": "workspace:*",

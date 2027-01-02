@@ -28,6 +28,8 @@ export const generateMetadata = newsletterPageMetadata(
 		return buildMetadata({
 			title: issue.subject,
 			description: issue.preheader || KIND_LABELS[issue.kind],
+			image: issue.banner?.url,
+			imageAlt: issue.banner?.alt,
 			path: issueHref(issue.slug),
 			type: "article",
 			publishedTime: issue.sentAt ?? undefined,

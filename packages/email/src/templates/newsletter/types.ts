@@ -49,7 +49,17 @@ export interface DigestUpgrade {
 	url: string;
 }
 
+export interface DigestBanner {
+	/** What the picture says. Mail apps show it while they block pictures. */
+	alt: string;
+	height: number;
+	src: string;
+	width: number;
+}
+
 interface DigestBase {
+	/** The picture of the issue, above its title. Left out, the title is first. */
+	banner?: DigestBanner;
 	links: DigestLinks;
 	/** A 1 by 1 picture that counts opens. Left out, nothing is counted. */
 	pixelUrl?: string;

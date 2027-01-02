@@ -10,6 +10,7 @@ import type {
 	WeeklyDigestInput,
 } from "@updatenight/email/templates/newsletter/render";
 import type {
+	IssueBanner,
 	IssueContent,
 	IssueLinkSection,
 	NewsletterKind,
@@ -221,6 +222,23 @@ function browserUrl(links: PropsLinks, link: LinkFn): string {
 		: "";
 }
 
+/** The picture above the title; an issue without one has nothing there. */
+function bannerProps(
+	banner: IssueBanner | undefined
+): Pick<DigestProps["props"], "banner"> {
+	const src = httpsImage(banner?.url);
+	return banner && src
+		? {
+				banner: {
+					alt: banner.alt,
+					height: banner.height,
+					src,
+					width: banner.width,
+				},
+			}
+		: {};
+}
+
 /**
  * Calls `link` for the pick links of the issue in the order the template
  * shows them, then for the site links, and returns the template props.
@@ -228,6 +246,7 @@ function browserUrl(links: PropsLinks, link: LinkFn): string {
  */
 export function digestProps(
 	issue: {
+		banner?: IssueBanner;
 		content: IssueContent;
 		kind: NewsletterKind;
 		periodKey: string;
@@ -262,6 +281,7 @@ export function digestProps(
 	const webUrl = browserUrl(links, link);
 	const pixelUrl = links.openPixelUrl ? safeUrl(links.openPixelUrl) : null;
 	const base = {
+		...bannerProps(issue.banner),
 		headline: cleanText(content.subject),
 		preview: cleanText(content.preheader),
 		stories: listed,

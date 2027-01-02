@@ -10,6 +10,8 @@ import { HTML_BYTE_LIMIT, type RenderLinks, renderIssue } from "./template.ts";
 
 const API = "https://api.updatenight.com/api/newsletter";
 const HREF_RE = /<a\s[^>]*href="([^"]*)"/g;
+const IMG_RE = /<img[^>]*>/g;
+const ALT_RE = /alt="([^"]*)"/;
 const IMG_SRC_RE = /<img[^>]*src="([^"]*)"/g;
 
 /** Links like a real send: each address tracked by the order it came in. */
@@ -72,6 +74,45 @@ describe("renderIssue", () => {
 		expect(sources.at(-1)).toBe(`${API}/o/open-token.gif`);
 		const without = await renderIssue(weekly(), trackedLinks("w", false).links);
 		expect(without.html).not.toContain("/o/");
+	});
+
+	it("puts the banner above the title, sized and with its words", async () => {
+		const banner = {
+			alt: 'Weekly digest, 5 December 2026. Top story: "Ora" & more.',
+			height: 630,
+			url: "https://pictures.example.com/newsletter/weekly-1.jpg",
+			width: 1200,
+		};
+		const { html } = await renderIssue(
+			{ ...weekly(), banner },
+			trackedLinks("w").links
+		);
+		const picture = [...html.matchAll(IMG_RE)]
+			.map(([tag]) => tag)
+			.find((tag) => tag.includes(banner.url));
+		expect(picture).toContain('width="536"');
+		expect(picture).toContain('height="281"');
+		expect(decode(ALT_RE.exec(picture ?? "")?.[1] ?? "")).toBe(banner.alt);
+		expect(html.indexOf(banner.url)).toBeLessThan(html.indexOf("minute read"));
+	});
+
+	it("is the same mail as before without a banner, or with one on http", async () => {
+		const without = await renderIssue(weekly(), trackedLinks("w").links);
+		const unsafe = await renderIssue(
+			{
+				...weekly(),
+				banner: {
+					alt: "Weekly digest",
+					height: 630,
+					url: "http://pictures.example.com/weekly-1.jpg",
+					width: 1200,
+				},
+			},
+			trackedLinks("w").links
+		);
+		expect(unsafe.html).toBe(without.html);
+		expect(without.html).not.toContain("pictures.example.com");
+		expect(without.html).toContain("minute read");
 	});
 
 	it("escapes names, quotes and markup from the stored rows", async () => {

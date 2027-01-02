@@ -1,6 +1,13 @@
-import { BrandRow, DISPLAY, Fact, FootRow, Sky, Tile } from "./og-parts";
-import { CLAMP } from "./og-templates-shared";
-import { fitTitle, hueFor } from "./og-theme";
+import { CLAMP } from "@updatenight/carousel/night/clock";
+import {
+	BrandRow,
+	DISPLAY,
+	Fact,
+	Sky,
+	Tile,
+} from "@updatenight/carousel/night/parts";
+import { fitTitle, hueFor } from "@updatenight/carousel/night/theme";
+import { FootRow } from "./og-foot";
 
 /** A publisher or a person: who they are and a few things they make. */
 export function OgProfile({

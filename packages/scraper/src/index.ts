@@ -41,6 +41,7 @@ export {
 	newsletterAutomation,
 	nextSendTimes,
 } from "./newsletter/automation.ts";
+export { makeBannerAgain, makeFirstBanner } from "./newsletter/banner.ts";
 export {
 	loadNewsletterSettings,
 	NEWSLETTER_WEBHOOK_SECRET_ENV,

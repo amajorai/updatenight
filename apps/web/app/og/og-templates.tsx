@@ -1,23 +1,28 @@
-import { SITE_HOST } from "@/src/lib/site";
-import { LOGO_DATA_URI } from "./logo";
-import { starsSvg, svgUri } from "./og-art";
+import { LOGO_DATA_URI } from "@updatenight/carousel/logo";
+import { starsSvg, svgUri } from "@updatenight/carousel/night/art";
+import { CLAMP, Clock } from "@updatenight/carousel/night/clock";
 import {
 	AccentText,
 	BrandRow,
 	DISPLAY,
 	Eyebrow,
 	Fact,
-	FootRow,
 	SITE_NAME,
 	Sky,
 	Tile,
-} from "./og-parts";
-import { CLAMP, Clock } from "./og-templates-shared";
-import { fitTitle, hueFor, INK, oklch } from "./og-theme";
+} from "@updatenight/carousel/night/parts";
+import {
+	fitTitle,
+	hueFor,
+	INK,
+	oklch,
+} from "@updatenight/carousel/night/theme";
+import { SITE_HOST } from "@/src/lib/site";
+import { FootRow } from "./og-foot";
 
+export { compact } from "@updatenight/carousel/night/theme";
 export { OgCampaign, OgDeal, OgReferral } from "./og-templates-deals";
 export { OgCollection, OgProfile } from "./og-templates-people";
-export { compact } from "./og-theme";
 
 // One template per kind of page. Each takes plain data, so a route only
 // fetches its entry and picks a template. Every number shown must be real:

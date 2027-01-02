@@ -60,6 +60,20 @@ const linkSchema = new Schema(
 	{ _id: false }
 );
 
+// The picture of the issue. `take` is how often it was drawn: "Make again" in
+// the admin draws the next one. After the send it never changes.
+const bannerSchema = new Schema(
+	{
+		url: { type: String, required: true },
+		width: { type: Number, required: true },
+		height: { type: Number, required: true },
+		alt: { type: String, required: true },
+		take: { type: Number, default: 0 },
+		madeAt: { type: Date, required: true },
+	},
+	{ _id: false }
+);
+
 // One issue per kind and day. The content is stored when the issue is made,
 // so what was sent can be read later and the archive shows the same words.
 const newsletterIssueSchema = new Schema(
@@ -94,6 +108,7 @@ const newsletterIssueSchema = new Schema(
 				default: undefined,
 			},
 		},
+		banner: { type: bannerSchema, default: undefined },
 		// Every link of the email, in the order of the tracking indexes.
 		links: { type: [linkSchema], default: [] },
 		stats: {

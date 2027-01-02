@@ -188,7 +188,7 @@ export async function newsletterOverview(
 		]),
 		NewsletterIssue.find({})
 			.select(
-				"kind periodKey slug status sentAt stats scheduledAt content.subject content.preheader"
+				"kind periodKey slug status sentAt stats scheduledAt banner content.subject content.preheader"
 			)
 			.sort({ scheduledAt: -1, _id: -1 })
 			.limit(OVERVIEW_ISSUES)

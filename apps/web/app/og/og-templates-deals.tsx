@@ -1,17 +1,26 @@
-import { SITE_HOST } from "@/src/lib/site";
-import { moonsSvg, singaporeSvg, svgUri } from "./og-art";
+import {
+	moonsSvg,
+	singaporeSvg,
+	svgUri,
+} from "@updatenight/carousel/night/art";
+import { CLAMP, Clock } from "@updatenight/carousel/night/clock";
 import {
 	AccentText,
 	BrandRow,
 	DISPLAY,
 	Eyebrow,
-	FootRow,
 	NUMERAL,
 	Sky,
 	Tile,
-} from "./og-parts";
-import { CLAMP, Clock } from "./og-templates-shared";
-import { fitTitle, hueFor, INK, oklch } from "./og-theme";
+} from "@updatenight/carousel/night/parts";
+import {
+	fitTitle,
+	hueFor,
+	INK,
+	oklch,
+} from "@updatenight/carousel/night/theme";
+import { SITE_HOST } from "@/src/lib/site";
+import { FootRow } from "./og-foot";
 
 const SINGAPORE = svgUri(singaporeSvg());
 const MOONS = svgUri(moonsSvg(1, 1056, 150));

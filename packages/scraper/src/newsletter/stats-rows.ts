@@ -6,6 +6,7 @@
 import type {
 	AdminIssue,
 	AdminSubscriber,
+	IssueBanner,
 	IssueContent,
 	IssueLink,
 	IssueStats,
@@ -17,11 +18,13 @@ import type {
 	SubscriberStatus,
 } from "@updatenight/types/newsletter";
 import { EMPTY_ISSUE_STATS } from "@updatenight/types/newsletter";
+import { issueBanner } from "./banner-view.ts";
 import { csvLine, isoOrNull } from "./stats-math.ts";
 
 /** An issue as `NewsletterIssue.find().lean()` reads it. */
 export interface IssueRow {
 	_id: unknown;
+	banner?: IssueBanner | null;
 	content?: Partial<IssueContent> | null;
 	haltReason?: string | null;
 	kind: NewsletterKind;
@@ -87,6 +90,7 @@ export function toIssueSummary(row: IssueRow): IssueSummary {
 		subject: row.content?.subject ?? "",
 		preheader: row.content?.preheader ?? "",
 		sentAt: isoOrNull(row.sentAt),
+		...(row.banner ? { banner: issueBanner(row.banner) } : {}),
 	};
 }
 

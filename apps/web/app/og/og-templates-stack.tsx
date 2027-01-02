@@ -1,6 +1,13 @@
-import { BrandRow, DISPLAY, Fact, FootRow, Sky, Tile } from "./og-parts";
-import { CLAMP } from "./og-templates-shared";
-import { fitTitle, hueFor } from "./og-theme";
+import { CLAMP } from "@updatenight/carousel/night/clock";
+import {
+	BrandRow,
+	DISPLAY,
+	Fact,
+	Sky,
+	Tile,
+} from "@updatenight/carousel/night/parts";
+import { fitTitle, hueFor } from "@updatenight/carousel/night/theme";
+import { FootRow } from "./og-foot";
 
 /** How many items of a stack its card draws. */
 export const OG_STACK_TILES = 6;

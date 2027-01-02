@@ -16,6 +16,7 @@ import {
 import { buttonVariants } from "@updatenight/ui/components/button";
 import { useFormatTime } from "@updatenight/ui/components/time-zone";
 import { IssueActions } from "./issue-actions";
+import { IssueBannerSection } from "./issue-banner";
 import { IssueNumbers, IssueTopLinks } from "./issue-numbers";
 import {
 	type AdminIssueDetail,
@@ -127,6 +128,7 @@ function IssueBody({
 					readers={readersOf(overview, issue.kind)}
 					rebuildable={isNextDraft(issue, overview)}
 				/>
+				<IssueBannerSection api={api} issue={issue} />
 				{issue.status === "skipped" && (
 					<AdminNotice>
 						Too few new tools and stories for this send, so it was skipped and

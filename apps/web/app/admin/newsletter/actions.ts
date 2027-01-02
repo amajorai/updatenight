@@ -81,6 +81,14 @@ export async function makeNewsletterDraft(
 	);
 }
 
+export async function makeNewsletterBanner(
+	id: string
+): Promise<NewsletterWriteResult> {
+	return await runAction("The banner could not be made", () =>
+		adminApiJson(issuePath(id, "banner"), jsonInit("POST"))
+	);
+}
+
 export async function sendNewsletterTest(
 	id: string
 ): Promise<NewsletterWriteResult> {

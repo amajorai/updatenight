@@ -15,6 +15,7 @@ import { isDuplicateKeyError } from "@updatenight/db/duplicate-key";
 import { isObjectId } from "@updatenight/db/object-id";
 import {
 	EMPTY_ISSUE_STATS,
+	type IssueBanner,
 	type IssueContent,
 	type IssueStats,
 	type IssueStatus,
@@ -22,6 +23,7 @@ import {
 	type SubscriberStatus,
 	UNANSWERED_LEFT_OUT_REASON,
 } from "@updatenight/types/newsletter";
+import { issueBanner } from "./banner-view.ts";
 import { CADENCE_FIELDS, dailyIncluded } from "./recipients.ts";
 import type {
 	ClaimedDelivery,
@@ -34,6 +36,7 @@ import type {
 
 interface IssueRow {
 	_id: unknown;
+	banner?: IssueBanner | null;
 	content: IssueContent;
 	haltReason?: string | null;
 	kind: NewsletterKind;
@@ -88,7 +91,7 @@ async function loadIssue(issueId: string): Promise<SendIssue | null> {
 		return null;
 	}
 	const row = await NewsletterIssue.findById(issueId)
-		.select("kind periodKey slug status content links stats haltReason")
+		.select("kind periodKey slug status content banner links stats haltReason")
 		.lean<IssueRow | null>();
 	if (!row) {
 		return null;
@@ -100,6 +103,7 @@ async function loadIssue(issueId: string): Promise<SendIssue | null> {
 		slug: row.slug,
 		status: row.status,
 		content: row.content,
+		...(row.banner ? { banner: issueBanner(row.banner) } : {}),
 		links: (row.links ?? []).map((link) => ({ url: link.url })),
 		stats: statsOf(row.stats),
 		haltReason: row.haltReason ?? null,

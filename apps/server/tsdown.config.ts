@@ -19,14 +19,20 @@ const sharedDriver = [/^mongoose(\/|$)/, /^mongodb(\/|$)/, /^bson(\/|$)/];
 // name, and only the resume reader process loads it. "bun" is the runtime.
 const pdfReader = /^unpdf(\/|$)/;
 
-// Four entries share one bundle and these rules: the server, two commands run
+// The newsletter banner is drawn by a native module, which finds its own file
+// for the machine it runs on in node_modules.
+const pictureDrawer = /^@takumi-rs\//;
+
+// Five entries share one bundle and these rules: the server, three commands run
 // in the server container: the internal newsletter test send
-// (dist/newsletter-test-send.mjs) and two-step sign-in for admins
+// (dist/newsletter-test-send.mjs), the banners of past newsletter issues
+// (dist/newsletter-banners.mjs) and two-step sign-in for admins
 // (dist/two-step.mjs), and the process that reads the text of one PDF resume
 // (dist/resume-reader.mjs), which the server starts itself.
 export default defineConfig({
 	entry: [
 		"./src/index.ts",
+		"./src/newsletter-banners.ts",
 		"./src/newsletter-test-send.ts",
 		"./src/resume-reader.ts",
 		"./src/two-step.ts",
@@ -35,6 +41,6 @@ export default defineConfig({
 	outDir: "./dist",
 	clean: true,
 	noExternal: [/@updatenight\/.*/],
-	external: [...sharedDriver, pdfReader, "bun"],
+	external: [...sharedDriver, pdfReader, pictureDrawer, "bun"],
 	define: { __UN_GIT_SHA__: JSON.stringify(gitSha ?? "") },
 });

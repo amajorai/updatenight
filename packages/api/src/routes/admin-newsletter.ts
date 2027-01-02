@@ -89,6 +89,9 @@ const idParamSchema = z.object({
 	id: z.string().refine(isObjectId, "Not an id"),
 });
 
+/** How long the answer to a new draft waits for its banner. */
+const DRAFT_BANNER_MS = 20_000;
+
 function notFound(c: Context) {
 	return c.json({ error: "Not found" }, 404);
 }
@@ -173,7 +176,9 @@ adminNewsletter.post(
 	zValidator("json", draftSchema),
 	async (c) => {
 		await connectedDb();
-		const { ensureIssueDraft } = await import("@updatenight/scraper");
+		const { ensureIssueDraft, makeFirstBanner } = await import(
+			"@updatenight/scraper"
+		);
 		const { kind, replace } = c.req.valid("json");
 		try {
 			const result = await ensureIssueDraft(kind, {
@@ -188,6 +193,11 @@ adminNewsletter.post(
 					status: result.status,
 				}
 			);
+			if (result.status === "made" && result.issueId) {
+				// So the admin sees it at once. It never throws, and the tick makes
+				// the banner when it does not work here.
+				await makeFirstBanner(result.issueId, { waitMs: DRAFT_BANNER_MS });
+			}
 			return c.json(result);
 		} catch (error) {
 			return await sendErrorAnswer(c, error);
@@ -266,6 +276,34 @@ adminNewsletter.post("/newsletter/issues/:id/test", idParam, async (c) => {
 	} catch (error) {
 		return await sendErrorAnswer(c, error);
 	}
+});
+
+/** Another drawing of the banner of a draft. */
+adminNewsletter.post("/newsletter/issues/:id/banner", idParam, async (c) => {
+	await connectedDb();
+	const { makeBannerAgain } = await import("@updatenight/scraper");
+	const { id } = c.req.valid("param");
+	const result = await makeBannerAgain(id);
+	if (result.status === "missing") {
+		return notFound(c);
+	}
+	if (result.status === "failed") {
+		return c.json(
+			{ error: `The banner could not be made: ${result.reason}` },
+			503
+		);
+	}
+	if (result.status !== "made") {
+		return c.json(
+			{
+				error:
+					"Only a draft can get another banner, and this one just changed. Load the page again.",
+			},
+			409
+		);
+	}
+	await audit(c, "issue.banner", id);
+	return c.json({ banner: result.banner });
 });
 
 adminNewsletter.post("/newsletter/issues/:id/halt", idParam, async (c) => {

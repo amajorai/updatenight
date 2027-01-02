@@ -1,7 +1,6 @@
 import type { CSSProperties, ReactNode } from "react";
-import { SITE_HOST } from "@/src/lib/site";
-import { LOGO_DATA_URI } from "./logo";
-import { citySvg, starsSvg, svgUri } from "./og-art";
+import { LOGO_DATA_URI } from "../logo";
+import { citySvg, starsSvg, svgUri } from "./art";
 import {
 	accentWindow,
 	CJK_FAMILY,
@@ -9,7 +8,7 @@ import {
 	monogram,
 	OG_SIZE,
 	oklch,
-} from "./og-theme";
+} from "./theme";
 
 // The shared pieces of every share image. takumi needs an explicit display
 // on each box and reads inline styles only.
@@ -193,33 +192,6 @@ export function Eyebrow({
 		>
 			{children}
 		</span>
-	);
-}
-
-/** The address on the left, facts about the page on the right. */
-export function FootRow({ children }: { children?: ReactNode }) {
-	return (
-		<div
-			style={{
-				display: "flex",
-				alignItems: "center",
-				justifyContent: "space-between",
-			}}
-		>
-			<span
-				style={{
-					display: "flex",
-					fontSize: 22,
-					fontWeight: 500,
-					color: "rgba(255,255,255,0.55)",
-				}}
-			>
-				{SITE_HOST}
-			</span>
-			<div style={{ display: "flex", alignItems: "center", gap: 12 }}>
-				{children}
-			</div>
-		</div>
 	);
 }
 

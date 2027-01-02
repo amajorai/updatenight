@@ -1,5 +1,6 @@
 import {
 	ISSUE_STATUSES,
+	type IssueBanner,
 	type IssueStatus,
 	type IssueSummary,
 	type MemberNewsletter,
@@ -252,6 +253,26 @@ export function readPreferences(value: unknown): SubscriberPreferences | null {
 	};
 }
 
+/** The banner of an issue; one in another shape is left out. */
+function readBanner(value: unknown): IssueBanner | null {
+	if (
+		!isRecord(value) ||
+		typeof value.alt !== "string" ||
+		typeof value.url !== "string" ||
+		!value.url.startsWith("https://") ||
+		typeof value.height !== "number" ||
+		typeof value.width !== "number"
+	) {
+		return null;
+	}
+	return {
+		alt: value.alt,
+		height: value.height,
+		url: value.url,
+		width: value.width,
+	};
+}
+
 /** One issue of the archive list, or null when the answer is not that shape. */
 export function readIssueSummary(value: unknown): IssueSummary | null {
 	if (!isRecord(value)) {
@@ -270,7 +291,9 @@ export function readIssueSummary(value: unknown): IssueSummary | null {
 	) {
 		return null;
 	}
+	const banner = readBanner(value.banner);
 	return {
+		...(banner ? { banner } : {}),
 		id: value.id,
 		kind,
 		periodKey: value.periodKey,

@@ -8,6 +8,7 @@ import {
 	SponsorBlock,
 	UpgradeBlock,
 } from "./parts.tsx";
+import { IssuePicture } from "./parts-base.tsx";
 import { LeadStory, StoryList } from "./parts-stories.tsx";
 import { ToolGrid, ToolLines } from "./parts-tools.tsx";
 import type { WeeklyDigestProps } from "./types.ts";
@@ -30,6 +31,7 @@ function readMinutes(lines: number): number {
  * tools of the week.
  */
 export function WeeklyDigestEmail({
+	banner,
 	headline,
 	issue,
 	lead,
@@ -71,6 +73,7 @@ export function WeeklyDigestEmail({
 			preview={preview || headline}
 			siteUrl={siteUrl}
 		>
+			{banner ? <IssuePicture banner={banner} /> : null}
 			<Cover
 				edition={
 					issue

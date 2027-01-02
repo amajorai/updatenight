@@ -5,7 +5,7 @@ import { loadOgLogo } from "./og-logo";
 import { renderOg } from "./og-render";
 import { OgEntry, OgSite } from "./og-templates";
 
-export { OG_SIZE } from "./og-theme";
+export { OG_SIZE } from "@updatenight/carousel/night/theme";
 
 /** How long a rendered entry card may be served before it is rebuilt. */
 export const OG_REVALIDATE_SECONDS = 86_400;

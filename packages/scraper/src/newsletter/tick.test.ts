@@ -216,6 +216,57 @@ describe("a step of the tick that fails", () => {
 	});
 });
 
+describe("the banners of a tick", () => {
+	function watched() {
+		const fake = fakeDeps();
+		const order: string[] = [];
+		const { build, start } = fake.deps;
+		fake.deps.build = (input) => {
+			order.push(`build ${input.period.slug}`);
+			return build(input);
+		};
+		fake.deps.start = (id) => {
+			order.push(`start ${id}`);
+			return start(id);
+		};
+		fake.deps.makeBanners = () => {
+			order.push("banners");
+		};
+		return { deps: fake.deps, order };
+	}
+
+	it("are made in the tick that made the draft, once its sends have begun", async () => {
+		const { deps, order } = watched();
+		await runNewsletterTick(sgt(10, 5), SENDING, deps);
+		expect(order).toContain("build weekly-2026-12-05");
+		expect(order).toContain("start id-weekly-2026-12-05");
+		expect(order.at(-1)).toBe("banners");
+		expect(order.filter((step) => step === "banners")).toHaveLength(1);
+	});
+
+	it("are made while sending is off, and after a step that failed", async () => {
+		const off = watched();
+		await runNewsletterTick(sgt(10, 5), DRAFTS_ONLY, off.deps);
+		expect(off.order.at(-1)).toBe("banners");
+		const broken = watched();
+		broken.deps.resume = () => Promise.reject(new Error("provider down"));
+		await expect(
+			runNewsletterTick(sgt(10, 5), SENDING, broken.deps)
+		).rejects.toThrow("provider down");
+		expect(broken.order.at(-1)).toBe("banners");
+	});
+
+	it("are not made while the newsletter is off", async () => {
+		const { deps, order } = watched();
+		await runNewsletterTick(
+			sgt(10, 5),
+			{ ...SENDING, NEWSLETTER_ENABLED: "false" },
+			deps
+		);
+		expect(order).toEqual([]);
+	});
+});
+
 describe("a period skipped for too few picks", () => {
 	const skipped = (updatedAt: Date) =>
 		fakeDeps({

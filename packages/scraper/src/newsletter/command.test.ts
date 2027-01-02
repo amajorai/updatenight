@@ -19,7 +19,7 @@ describe("bun run bulk newsletter", () => {
 		await expect(
 			runNewsletterCommand(["--to", "a@example.com"])
 		).rejects.toThrow(
-			"newsletter takes no options other than test-send --to <address>"
+			"newsletter takes no options other than banners and test-send --to <address>"
 		);
 	});
 });

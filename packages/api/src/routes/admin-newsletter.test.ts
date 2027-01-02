@@ -4,6 +4,7 @@ import {
 	ADMIN_EMAIL,
 	answers,
 	audits,
+	BANNER,
 	call,
 	called,
 	ISSUE_ID,
@@ -27,6 +28,7 @@ describe("admin newsletter guard", () => {
 		["GET", `/newsletter/issues/${ISSUE_ID}`],
 		["PATCH", `/newsletter/issues/${ISSUE_ID}`, { subject: "x" }],
 		["POST", "/newsletter/issues/draft", { kind: "weekly" }],
+		["POST", `/newsletter/issues/${ISSUE_ID}/banner`],
 		["POST", `/newsletter/issues/${ISSUE_ID}/test`],
 		["POST", `/newsletter/issues/${ISSUE_ID}/halt`],
 		["GET", "/newsletter/subscribers"],
@@ -145,11 +147,41 @@ describe("overview and issues", () => {
 			{ replaceDraft: true },
 		]);
 		expect(audits[0]?.action).toBe("newsletter.issue.rebuild");
+		// The draft is there even though its banner failed here.
+		expect(called("makeFirstBanner")).toEqual([ISSUE_ID, { waitMs: 20_000 }]);
 		const bad = await call("/newsletter/issues/draft", {
 			method: "POST",
 			body: { kind: "monthly" },
 		});
 		expect(bad.status).toBe(400);
+	});
+});
+
+describe("the banner", () => {
+	const again = (id: string) =>
+		call(`/newsletter/issues/${id}/banner`, { method: "POST" });
+
+	it("makes another one for a draft and records it", async () => {
+		const response = await again(ISSUE_ID);
+		expect(response.status).toBe(200);
+		expect(await response.json()).toEqual({ banner: BANNER });
+		expect(called("makeBannerAgain")).toEqual([ISSUE_ID]);
+		expect(audits[0]?.action).toBe("newsletter.issue.banner");
+	});
+
+	it("says why there is no new one, and records nothing", async () => {
+		answers.banner = { status: "kept" };
+		const kept = await again(SENT_ID);
+		expect(kept.status).toBe(409);
+		expect((await kept.json()).error).toContain("Only a draft");
+		answers.banner = { reason: "no picture bucket is set", status: "failed" };
+		const failed = await again(ISSUE_ID);
+		expect(failed.status).toBe(503);
+		expect((await failed.json()).error).toContain("no picture bucket is set");
+		answers.banner = { status: "missing" };
+		expect((await again(UNKNOWN_ID)).status).toBe(404);
+		expect((await again("no-id")).status).toBe(404);
+		expect(audits).toHaveLength(0);
 	});
 });
 

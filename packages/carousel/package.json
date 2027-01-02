@@ -7,8 +7,32 @@
     ".": {
       "default": "./src/index.ts"
     },
+    "./banner": {
+      "default": "./src/banner/render.ts"
+    },
+    "./banner/types": {
+      "default": "./src/banner/types.ts"
+    },
     "./images": {
       "default": "./src/images.ts"
+    },
+    "./logo": {
+      "default": "./src/logo.ts"
+    },
+    "./night/art": {
+      "default": "./src/night/art.ts"
+    },
+    "./night/bricolage": {
+      "default": "./src/night/bricolage.ts"
+    },
+    "./night/clock": {
+      "default": "./src/night/clock.tsx"
+    },
+    "./night/parts": {
+      "default": "./src/night/parts.tsx"
+    },
+    "./night/theme": {
+      "default": "./src/night/theme.ts"
     },
     "./types": {
       "default": "./src/types.ts"

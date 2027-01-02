@@ -22,6 +22,7 @@
  *   bun run bulk deal-invites --campaign <slug> --kind invite|reminder [--dry-run] [--out <dir>]
  *   bun run bulk outlets  [--limit N] [--dry-run]  (a publisher profile for the outlet of every news story)
  *   bun run bulk newsletter  (the newsletter tick of the server once: due drafts and sends)
+ *   bun run bulk newsletter banners  (a banner for every sent issue that has none)
  *   bun run bulk newsletter test-send --to <address>  (one test email to an address of NEWSLETTER_TEST_RECIPIENTS)
  *   bun run bulk makers   [--limit N] [--dry-run]  (a publisher profile for the maker of every tool)
  *

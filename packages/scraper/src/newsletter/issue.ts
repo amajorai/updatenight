@@ -122,7 +122,12 @@ export const mongoIssueStore: IssueStore = {
 			{
 				$set: { ...rest, ...(writerModel ? { writerModel } : {}) },
 				// Words made again by the writer are no longer an admin's edit.
-				$unset: { editedBy: 1, ...(writerModel ? {} : { writerModel: 1 }) },
+				// The banner shows the old ones, so the tick makes another.
+				$unset: {
+					banner: 1,
+					editedBy: 1,
+					...(writerModel ? {} : { writerModel: 1 }),
+				},
 			}
 		);
 		return result.matchedCount > 0;

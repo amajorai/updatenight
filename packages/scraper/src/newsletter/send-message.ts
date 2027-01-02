@@ -5,6 +5,7 @@
  * email is the email a reader gets, except for its tracking.
  */
 import type {
+	IssueBanner,
 	IssueContent,
 	NewsletterKind,
 } from "@updatenight/types/newsletter";
@@ -18,6 +19,7 @@ const TEST_SUBJECT_PREFIX = "[Test] ";
 export interface IssueMessageInput {
 	idempotencyKey: string;
 	issue: {
+		banner?: IssueBanner;
 		content: IssueContent;
 		kind: NewsletterKind;
 		periodKey: string;
@@ -36,8 +38,11 @@ export interface IssueMessageInput {
 export async function issueMessage(
 	input: IssueMessageInput
 ): Promise<NewsletterMessage> {
-	const { content, kind, periodKey } = input.issue;
-	const rendered = await renderIssue({ content, kind, periodKey }, input.links);
+	const { banner, content, kind, periodKey } = input.issue;
+	const rendered = await renderIssue(
+		{ banner, content, kind, periodKey },
+		input.links
+	);
 	const subject = content.subject;
 	return {
 		from: input.settings.from,
