@@ -50,6 +50,13 @@ describe("canonicalTag", () => {
 		["filesystem", ["file-system", "filesystems"]],
 		["qr-code", ["qrcode", "QR codes"]],
 		["skills", ["skill"]],
+		["openai", ["Open AI", "open-ai"]],
+		["open-source", ["opensource", "Open Source"]],
+		["fsharp", ["F#", "f-sharp"]],
+		["llama-3", ["llama3", "Llama 3"]],
+		["databases", ["database"]],
+		["vulnerabilities", ["vulnerability"]],
+		["vision-language-models", ["VLM", "vision language model"]],
 	])("%s is the main form of all its spellings", (main, spellings) => {
 		for (const spelling of [main, ...spellings]) {
 			expect(canonicalTag(spelling)).toBe(main);
@@ -64,7 +71,11 @@ describe("canonicalTag", () => {
 			"c",
 			"coding",
 			"cybersecurity",
+			"foundation-models",
 			"foundationmodels",
+			"gpt",
+			"gpts",
+			"harness",
 			"http",
 			"https",
 			"java",
@@ -79,6 +90,7 @@ describe("canonicalTag", () => {
 			"skills",
 			"transformer",
 			"transformers",
+			"ui-kits",
 			"uikit",
 		]) {
 			expect(canonicalTag(tag)).toBe(tag);

@@ -3,6 +3,7 @@ import type { StoreReader } from "./app-store.ts";
 import {
 	APP_CATEGORY,
 	addStorePictures,
+	NOT_THE_APP,
 	runStorePictures,
 	STORE_PICTURES_QUERY,
 	storeUpdate,
@@ -212,6 +213,16 @@ describe("store pictures of one tool", () => {
 		});
 		await addStorePictures(repo.deps, "1", repo.services, repo.reader);
 		expect(repo.asked).toEqual([]);
+	});
+
+	test("a tool whose website links to another app is left alone", async () => {
+		const run = setup({ ...TOOL, slug: "tdesktop" });
+		expect(
+			await addStorePictures(run.deps, "1", run.services, run.reader)
+		).toBeNull();
+		expect(run.asked).toEqual([]);
+		expect(run.updates).toEqual([]);
+		expect(STORE_PICTURES_QUERY.slug).toEqual({ $nin: NOT_THE_APP });
 	});
 
 	test("a store that does not answer never fails the tool", async () => {

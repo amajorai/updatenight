@@ -223,6 +223,11 @@ bun run bulk store-pictures --limit 200 --write
 A tool without an app is looked at again each time, so give the next part
 `--skip` with the number of tools passed that got no app.
 
+Read the report and compare each app with the tool. An app that is not the tool
+itself, such as the phone app beside a desktop app, goes into `NOT_THE_APP` in
+`packages/scraper/src/bulk/app-store-pictures.ts` before the write. Then no
+later refresh of the tool adds it either.
+
 ## Texts with a character code such as `&#x27;` in them (#679)
 
 The component reader did not know hex codes, so 83 components of 18 libraries

@@ -32,6 +32,12 @@ import { loadPipelineDeps, type PipelineDeps } from "./deps.ts";
 
 export const APP_CATEGORY = "Mobile Apps";
 const MAX_CATEGORIES = 3;
+/**
+ * Tools whose website links to a store app that is not the tool itself: the
+ * phone app beside a desktop app, or one sample made with a toolkit. They get
+ * no pictures and no category from a store, also not when they are refreshed.
+ */
+export const NOT_THE_APP: readonly string[] = ["google-ai-edge", "tdesktop"];
 /** Smaller than this is an icon or a banner, not a screenshot. */
 const MIN_SIDE = 300;
 /** Apple allows about 20 lookups a minute. */
@@ -188,7 +194,7 @@ export async function addStorePictures(
 		const entry: StoreEntry | null = await deps.models.Entry.findById(entryId)
 			.select(FIELDS)
 			.lean();
-		if (entry?.kind !== "tool") {
+		if (entry?.kind !== "tool" || NOT_THE_APP.includes(entry.slug)) {
 			return null;
 		}
 		const listing = await findListing(entry, reader);
@@ -235,6 +241,7 @@ export const STORE_PICTURES_QUERY = {
 	},
 	[`screenshots.${MAX_SCREENSHOTS - 1}`]: { $exists: false },
 	categories: { $ne: APP_CATEGORY },
+	slug: { $nin: [...NOT_THE_APP] },
 } as const;
 
 /** `bun run bulk store-pictures`: the step for tools that are stored already. */
