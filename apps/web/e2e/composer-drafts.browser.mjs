@@ -40,6 +40,8 @@ const REPLY_DOCK = "#reply";
 const POPOVER = "[data-slot=popover-content]";
 const DRAWER = "[data-slot=drawer-content]";
 const DRAFT_KEY = "un:draft:v1:";
+/** What React says when it stops, in a development and in a built site. */
+const TOO_MANY_UPDATES = /Maximum update depth|#185/;
 
 /** Runs a test on a page of its own, and says what the page saw if it fails. */
 async function onPage(options, run) {
@@ -267,6 +269,33 @@ describe("composer drafts", { concurrency: 1 }, () => {
 
 	it("does the same on a phone, in a bottom drawer", TIMEOUT, async () => {
 		await onPage(PHONE, (page) => saveOpenDeletePost(page, DRAWER, "phone"));
+	});
+
+	it("very fast letters all stay, without an error", TIMEOUT, async () => {
+		// React stops after 50 updates in a row (#709). Each letter here comes
+		// before the page had time to draw the one before it.
+		const text = "Typed by a script or a held key. ".repeat(5).trim();
+		await onPage({}, async (page) => {
+			await page.goto(`${webUrl}/`, { waitUntil: "load" });
+			const editor = await openDock(page, FEED_DOCK);
+			await editor.click();
+			const keys = await page.context().newCDPSession(page);
+			await Promise.all(
+				[...text].flatMap((key) => [
+					keys.send("Input.dispatchKeyEvent", {
+						key,
+						text: key,
+						type: "keyDown",
+					}),
+					keys.send("Input.dispatchKeyEvent", { key, type: "keyUp" }),
+				])
+			);
+			await hasText(editor, text);
+			const stopped = pageErrors
+				.get(page)
+				.filter((error) => TOO_MANY_UPDATES.test(error));
+			assert.deepEqual(stopped, []);
+		});
 	});
 
 	it("a failed post keeps its draft, on any device", TIMEOUT, async () => {

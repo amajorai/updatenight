@@ -216,6 +216,10 @@ export default function PostEditor({
 	tools?: ReactNode;
 }) {
 	const editor = usePlateEditor({
+		// Plate would draw each paragraph again after every letter, to light up the
+		// place of a jump. The site has no such jumps, and letters that come very
+		// fast would pile those updates up until React stops (#709).
+		navigationFeedback: false,
 		value: initialMarkdown
 			? (fromPostMarkdown(initialMarkdown, { mentions: true }) as Value)
 			: undefined,
