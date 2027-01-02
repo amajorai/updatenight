@@ -6,7 +6,8 @@
 //   banner.png, banner-dark.png   for .github (the README)
 //   update-night-banner.jpg       for apps/web/public/brand-kit/banner
 //   update-night-brand-kit.zip    for apps/web/public/brand-kit: today's kit
-//                                 with the new banner in it
+//                                 with the new banner and the wallpapers of
+//                                 its wallpaper folder in it
 // and prints the sizes that go into apps/web/src/lib/brand-kit-files.json.
 
 import { execFileSync } from "node:child_process";
@@ -23,6 +24,10 @@ const ROOT = fileURLToPath(new URL("../../../", import.meta.url));
 const KIT = join(ROOT, "apps/web/public/brand-kit");
 const KIT_BANNER = "banner/update-night-banner.jpg";
 const KIT_ZIP = "update-night-brand-kit.zip";
+const KIT_WALLPAPERS = [
+	"wallpaper/update-night-wallpaper-desktop.jpg",
+	"wallpaper/update-night-wallpaper-phone.jpg",
+];
 
 const README_SIZE = { width: 2400, height: 1200 };
 const KIT_SIZE = { width: 1920, height: 1080 };
@@ -411,13 +416,15 @@ const kitBanner = await draw(
 	"jpeg"
 );
 write("update-night-banner.jpg", kitBanner);
-const kit = replaceInZip(
-	readFileSync(join(KIT, KIT_ZIP)),
-	KIT_BANNER,
-	kitBanner
-);
+let kit = replaceInZip(readFileSync(join(KIT, KIT_ZIP)), KIT_BANNER, kitBanner);
+for (const name of KIT_WALLPAPERS) {
+	kit = replaceInZip(kit, name, readFileSync(join(KIT, name)));
+}
 write(KIT_ZIP, kit);
 
 console.log("For apps/web/src/lib/brand-kit-files.json:");
 console.log(`  "${KIT_BANNER}": ${kitBanner.length},`);
+for (const name of KIT_WALLPAPERS) {
+	console.log(`  "${name}": ${readFileSync(join(KIT, name)).length},`);
+}
 console.log(`  "${KIT_ZIP}": ${kit.length}`);

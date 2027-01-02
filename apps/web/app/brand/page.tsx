@@ -246,12 +246,12 @@ export default function BrandKitPage() {
 				<div className="grid grid-cols-[minmax(0,1fr)] gap-3 sm:grid-cols-[minmax(0,3fr)_minmax(0,1fr)]">
 					<figure className="flex flex-col rounded-3xl bg-frame p-2">
 						<Image
-							alt="Desktop wallpaper: the mark on a night and yellow gradient"
+							alt="Desktop wallpaper: the white mark in a night sky with the Milky Way over a lit city"
 							className="aspect-[16/9] h-auto w-full rounded-[18px] object-cover"
-							height={1080}
-							src={fileUrl("wallpaper/update-night-wallpaper-desktop.jpg")}
+							height={900}
+							src={fileUrl("wallpaper/preview-desktop.webp")}
 							unoptimized
-							width={1920}
+							width={1600}
 						/>
 						<figcaption className="flex flex-col gap-2.5 px-2 pt-3 pb-2">
 							<span className="text-[14px] text-foreground">
@@ -271,11 +271,11 @@ export default function BrandKitPage() {
 					<figure className="mx-auto flex w-3/5 flex-col rounded-3xl bg-frame p-2 sm:w-full">
 						<div className="relative aspect-[9/16] overflow-hidden rounded-[18px] sm:aspect-auto sm:flex-1">
 							<Image
-								alt="Phone wallpaper: the mark on a tall slice of the gradient"
+								alt="Phone wallpaper: the white mark in front of the Milky Way, with a lit city below"
 								className="object-cover"
 								fill
 								sizes="(min-width: 640px) 25vw, 60vw"
-								src={fileUrl("wallpaper/update-night-wallpaper-phone.jpg")}
+								src={fileUrl("wallpaper/preview-phone.webp")}
 								unoptimized
 							/>
 						</div>
