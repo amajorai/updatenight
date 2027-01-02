@@ -3,7 +3,7 @@
 // code, the "On Update Night" card on a listed page, save from the card and
 // from the popup, suggest a page, the private library, the options page, and
 // the new tab page (its cases are in newtab-cases.mjs, more of the popup is
-// in popup-cases.mjs).
+// in popup-cases.mjs, and harder pages to save are in page-cases.mjs).
 //
 // Run with `bun run test:chromium`, which builds with WXT_API_URL and
 // WXT_WEB_URL pointing at the stand-in (stand-in.mjs). Firefox has its own
@@ -19,6 +19,7 @@ import { join, resolve } from "node:path";
 import { after, before, describe, it } from "node:test";
 import { chromium } from "playwright";
 import { newTools, signedInNewTab, signedOutNewTab } from "./newtab-cases.mjs";
+import { pageCases } from "./page-cases.mjs";
 import { popupCases } from "./popup-cases.mjs";
 import { WEB } from "./ports.mjs";
 import { inkpad, LISTED, startStandIn, state, stopStandIn, TOKEN, UNLISTED, until, user } from "./stand-in.mjs";
@@ -191,6 +192,7 @@ describe("Update Night extension, loaded unpacked", () => {
 	});
 
 	popupCases({ newestTabId, openPage, popup, state, unlisted: UNLISTED });
+	pageCases({ ...newTab, newestTabId, popup });
 
 	it("saves a page from the popup with a tag and a folder", async () => {
 		const target = await openPage(UNLISTED);

@@ -4,6 +4,7 @@
 import assert from "node:assert/strict";
 import { createServer } from "node:http";
 import { newTools, picture, stories } from "./newtab-cases.mjs";
+import { casePages } from "./page-cases.mjs";
 import { API, API_PORT, WEB, WEB_PORT } from "./ports.mjs";
 
 const STORE_DIR = process.env.STORE_DIR;
@@ -157,6 +158,8 @@ function web(req, res) {
 			'<header>Ledger MCP</header><main><h1>Your books, for any agent</h1><p>An MCP server that reads and reconciles your bookkeeping from Claude, Cursor or any MCP client.</p><a class="cta" href="#">Install the server</a></main>'), "text/html");
 	}
 	if (url.pathname.startsWith("/pictures/")) return send(res, 200, picture(url.pathname), "image/svg+xml");
+	const hard = casePages[host];
+	if (hard) return send(res, 200, page(hard.title, hard.head, hard.main), "text/html");
 	if (url.pathname === "/device") {
 		state.approved = true; // The stand-in for approving the code on the website.
 		return send(res, 200, page("Approve sign-in", "", "<main><h1>Device approved</h1><p>You can close this tab.</p></main>"), "text/html");
