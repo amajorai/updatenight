@@ -443,7 +443,7 @@ export const scenes = [
 			await chipIs(post, FIRE, 1, false);
 			await shot("visitor-1-visitor");
 			await chip(post, FIRE).click();
-			await page.waitForURL(/\/login/);
+			await page.waitForURL(/\/signup\?redirect=/);
 			assert.ok(
 				decodeURIComponent(page.url()).includes(id),
 				"signing in does not lead back to the post"

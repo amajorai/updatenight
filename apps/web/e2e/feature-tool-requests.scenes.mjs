@@ -125,7 +125,7 @@ export const scenes = [
 				.waitFor();
 			await shot("3-your-requests");
 
-			await added.getByText(/Add a badge/).click();
+			await added.getByText(/^Is this yours\?/).click();
 			await added.getByRole("img").first().waitFor();
 			await shot("4-the-badge");
 			const left = await unseen(page, userId);
