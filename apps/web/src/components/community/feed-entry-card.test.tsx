@@ -42,6 +42,18 @@ describe("a tool row in the feed", () => {
 		expect(html).toContain("lucide-bookmark");
 	});
 
+	test("Save stands right after Share, with no button between them", () => {
+		const html = render(REPO_ONLY, true);
+		const share = html.indexOf(">Share</span>");
+		const between = html.slice(
+			share,
+			html.indexOf('aria-label="Save Whisper"')
+		);
+		expect(share).toBeGreaterThan(html.indexOf("open the thread"));
+		expect(between).not.toContain("aria-pressed");
+		expect(between).not.toContain('aria-label="Add reaction"');
+	});
+
 	test("without actions it has neither", () => {
 		const html = render(REPO_ONLY);
 		expect(html).not.toContain('aria-label="Like"');

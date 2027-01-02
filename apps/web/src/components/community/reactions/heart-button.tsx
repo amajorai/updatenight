@@ -3,45 +3,58 @@
 import { buttonVariants } from "@updatenight/ui/components/button";
 import { cn } from "@updatenight/ui/lib/utils";
 import { SmilePlus } from "lucide-react";
-import { useRef, useState } from "react";
+import { type ReactNode, useRef, useState } from "react";
 import { EmojiPicker } from "@/src/components/emoji/emoji-picker";
 import {
+	ACTION_ICON,
+	type HeartState,
 	LikeButton,
 	POST_ACTION,
-	type PostLike,
-	QUIET,
 } from "../thread/post-actions";
 import { flyEmoji } from "./fly-emoji";
 import { ReactionTray, type TrayFrom } from "./reaction-tray";
 import { useHold } from "./use-hold";
 import type { Reactions } from "./use-post-reactions";
 
+/** The heart and its neighbours: they never part onto two lines. */
+const TOGETHER = "flex items-center";
+
 /**
  * The heart of a post. A tap likes, always and at once. Where the author
- * allows reactions, holding it opens the tray of reactions, and the small
- * button beside it does the same for a keyboard, a screen reader and whoever
+ * allows reactions, holding it opens the tray of reactions, and the button
+ * after `children` does the same for a keyboard, a screen reader and whoever
  * does not find the hold.
  */
 export function HeartButton({
+	children,
 	like,
 	reactions,
 }: {
-	like: PostLike;
+	/** The buttons right after the heart. */
+	children?: ReactNode;
+	like: HeartState;
 	/** Null while the author has reactions off. */
 	reactions: Reactions | null;
 }) {
 	return reactions ? (
-		<HeldHeart like={like} reactions={reactions} />
+		<HeldHeart like={like} reactions={reactions}>
+			{children}
+		</HeldHeart>
 	) : (
-		<LikeButton like={like} />
+		<div className={TOGETHER}>
+			<LikeButton like={like} />
+			{children}
+		</div>
 	);
 }
 
 function HeldHeart({
+	children,
 	like,
 	reactions,
 }: {
-	like: PostLike;
+	children?: ReactNode;
+	like: HeartState;
 	reactions: Reactions;
 }) {
 	const heart = useRef<HTMLButtonElement>(null);
@@ -61,27 +74,29 @@ function HeldHeart({
 
 	return (
 		<>
-			<LikeButton
-				className="touch-manipulation [-webkit-touch-callout:none]"
-				like={like}
-				ref={heart}
-				{...handlers}
-			/>
+			<div className={TOGETHER}>
+				<LikeButton
+					className="touch-manipulation [-webkit-touch-callout:none]"
+					like={like}
+					ref={heart}
+					{...handlers}
+				/>
+				{children}
+			</div>
 			<button
 				aria-expanded={tray !== null}
 				aria-haspopup="dialog"
 				aria-label="Add reaction"
 				className={cn(
 					buttonVariants({ size: "sm", variant: "ghost" }),
-					POST_ACTION,
-					QUIET
+					POST_ACTION
 				)}
 				onClick={() => setTray((open) => (open ? null : "button"))}
 				ref={button}
 				title="Add reaction"
 				type="button"
 			>
-				<SmilePlus aria-hidden="true" className="size-4" />
+				<SmilePlus aria-hidden="true" className={ACTION_ICON} />
 			</button>
 			<ReactionTray
 				button={button}

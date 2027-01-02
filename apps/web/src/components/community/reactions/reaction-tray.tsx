@@ -88,6 +88,9 @@ export function ReactionTray({
 	const opener = useRef(from);
 	opener.current = from ?? opener.current;
 	const still = useReducedMotion();
+	// While the tray fades out it keeps the focus for a moment: a second Enter
+	// must not take the reaction back.
+	const isClosing = from === null;
 	const mine = new Set(list.filter((one) => one.mine).map((one) => one.emoji));
 
 	const slots = [
@@ -168,6 +171,9 @@ export function ReactionTray({
 						className={cn(SLOT, on && "bg-foreground/10")}
 						key={emoji}
 						onClick={(event) => {
+							if (isClosing) {
+								return;
+							}
 							pick(event.currentTarget);
 							onClose();
 						}}
@@ -186,6 +192,9 @@ export function ReactionTray({
 						"text-foreground/60 transition-colors hover:text-foreground"
 					)}
 					onClick={() => {
+						if (isClosing) {
+							return;
+						}
 						handedOver.current = true;
 						onClose();
 						onMore();

@@ -6,23 +6,16 @@ import type {
 	PostThreadResult,
 } from "@updatenight/types";
 import { UserAvatar } from "@updatenight/ui/components/user-avatar";
-import { cn } from "@updatenight/ui/lib/utils";
 import { Pencil } from "lucide-react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import type { ReactNode } from "react";
 import { BackButton } from "@/src/components/back-button";
-import { HeartButton } from "@/src/components/community/reactions/heart-button";
 import { ReactionChips } from "@/src/components/community/reactions/reaction-chips";
 import { usePostReactions } from "@/src/components/community/reactions/use-post-reactions";
+import { PostActionRow } from "@/src/components/community/thread/action-row";
 import { HeldNote } from "@/src/components/community/thread/held-note";
-import {
-	PostShareButton,
-	ReplyLink,
-	ROW_ACTIONS,
-	usePostLike,
-	ViewCount,
-} from "@/src/components/community/thread/post-actions";
+import { usePostLike } from "@/src/components/community/thread/post-actions";
 import { PostMenu } from "@/src/components/community/thread/post-menu";
 import { requestReply } from "@/src/components/community/thread/thread-model";
 import type { ThreadViewer } from "@/src/components/community/thread/thread-post";
@@ -31,10 +24,8 @@ import { pillClass } from "@/src/components/gallery/gallery-classes";
 import { HoverPreview } from "@/src/components/hover-cards/hover-preview";
 import { TimeAgo } from "@/src/components/time-ago";
 import { articleEditPath, articlePath, readingTime } from "@/src/lib/articles";
-import { postStatsPath } from "@/src/lib/follows";
 import { leavePost } from "@/src/lib/leave-post";
-import { useCountsOnScreen } from "@/src/lib/live-counts";
-import { gonePosts, postReplyCounts, useLiveState } from "@/src/lib/live-state";
+import { gonePosts, useLiveState } from "@/src/lib/live-state";
 import { ArticleCover } from "./article-image";
 
 /** Who wrote it and when, with how long it takes to read. */
@@ -88,7 +79,7 @@ function Byline({
 	);
 }
 
-/** Under the text: like, reply, how often it was seen, share. */
+/** Under the text: the buttons and the reactions of the article. */
 function ArticleButtons({
 	mine,
 	post,
@@ -101,26 +92,22 @@ function ArticleButtons({
 	const path = articlePath(post.id);
 	const like = usePostLike(post, signedIn, path);
 	const reactions = usePostReactions(post, signedIn, path, like.likeOnce);
-	const replyCount = useLiveState(postReplyCounts, post.id) ?? post.replyCount;
-	const onScreen = useCountsOnScreen(`post:${post.id}`);
 	return (
 		<>
-			<div className={cn(ROW_ACTIONS, "mt-7")} ref={onScreen}>
-				<HeartButton like={like} reactions={reactions} />
-				<ReplyLink
-					count={replyCount}
-					href="#reply"
-					onOpen={(event) => {
-						event.preventDefault();
-						requestReply({ handle: post.author.handle, id: post.id });
-					}}
-				/>
-				<ViewCount
-					count={post.viewCount}
-					statsHref={mine ? postStatsPath(post.id) : undefined}
-				/>
-				<PostShareButton post={post} />
-			</div>
+			<PostActionRow
+				authenticated={signedIn}
+				className="mt-7 pointer-coarse:mt-6"
+				like={like}
+				mine={mine}
+				onReply={(event) => {
+					event.preventDefault();
+					requestReply({ handle: post.author.handle, id: post.id });
+				}}
+				post={post}
+				reactions={reactions}
+				replyHref="#reply"
+				returnTo={path}
+			/>
 			<ReactionChips reactions={reactions} />
 		</>
 	);

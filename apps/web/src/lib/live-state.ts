@@ -153,6 +153,9 @@ export const entrySaves = createLiveState<{
 	saveId: string | null;
 }>();
 
+/** Whether a post or a news story is saved, by "post:<id>" or "news:<id>". */
+export const itemSaves = createLiveState<boolean>();
+
 /** The viewer's own digest settings, under "me". */
 export const myNewsletter = createLiveState<MyNewsletter>();
 

@@ -10,33 +10,17 @@ import { ArticleCard } from "@/src/components/articles/article-card";
 import { HoverPreview } from "@/src/components/hover-cards/hover-preview";
 import { TimeAgo } from "@/src/components/time-ago";
 import { postPagePath } from "@/src/lib/articles";
-import { postStatsPath } from "@/src/lib/follows";
-import { useCountsOnScreen } from "@/src/lib/live-counts";
-import {
-	type GoneWhy,
-	gonePosts,
-	postReplyCounts,
-	useLiveState,
-} from "@/src/lib/live-state";
+import { type GoneWhy, gonePosts, useLiveState } from "@/src/lib/live-state";
 import { DoubleTapLike } from "../double-tap-like";
 import { useEditedPost } from "../edit-post/edited-posts";
 import { PostMedia } from "../photo-grid/post-media";
 import { PostBody } from "../post-body";
 import { EditedLabel } from "../post-history/edited-label";
-import { HeartButton } from "../reactions/heart-button";
 import { ReactionChips } from "../reactions/reaction-chips";
-import {
-	type Reactions,
-	usePostReactions,
-} from "../reactions/use-post-reactions";
+import { usePostReactions } from "../reactions/use-post-reactions";
+import { PostActionRow } from "./action-row";
 import { HeldNote } from "./held-note";
-import {
-	type PostLike,
-	PostShareButton,
-	ReplyLink,
-	usePostLike,
-	ViewCount,
-} from "./post-actions";
+import { usePostLike } from "./post-actions";
 import { PostMenu } from "./post-menu";
 import { GROUP_LINE, requestReply, THREAD_LINE } from "./thread-model";
 
@@ -209,43 +193,6 @@ function PostWords({
 	);
 }
 
-/** The buttons under a post: like, reply, how often it was seen, share. */
-function PostButtons({
-	inDock,
-	like,
-	mine,
-	post,
-	reactions,
-}: {
-	inDock: boolean;
-	like: PostLike;
-	mine: boolean;
-	post: CommunityPost;
-	reactions: Reactions | null;
-}) {
-	const replyCount = useLiveState(postReplyCounts, post.id) ?? post.replyCount;
-	const onScreen = useCountsOnScreen(`post:${post.id}`);
-	return (
-		<div
-			className="mt-2 pointer-coarse:mt-1.5 -ml-1 pointer-coarse:-ml-1.5 flex items-center"
-			ref={onScreen}
-		>
-			<HeartButton like={like} reactions={reactions} />
-			<ReplyLink
-				count={replyCount}
-				href={inDock ? "#reply" : postPagePath(post)}
-				onOpen={inDock ? askForReply(post) : undefined}
-			/>
-			{/* The author's view count goes to the post's stats. */}
-			<ViewCount
-				count={post.viewCount}
-				statsHref={mine ? postStatsPath(post.id) : undefined}
-			/>
-			<PostShareButton post={post} />
-		</div>
-	);
-}
-
 /**
  * One post in a thread, as Threads shows it: the picture on the left with
  * a thin line down to the next post when they belong together, the name,
@@ -394,12 +341,15 @@ export function ThreadPost({
 				)}
 				{!held && (
 					<>
-						<PostButtons
-							inDock={inDock}
+						<PostActionRow
+							authenticated={viewer !== null}
 							like={like}
 							mine={mine}
+							onReply={inDock ? askForReply(post) : undefined}
 							post={post}
 							reactions={reactions}
+							replyHref={inDock ? "#reply" : href}
+							returnTo={href}
 						/>
 						<ReactionChips reactions={reactions} />
 					</>

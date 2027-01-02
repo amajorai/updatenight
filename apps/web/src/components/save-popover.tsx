@@ -6,7 +6,6 @@ import {
 	PopoverDrawerTrigger,
 } from "@updatenight/ui/components/popover-drawer";
 import { cn } from "@updatenight/ui/lib/utils";
-import { BookmarkIcon } from "lucide-react";
 import { useEffect, useRef, useState } from "react";
 import { toast } from "sonner";
 import { forgetKeptPagesAction } from "@/src/actions/kept-pages";
@@ -19,6 +18,7 @@ import {
 	toggleSave,
 	updateSaveCollections,
 } from "@/src/actions/save-actions";
+import { SaveMark } from "@/src/components/motion/save-mark";
 import {
 	type CollectionItem,
 	NewFolderButton,
@@ -66,6 +66,8 @@ interface SavePopoverProps {
 	size?: "sm" | "md" | "row";
 }
 
+const ICON_CLASS = { md: "size-5", row: "size-[22px]", sm: "size-4" };
+
 /**
  * The button's size, with at least 44px to tap on a touch screen. In a card
  * the area grows mostly to the left and up, so the menu beside it keeps its
@@ -73,7 +75,7 @@ interface SavePopoverProps {
  */
 const SIZE_CLASS = {
 	md: "relative size-10 pointer-coarse:after:absolute pointer-coarse:after:-inset-0.5",
-	row: "size-7 pointer-coarse:size-11",
+	row: "size-9 rounded-full text-foreground pointer-coarse:size-11",
 	sm: "relative size-8 pointer-coarse:after:absolute pointer-coarse:after:-inset-y-1.5 pointer-coarse:after:-right-0.5 pointer-coarse:after:-left-2.5",
 };
 
@@ -109,6 +111,8 @@ export function SavePopover({
 	);
 	const [saveError, setSaveError] = useState<SaveFailure | null>(null);
 	const [loading, setLoading] = useState(false);
+	/** The saves made here: each one lets the bookmark spring. */
+	const [saves, setSaves] = useState(0);
 	const [collectionUpdating, setCollectionUpdating] = useState(false);
 	const foldersChanged = useForgetOnClose(open || collectionUpdating);
 	const [newFolderMode, setNewFolderMode] = useState(false);
@@ -278,6 +282,7 @@ export function SavePopover({
 			await readSaved(null);
 			return;
 		}
+		setSaves((count) => count + 1);
 		if (isOfflineNow()) {
 			await saveForLater("save");
 		} else {
@@ -387,7 +392,6 @@ export function SavePopover({
 		setCreatingFolder(false);
 	};
 
-	const iconSize = size === "md" ? "size-5" : "size-4";
 	// Without a connection, or while a change waits, only the short panel shows.
 	const limited = Boolean(pendingSync) || !online;
 
@@ -398,11 +402,11 @@ export function SavePopover({
 				aria-label={getSaveButtonLabel(saved, name)}
 				className={cn(
 					"inline-flex shrink-0 items-center justify-center rounded-lg outline-none transition-colors focus-visible:ring-2 focus-visible:ring-ring",
-					SIZE_CLASS[size],
 					// The bookmark is Save and never red: red is for Like.
 					saved
 						? "text-foreground hover:bg-foreground/10"
 						: "text-muted-foreground hover:bg-foreground/10 hover:text-foreground",
+					SIZE_CLASS[size],
 					loading && "cursor-wait opacity-70",
 					className
 				)}
@@ -410,11 +414,7 @@ export function SavePopover({
 				disabled={loading}
 				onClick={(e) => e.stopPropagation()}
 			>
-				<BookmarkIcon
-					aria-hidden="true"
-					className={iconSize}
-					fill={saved ? "currentColor" : "none"}
-				/>
+				<SaveMark className={ICON_CLASS[size]} saved={saved} saves={saves} />
 			</PopoverDrawerTrigger>
 
 			<PopoverDrawerContent

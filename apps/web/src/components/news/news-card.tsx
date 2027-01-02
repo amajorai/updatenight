@@ -195,7 +195,7 @@ export function NewsCard({
 				</p>
 			)}
 			<StoryMark className="mt-2 px-0.5" story={story} />
-			<NewsRowActions id={story._id} />
+			<NewsRowActions story={story} />
 		</article>
 	);
 }
@@ -252,7 +252,7 @@ export function NewsLead({
 				)}
 				<StoryMeta className="mt-6" story={story} />
 				<StoryMark className="mt-1.5" story={story} />
-				<NewsRowActions id={story._id} />
+				<NewsRowActions story={story} />
 			</div>
 		</article>
 	);

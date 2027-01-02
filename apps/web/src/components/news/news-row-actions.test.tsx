@@ -53,6 +53,13 @@ describe("likes and replies in a news list", () => {
 		]) {
 			expect(html).toContain('aria-pressed="false"');
 			expect(html).toContain(REPLIES_HREF);
+			// Save stands right after Send, as under a post.
+			expect(html.indexOf(">Share</span>")).toBeGreaterThan(
+				html.indexOf(REPLIES_HREF)
+			);
+			expect(html.indexOf('aria-label="Save story"')).toBeGreaterThan(
+				html.indexOf(">Share</span>")
+			);
 			// The title still opens the source.
 			expect(html).toContain("https://someblog.example/post?ref=updatenight");
 		}
@@ -60,7 +67,7 @@ describe("likes and replies in a news list", () => {
 
 	test("a visitor comes back to the same list with its filters", () => {
 		search = "category=launch&page=2";
-		renderToStaticMarkup(<NewsRowActions id={STORY._id} />);
+		renderToStaticMarkup(<NewsRowActions story={STORY} />);
 		expect(given[0]).toMatchObject({
 			authenticated: false,
 			returnTo: "/news?category=launch&page=2",
@@ -70,7 +77,7 @@ describe("likes and replies in a news list", () => {
 
 	test("without filters the way back is the plain address", () => {
 		signedIn = true;
-		renderToStaticMarkup(<NewsRowActions id={STORY._id} />);
+		renderToStaticMarkup(<NewsRowActions story={STORY} />);
 		expect(given[0]).toMatchObject({ authenticated: true, returnTo: "/news" });
 	});
 });

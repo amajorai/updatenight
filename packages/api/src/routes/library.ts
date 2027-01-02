@@ -24,6 +24,7 @@ import {
 } from "../lib/save-states.ts";
 import { requireUserMiddleware } from "../middleware/guards.ts";
 import type { AppEnv } from "../types.ts";
+import { libraryItems } from "./library-item-routes.ts";
 
 const saveCheckQuery = personalEntryParam.partial().extend({
 	entryIds: z.string().max(MAX_SAVE_STATES_QUERY).optional(),
@@ -32,6 +33,7 @@ const saveCheckQuery = personalEntryParam.partial().extend({
 const library = new Hono<AppEnv>();
 
 library.use("*", requireUserMiddleware());
+library.route("/items", libraryItems);
 
 library.get("/", async (c) => {
 	const user = c.get("user") as { id: string };

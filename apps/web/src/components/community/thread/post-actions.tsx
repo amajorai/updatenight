@@ -23,19 +23,31 @@ import { ReplyIcon, ShareIcon } from "./action-icons";
 import { loginHref, postExcerpt } from "./thread-model";
 
 /**
- * A button under a post, a reply or a feed row (like, reply, share): close
- * to its neighbour, and a finger tall on a touch screen.
+ * A button under a post, a reply or a feed row (like, reply, share, save): a
+ * round one of 36px, and a finger wide and tall on a touch screen. A count
+ * beside the icon makes it longer.
  */
-export const POST_ACTION = "h-7 px-1 pointer-coarse:h-11 pointer-coarse:px-1.5";
+export const POST_ACTION =
+	"h-9 min-w-9 gap-1 rounded-full px-1.5 text-[15px] text-foreground pointer-coarse:h-11 pointer-coarse:min-w-11 pointer-coarse:px-2.5";
+
+/** The icon in such a button. */
+export const ACTION_ICON = "size-[22px]";
+
+/** The count beside the icon. */
+export const ACTION_COUNT = "font-semibold";
 
 /**
  * The line those buttons stand on. It starts a button's padding to the left,
  * so the first icon lines up with the text above it.
  */
 export const ROW_ACTIONS =
-	"mt-2.5 -ml-1 pointer-coarse:mt-2 pointer-coarse:-ml-1.5 flex items-center";
+	"mt-1.5 -ml-2 pointer-coarse:mt-1 pointer-coarse:-ml-3 flex flex-wrap items-center";
 
 export const QUIET = "text-foreground/60 hover:text-foreground";
+
+/** What stands after the buttons, smaller than they are: the views, the kind. */
+const FACT =
+	"gap-1 px-1.5 text-[13px] text-foreground/60 pointer-coarse:px-2.5";
 
 /**
  * The heart of a post: it answers the tap at once and the server's count
@@ -89,28 +101,42 @@ export function usePostLike(
 
 export type PostLike = ReturnType<typeof usePostLike>;
 
+/** What the heart shows, and what a press of it does. */
+export interface HeartState {
+	/** Left out while it is not known yet, so it does not roll up from zero. */
+	likeCount?: number;
+	liked: boolean;
+	toggle: () => void;
+}
+
 /** The heart. A press likes, unless the parts around it take the press over. */
 export function LikeButton({
 	className,
 	like,
 	...props
-}: { like: PostLike } & ComponentProps<"button">) {
+}: { like: HeartState } & ComponentProps<"button">) {
 	return (
 		<button
-			aria-label={likeLabel(like.likeCount)}
+			aria-label={likeLabel(like.likeCount ?? 0)}
 			aria-pressed={like.liked}
 			className={cn(
 				buttonVariants({ size: "sm", variant: "ghost" }),
 				POST_ACTION,
-				like.liked ? "text-rose-600 hover:text-rose-600" : QUIET,
 				className
 			)}
 			onClick={like.toggle}
+			// The count beside the heart is short: 1.2K. Here it is whole.
+			title={likeLabel(like.likeCount ?? 0)}
 			{...props}
 			type="button"
 		>
-			<LikeHeart className="size-4" liked={like.liked} />
-			<RollingCount value={like.likeCount} />
+			<LikeHeart
+				className={cn(ACTION_ICON, like.liked && "text-rose-600")}
+				liked={like.liked}
+			/>
+			{like.likeCount !== undefined && (
+				<RollingCount className={ACTION_COUNT} value={like.likeCount} />
+			)}
 		</button>
 	);
 }
@@ -130,14 +156,16 @@ export function ReplyLink({
 		<Link
 			className={cn(
 				buttonVariants({ size: "sm", variant: "ghost" }),
-				POST_ACTION,
-				QUIET
+				POST_ACTION
 			)}
 			href={href}
 			onClick={onOpen}
+			title={count ? `${count} ${count === 1 ? "reply" : "replies"}` : "Reply"}
 		>
-			<ReplyIcon className="size-4" />
-			{count !== undefined && <RollingCount value={count} />}
+			<ReplyIcon className={ACTION_ICON} />
+			{count !== undefined && (
+				<RollingCount className={ACTION_COUNT} value={count} />
+			)}
 			<span className="sr-only">
 				{count === 1 ? "reply" : "replies"}, open the thread
 			</span>
@@ -147,9 +175,9 @@ export function ReplyLink({
 
 /**
  * The eye with how often the post's page was opened. For a visitor it is
- * not a button: it sits in the row of the buttons with their size and
- * colour, and only once there is a view. For the post's author it is the
- * way to the post's stats (`statsHref`), shown from the first day on.
+ * not a button: it stands quietly after the buttons, and only once there is
+ * a view. For the post's author it is the way to the post's stats
+ * (`statsHref`), shown from the first day on.
  */
 export function ViewCount({
 	count,
@@ -172,9 +200,8 @@ export function ViewCount({
 			<Link
 				className={cn(
 					buttonVariants({ size: "sm", variant: "ghost" }),
-					POST_ACTION,
-					QUIET,
-					"shrink-0"
+					FACT,
+					"h-9 pointer-coarse:h-11 pointer-coarse:min-w-11 shrink-0 hover:text-foreground"
 				)}
 				href={statsHref}
 				title={`${label}. See the post's stats`}
@@ -190,8 +217,8 @@ export function ViewCount({
 	return (
 		<span
 			className={cn(
-				"inline-flex h-8 shrink-0 select-none items-center gap-1 whitespace-nowrap font-medium text-foreground/60 text-sm",
-				POST_ACTION
+				"inline-flex h-9 shrink-0 select-none items-center whitespace-nowrap font-medium max-sm:h-7",
+				FACT
 			)}
 			title={label}
 		>
@@ -202,19 +229,19 @@ export function ViewCount({
 }
 
 /**
- * The paper plane of a row's share menu, quiet like the buttons beside it,
- * and their size: the same clear edge, and a box of its own (`flex`), so no
- * line of text under it lifts it above the heart and the bubble.
+ * The paper plane of a row's share menu, as large as the buttons beside it,
+ * in a box of its own (`flex`), so no line of text under it lifts it above
+ * them.
  */
 const SHARE_TRIGGER = {
 	trigger: (
 		<>
-			<ShareIcon className="size-4" />
+			<ShareIcon className={ACTION_ICON} />
 			<span className="sr-only">Share</span>
 		</>
 	),
 	triggerClassName: cn(
-		"flex h-8 border border-transparent bg-transparent px-3 font-normal text-foreground/60 hover:bg-muted hover:text-foreground dark:hover:bg-muted/50",
+		"flex justify-center border border-transparent bg-transparent hover:bg-muted dark:hover:bg-muted/50",
 		POST_ACTION
 	),
 };

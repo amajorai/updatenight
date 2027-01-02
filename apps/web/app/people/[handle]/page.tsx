@@ -254,11 +254,13 @@ function ArticlesPanel({
 	articles,
 	handle,
 	own,
+	signedIn,
 	total,
 }: {
 	articles: CommunityPost[];
 	handle: string;
 	own: boolean;
+	signedIn: boolean;
 	total: number;
 }) {
 	return (
@@ -278,6 +280,7 @@ function ArticlesPanel({
 					handle={handle}
 					list="articles"
 					posts={articles}
+					signedIn={signedIn}
 					total={total}
 				/>
 			) : (
@@ -320,6 +323,7 @@ function personPanels(
 				articles={articles}
 				handle={handle}
 				own={own}
+				signedIn={viewer !== null}
 				total={counts.articles ?? 0}
 			/>
 		),
@@ -330,6 +334,7 @@ function personPanels(
 					handle={handle}
 					list="posts"
 					posts={posts}
+					signedIn={viewer !== null}
 					total={counts.posts}
 				/>
 			) : (

@@ -42,6 +42,7 @@ import { openAgentOnboarding } from "@/src/lib/agent-onboarding-events";
 import { signOutWithAlerts } from "@/src/lib/alerts";
 import { authClient } from "@/src/lib/auth-client";
 import { resetItemReactions } from "@/src/lib/item-reactions";
+import { resetItemSaves } from "@/src/lib/item-saves";
 import { forgetLiveState } from "@/src/lib/live-state";
 import { placeName } from "@/src/lib/names";
 import { purgeUserData } from "@/src/lib/offline/messages";
@@ -241,6 +242,7 @@ export function AccountMenu({
 							// Likes, saves and joins of this visitor are not the next one's.
 							forgetLiveState();
 							resetItemReactions();
+							resetItemSaves();
 							resetSavedLookup();
 							await purgeUserData();
 						},

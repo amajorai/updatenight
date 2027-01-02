@@ -28,7 +28,13 @@ const POST = {
 
 const page = (total: number) =>
 	renderToStaticMarkup(
-		<PersonPosts handle="ada" list="posts" posts={[POST]} total={total} />
+		<PersonPosts
+			handle="ada"
+			list="posts"
+			posts={[POST]}
+			signedIn
+			total={total}
+		/>
 	);
 
 describe("a person's posts", () => {
@@ -56,11 +62,38 @@ describe("a person's posts", () => {
 						],
 					},
 				]}
+				signedIn
 				total={1}
 			/>
 		);
 		expect(html).toContain('alt="My desk"');
 		expect(html.indexOf("My desk")).toBeLessThan(html.indexOf("Shipped"));
 		expect(page(1)).not.toContain("<img ");
+	});
+
+	test("have the buttons of the feed: like, comment, send and save", () => {
+		const html = page(1);
+		const at = [
+			'aria-label="Like, 1 like"',
+			"open the thread",
+			">Share</span>",
+			'aria-label="Save post"',
+		].map((mark) => html.indexOf(mark));
+		expect(at).not.toContain(-1);
+		expect(at).toEqual(at.toSorted((one, other) => one - other));
+	});
+
+	test("have no buttons while a post is held", () => {
+		const html = renderToStaticMarkup(
+			<PersonPosts
+				handle="ada"
+				list="posts"
+				posts={[{ ...POST, held: { reason: "link" } }]}
+				signedIn
+				total={1}
+			/>
+		);
+		expect(html).toContain("Shipped");
+		expect(html).not.toContain("data-action-row");
 	});
 });

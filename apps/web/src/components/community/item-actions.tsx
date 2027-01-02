@@ -1,12 +1,8 @@
 "use client";
 
-import { buttonVariants } from "@updatenight/ui/components/button";
-import { cn } from "@updatenight/ui/lib/utils";
 import { useRouter } from "next/navigation";
 import type { ReactNode } from "react";
 import { toast } from "sonner";
-import { LikeHeart } from "@/src/components/motion/like-heart";
-import { RollingCount } from "@/src/components/motion/rolling-count";
 import { ApiError, problemText } from "@/src/lib/api-error";
 import { recordSignal } from "@/src/lib/for-you-signals";
 import {
@@ -17,43 +13,39 @@ import {
 	setItemReaction,
 	useItemReaction,
 } from "@/src/lib/item-reactions";
-import { likeLabel } from "@/src/lib/like-label";
 import { useCountsOnScreen } from "@/src/lib/live-counts";
 import { postReplyCounts, useLiveState } from "@/src/lib/live-state";
 import { pressedLike, sendLike } from "@/src/lib/send-like";
 import type { ShareSubject } from "@/src/lib/share/captions";
-import {
-	ItemShareButton,
-	POST_ACTION,
-	ReplyLink,
-	ROW_ACTIONS,
-} from "./thread/post-actions";
+import { ActionRow } from "./thread/action-row";
+import { ItemSaveButton } from "./thread/item-save-button";
+import { ItemShareButton, ReplyLink } from "./thread/post-actions";
 import { loginHref, REPLIES_ID } from "./thread/thread-model";
 
 /**
- * Like and reply on a news story or a catalog entry, as on a post: the
- * heart with its count, and the reply bubble with its count, which opens
- * the replies on the item's own page. Saved on the server against the
- * story or entry. Given a `share` subject, a share button follows; `end`
- * stands last in the row (Save, on a tool).
+ * The buttons of a news story or a catalog entry, the same as on a post: the
+ * heart with its count, the reply bubble with its count, which opens the
+ * replies on the item's own page, share (given a `share` subject) and save.
+ * Saved on the server against the story or entry. A story has its save
+ * button here; an entry brings its own as `save`, with the folders.
  */
 export function ItemActions({
 	authenticated,
-	end,
 	href,
 	id,
 	returnTo = "/",
+	save,
 	share,
 	type,
 }: {
 	authenticated: boolean;
-	/** What stands at the end of the row, after the share button. */
-	end?: ReactNode;
 	/** The item's own page, where its replies are. */
 	href: string;
 	id: string;
 	/** Where a visitor comes back to after signing in to like. */
 	returnTo?: string;
+	/** The save button of an entry. */
+	save?: ReactNode;
 	/** What the share button shares; no button without it. */
 	share?: ShareSubject;
 	type: ReactionItemType;
@@ -99,35 +91,30 @@ export function ItemActions({
 	}
 
 	return (
-		// Over the row's link, so the buttons take their own taps; with the
-		// share menu open, over the reply bar and the tab bar too.
-		<div
-			className={cn("relative z-[1] has-[details[open]]:z-50", ROW_ACTIONS)}
+		<ActionRow
+			comment={
+				<ReplyLink
+					count={replyCount}
+					href={`${href}#${REPLIES_ID}`}
+					onOpen={() => recordSignal("open", { id, type })}
+				/>
+			}
+			like={{ likeCount: summary?.likeCount, liked, toggle: toggleLike }}
 			ref={onScreen}
-		>
-			<button
-				aria-label={likeLabel(likeCount)}
-				aria-pressed={liked}
-				className={cn(
-					buttonVariants({ size: "sm", variant: "ghost" }),
-					POST_ACTION,
-					liked
-						? "text-rose-600 hover:text-rose-600"
-						: "text-foreground/60 hover:text-foreground"
-				)}
-				onClick={toggleLike}
-				type="button"
-			>
-				<LikeHeart className="size-4" liked={liked} />
-				{summary && <RollingCount value={likeCount} />}
-			</button>
-			<ReplyLink
-				count={replyCount}
-				href={`${href}#${REPLIES_ID}`}
-				onOpen={() => recordSignal("open", { id, type })}
-			/>
-			{share && <ItemShareButton subject={share} />}
-			{end}
-		</div>
+			save={
+				type === "news" ? (
+					<ItemSaveButton
+						authenticated={authenticated}
+						id={id}
+						noun="story"
+						returnTo={returnTo}
+						type="news"
+					/>
+				) : (
+					save
+				)
+			}
+			send={share && <ItemShareButton subject={share} />}
+		/>
 	);
 }

@@ -17,10 +17,8 @@ import { TAG } from "@/src/components/gallery/gallery-classes";
 import { HoverPreview } from "@/src/components/hover-cards/hover-preview";
 import { TimeAgo } from "@/src/components/time-ago";
 import { postPagePath } from "@/src/lib/articles";
-import { postStatsPath } from "@/src/lib/follows";
 import { recordSignal, useCardSignals } from "@/src/lib/for-you-signals";
-import { useCountsOnScreen } from "@/src/lib/live-counts";
-import { gonePosts, postReplyCounts, useLiveState } from "@/src/lib/live-state";
+import { gonePosts, useLiveState } from "@/src/lib/live-state";
 import { isOwnHandle, useOwnHandle } from "@/src/lib/own-handle";
 import { hashtagsOf } from "@/src/lib/post-markdown";
 import type { CardFeedbackSurface } from "@/src/lib/self-library";
@@ -34,15 +32,10 @@ import { PostMedia } from "./photo-grid/post-media";
 import { PostBody } from "./post-body";
 import { EditedLabel } from "./post-history/edited-label";
 import { POST_TYPE_LABELS } from "./post-type-labels";
-import { HeartButton } from "./reactions/heart-button";
 import { ReactionChips } from "./reactions/reaction-chips";
 import { usePostReactions } from "./reactions/use-post-reactions";
-import {
-	ReplyLink,
-	ROW_ACTIONS,
-	usePostLike,
-	ViewCount,
-} from "./thread/post-actions";
+import { PostActionRow } from "./thread/action-row";
+import { usePostLike } from "./thread/post-actions";
 import { PostMenu } from "./thread/post-menu";
 
 /** A post longer than this, in letters or in lines, starts folded. */
@@ -154,9 +147,6 @@ function PostCard({
 	const mine = isOwnHandle(useOwnHandle(), initialPost.author.handle);
 	const [expanded, setExpanded] = useState(false);
 	const path = postPagePath(initialPost);
-	const replyCount =
-		useLiveState(postReplyCounts, initialPost.id) ?? initialPost.replyCount;
-	const onScreen = useCountsOnScreen(`post:${initialPost.id}`);
 	const loadedReply = initialPost.topReply ?? null;
 	const replyGone = useLiveState(gonePosts, loadedReply?.id ?? "");
 	const topReply = replyGone ? null : loadedReply;
@@ -292,23 +282,19 @@ function PostCard({
 
 					<PostTags tags={extraTags} />
 
-					<div className={ROW_ACTIONS} ref={onScreen}>
-						<HeartButton like={like} reactions={reactions} />
-						<ReplyLink
-							count={replyCount}
-							href={path}
-							onOpen={() =>
-								recordSignal("open", { id: initialPost.id, type: "post" })
-							}
-						/>
-						<ViewCount
-							count={initialPost.viewCount}
-							statsHref={mine ? postStatsPath(initialPost.id) : undefined}
-						/>
-						<span className="ml-auto text-[12.5px] text-foreground/60">
-							{typeLabel}
-						</span>
-					</div>
+					<PostActionRow
+						authenticated={authenticated}
+						kind={typeLabel}
+						like={like}
+						mine={mine}
+						onReply={() =>
+							recordSignal("open", { id: initialPost.id, type: "post" })
+						}
+						post={initialPost}
+						reactions={reactions}
+						replyHref={path}
+						returnTo="/"
+					/>
 					<ReactionChips reactions={reactions} />
 					<MoreLikeThisNote className="mt-1" feedback={feedback} />
 				</div>

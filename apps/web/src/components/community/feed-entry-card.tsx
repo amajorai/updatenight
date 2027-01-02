@@ -110,8 +110,8 @@ function entryPhotos(entry: DiscoveryEntry): {
  * GitHub's own card, the repo tile. An entry whose source was read for videos
  * too shows those first, playing. Then its tagline.
  * The whole row opens its page; a picture opens whole in the viewer; the
- * "..." takes "Not interested" and "More like this". Under it the heart is
- * Like, and the bookmark at the far right is Save.
+ * "..." takes "Not interested" and "More like this". Under it stand
+ * the same buttons as under a post: like, reply, share and save.
  */
 export function FeedEntryCard({
 	authenticated,
@@ -229,16 +229,11 @@ export function FeedEntryCard({
 				{authenticated !== undefined && (
 					<ItemActions
 						authenticated={authenticated}
-						end={
-							<SavePopover
-								className="-mr-1.5 pointer-coarse:-mr-3.5 ml-auto"
-								entryId={entry._id}
-								name={entry.name}
-								size="row"
-							/>
-						}
 						href={entryHref(entry)}
 						id={entry._id}
+						save={
+							<SavePopover entryId={entry._id} name={entry.name} size="row" />
+						}
 						share={share}
 						type="entry"
 					/>

@@ -1,5 +1,6 @@
 "use client";
 
+import type { SavedItemsPage } from "@updatenight/types";
 import { Button } from "@updatenight/ui/components/button";
 import { useConfirm } from "@updatenight/ui/components/confirm-dialog";
 import { EmptyState } from "@updatenight/ui/components/empty";
@@ -29,6 +30,7 @@ import { placeName } from "@/src/lib/names";
 import { createCollectionAction, deleteCollectionAction } from "./actions";
 import { chosenFolder, folderHref, UNSORTED } from "./folder-address";
 import { pagesIn, withoutFolder, withoutPage } from "./folder-counts";
+import { LibraryItemsSection, useSavedItems } from "./library-items";
 import { LibraryPagesSection } from "./library-pages";
 import type {
 	CollectionItem,
@@ -69,6 +71,8 @@ function chipClass(on: boolean): string {
 interface Props {
 	authenticated: boolean;
 	initialCollections: CollectionItem[];
+	/** The saved posts and stories, null when they did not load. */
+	items: SavedItemsPage | null;
 	/** How many of those pages each folder holds. */
 	pageCounts: PageCounts;
 	/** The pages of the browser extension, null when they did not load. */
@@ -84,7 +88,7 @@ function LibraryUnauthenticated() {
 			<EmptyState
 				action={<SignInLink className={PRIMARY_ACTION} />}
 				className="bg-frame"
-				description="Sign in to save tools, skills, MCP servers and component pages in one place."
+				description="Sign in to keep tools, skills, posts and news stories in one place."
 				icon={<Bookmark aria-hidden="true" className="size-5" />}
 				title="Nothing saved here yet"
 			/>
@@ -96,7 +100,7 @@ function LibraryEmpty({
 	inFolder,
 	hasPages,
 }: {
-	/** Whether saved pages are listed above, of the folder in a folder. */
+	/** Whether saved pages or posts are listed above. */
 	hasPages: boolean;
 	inFolder: boolean;
 }) {
@@ -122,7 +126,7 @@ function LibraryEmpty({
 				</Link>
 			}
 			className="bg-frame"
-			description="Save tools, skills and MCP servers with the bookmark button to find them here."
+			description="Save tools, skills, posts and stories with the bookmark button to find them here."
 			icon={<Bookmark aria-hidden="true" className="size-5" />}
 			title={hasPages ? "No directory saves yet" : "Nothing saved yet"}
 		/>
@@ -142,19 +146,18 @@ function LibraryFailed() {
 	);
 }
 
-interface ContentProps {
-	initialCollections: CollectionItem[];
-	pageCounts: PageCounts;
-	pages: LibraryPages | null;
+type ContentProps = Omit<Props, "authenticated" | "saves"> & {
 	saves: SavedEntry[];
-}
+};
 
 function LibraryContent({
 	saves,
 	initialCollections,
+	items,
 	pageCounts: initialCounts,
 	pages,
 }: ContentProps) {
+	const savedItems = useSavedItems(items);
 	const hasPages = pages !== null && pages.items.length > 0;
 	const { confirm, dialog } = useConfirm();
 	const [collections, setCollections] =
@@ -266,6 +269,9 @@ function LibraryContent({
 	};
 
 	const discoveryItems = filteredSaves.map(toDiscoveryEntry);
+	// Pages, posts or stories are listed above the tools and skills.
+	const hasOthers = hasPages || savedItems.total > 0;
+	const listTitle = hasOthers ? "Saved from the directory" : "Saved";
 
 	return (
 		<DiscoveryShell defaultCentered defaultMode="grid" storageKey="library">
@@ -293,6 +299,9 @@ function LibraryContent({
 							/>
 						</div>
 					) : null}
+					{activeCollection === null && (
+						<LibraryItemsSection saved={savedItems} />
+					)}
 					<ListPlace key={activeCollection} />
 
 					<div className="mb-6 flex flex-wrap items-center gap-1.5">
@@ -304,7 +313,7 @@ function LibraryContent({
 						>
 							All
 							<span className="opacity-60">
-								{saves.length + pagesIn(pageCounts, null)}
+								{saves.length + pagesIn(pageCounts, null) + savedItems.total}
 							</span>
 						</Button>
 
@@ -426,16 +435,16 @@ function LibraryContent({
 					{discoveryItems.length === 0 ? (
 						<LibraryEmpty
 							hasPages={
-								hasPages &&
-								(activeCollection === null ||
-									pagesIn(pageCounts, activeCollection) > 0)
+								activeCollection === null
+									? hasOthers
+									: hasPages && pagesIn(pageCounts, activeCollection) > 0
 							}
 							inFolder={activeCollection !== null}
 						/>
 					) : (
 						<DiscoveryRow
 							items={discoveryItems}
-							title={hasPages ? "Saved from the directory" : "Saved"}
+							title={listTitle}
 							viewMode={viewMode}
 						/>
 					)}
@@ -446,25 +455,12 @@ function LibraryContent({
 	);
 }
 
-export function LibraryClient({
-	authenticated,
-	saves,
-	initialCollections,
-	pageCounts,
-	pages,
-}: Props) {
+export function LibraryClient({ authenticated, saves, ...content }: Props) {
 	if (!authenticated) {
 		return <LibraryUnauthenticated />;
 	}
 	if (saves === null) {
 		return <LibraryFailed />;
 	}
-	return (
-		<LibraryContent
-			initialCollections={initialCollections}
-			pageCounts={pageCounts}
-			pages={pages}
-			saves={saves}
-		/>
-	);
+	return <LibraryContent {...content} saves={saves} />;
 }

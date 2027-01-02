@@ -18,6 +18,7 @@ describe("Saved", () => {
 			<LibraryClient
 				authenticated
 				initialCollections={[]}
+				items={{ items: [], nextBefore: null, total: 0 }}
 				pageCounts={{ byFolder: {}, unfiled: 0 }}
 				pages={null}
 				saves={null}

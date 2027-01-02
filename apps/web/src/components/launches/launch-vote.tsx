@@ -4,7 +4,11 @@ import { buttonVariants } from "@updatenight/ui/components/button";
 import { cn } from "@updatenight/ui/lib/utils";
 import { useRouter } from "next/navigation";
 import { toast } from "sonner";
-import { POST_ACTION } from "@/src/components/community/thread/post-actions";
+import {
+	ACTION_COUNT,
+	ACTION_ICON,
+	POST_ACTION,
+} from "@/src/components/community/thread/post-actions";
 import { loginHref } from "@/src/components/community/thread/thread-model";
 import { LikeHeart } from "@/src/components/motion/like-heart";
 import { RollingCount } from "@/src/components/motion/rolling-count";
@@ -53,16 +57,16 @@ export function LaunchVote({
 			aria-pressed={vote.liked}
 			className={cn(
 				buttonVariants({ size: "sm", variant: "ghost" }),
-				POST_ACTION,
-				vote.liked
-					? "text-rose-600 hover:text-rose-600"
-					: "text-foreground/60 hover:text-foreground"
+				POST_ACTION
 			)}
 			onClick={toggle}
 			type="button"
 		>
-			<LikeHeart className="size-4" liked={vote.liked} />
-			<RollingCount value={vote.likeCount} />
+			<LikeHeart
+				className={cn(ACTION_ICON, vote.liked && "text-rose-600")}
+				liked={vote.liked}
+			/>
+			<RollingCount className={ACTION_COUNT} value={vote.likeCount} />
 			<span className="sr-only">{vote.likeCount === 1 ? "vote" : "votes"}</span>
 		</button>
 	);

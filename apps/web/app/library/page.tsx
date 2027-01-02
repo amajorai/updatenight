@@ -1,4 +1,8 @@
-import type { CatalogEntryKind, ComponentPreview } from "@updatenight/types";
+import type {
+	CatalogEntryKind,
+	ComponentPreview,
+	SavedItemsPage,
+} from "@updatenight/types";
 import type { Metadata } from "next";
 
 import { getServerSession } from "@/src/lib/auth-server";
@@ -13,6 +17,7 @@ import { serverFetch } from "@/src/lib/server-api";
 import { NO_PAGE_COUNTS, toPageCounts } from "./folder-counts";
 import { LibraryClient } from "./library-client";
 import { listPagesAction } from "./pages-actions";
+import { NO_SAVED_ITEMS, SAVED_ITEMS_PART } from "./saved-items-part";
 import type {
 	CollectionItem,
 	LibraryPages,
@@ -115,6 +120,17 @@ async function fetchSavedPages(): Promise<LibraryPages | null> {
 		: null;
 }
 
+/** The first saved posts and stories; null when the call fails. */
+async function fetchSavedItems(): Promise<SavedItemsPage | null> {
+	try {
+		return await serverFetch<SavedItemsPage>(
+			`/api/library/items?limit=${SAVED_ITEMS_PART}`
+		);
+	} catch {
+		return null;
+	}
+}
+
 /** How many saved pages the folders hold. Saved works without it too. */
 async function fetchPageCounts(): Promise<PageCounts> {
 	try {
@@ -132,6 +148,7 @@ export default async function LibraryPage() {
 			<LibraryClient
 				authenticated={false}
 				initialCollections={[]}
+				items={NO_SAVED_ITEMS}
 				pageCounts={NO_PAGE_COUNTS}
 				pages={NO_PAGES}
 				saves={[]}
@@ -139,16 +156,18 @@ export default async function LibraryPage() {
 		);
 	}
 
-	const [library, pages, pageCounts] = await Promise.all([
+	const [library, pages, pageCounts, items] = await Promise.all([
 		fetchLibraryData(),
 		fetchSavedPages(),
 		fetchPageCounts(),
+		fetchSavedItems(),
 	]);
 
 	return (
 		<LibraryClient
 			authenticated={true}
 			initialCollections={library?.collections ?? []}
+			items={items}
 			pageCounts={pageCounts}
 			pages={pages}
 			saves={library?.saves ?? null}

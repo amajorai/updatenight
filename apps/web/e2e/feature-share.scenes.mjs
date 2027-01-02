@@ -154,10 +154,19 @@ async function openShareSheet({ open, page, path }) {
 		.click();
 	const sheet = page.locator("[data-share-drawer] > [data-slot=drawer-card]");
 	await sheet.waitFor();
-	await page.waitForTimeout(500);
-	const box = await sheet.boundingBox();
 	const { height, width } = page.viewportSize();
-	if (box.y < 0 || box.y + box.height > height || box.width < width / 2) {
+	const isOn = (box) =>
+		box && box.y >= 0 && box.y + box.height <= height && box.width >= width / 2;
+	// A busy machine starts the slide late; a sheet that stays away still fails.
+	let box = null;
+	for (let tries = 0; tries < 20 && !isOn(box); tries++) {
+		await page.waitForTimeout(250);
+		box = await sheet.boundingBox();
+	}
+	// On the screen, and it stays there.
+	await page.waitForTimeout(500);
+	box = await sheet.boundingBox();
+	if (!isOn(box)) {
 		throw new Error(`the share sheet is at ${JSON.stringify(box)}`);
 	}
 }

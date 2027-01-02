@@ -149,10 +149,14 @@ export const scenes = [
 				.getByRole("button", { exact: true, name: "Medium" })
 				.click();
 			await search(page).fill("waving hand");
+			// A reload must not meet the closing drawer or the request on its way.
+			const kept = page.waitForResponse(/\/reactions$/);
 			await picker(page)
 				.getByRole("button", { exact: true, name: "waving hand" })
 				.click();
 			await chipIs(post, "👋🏽", 1, true);
+			await gone(picker(page));
+			await kept;
 			await page.reload();
 			await chipIs(post, "👋🏽", 1, true);
 			await adder(post).click();
@@ -195,19 +199,28 @@ export const scenes = [
 			await page.keyboard.press("ArrowRight");
 			await page.keyboard.press("ArrowRight");
 			await shot("keyboard-1-second-reaction");
-			await page.keyboard.press("Enter");
-			await chipIs(post, FIRE, 1, true);
+			// A second press while the tray closes does not take it back.
+			await page.evaluate(() => {
+				const picked = document.activeElement;
+				picked.click();
+				requestAnimationFrame(() => picked.click());
+			});
 			// The way back goes to the button that opened it.
+			const isBack = () =>
+				assertSoon(async () => {
+					const label = await page.evaluate(() =>
+						document.activeElement?.getAttribute("aria-label")
+					);
+					assert.equal(label, "Add reaction");
+				});
+			await gone(tray(page));
+			await isBack();
+			await chipIs(post, FIRE, 1, true);
 			await page.keyboard.press("Enter");
 			await tray(page).waitFor();
 			await page.keyboard.press("Escape");
 			await gone(tray(page));
-			await assertSoon(async () => {
-				const label = await page.evaluate(() =>
-					document.activeElement?.getAttribute("aria-label")
-				);
-				assert.equal(label, "Add reaction");
-			});
+			await isBack();
 			// The heart itself still likes by keyboard.
 			await heart(post).focus();
 			await page.keyboard.press("Enter");

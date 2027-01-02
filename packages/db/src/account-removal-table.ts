@@ -242,6 +242,7 @@ export const ACCOUNT_DATA: Readonly<Record<string, AccountDataRule>> = {
 		keep: "A save in the library of a team belongs to the team.",
 		remove: [{ field: "userId", where: { organizationId: null } }],
 	},
+	SavedItem: own("saveditems"),
 	ScrapeJob: nothing("scrapejobs"),
 	SearchQuota: own("searchquotas", "userOrSession"),
 	SecurityAdvisory: nothing("securityadvisories"),

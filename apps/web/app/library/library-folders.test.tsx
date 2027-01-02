@@ -46,6 +46,7 @@ function savedAt(query: string): string {
 		<LibraryClient
 			authenticated
 			initialCollections={[WORK, LATER]}
+			items={{ items: [], nextBefore: null, total: 0 }}
 			pageCounts={{ byFolder: { [WORK._id]: 4 }, unfiled: 3 }}
 			pages={PAGES}
 			saves={[]}

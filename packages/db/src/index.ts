@@ -202,6 +202,11 @@ export { Referral, ReferralCode } from "./models/referral.model.ts";
 export type { ReportRecord } from "./models/report.model.ts";
 export { Report } from "./models/report.model.ts";
 export { Save } from "./models/save.model.ts";
+export type { SavedItemRecord } from "./models/saved-item.model.ts";
+export {
+	SAVED_ITEM_TYPES,
+	SavedItem,
+} from "./models/saved-item.model.ts";
 export { ScrapeJob } from "./models/scrape-job.model.ts";
 export type {
 	SecurityAdvisoryRecord,
