@@ -4,6 +4,7 @@ import { docsSitemapPaths } from "@/src/docs/lib/sitemap-paths";
 import { source } from "@/src/docs/lib/source";
 import { ADS_ENABLED } from "@/src/lib/ads-flag";
 import { loadOpenCommunityPaths } from "@/src/lib/community-sections-data";
+import { loadCommunitySitemap } from "@/src/lib/community-sitemap";
 import { isNewsletterPublic } from "@/src/lib/newsletter-public";
 import { loadSecuritySitemap } from "@/src/lib/security-data";
 import {
@@ -41,7 +42,8 @@ async function sitemapPaths(id: string): Promise<SitemapPath[]> {
 		return [];
 	}
 	if (parsed.kind === "static") {
-		// The community sections that have enough real entries to be indexed,
+		// The community sections that have enough real entries to be indexed
+		// with the stacks and projects in them,
 		// and the newsletter and its issues only while the newsletter is
 		// public. A rebuild of this file (hourly) follows a change of the
 		// switch. The security incidents page is in only while it has one.
@@ -52,6 +54,7 @@ async function sitemapPaths(id: string): Promise<SitemapPath[]> {
 		]);
 		return [
 			...staticSitemapPaths(ADS_ENABLED, community),
+			...(await loadCommunitySitemap(community)),
 			...newsletter,
 			...security,
 			...docsSitemapPaths(source.getPages()),

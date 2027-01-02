@@ -1,8 +1,4 @@
-import {
-	githubRepoFromImage,
-	isGithubCardCopy,
-	RepoTile,
-} from "@updatenight/ui/components/entry-card-media";
+import { RepoTile } from "@updatenight/ui/components/entry-card-media";
 import Link from "next/link";
 import type { ReactNode } from "react";
 import { EntryHeader } from "@/src/components/entry-page/entry-header";
@@ -18,6 +14,7 @@ import { PAGE_FRAME, PAGE_TOP } from "@/src/components/page-shell";
 import { EntrySecurity } from "@/src/components/security/entry-security";
 import { agentInstallOptions } from "@/src/lib/agents/registry";
 import { directoryHref } from "@/src/lib/directory";
+import { entryMedia } from "@/src/lib/entry-media";
 import type { EntryDetail } from "@/src/lib/fetch-entry-detail";
 import { outboundRel } from "@/src/lib/seo/links";
 import { InstallOptions, installNote } from "./install-options";
@@ -48,12 +45,9 @@ function Prose({ children, title }: { children: ReactNode; title: string }) {
 
 /** Its own screenshots, else the tile of its GitHub repository. */
 function Pictures({ entry }: { entry: EntryDetail }) {
-	const all = [entry.ogImage, ...(entry.screenshots ?? [])].filter(
-		(src): src is string => Boolean(src)
-	);
-	const own = all.filter(
-		(src) => !(githubRepoFromImage(src) || isGithubCardCopy(src))
-	);
+	const own = entryMedia(entry)
+		.filter(({ kind }) => kind === "image")
+		.map(({ url }) => url);
 	const repo = entry.github?.repo;
 	const tile = repo ? (
 		<div className="h-40 overflow-hidden rounded-3xl sm:h-56">

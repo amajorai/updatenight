@@ -153,10 +153,6 @@ function Showcase({ entry }: { entry: EntryDetail }) {
 		...(entry.ogImage ? [entry.ogImage] : []),
 		...(entry.screenshots ?? []),
 	];
-	// GitHub's preview card, or our stored copy of it, is not a real picture.
-	const isCard = (src: string) =>
-		Boolean(githubRepoFromImage(src)) || isGithubCardCopy(src);
-	const real = all.filter((src) => !isCard(src));
 	const repo =
 		all.map((src) => githubRepoFromImage(src)).find(Boolean) ??
 		(all.some(isGithubCardCopy) ? entry.github?.repo : undefined);
@@ -180,6 +176,8 @@ function Showcase({ entry }: { entry: EntryDetail }) {
 			</div>
 		);
 	}
+	// Without GitHub's preview cards, and no picture twice.
+	const real = entryMedia(entry).map(({ url }) => url);
 	if (real.length === 0) {
 		return banner;
 	}
