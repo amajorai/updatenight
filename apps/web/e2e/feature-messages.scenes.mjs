@@ -205,6 +205,42 @@ export const scenes = [
 	},
 	{
 		as: "dee",
+		// Who scrolled up to read is not pulled away (#342).
+		name: "scrolled-up",
+		play: async ({ open, page, shot, site }) => {
+			startOver(site);
+			const { dee, eli } = site.people;
+			const lines = Array.from(
+				{ length: 30 },
+				(_, line) => `Line ${line + 1}.`
+			);
+			const id = await talk(eli, dee, lines);
+			aMinuteApart(id);
+			await open(`/messages/${id}`);
+			await inSight(page, "Line 30.");
+			await log(page)
+				.getByText("Line 5.", { exact: true })
+				.scrollIntoViewIfNeeded();
+			const before = await topOf(page, "Line 5.");
+			const stays = async (when) => {
+				const moved = (await topOf(page, "Line 5.")) - before;
+				must(Math.abs(moved) < 4, `${when} moves the page by ${moved}`);
+			};
+			await answer(eli, id, "One more thing.");
+			await log(page).getByText("One more thing.").waitFor();
+			await stays("a new message");
+			await field(page, ELI).fill(LONG);
+			await stays("a long text in the field");
+			await shot("scrolled-up-1-left-alone");
+			await field(page, ELI).fill("Back at the end.");
+			await page.getByRole("button", { exact: true, name: "Send" }).click();
+			await page.getByText("Sending…").waitFor({ state: "hidden" });
+			await inSight(page, "Back at the end.");
+			await shot("scrolled-up-2-sent");
+		},
+	},
+	{
+		as: "dee",
 		// A page with a service worker sends past `route` in WebKit.
 		context: { serviceWorkers: "block" },
 		name: "not-sent",

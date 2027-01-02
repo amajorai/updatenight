@@ -153,7 +153,13 @@ export const scenes = [
 				lane: "free", likedBy: [], openFor: "nobody", ownerId: "nobody",
 				place: 10, projectId: "nobody", status: "scheduled" })`);
 			await page.getByRole("button", { name: "Schedule launch" }).click();
-			await page.getByText("The free places of this day are taken").waitFor();
+			const note = page.getByRole("alert").filter({ hasText: "is full now." });
+			await note.waitFor();
+			// It names the day that the next press takes.
+			const next = await page
+				.getByLabel("Launch day")
+				.evaluate((list) => list.selectedOptions[0].text.split(",")[0]);
+			await note.filter({ hasText: `${next} is chosen instead.` }).waitFor();
 			// The list of days no longer offers the place that is gone.
 			await page
 				.locator(`option[value="${LAST_PLACE_DAY}"]`)

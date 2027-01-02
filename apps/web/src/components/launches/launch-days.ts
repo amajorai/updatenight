@@ -27,6 +27,19 @@ export function laneOf(
 	return paid && places.paidLeft > 0 ? "paid" : null;
 }
 
+/**
+ * The chosen day. When it filled up meanwhile, the next day with a place, or
+ * the first one when there is none after it.
+ */
+export function openDay(
+	days: readonly LaunchDayPlaces[],
+	chosen: string | undefined,
+	paid: boolean
+): LaunchDayPlaces | undefined {
+	const open = days.filter((places) => laneOf(places, paid));
+	return open.find((places) => places.day >= (chosen ?? "")) ?? open[0];
+}
+
 /** The text of one day in the list of days to choose from. */
 export function dayOptionLabel(places: LaunchDayPlaces, paid: boolean): string {
 	const lane = laneOf(places, paid);

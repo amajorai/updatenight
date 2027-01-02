@@ -237,6 +237,34 @@ export const scenes = [
 	{
 		as: "ada",
 		context: NO_WORKER,
+		// Safari does not give a pressed button the focus, and the choices under
+		// the text only show while something in the composer has it (#345).
+		name: "pressed-slowly",
+		play: async ({ open, page, shot, stamp }) => {
+			await open("/");
+			const dock = await write(page, `By hand, ${stamp}`);
+			const button = dock.getByRole("button", { name: "Add photos" });
+			const asked = page.waitForEvent("filechooser");
+			await button.click({ delay: 900 });
+			const chooser = await asked;
+			await chooser.setFiles([file(0)]);
+			await uploaded(dock, 1);
+			await button.waitFor();
+			await page.keyboard.type(" and still writing");
+			await editorOf(dock)
+				.filter({ hasText: `By hand, ${stamp} and still writing` })
+				.waitFor();
+			await shot("pressed-slowly");
+			await editorOf(dock).click();
+			await page.keyboard.press("ControlOrMeta+a");
+			await page.keyboard.press("Delete");
+			await dock.getByRole("button", { name: "Remove photo 1" }).click();
+			await strip(dock).waitFor({ state: "detached" });
+		},
+	},
+	{
+		as: "ada",
+		context: NO_WORKER,
 		name: "drop-and-draft",
 		play: async ({ open, page, shot, stamp }) => {
 			await open("/");

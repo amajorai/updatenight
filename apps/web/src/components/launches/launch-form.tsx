@@ -20,7 +20,7 @@ import {
 	PANEL,
 	PANEL_ACTION_SOLID,
 } from "@/src/components/gallery/gallery-classes";
-import { dayOptionLabel, laneOf, launchDayLabel } from "./launch-days";
+import { dayOptionLabel, laneOf, launchDayLabel, openDay } from "./launch-days";
 
 const LABEL = "mb-1.5 block font-medium text-[13.5px] text-foreground";
 
@@ -46,9 +46,7 @@ export function LaunchForm({
 	const projectId =
 		projects.find((project) => project.id === chosenProject)?.id ??
 		projects[0]?.id;
-	const places =
-		days.find((item) => item.day === chosenDay && laneOf(item, paid)) ??
-		days.find((item) => laneOf(item, paid));
+	const places = openDay(days, chosenDay, paid);
 	const lane = places ? laneOf(places, paid) : null;
 
 	if (!(projectId && places && lane)) {
@@ -60,6 +58,12 @@ export function LaunchForm({
 	}
 
 	const { day } = places;
+	// The day filled up while the form was open: say which one, and which day the
+	// next press takes.
+	const problem =
+		error && chosenDay && chosenDay !== day
+			? `${launchDayLabel(chosenDay)} is full now. ${launchDayLabel(day)} is chosen instead.`
+			: error;
 
 	function submit(event: FormEvent) {
 		event.preventDefault();
@@ -67,6 +71,7 @@ export function LaunchForm({
 			return;
 		}
 		setError(undefined);
+		setDay(day);
 		startTransition(async () => {
 			if (lane === "paid") {
 				const result = await payForLaunchAction(projectId, day);
@@ -115,7 +120,10 @@ export function LaunchForm({
 					className="w-full"
 					disabled={pending}
 					id="launch-day"
-					onChange={(event) => setDay(event.target.value)}
+					onChange={(event) => {
+						setDay(event.target.value);
+						setError(undefined);
+					}}
 					value={day}
 				>
 					{days.map((item) => (
@@ -148,9 +156,9 @@ export function LaunchForm({
 					before you pay.
 				</p>
 			)}
-			{error && (
+			{problem && (
 				<p className="text-[13.5px] text-destructive" role="alert">
-					{error}
+					{problem}
 				</p>
 			)}
 			<button

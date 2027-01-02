@@ -1,6 +1,12 @@
 import { describe, expect, test } from "bun:test";
 import type { OwnLaunch } from "@updatenight/types/launches";
-import { dayOptionLabel, isOpenLaunch, laneOf, moveDays } from "./launch-days";
+import {
+	dayOptionLabel,
+	isOpenLaunch,
+	laneOf,
+	moveDays,
+	openDay,
+} from "./launch-days";
 
 const DAY = "2027-01-01";
 const places = (freeLeft: number, paidLeft: number, day = DAY) => ({
@@ -34,6 +40,20 @@ describe("the days to choose from", () => {
 			", 2 paid places left"
 		);
 		expect(dayOptionLabel(places(0, 2), false)).toEndWith(", full");
+	});
+
+	test("go on to the next day with a place when the chosen one is full", () => {
+		const days = [
+			places(1, 0),
+			places(0, 1, "2027-01-02"),
+			places(2, 2, "2027-01-03"),
+		];
+		expect(openDay(days, undefined, false)?.day).toBe(DAY);
+		expect(openDay(days, "2027-01-03", false)?.day).toBe("2027-01-03");
+		expect(openDay(days, "2027-01-02", false)?.day).toBe("2027-01-03");
+		expect(openDay(days, "2027-01-02", true)?.day).toBe("2027-01-02");
+		expect(openDay(days, "2027-01-04", false)?.day).toBe(DAY);
+		expect(openDay([places(0, 1)], DAY, false)).toBeUndefined();
 	});
 
 	test("move a launch to a place of its own kind on another day", () => {
