@@ -25,7 +25,7 @@ const HERS = /saved my morning|wren.finder/i;
 /** By a key that no other feature uses: they share the people of the site. */
 const PEOPLE = {
 	finder: ["Wren Finder", "wren-finder"],
-	pia: ["Pia Plenty", "pia-plenty"],
+	plenty: ["Pia Plenty", "pia-plenty"],
 	quiet: ["Otis Quiet", "otis-quiet"],
 };
 
@@ -110,7 +110,7 @@ function stored(sites) {
  * Nobody with a private profile can write a post.
  */
 async function postsNobodySees({ people }, sites) {
-	const { finder: wren, pia, quiet: otis, root } = people;
+	const { finder: wren, plenty: pia, quiet: otis, root } = people;
 	const deleted = await post(
 		pia,
 		`Never mind ${sites.inDeletedPost.url} then.`
@@ -257,7 +257,7 @@ export const scenes = [
 		as: "finder",
 		name: "never-an-entry",
 		play: async ({ open, page, shot, site, view }) => {
-			const { finder: wren, pia } = site.people;
+			const { finder: wren, plenty: pia } = site.people;
 			const sites = sitesOf(view.name);
 			const { article, broken, dead, shop } = sites;
 			const own = [
@@ -319,12 +319,12 @@ export const scenes = [
 		},
 	},
 	{
-		as: "pia",
+		as: "plenty",
 		name: "three-per-person",
 		play: async ({ open, page, shot, site, view }) => {
 			const { five, many } = sitesOf(view.name);
 			await post(
-				site.people.pia,
+				site.people.plenty,
 				`My five for the night: ${five.map((one) => one.url).join(" and ")}`
 			);
 			await runImport(site);

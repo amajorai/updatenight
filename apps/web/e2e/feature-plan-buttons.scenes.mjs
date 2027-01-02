@@ -13,7 +13,7 @@ export async function prepare(site) {
 	const pia = new Person("Pia Plans", PIA);
 	await pia.join();
 	await pia.profile();
-	site.people.pia = pia;
+	site.people.planner = pia;
 }
 
 function setPlan(tier) {
@@ -66,17 +66,17 @@ async function goDown({ open, page, shot }, tier, count, picture) {
 
 export const scenes = [
 	{
-		as: "pia",
+		as: "planner",
 		name: "pro-goes-down",
 		play: (scene) => goDown(scene, "pro", 1, "1-pro"),
 	},
 	{
-		as: "pia",
+		as: "planner",
 		name: "older-plan-goes-down",
 		play: (scene) => goDown(scene, "studio", 2, "2-older-plan"),
 	},
 	{
-		as: "pia",
+		as: "planner",
 		name: "lifetime-has-nothing-to-end",
 		play: async ({ open, page, shot }) => {
 			setPlan("lifetime");

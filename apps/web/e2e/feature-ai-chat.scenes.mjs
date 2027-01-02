@@ -43,7 +43,7 @@ const field = (page) => panel(page).getByLabel("Message Update Night");
 const chip = (page) => panel(page).getByTestId("agent-page-chip");
 const said = (page, words) => panel(page).getByText(words).last();
 const REMOVE = /^Remove picture \d$/;
-const TOOL_LINK = /Harbour tool 1/;
+const TOOL_LINK = /^Asked on Harbour tool 1/;
 const thumbs = (page) => button(page, REMOVE);
 const isPhone = (view) => view.width < 500;
 

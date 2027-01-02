@@ -9,11 +9,13 @@ import {
 	awake,
 	choose,
 	chosen,
+	closeHelp,
 	go,
 	help,
 	isInSight,
 	listed,
 	pathOf,
+	rows,
 	search,
 	until,
 } from "./feature-shortcuts.steps.mjs";
@@ -99,7 +101,7 @@ export async function prepare({ people }) {
 	const userId = mongoJson(
 		`JSON.stringify(String(db.user.findOne({ email: ${JSON.stringify(juno.email)} })._id))`
 	);
-	Object.assign(people, { juno, tobin });
+	Object.assign(people, { marlowe: juno, tobin });
 	return { posts, userId };
 }
 
@@ -117,19 +119,23 @@ function forget({ posts, userId }) {
 const SITE = ["help", "search", "write"];
 const PLACES = [
 	"go.account",
-	"go.challenges",
 	"go.directory",
 	"go.home",
 	"go.insights",
-	"go.jobs",
 	"go.launches",
 	"go.messages",
 	"go.news",
-	"go.people",
 	"go.profile",
-	"go.projects",
 	"go.saved",
 	"go.stacks",
+];
+/** In the menu only while there is enough to see there. */
+const SOMETIMES = [
+	"go.challenges",
+	"go.jobs",
+	"go.leaderboard",
+	"go.people",
+	"go.projects",
 ];
 const LIST = ["list.arrows", "list.next", "list.open", "list.previous"];
 const BAR = ["bar", "composer.mode", "composer.send", "composer.size"];
@@ -147,12 +153,12 @@ const WORKS = [
 
 export const scenes = [
 	{
-		as: "juno",
+		as: "marlowe",
 		context: NO_WORKER,
 		name: "feed",
 		play: async ({ open, page, quiet, shot, site }) => {
 			const { posts, userId } = site.shortcuts;
-			const { juno } = site.people;
+			const { marlowe: juno } = site.people;
 			forget({ posts, userId });
 			await open("/?sort=following");
 			await awake(page);
@@ -205,11 +211,13 @@ export const scenes = [
 			await quiet();
 			await page.goBack();
 			await page.waitForURL(/sort=following/);
+			await rows(page).first().waitFor();
+			await quiet();
 			await choose(page, "j", "");
 		},
 	},
 	{
-		as: "juno",
+		as: "marlowe",
 		context: NO_WORKER,
 		name: "typing",
 		play: async ({ open, page, shot }) => {
@@ -243,12 +251,11 @@ export const scenes = [
 			await page.waitForTimeout(600);
 			assert.equal(pathOf(page), "/");
 			assert.equal(await chosen(page), null);
-			await page.keyboard.press("Escape");
-			await help(page).waitFor({ state: "hidden" });
+			await closeHelp(page);
 		},
 	},
 	{
-		as: "juno",
+		as: "marlowe",
 		context: NO_WORKER,
 		name: "go",
 		play: async ({ open, page, quiet, shot }) => {
@@ -283,26 +290,28 @@ export const scenes = [
 		},
 	},
 	{
-		as: "juno",
+		as: "marlowe",
 		context: NO_WORKER,
 		name: "pages",
 		play: async ({ open, page, shot, site }) => {
 			const { posts, userId } = site.shortcuts;
 			forget({ posts, userId });
-			await site.people.juno.call("PUT", `/library/items/post/${posts[0]}`);
+			await site.people.marlowe.call("PUT", `/library/items/post/${posts[0]}`);
 			for (const [name, address, own] of WORKS) {
 				await open(address);
-				const now = await listed(page);
-				// The leaderboard is in the menu only while somebody is on it.
-				const lines = now.filter((id) => id !== "go.leaderboard");
-				assert.deepEqual(
-					lines,
-					[...SITE, ...PLACES, ...own].toSorted(),
-					`what ? lists on ${address}`
-				);
+				const all = [...SITE, ...PLACES, ...own].toSorted().join();
+				// The list is from when it opened: the page may come in later.
+				await until(`what ? lists on ${address}, not ${all}`, async () => {
+					const now = await listed(page);
+					const lines = now.filter((id) => !SOMETIMES.includes(id)).join();
+					if (lines === all) {
+						return true;
+					}
+					await closeHelp(page);
+					return lines;
+				});
 				await shot(`pages-${name}`);
-				await page.keyboard.press("Escape");
-				await help(page).waitFor({ state: "hidden" });
+				await closeHelp(page);
 				if (own.includes("list.next")) {
 					await choose(page, "j", "");
 					await isInSight(page);
@@ -312,11 +321,12 @@ export const scenes = [
 		},
 	},
 	{
-		as: "juno",
+		as: "marlowe",
 		context: NO_WORKER,
 		name: "find",
 		play: async ({ open, page, shot }) => {
 			await open("/?sort=following");
+			await rows(page).first().waitFor();
 			await listed(page);
 			const box = help(page).getByLabel("Find a shortcut");
 			await box.fill("save");
@@ -330,7 +340,7 @@ export const scenes = [
 		},
 	},
 	{
-		as: "juno",
+		as: "marlowe",
 		context: NO_WORKER,
 		name: "entry",
 		play: async ({ open, page, quiet, shot, site, view }) => {
@@ -350,11 +360,13 @@ export const scenes = [
 			const now = await listed(page);
 			assert.ok(now.includes("item.save"), `no save over the list: ${now}`);
 			assert.ok(!now.includes("go.news"), "the page's keys work behind it");
-			await page.keyboard.press("Escape");
-			await help(page).waitFor({ state: "hidden" });
+			await closeHelp(page);
 			assert.equal(await sheet.count(), 1, "Escape closed the entry too");
 			await page.keyboard.press("s");
-			await page.getByText("Saved", { exact: true }).first().waitFor();
+			await page
+				.getByText("Added to Saved")
+				.filter({ visible: true })
+				.waitFor();
 			await shot("entry-2-saved");
 			await page.keyboard.press("Escape");
 			if (view.width >= 500) {
@@ -366,7 +378,7 @@ export const scenes = [
 		},
 	},
 	{
-		as: "juno",
+		as: "marlowe",
 		context: NO_WORKER,
 		name: "commands",
 		play: async ({ open, page, quiet, shot, view }) => {
@@ -402,12 +414,11 @@ export const scenes = [
 				.getByRole("button", { name: "Keyboard shortcuts" })
 				.click();
 			await help(page).locator('[data-shortcut-line="list.next"]').waitFor();
-			await page.keyboard.press("Escape");
-			await help(page).waitFor({ state: "hidden" });
+			await closeHelp(page);
 		},
 	},
 	{
-		as: "juno",
+		as: "marlowe",
 		context: NO_WORKER,
 		name: "hints",
 		play: async ({ open, page, shot, view }) => {
@@ -426,17 +437,19 @@ export const scenes = [
 				.hover();
 			await shot("hints-1-rail");
 			await page
-				.getByRole("button", { name: /Juno Marlowe/ })
+				.getByRole("button", { name: /^Account menu/ })
 				.first()
 				.click();
-			await page.getByText("Keyboard shortcuts", { exact: true }).waitFor();
+			// The row has its key beside the words.
+			const row = page.getByText(/^Keyboard shortcuts/);
+			await row.waitFor();
 			await shot("hints-2-menu");
-			await page.getByText("Keyboard shortcuts", { exact: true }).click();
+			await row.click();
 			await help(page).waitFor();
 		},
 	},
 	{
-		as: "juno",
+		as: "marlowe",
 		context: NO_WORKER,
 		name: "mac",
 		play: async ({ context, open, page, shot, view }) => {

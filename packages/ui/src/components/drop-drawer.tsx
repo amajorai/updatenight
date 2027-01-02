@@ -28,6 +28,7 @@ import { ChevronLeftIcon } from "lucide-react";
 import {
 	type ComponentProps,
 	useCallback,
+	useEffect,
 	useMemo,
 	useRef,
 	useState,
@@ -76,18 +77,6 @@ function DropDrawer({
 		},
 		[onOpenChange]
 	);
-	const menu = useMemo<DrawerMenu>(
-		() => ({
-			close: () => change(false),
-			page: path.at(-1)?.id ?? "",
-			path,
-			pop: () => setPath((pages) => pages.slice(0, -1)),
-			push: (page) => setPath((pages) => [...pages, page]),
-		}),
-		[change, path]
-	);
-	// On phones, Back closes the drawer instead of leaving the page.
-	useBackStep(phone, open, change);
 	// What rows asked to run once the drawer has slid away (see afterClose).
 	const waiting = useRef<(() => void)[]>([]);
 	const runWaiting = useCallback(() => {
@@ -97,6 +86,19 @@ function DropDrawer({
 			fn();
 		}
 	}, []);
+	const menu = useMemo<DrawerMenu>(
+		() => ({
+			close: () => change(false),
+			gone: runWaiting,
+			page: path.at(-1)?.id ?? "",
+			path,
+			pop: () => setPath((pages) => pages.slice(0, -1)),
+			push: (page) => setPath((pages) => [...pages, page]),
+		}),
+		[change, path, runWaiting]
+	);
+	// On phones, Back closes the drawer instead of leaving the page.
+	useBackStep(phone, open, change);
 	const afterClose = useCallback<AfterMenuClose>(
 		(fn) => {
 			if (!phone) {
@@ -108,19 +110,13 @@ function DropDrawer({
 		},
 		[phone, runWaiting]
 	);
-	const complete = (next: boolean) => {
-		if (!next) {
-			runWaiting();
-		}
-		onOpenChangeComplete?.(next);
-	};
 	if (!phone) {
 		return (
 			<AfterCloseContext.Provider value={afterClose}>
 				<DropdownMenu
 					{...props}
 					onOpenChange={(next) => change(next)}
-					onOpenChangeComplete={complete}
+					onOpenChangeComplete={onOpenChangeComplete}
 					open={open}
 				>
 					{children}
@@ -133,7 +129,7 @@ function DropDrawer({
 			<DrawerMenuContext.Provider value={menu}>
 				<PhoneDrawerRoot
 					onOpenChange={change}
-					onOpenChangeComplete={complete}
+					onOpenChangeComplete={onOpenChangeComplete}
 					open={open}
 				>
 					{children}
@@ -170,6 +166,21 @@ function DropDrawerTrigger({
 			{...(props as ComponentProps<typeof DrawerPrimitive.Trigger>)}
 		/>
 	);
+}
+
+/**
+ * Says when the drawer has left the page. It gives the focus back to its
+ * trigger as it goes, so what waits for it runs a moment after that: a field
+ * that a row opens would else lose the focus at once.
+ */
+function Gone({ onGone }: { onGone: () => void }) {
+	useEffect(
+		() => () => {
+			window.setTimeout(onGone);
+		},
+		[onGone]
+	);
+	return null;
 }
 
 type DropDrawerContentProps = ComponentProps<typeof DropdownMenuContent> & {
@@ -224,6 +235,7 @@ function DropDrawerContent({
 				</button>
 			)}
 			{children}
+			<Gone onGone={menu.gone} />
 		</PhoneDrawerContent>
 	);
 }

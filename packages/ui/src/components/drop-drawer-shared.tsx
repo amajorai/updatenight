@@ -22,6 +22,8 @@ export interface Page {
 
 export interface DrawerMenu {
 	close: () => void;
+	/** Runs what waits for the drawer, once it has left the page. */
+	gone: () => void;
 	/** The page on show: "" for the top, else a submenu's id. */
 	page: string;
 	path: Page[];

@@ -33,11 +33,17 @@ export const wordsAt = (place) =>
 		const box = node.getBoundingClientRect();
 		const style = getComputedStyle(node);
 		const px = (name) => Number.parseFloat(style[name]);
+		// The page scrolls inside a part of it, not in the window.
+		let scrolled = 0;
+		for (let on = node.parentElement; on; on = on.parentElement) {
+			scrolled += on.scrollTop;
+		}
 		return {
 			height: box.height - px("paddingTop") - px("paddingBottom"),
 			size: px("fontSize"),
 			x: box.x + px("paddingLeft"),
-			y: box.y + px("paddingTop"),
+			// On the page: a click further down scrolls it.
+			y: box.y + scrolled + px("paddingTop"),
 		};
 	});
 
@@ -58,6 +64,15 @@ const chosen = (field) =>
 		node.value.length,
 		node.value.slice(node.selectionStart, node.selectionEnd),
 	]);
+
+/** F2 starts nothing while the name before it is still being saved. */
+export async function pressRename(page, label) {
+	const field = nameField(page, label);
+	for (let tries = 0; tries < 20 && !(await field.isVisible()); tries++) {
+		await page.keyboard.press("F2");
+		await page.waitForTimeout(250);
+	}
+}
 
 /** The field is open and has the focus, with all of its text selected. */
 export async function started(page, label, view) {

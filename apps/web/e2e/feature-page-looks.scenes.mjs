@@ -77,12 +77,13 @@ export const scenes = [
 	{ name: "visitor", play: lookAt(visitorPages) },
 	{ as: "ada", name: "member", play: lookAt(memberPages) },
 	{
+		as: "ada",
 		name: "share-address",
 		play: async ({ open, page, shot, site, view }) => {
-			await open(`/tools/${site.catalog.entries.tool.slug}`);
+			await open(`/projects/${site.project}`);
 			await page
-				.getByRole("button", { exact: true, name: "Share" })
-				.first()
+				.locator("summary", { hasText: "Share" })
+				.filter({ visible: true })
 				.click();
 			const copy = page.getByRole("button", { name: "Copy link" });
 			await copy.waitFor();

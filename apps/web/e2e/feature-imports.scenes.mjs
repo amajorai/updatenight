@@ -46,7 +46,7 @@ export async function prepare(site) {
 	const Person = site.people.blank.constructor;
 	const people = {
 		gil: new Person("Gil Night", "gil-night"),
-		lena: new Person("Lena Links", "lena-links"),
+		linker: new Person("Lena Links", "lena-links"),
 		nina: new Person("Nina Newcomer", "nina-newcomer"),
 	};
 	for (const person of Object.values(people)) {
@@ -261,11 +261,11 @@ export const scenes = [
 		},
 	},
 	{
-		as: "lena",
+		as: "linker",
 		expected: [400, 404, 503].map((code) => `import/github answered ${code}`),
 		name: "github-typed",
 		play: async ({ open, page, shot, site }) => {
-			await startOver(site.people.lena, EMPTY);
+			await startOver(site.people.linker, EMPTY);
 			const sheet = await openSheet(open, page);
 			await readGithub(sheet, "nobody-here", "There is no public GitHub");
 			await shot("typed-1-nobody");
@@ -283,10 +283,10 @@ export const scenes = [
 		},
 	},
 	{
-		as: "lena",
+		as: "linker",
 		name: "back",
 		play: async ({ open, page, shot, site }) => {
-			await startOver(site.people.lena, EMPTY);
+			await startOver(site.people.linker, EMPTY);
 			await open("/people/lena-links");
 			await page.getByRole("button", { name: "Edit profile" }).first().click();
 			const edit = page.getByRole("dialog", { name: "Edit profile" });
@@ -314,11 +314,11 @@ export const scenes = [
 		},
 	},
 	{
-		as: "lena",
+		as: "linker",
 		expected: ["import/links answered 400"],
 		name: "links",
 		play: async ({ open, page, shot, site }) => {
-			const { lena } = site.people;
+			const { linker: lena } = site.people;
 			await startOver(lena, EMPTY);
 			const sheet = await openSheet(open, page);
 			await readLinks(sheet, "", "Paste a link first.");
@@ -358,11 +358,11 @@ export const scenes = [
 		},
 	},
 	{
-		as: "lena",
+		as: "linker",
 		expected: [413, 415, 422].map((code) => `import/resume answered ${code}`),
 		name: "resume",
 		play: async ({ open, page, shot, site }) => {
-			const { lena } = site.people;
+			const { linker: lena } = site.people;
 			await startOver(lena, EMPTY);
 			const sheet = await openSheet(open, page);
 			await readFile(sheet, kinds.picture, "Use a PDF or a plain text file.");
@@ -387,7 +387,7 @@ export const scenes = [
 		},
 	},
 	{
-		as: "lena",
+		as: "linker",
 		name: "news",
 		play: async ({ open, page, shot, site, stamp }) => {
 			const { story } = site.imports;

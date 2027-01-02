@@ -36,16 +36,16 @@ interface PressedKey {
 }
 
 /**
- * What a key does to a name that is being edited. Nothing while an input
- * method is open: its Enter picks a word, its Escape drops one.
+ * What a key does to a name that is being edited. While an input method is
+ * open the key is its own: its Enter picks a word, its Escape drops one.
  */
 export function editKey({
 	isComposing,
 	key,
 	keyCode,
-}: PressedKey): "cancel" | "save" | null {
+}: PressedKey): "cancel" | "compose" | "save" | null {
 	if (isComposing || keyCode === IME_KEY_CODE) {
-		return null;
+		return "compose";
 	}
 	if (key === "Enter") {
 		return "save";
@@ -221,10 +221,13 @@ export function EditableField({
 				key: event.key,
 				keyCode: event.keyCode,
 			});
-			if (action) {
+			if (!action) {
+				return;
+			}
+			// Escape would also close the panel or the chat around it.
+			event.stopPropagation();
+			if (action !== "compose") {
 				event.preventDefault();
-				// Escape would also close the panel or the chat around it.
-				event.stopPropagation();
 				edit.end(action === "save" ? text : null, true);
 			}
 		},

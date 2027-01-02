@@ -8,7 +8,7 @@ import { Input } from "@updatenight/ui/components/input";
 import { Bookmark, Folder, FolderPlus, X } from "lucide-react";
 import Link from "next/link";
 import { useSearchParams } from "next/navigation";
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import {
 	type DiscoveryEntry,
 	DiscoveryRow,
@@ -183,6 +183,8 @@ function LibraryContent({
 	const setActiveCollection = (folder: string | null) => {
 		window.history.replaceState(null, "", folderHref(folder));
 	};
+	// A double click on a folder renames it: its first click is taken back.
+	const folderBefore = useRef<string | null>(null);
 	let filteredSaves = saves;
 	if (activeCollection === UNSORTED) {
 		filteredSaves = unsortedSaves;
@@ -323,11 +325,13 @@ function LibraryContent({
 											prev.map((c) => (c._id === col._id ? { ...c, name } : c))
 										)
 									}
-									onToggle={() =>
+									onToggle={() => {
+										folderBefore.current = activeCollection;
 										setActiveCollection(
 											activeCollection === col._id ? null : col._id
-										)
-									}
+										);
+									}}
+									onToggleBack={() => setActiveCollection(folderBefore.current)}
 								/>
 							);
 						})}

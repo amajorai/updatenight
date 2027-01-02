@@ -28,6 +28,7 @@ export const chosen = (page) =>
 
 /** Presses a key and waits until the row with these words is the chosen one. */
 export async function choose(page, key, words) {
+	await rows(page).first().waitFor();
 	await page.keyboard.press(key);
 	await until(`${key} did not choose "${words}"`, async () => {
 		const row = await chosen(page);
@@ -56,6 +57,8 @@ export async function go(page, letter, address) {
 	await page.waitForURL((url) => url.pathname === address);
 }
 
+export const rows = (page) =>
+	page.locator("[data-key-row]").filter({ visible: true });
 export const pathOf = (page) => new URL(page.url()).pathname;
 export const help = (page) =>
 	page.getByRole("dialog", { name: "Keyboard shortcuts" });
@@ -72,6 +75,16 @@ export async function listed(page) {
 		);
 }
 
+/**
+ * Closes the list. On a phone it is a drawer: a moment after it is gone it
+ * takes its step back in the history and gives the focus back.
+ */
+export async function closeHelp(page) {
+	await page.keyboard.press("Escape");
+	await help(page).waitFor({ state: "hidden" });
+	await page.waitForTimeout(500);
+}
+
 /** Keys do nothing before the page has the listener. */
 export async function awake(page) {
 	await until("the keys do not work", async () => {
@@ -83,6 +96,5 @@ export async function awake(page) {
 				() => false
 			);
 	});
-	await page.keyboard.press("Escape");
-	await help(page).waitFor({ state: "hidden" });
+	await closeHelp(page);
 }

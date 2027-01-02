@@ -42,6 +42,9 @@ export function CardHeader({
 			<Link
 				className="-mr-[7px] inline-flex items-center gap-0.5 rounded-full py-0.5 pr-0.5 pl-1 text-[13px] text-foreground/60 outline-none transition-colors hover:text-foreground focus-visible:ring-2 focus-visible:ring-ring"
 				href={href}
+				// Next.js 16.4.5 loads a filtered page ahead again and again, without
+				// end, while the link is on screen (#703).
+				prefetch={href.includes("?") ? false : undefined}
 			>
 				{linkLabel}
 				<ChevronRight aria-hidden="true" className="size-3.5" />

@@ -38,6 +38,7 @@ export function FolderPill({
 	onDelete,
 	onRenamed,
 	onToggle,
+	onToggleBack,
 	on,
 }: {
 	count: number;
@@ -48,6 +49,8 @@ export function FolderPill({
 	onDelete: () => void;
 	onRenamed: (name: string) => void;
 	onToggle: () => void;
+	/** Shows what was shown before the last toggle. */
+	onToggleBack: () => void;
 }) {
 	const name = useEditable({
 		label: "Folder name",
@@ -82,9 +85,16 @@ export function FolderPill({
 					{...name.opener}
 					aria-pressed={on}
 					className={cn(chipClass(on), "min-w-0 shrink")}
-					onClick={onToggle}
-					// Its two clicks first undo each other.
-					onDoubleClick={name.start}
+					onClick={(event) => {
+						// The second click of a double click is not one more toggle.
+						if (event.detail < 2) {
+							onToggle();
+						}
+					}}
+					onDoubleClick={() => {
+						onToggleBack();
+						name.start();
+					}}
 					variant="ghost"
 				>
 					{icon}

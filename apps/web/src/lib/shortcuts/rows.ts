@@ -1,5 +1,5 @@
 import { topModal } from "./place";
-import { type Box, type Direction, firstInView, stepFrom } from "./steps";
+import { type Box, type Direction, startFrom, stepFrom } from "./steps";
 
 /**
  * The lists of the page, as the keys see them. A row says that it is one with
@@ -95,7 +95,7 @@ export function moveChoice(direction: Direction): boolean {
 	const boxes: Box[] = rows.map((row) => row.getBoundingClientRect());
 	const to =
 		at < 0
-			? firstInView(boxes, window.innerHeight)
+			? startFrom(boxes, window.innerHeight, direction)
 			: stepFrom(boxes, at, direction);
 	const row = rows[to];
 	if (row) {

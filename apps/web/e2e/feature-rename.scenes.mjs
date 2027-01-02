@@ -6,7 +6,6 @@
 import assert from "node:assert/strict";
 import { randomUUID } from "node:crypto";
 import { panel as chat } from "./feature-ai-chat.look.mjs";
-import { MODEL } from "./feature-ai-chat.outside.mjs";
 import {
 	clicksInside,
 	failing,
@@ -14,6 +13,7 @@ import {
 	menuRow,
 	nameButton,
 	nameField,
+	pressRename,
 	sameSpot,
 	saved,
 	says,
@@ -25,7 +25,6 @@ import { mongo, mongoJson } from "./real-site.stack.mjs";
 /** The chat panel only shows with a model. None is asked here. */
 export const switches = {
 	OPENCODE_API_KEY: "made-up-for-the-test",
-	OPENCODE_BASE_URL: `${MODEL}/v1`,
 };
 
 const TOOL = ["Inkwell Ledger", "inkwell-ledger"];
@@ -141,7 +140,7 @@ export const scenes = [
 			sameSpot(before, await wordsAt(name(OLD)), "after Escape");
 
 			// From here with the keys: the focus is back on the name.
-			await page.keyboard.press("F2");
+			await pressRename(page, LABEL);
 			await started(page, LABEL, view);
 			await page.keyboard.type("夜行船");
 			await imeKeys(field);
@@ -223,7 +222,7 @@ export const scenes = [
 			await page.keyboard.press("Enter");
 			await link("Harbour tools").waitFor();
 			await saved(page, title, "Harbour tools");
-			await page.keyboard.press("F2");
+			await pressRename(page, LABEL);
 			await started(page, LABEL, view);
 			await page.keyboard.press("Escape");
 			await link("Harbour tools").click();
@@ -263,7 +262,7 @@ export const scenes = [
 			await old.waitFor();
 
 			const works = await failing(page, "**/api/library/collections/*");
-			await page.keyboard.press("F2");
+			await pressRename(page, LABEL);
 			await started(page, LABEL, view);
 			await page.keyboard.type("Never kept");
 			await page.keyboard.press("Enter");
@@ -356,7 +355,7 @@ export const scenes = [
 			await row("Nightferry times").waitFor();
 
 			const works = await failing(page, `**/*${chatId}*`);
-			await page.keyboard.press("F2");
+			await pressRename(page, LABEL);
 			await started(page, LABEL, view);
 			await page.keyboard.type("Never kept");
 			await page.keyboard.press("Enter");
@@ -438,7 +437,7 @@ export const scenes = [
 					"GET",
 					`/community/articles/${id}/draft`
 				);
-				return answer.draft ?? answer;
+				return answer.article ?? answer;
 			};
 			await open("/articles/drafts");
 			await nameButton(page, `Rename the draft ${old}`).click();
@@ -456,7 +455,7 @@ export const scenes = [
 				`Lantern ${view.name}`
 			);
 			assert.equal((await draft()).markdown, "Half a thought.");
-			await page.keyboard.press("F2");
+			await pressRename(page, LABEL);
 			await started(page, LABEL, view);
 			await page.keyboard.press("Escape");
 			await link.click();

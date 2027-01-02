@@ -1,5 +1,5 @@
 import { describe, expect, test } from "bun:test";
-import { type Box, firstInView, stepFrom } from "./steps";
+import { type Box, startFrom, stepFrom } from "./steps";
 
 function box(left: number, top: number, height = 100): Box {
 	return { bottom: top + height, left, top };
@@ -43,14 +43,18 @@ describe("a step through a list", () => {
 
 describe("the first step", () => {
 	test("goes to the first row that starts on the screen", () => {
-		expect(firstInView(LIST, 800)).toBe(1);
+		expect(startFrom(LIST, 800, "next")).toBe(1);
 	});
 
 	test("goes to the row that fills the screen", () => {
-		expect(firstInView([box(0, -2000), box(0, -900, 5000)], 800)).toBe(1);
+		expect(startFrom([box(0, -2000), box(0, -900, 5000)], 800, "next")).toBe(1);
 	});
 
-	test("goes nowhere when the list is above or below the screen", () => {
-		expect(firstInView([box(0, -500), box(0, 3000)], 800)).toBe(-1);
+	test("J goes to the nearest below the screen, K to the nearest above", () => {
+		const apart = [box(0, -900), box(0, -500), box(0, 3000), box(0, 3300)];
+		expect(startFrom(apart, 800, "next")).toBe(2);
+		expect(startFrom(apart, 800, "previous")).toBe(1);
+		expect(startFrom([box(0, -500)], 800, "next")).toBe(-1);
+		expect(startFrom([box(0, 3000)], 800, "previous")).toBe(-1);
 	});
 });

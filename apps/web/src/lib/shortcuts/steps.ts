@@ -61,11 +61,25 @@ export function stepFrom(
 
 /**
  * The row to begin with: the first that starts in the window, else the one
- * that fills it, else none.
+ * that fills it. With none in the window, as on a phone where a list begins
+ * below its filters, J goes to the nearest below and K to the nearest above.
  */
-export function firstInView(boxes: readonly Box[], height: number): number {
+export function startFrom(
+	boxes: readonly Box[],
+	height: number,
+	direction: Direction
+): number {
 	const starts = boxes.findIndex(({ top }) => top >= 0 && top < height);
-	return starts < 0
-		? boxes.findIndex(({ bottom, top }) => top < height && bottom > 0)
-		: starts;
+	if (starts >= 0) {
+		return starts;
+	}
+	const fills = boxes.findIndex(
+		({ bottom, top }) => top < height && bottom > 0
+	);
+	if (fills >= 0) {
+		return fills;
+	}
+	return direction === "previous"
+		? boxes.findLastIndex(({ bottom }) => bottom <= 0)
+		: boxes.findIndex(({ top }) => top >= height);
 }

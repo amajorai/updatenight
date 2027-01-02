@@ -18,11 +18,11 @@ describe("the keys of a name that is edited", () => {
 		expect(press("Escape", 27)).toBe("cancel");
 	});
 
-	test("Enter and Escape inside a word of an input method do nothing", () => {
-		expect(press("Enter", 13, true)).toBeNull();
-		expect(press("Escape", 27, true)).toBeNull();
+	test("Enter and Escape inside a word of an input method are its own", () => {
+		expect(press("Enter", 13, true)).toBe("compose");
+		expect(press("Escape", 27, true)).toBe("compose");
 		// Safari ends the word first and only marks the key code.
-		expect(press("Enter", IME)).toBeNull();
+		expect(press("Enter", IME)).toBe("compose");
 	});
 
 	test("every other key is typed", () => {
