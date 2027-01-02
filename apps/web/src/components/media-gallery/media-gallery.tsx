@@ -185,7 +185,13 @@ export function MediaGallery({
 		if (!slide) {
 			return;
 		}
-		const measure = () => setHeight(slide.offsetHeight);
+		const measure = () => {
+			// A page that is still arriving is hidden, and a hidden slide has no
+			// height: taking that would shut the row and ease it open again.
+			if (slide.offsetHeight > 0) {
+				setHeight(slide.offsetHeight);
+			}
+		};
 		measure();
 		const observer = new ResizeObserver(measure);
 		observer.observe(slide);

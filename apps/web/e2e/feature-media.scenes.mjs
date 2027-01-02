@@ -319,6 +319,12 @@ export const scenes = [
 					if (height && !window.boxHeights.includes(height)) {
 						window.boxHeights.push(height);
 					}
+					const row = document.querySelector(
+						"[data-slot='carousel-content'] > div"
+					);
+					if (row?.style.height === "0px") {
+						window.rowShut = true;
+					}
 					requestAnimationFrame(look);
 				};
 				requestAnimationFrame(look);
@@ -336,6 +342,9 @@ export const scenes = [
 			const heights = await page.evaluate(() => window.boxHeights);
 			if (heights.length !== 1) {
 				throw new Error(`the video changes its height: ${heights}`);
+			}
+			if (await page.evaluate(() => window.rowShut)) {
+				throw new Error("the gallery shuts its row while the page arrives");
 			}
 			await shot("29-odd-still-gone");
 		},
