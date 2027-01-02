@@ -33,7 +33,13 @@ const SPACE_BEFORE_MARK_RE = /\s+([,.;:!?])/g;
 const DOUBLE_COMMA_RE = /,\s*,/g;
 const EXCLAIM_RE = /!+(?=\s|$)/g;
 const SHOW_HN_RE = /^(?:show|launch|ask)\s+hn\s*:\s*/i;
-const SENTENCE_SPLIT_RE = /(?<=[.!?。！？])\s*(?=\S)/u;
+/**
+ * A Latin end mark ends a sentence only before a space or a CJK letter, so
+ * "ARD 1.0", "Next.js" and "x.ai" stay whole. Chinese and Japanese put no
+ * space after their own marks.
+ */
+const SENTENCE_SPLIT_RE =
+	/(?<=[.!?])\s+(?=\S)|(?<=[.!?])(?=[\p{Script=Han}\p{Script=Hiragana}\p{Script=Katakana}\p{Script=Hangul}])|(?<=[。！？])\s*(?=\S)/u;
 const SENTENCE_END_RE = /[.!?。]$/u;
 const TRAILING_PUNCT_RE = /[\s,;:-]+$/;
 const LATIN_RE = /[A-Za-z]/g;
@@ -81,17 +87,20 @@ export function sentences(value: string): string[] {
 /**
  * Many repositories describe themselves in two languages. The issue is in
  * English, so when a text mixes sentences in Latin script with sentences in
- * Chinese, Japanese or Korean, only the Latin ones are kept.
+ * Chinese, Japanese or Korean, only the Latin ones are kept. A part with
+ * no letters at all ("100%.") is in neither script and stays.
  */
 export function preferLatin(value: string): string {
 	const parts = sentences(value);
-	const latin = parts.filter(
-		(part) => countMatches(part, LATIN_RE) > countMatches(part, CJK_RE)
-	);
-	if (latin.length === 0 || latin.length === parts.length) {
+	const kept = parts.filter((part) => {
+		const cjk = countMatches(part, CJK_RE);
+		return cjk === 0 || countMatches(part, LATIN_RE) > cjk;
+	});
+	const hasLatin = kept.some((part) => countMatches(part, LATIN_RE) > 0);
+	if (!hasLatin || kept.length === parts.length) {
 		return value;
 	}
-	return latin.join(" ");
+	return kept.join(" ");
 }
 
 /**

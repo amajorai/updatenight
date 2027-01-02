@@ -51,6 +51,21 @@ describe("cleanText", () => {
 		).toBe("Train your own 64M LLM from scratch in 2 hours.");
 	});
 
+	it("keeps a version number at the end of a line", () => {
+		const subject = "OpenAI agents crack Riemann; Hugging Face ships ARD 1.0";
+		expect(cleanText(subject)).toBe(subject);
+		expect(cleanText("OpenAI ships GPT-5.5")).toBe("OpenAI ships GPT-5.5");
+		expect(cleanText("It fixes most bugs. 100%.")).toBe(
+			"It fixes most bugs. 100%."
+		);
+	});
+
+	it("keeps the Latin sentence when it stands right before the other", () => {
+		expect(cleanText("Runs Qwen 3.5 on a laptop.在笔记本上运行模型。")).toBe(
+			"Runs Qwen 3.5 on a laptop."
+		);
+	});
+
 	it("returns an empty string for nothing", () => {
 		expect(cleanText(undefined)).toBe("");
 		expect(cleanText(null)).toBe("");
@@ -77,6 +92,15 @@ describe("sentences", () => {
 		const text =
 			"First sentence is here. Second one is a bit longer than that.";
 		expect(cutAtSentence(text, 40)).toBe("First sentence is here.");
+	});
+
+	it("does not end a sentence at the dot of a version or a name", () => {
+		expect(firstSentence("Next.js 16.1 is out. It is faster.")).toBe(
+			"Next.js 16.1 is out."
+		);
+		expect(
+			cutAtSentence("Next.js 16.1 is out. It is faster. And smaller.", 36)
+		).toBe("Next.js 16.1 is out. It is faster.");
 	});
 
 	it("cuts at a whole word when no sentence fits", () => {
