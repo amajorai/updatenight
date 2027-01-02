@@ -51,6 +51,7 @@ export const AGENT_WRITE_TOOL_NAMES = [
 	"deletePost",
 	"saveTool",
 	"unsaveTool",
+	"requestTool",
 	"changeDisplayName",
 ] as const;
 export type AgentWriteToolName = (typeof AGENT_WRITE_TOOL_NAMES)[number];
@@ -72,6 +73,7 @@ export const AGENT_READ_TOOL_NAMES = [
 	"openEntry",
 	"compareTools",
 	"readLink",
+	"searchWeb",
 ] as const;
 export type AgentReadToolName = (typeof AGENT_READ_TOOL_NAMES)[number];
 
@@ -144,6 +146,7 @@ const STEP_VERBS: Record<string, readonly [string, string]> = {
 	searchCatalog: ["Searching", "Searched"],
 	searchNews: ["Searching", "Searched"],
 	searchPosts: ["Searching", "Searched"],
+	searchWeb: ["Searching", "Searched"],
 };
 
 /** What a read tool step looked at. */
@@ -157,6 +160,8 @@ function stepObject(tool: string, input: unknown, quoted: string): string {
 			return `the news${quoted}`;
 		case "searchPosts":
 			return `posts${quoted}`;
+		case "searchWeb":
+			return `GitHub, npm and Hacker News${quoted}`;
 		case "openEntry":
 			return inputText(input, "slug") || "an entry";
 		case "compareTools":

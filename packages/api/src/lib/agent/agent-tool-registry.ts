@@ -6,6 +6,7 @@ import {
 	postUpdateTool,
 } from "./agent-tools-posts.ts";
 import { changeDisplayNameTool } from "./agent-tools-profile.ts";
+import { requestToolTool } from "./agent-tools-request.ts";
 
 /** Every write tool of the agent, by the name the model calls it with. */
 export const agentWriteTools: AgentWriteTools = {
@@ -14,5 +15,6 @@ export const agentWriteTools: AgentWriteTools = {
 	deletePost: deletePostTool,
 	saveTool: saveToolTool,
 	unsaveTool: unsaveToolTool,
+	requestTool: requestToolTool,
 	changeDisplayName: changeDisplayNameTool,
 };

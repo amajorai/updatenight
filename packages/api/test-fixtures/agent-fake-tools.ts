@@ -81,6 +81,7 @@ export function fakeAgentTools() {
 		deletePost: fakeTool("deletePost", "delete", false),
 		saveTool: fakeTool("saveTool", "create", true),
 		unsaveTool: fakeTool("unsaveTool", "delete", true),
+		requestTool: fakeTool("requestTool", "create", false),
 		changeDisplayName: fakeTool("changeDisplayName", "account", true),
 	};
 	return {

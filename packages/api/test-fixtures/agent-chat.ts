@@ -66,6 +66,7 @@ export function fakeAgentChat() {
 		{
 			kind: "tool",
 			name: "Vector Atlas",
+			path: "/tools/vector-atlas",
 			slug: "vector-atlas",
 			tagline: "A vector database.",
 		},
@@ -124,6 +125,11 @@ export function fakeAgentChat() {
 			description: "The readLink tool.",
 			inputSchema: loose,
 			run: () => Promise.resolve({ error: "Not read." }),
+		},
+		searchWeb: {
+			description: "The searchWeb tool.",
+			inputSchema: loose,
+			run: emptyList("results"),
 		},
 	};
 	const tasks = new Map<string, { state: string; title: string }>();

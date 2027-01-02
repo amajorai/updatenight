@@ -84,7 +84,11 @@ export function stepLinks(output: unknown): StepLink[] {
 	] as Record<string, unknown>[];
 	const links: StepLink[] = [
 		...entries.flatMap((entry) =>
-			link(entry.path, text(entry.name), text(entry.tagline))
+			link(
+				entry.path ?? entry.url,
+				text(entry.name),
+				text(entry.tagline) || text(entry.source)
+			)
 		),
 		...(listOf(output, "news") as Record<string, unknown>[]).flatMap((item) =>
 			link(item.path, text(item.title), text(item.source))

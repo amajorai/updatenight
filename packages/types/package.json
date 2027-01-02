@@ -16,6 +16,9 @@
     "./agent": {
       "default": "./src/agent.ts"
     },
+    "./agent-links": {
+      "default": "./src/agent-links.ts"
+    },
     "./catalog-store": {
       "default": "./src/catalog-store.ts"
     },

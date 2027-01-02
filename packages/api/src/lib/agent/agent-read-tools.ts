@@ -2,7 +2,7 @@ import { CATALOG_ENTRY_KINDS, type CatalogEntryKind } from "@updatenight/types";
 import { entryPagePath } from "@updatenight/types/entry-path";
 import { z } from "zod";
 import { connectedDb } from "../connected-db.ts";
-import { searchEntriesByKeyword } from "../entry-keyword-search.ts";
+import { findInCatalog, type SearchedEntry } from "./agent-catalog-search.ts";
 
 /**
  * The read tools of the agent. They run without asking: one searches the
@@ -13,6 +13,7 @@ import { searchEntriesByKeyword } from "../entry-keyword-search.ts";
 
 export const CATALOG_RESULTS = 8;
 export const SAVED_RESULTS = 20;
+const MAX_ALTERNATIVES = 2;
 // How many of the newest saves a filtered listing looks through.
 const SAVED_WINDOW = 200;
 const WHITESPACE = /\s+/;
@@ -31,7 +32,16 @@ export const searchCatalogInput = z.strictObject({
 	kind: z
 		.enum(CATALOG_ENTRY_KINDS)
 		.optional()
-		.describe("Only entries of this kind."),
+		.describe(
+			"Only entries of this kind. Leave out unless the member asked for one kind."
+		),
+	alternatives: z
+		.array(z.string().min(1).max(200))
+		.max(MAX_ALTERNATIVES)
+		.optional()
+		.describe(
+			"Up to two other wordings of the same need, in English: a synonym, the category, or what the thing does."
+		),
 });
 
 export const findSavedToolsInput = z.strictObject({
@@ -42,17 +52,7 @@ export const findSavedToolsInput = z.strictObject({
 		.describe("Words in the name or tagline. Leave out to list the newest."),
 });
 
-interface EntryRow {
-	_id?: unknown;
-	componentLibrarySlug?: string;
-	componentSlug?: string;
-	kind?: string;
-	name?: string;
-	slug?: string;
-	tagline?: string;
-}
-
-function catalogItem(entry: EntryRow): CatalogItem {
+function catalogItem(entry: SearchedEntry): CatalogItem {
 	const kind = entry.kind ?? "";
 	const slug = entry.slug ?? "";
 	return {
@@ -69,32 +69,32 @@ function catalogItem(entry: EntryRow): CatalogItem {
 	};
 }
 
-const ENTRY_FIELDS = {
-	_id: 1,
-	componentLibrarySlug: 1,
-	componentSlug: 1,
-	kind: 1,
-	name: 1,
-	slug: 1,
-	tagline: 1,
-} as const;
-
-/** Published catalog entries that match the words of `query`. */
-export async function searchCatalog(input: {
+export interface CatalogLookup {
+	alternatives?: string[];
 	kind?: CatalogEntryKind;
 	query: string;
-}): Promise<CatalogItem[]> {
-	const { Entry } = await connectedDb();
-	const base: Record<string, unknown> = { status: "published" };
-	if (input.kind) {
-		base.kind = input.kind;
-	}
-	const items = await searchEntriesByKeyword<EntryRow>(Entry, input.query, {
-		fields: ENTRY_FIELDS,
-		filter: base,
+}
+
+/** Published catalog entries for a question, the best first. */
+export async function searchCatalog(
+	input: CatalogLookup
+): Promise<CatalogItem[]> {
+	return (await lookUpCatalog(input)).results;
+}
+
+export const NO_SUCH_NAME =
+	"No entry has this name; these are the closest by words and meaning. If the member asked for something by name, or none of these fits, search again with other words, then use searchWeb. Do not offer one of these as the thing they named.";
+
+/** The same search, with a note for the model when no entry has the name. */
+export async function lookUpCatalog(
+	input: CatalogLookup
+): Promise<{ note?: string; results: CatalogItem[] }> {
+	const { entries, named } = await findInCatalog({
+		...input,
 		limit: CATALOG_RESULTS,
 	});
-	return items.map(catalogItem);
+	const results = entries.map(catalogItem);
+	return named ? { results } : { note: NO_SUCH_NAME, results };
 }
 
 /** The member's own personal saves, newest first, matching `query`. */
@@ -114,14 +114,14 @@ export async function findSavedTools(
 			match: { status: "published" },
 			select: "componentLibrarySlug componentSlug kind name slug tagline",
 		})
-		.lean()) as { entryId?: EntryRow | null }[];
+		.lean()) as { entryId?: SearchedEntry | null }[];
 	const words = (input.query ?? "")
 		.toLowerCase()
 		.split(WHITESPACE)
 		.filter(Boolean);
 	return saves
 		.map((save) => save.entryId)
-		.filter((entry): entry is EntryRow => Boolean(entry?.slug))
+		.filter((entry): entry is SearchedEntry => Boolean(entry?.slug))
 		.filter((entry) => {
 			const text = `${entry.name ?? ""} ${entry.tagline ?? ""}`.toLowerCase();
 			return words.every((word) => text.includes(word));

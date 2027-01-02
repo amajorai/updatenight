@@ -225,6 +225,7 @@ describe("the ask-before-changes setting", () => {
 			"editPost",
 			"deletePost",
 			"unsaveTool",
+			"requestTool",
 			"changeDisplayName",
 		] as const) {
 			const proposal = await service.proposeWrite(OWNER, tool, { text: "x" });

@@ -3,7 +3,7 @@ import type { z } from "zod";
 import {
 	findSavedTools,
 	findSavedToolsInput,
-	searchCatalog,
+	lookUpCatalog,
 	searchCatalogInput,
 } from "./agent-read-tools.ts";
 import {
@@ -18,6 +18,7 @@ import {
 	searchPosts,
 	searchPostsInput,
 } from "./agent-site-tools.ts";
+import { searchWeb, searchWebInput } from "./agent-web-lookup.ts";
 
 /**
  * Every read tool of the agent by name: what the model is told, the input it
@@ -33,11 +34,10 @@ export interface AgentReadTool {
 export const agentReadTools: Record<AgentReadToolName, AgentReadTool> = {
 	searchCatalog: {
 		description:
-			"Search the published Update Night directory of AI developer tools, skills, MCP servers and components. Returns up to 8 entries with their kind, slug and page path.",
+			"Search the published Update Night directory of AI developer tools, skills, MCP servers, component libraries and components, by name (typos are fine) or by what the thing does. Returns up to 8 entries, best first, with their kind, slug and page path. Use short queries: the name, or the plain need.",
 		inputSchema: searchCatalogInput,
-		run: async (_userId, input: z.infer<typeof searchCatalogInput>) => ({
-			results: await searchCatalog(input),
-		}),
+		run: async (_userId, input: z.infer<typeof searchCatalogInput>) =>
+			await lookUpCatalog(input),
 	},
 	findSavedTools: {
 		description:
@@ -87,5 +87,12 @@ export const agentReadTools: Record<AgentReadToolName, AgentReadTool> = {
 		inputSchema: readLinkInput,
 		run: async (_userId, input: z.infer<typeof readLinkInput>) =>
 			await readLink(input),
+	},
+	searchWeb: {
+		description:
+			"Look outside Update Night for a developer tool that searchCatalog did not find: public GitHub repositories, npm packages and links shared on Hacker News. Returns up to 10 results with a name, address and description.",
+		inputSchema: searchWebInput,
+		run: async (_userId, input: z.infer<typeof searchWebInput>) =>
+			await searchWeb(input),
 	},
 };

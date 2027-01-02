@@ -76,7 +76,7 @@ describe("a subagent task", () => {
 
 		expect(await run(model)).toEqual({
 			state: "done",
-			result: "Vector Atlas is the one to look at.",
+			result: "[Vector Atlas](/tools/vector-atlas) is the one to look at.",
 		});
 		expect(agent.module.startTask).toHaveBeenCalledWith("person-1", {
 			chatId: "chat-0001",

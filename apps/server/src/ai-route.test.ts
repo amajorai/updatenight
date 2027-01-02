@@ -70,7 +70,7 @@ mock.module("evlog/ai", () => ({
 }));
 interface StreamOptions {
 	onError: (event: { error: unknown }) => void;
-	onFinish: () => void;
+	onFinish: (event: { steps: { text: string }[] }) => void;
 }
 /** What the model does instead of the usual answer, when a test sets it. */
 let answerWith:
@@ -88,7 +88,7 @@ mock.module("ai", () => ({
 		system: string;
 		abortSignal: AbortSignal;
 		onError: StreamOptions["onError"];
-		onFinish: () => void;
+		onFinish: (event: { steps: { text: string }[] }) => void;
 	}) => {
 		providerCalls++;
 		lastCall = {
@@ -116,7 +116,7 @@ mock.module("ai", () => ({
 						controller.enqueue({ type: "text-end", id: "answer" });
 						controller.enqueue({ type: "finish" });
 						controller.close();
-						options.onFinish();
+						options.onFinish({ steps: [{ text: "Hi there" }] });
 					},
 				}),
 		};
@@ -318,7 +318,7 @@ test("a chat deleted while it answers stays deleted", async () => {
 		send({ type: "start" });
 		sayHi(send);
 		send({ type: "finish" });
-		options.onFinish();
+		options.onFinish({ steps: [{ text: "Hi there" }] });
 	};
 	try {
 		expect(await askToTheEnd({ id: "chat-0002", ...valid })).toBe(200);
