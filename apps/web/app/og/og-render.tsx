@@ -14,14 +14,19 @@ const FONTS = [
 /** The longest a card waits for its emoji. */
 const EMOJI_WAIT_MS = 1500;
 
+/** High enough for clean letters and no colour steps in the dark sky. */
+const JPEG_QUALITY = 90;
+
 /**
- * Render one of the templates in ./og-templates as a PNG: some unfurlers
- * (older Slack, several messengers) do not show WebP.
+ * Render one of the templates in ./og-templates as a JPEG. The sky is a
+ * picture, which makes a PNG many times heavier, and some unfurlers (older
+ * Slack, several messengers) do not show WebP.
  */
 export function renderOg(card: ReactElement, init?: ResponseInit) {
 	return new ImageResponse(card, {
 		...OG_SIZE,
-		format: "png",
+		format: "jpeg",
+		quality: JPEG_QUALITY,
 		fonts: [...FONTS, ...cjkFonts(card)],
 		// Each emoji is a picture from another host. One that is missing or slow
 		// is left out, so it never costs the whole card.

@@ -54,14 +54,14 @@ describe("newsCardFields", () => {
 });
 
 describe("GET /og/news/[id]", () => {
-	test("draws the story as a PNG", async () => {
+	test("draws the story as a JPEG", async () => {
 		answer(() => Response.json(story));
 		const res = await get(ID);
 		expect(res.status).toBe(200);
-		expect(res.headers.get("content-type")).toBe("image/png");
+		expect(res.headers.get("content-type")).toBe("image/jpeg");
 		const bytes = new Uint8Array(await res.arrayBuffer());
-		// The PNG signature.
-		expect([...bytes.slice(0, 4)]).toEqual([0x89, 0x50, 0x4e, 0x47]);
+		// The JPEG signature.
+		expect([...bytes.slice(0, 3)]).toEqual([0xff, 0xd8, 0xff]);
 		// The picture is on a host that is not ours, so it is never fetched.
 		expect(calls.map((call) => call.url)).toEqual([
 			`https://api.example.test/api/news/${ID}`,

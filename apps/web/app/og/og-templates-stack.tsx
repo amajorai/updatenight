@@ -12,7 +12,7 @@ import { FootRow } from "./og-foot";
 /** How many items of a stack its card draws. */
 export const OG_STACK_TILES = 6;
 
-const TILE = 104;
+const TILE = 76;
 const TILTS = [-6, 4, -3, 5, -4, 3];
 
 /** A shared stack: its title, who shared it and its first items by name. */
@@ -20,6 +20,7 @@ export function OgStack({
 	count,
 	items,
 	owner,
+	seed,
 	title,
 }: {
 	/** Already worded, for example "8 items". */
@@ -27,19 +28,20 @@ export function OgStack({
 	/** The first items of the stack, in its order. Up to six are drawn. */
 	items: { id: string; logo?: string; name: string }[];
 	owner: string;
+	/** Picks the sky: the id of the stack. */
+	seed: string;
 	title: string;
 }) {
-	const hue = hueFor(title);
 	return (
-		<Sky glowAt={36} hue={hue} padding="56px 72px 48px">
+		<Sky seed={seed}>
 			<BrandRow label="Stack" />
-			<div style={{ display: "flex", flexDirection: "column", gap: 34 }}>
-				<div style={{ display: "flex", flexDirection: "column", gap: 14 }}>
+			<div style={{ display: "flex", flexDirection: "column", gap: 20 }}>
+				<div style={{ display: "flex", flexDirection: "column", gap: 8 }}>
 					<div
 						style={{
 							...DISPLAY,
 							...CLAMP,
-							maxWidth: 1040,
+							maxWidth: 1056,
 							fontSize: fitTitle(
 								title,
 								[
@@ -60,6 +62,7 @@ export function OgStack({
 							maxWidth: 1000,
 							fontSize: 31,
 							fontWeight: 500,
+							lineHeight: 1.25,
 							color: "rgba(255,255,255,0.76)",
 							lineClamp: 1,
 						}}
@@ -75,7 +78,7 @@ export function OgStack({
 								display: "flex",
 								flexDirection: "column",
 								alignItems: "center",
-								gap: 14,
+								gap: 8,
 								width: 150,
 							}}
 						>
@@ -92,6 +95,7 @@ export function OgStack({
 									maxWidth: 150,
 									fontSize: 20,
 									fontWeight: 500,
+									lineHeight: 1.25,
 									color: "rgba(255,255,255,0.82)",
 									lineClamp: 1,
 								}}

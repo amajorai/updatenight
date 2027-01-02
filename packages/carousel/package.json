@@ -31,6 +31,9 @@
     "./night/parts": {
       "default": "./src/night/parts.tsx"
     },
+    "./night/sky-version": {
+      "default": "./src/night/sky-version.ts"
+    },
     "./night/theme": {
       "default": "./src/night/theme.ts"
     },

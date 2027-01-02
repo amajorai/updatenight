@@ -267,6 +267,24 @@ describe("the banners of a tick", () => {
 	});
 });
 
+describe("a banner that is saved", () => {
+	it("is never drawn again by a tick or the command", async () => {
+		const { bannerOf, deps, drawn, uploads } = fake([
+			issueRow("saved-a", { banner: stored(2), status: "sent" }),
+			issueRow("saved-b", { banner: stored(1) }),
+		]);
+		// Also when the list still names them, as after a late read.
+		deps.store.waiting = () => Promise.resolve(["saved-a", "saved-b"]);
+		makeWaitingBanners(deps);
+		await settleBanners();
+		expect(await backfillBanners(deps)).toEqual({ failed: 0, made: 0 });
+		expect(drawn).toEqual([]);
+		expect(uploads).toEqual([]);
+		expect(bannerOf("saved-a")).toEqual(stored(2));
+		expect(bannerOf("saved-b")).toEqual(stored(1));
+	});
+});
+
 describe("the banners of past issues", () => {
 	it("are made for the sent ones only, and a second run changes nothing", async () => {
 		const { bannerOf, deps, drawn } = fake([

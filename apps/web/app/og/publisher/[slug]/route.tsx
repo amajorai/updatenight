@@ -76,6 +76,7 @@ export async function GET(
 			).join(" · ")}
 			name={publisher.name}
 			role="Publisher"
+			seed={slug}
 		/>
 	);
 }

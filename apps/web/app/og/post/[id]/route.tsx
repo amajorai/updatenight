@@ -46,11 +46,13 @@ export async function GET(
 	}
 	if (post.article) {
 		return renderSiteImage({
+			seed: id,
 			subtitle: `An article by ${post.author.name}`,
 			title: post.article.title,
 		});
 	}
 	return renderSiteImage({
+		seed: id,
 		subtitle: postExcerpt(post.body, 140) || `@${post.author.handle}`,
 		title: post.author.name,
 	});

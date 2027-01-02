@@ -256,7 +256,7 @@ export function captionIntentUrl(
 const FILE_UNSAFE = /[^a-z0-9]+/g;
 const EDGE_DASHES = /^-+|-+$/g;
 
-/** The name a downloaded card is saved under, such as `updatenight-news-gpt-5-is-out.png`. */
+/** The name a downloaded card is saved under, such as `updatenight-news-gpt-5-is-out.jpg`. */
 export function cardFileName(subject: Pick<ShareSubject, "kind" | "title">) {
 	const slug = subject.title
 		.toLowerCase()
@@ -264,5 +264,5 @@ export function cardFileName(subject: Pick<ShareSubject, "kind" | "title">) {
 		.replace(EDGE_DASHES, "")
 		.slice(0, 60)
 		.replace(EDGE_DASHES, "");
-	return `updatenight-${subject.kind}${slug ? `-${slug}` : ""}.png`;
+	return `updatenight-${subject.kind}${slug ? `-${slug}` : ""}.jpg`;
 }

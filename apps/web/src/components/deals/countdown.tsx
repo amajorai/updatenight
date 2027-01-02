@@ -38,7 +38,7 @@ export function Countdown({
 	const over = now >= end;
 	if (over) {
 		return (
-			<p className="font-medium text-[15px] text-white/70">
+			<p className="font-medium text-[15px] text-white/80">
 				This sale has ended. See you next year.
 			</p>
 		);
@@ -49,7 +49,7 @@ export function Countdown({
 			aria-live="off"
 			className="flex flex-col items-start gap-2 sm:flex-row sm:items-center sm:gap-3"
 		>
-			<span className="flex items-center gap-2 whitespace-nowrap font-medium text-[13px] text-white/75">
+			<span className="flex items-center gap-2 whitespace-nowrap font-medium text-[13px] text-white/80">
 				{before ? (
 					<span className="size-2 rounded-full bg-white/50" />
 				) : (
@@ -68,7 +68,7 @@ export function Countdown({
 						<span className="un-display text-[20px] text-white leading-none">
 							{String(value).padStart(2, "0")}
 						</span>
-						<span className="ml-0.5 font-medium text-[11px] text-white/50">
+						<span className="ml-0.5 font-medium text-[11px] text-white/75">
 							{unit}
 						</span>
 					</span>

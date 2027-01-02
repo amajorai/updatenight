@@ -1,9 +1,8 @@
 /*
  * Update Night Deals, imported by app/deals/layout.tsx (kept out of
  * globals.css so it does not collide with other branches that edit that file).
- * The campaign art is a night scene in both themes: it is the poster for the
- * campaign, like a game update page, and the rest of the page follows the
- * site theme.
+ * The campaign poster is night in both themes (night-sky/night-sky.tsx), like
+ * a game update page, and the rest of the page follows the site theme.
  */
 
 /* Display face for the campaign name, discounts and prices only. */
@@ -17,86 +16,6 @@
 }
 
 /* ---------- Campaign art ---------- */
-
-.un-deals-sky {
-	background:
-		radial-gradient(70% 55% at 80% 14%, oklch(0.42 0.1 280 / 0.55), transparent 70%),
-		radial-gradient(60% 45% at 12% 0%, oklch(0.32 0.08 250 / 0.6), transparent 70%),
-		linear-gradient(
-			180deg,
-			oklch(0.15 0.035 268) 0%,
-			oklch(0.2 0.055 282) 48%,
-			oklch(0.25 0.08 305) 70%,
-			oklch(0.14 0.03 262) 100%
-		);
-}
-
-/*
- * The 2026 accent as the city's glow on the horizon. Same rule as everywhere
- * else: the gradient is 4x wider than the box and drifts, so the skyline is lit
- * by two colours at a time and they change slowly.
- */
-.un-deals-glow {
-	background-image: linear-gradient(
-		90deg in oklch,
-		oklch(0.831 0.139 72) 0%,
-		oklch(0.699 0.226 351.9) 14%,
-		oklch(0.674 0.289 320.6) 29%,
-		oklch(0.649 0.189 276) 43%,
-		oklch(0.878 0.138 202.9) 57%,
-		oklch(0.896 0.184 152.9) 71%,
-		oklch(0.938 0.2 122.8) 86%,
-		oklch(0.831 0.139 72) 100%
-	);
-	background-size: 400% 100%;
-	animation: un-accent-drift 40s linear infinite alternate;
-	filter: blur(34px);
-	mask-image: radial-gradient(60% 100% at 50% 100%, #000 30%, transparent 75%);
-}
-
-/* The campaign name: the accent's bright stops, drifting. Always on the night sky. */
-.un-deals-title {
-	background-image: linear-gradient(
-		90deg in oklch,
-		oklch(0.831 0.139 72) 0%,
-		oklch(0.699 0.226 351.9) 14%,
-		oklch(0.674 0.289 320.6) 29%,
-		oklch(0.649 0.189 276) 43%,
-		oklch(0.878 0.138 202.9) 57%,
-		oklch(0.896 0.184 152.9) 71%,
-		oklch(0.938 0.2 122.8) 86%,
-		oklch(0.831 0.139 72) 100%
-	);
-	background-size: 400% 100%;
-	background-clip: text;
-	-webkit-background-clip: text;
-	color: transparent;
-	animation: un-accent-drift 24s linear infinite alternate;
-}
-
-.un-deals-water {
-	background:
-		repeating-linear-gradient(
-			180deg,
-			oklch(1 0 0 / 0) 0 5px,
-			oklch(1 0 0 / 0.035) 5px 6px
-		),
-		linear-gradient(180deg, oklch(0.16 0.04 275), oklch(0.11 0.025 262));
-}
-
-.un-deals-star {
-	animation: un-deals-twinkle 4s ease-in-out infinite;
-}
-
-@keyframes un-deals-twinkle {
-	0%,
-	100% {
-		opacity: 0.9;
-	}
-	50% {
-		opacity: 0.25;
-	}
-}
 
 /* Both clock hands swing up to twelve when the page opens: midnight on 12.12. */
 .un-clock-hour {
@@ -202,15 +121,6 @@
 		0 10px 30px -18px oklch(0.6 0.2 320 / 0.45);
 }
 
-/* ---------- Hero banners and plates ---------- */
-
-.un-hero-plate {
-	background:
-		radial-gradient(90% 120% at 100% 0%, oklch(0.55 0.16 var(--h) / 0.85) 0%, transparent 60%),
-		radial-gradient(circle, oklch(1 0 0 / 0.08) 1px, transparent 1.5px) 0 0 / 16px 16px,
-		oklch(0.2 0.04 var(--h));
-}
-
 /* Tier colour for the pricing block and its little placement maps. */
 .un-tier-ink {
 	color: oklch(0.52 0.17 var(--h));
@@ -226,10 +136,7 @@
 }
 
 @media (prefers-reduced-motion: reduce) {
-	.un-deals-glow,
-	.un-deals-title,
 	.un-seal,
-	.un-deals-star,
 	.un-deals-live-dot,
 	.un-clock-hour,
 	.un-clock-minute {

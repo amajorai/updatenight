@@ -3,8 +3,8 @@
 import { cn } from "@updatenight/ui/lib/utils";
 import { ArrowRight, Gift, X } from "lucide-react";
 import Link from "next/link";
+import { NightSky } from "@/src/components/night-sky/night-sky";
 import { PAGE_FRAME } from "@/src/components/page-shell";
-import "./referral.css";
 
 /**
  * A slim strip at the top of the page for a signed-out visitor who came in
@@ -21,9 +21,10 @@ export function InviteBanner({
 	return (
 		<aside
 			aria-label="Invitation from a friend"
-			className="un-invite-banner relative shrink-0 text-white"
+			className="relative isolate shrink-0 overflow-hidden text-white"
 		>
-			<div className={cn(PAGE_FRAME, "flex h-11 items-center gap-3")}>
+			<NightSky plain priority seed="invite" />
+			<div className={cn(PAGE_FRAME, "relative flex h-11 items-center gap-3")}>
 				<span
 					aria-hidden="true"
 					className="grid size-6 shrink-0 place-items-center rounded-full bg-white/12"
@@ -32,11 +33,11 @@ export function InviteBanner({
 				</span>
 				<p className="min-w-0 flex-1 truncate text-[13.5px]">
 					<span className="font-semibold">A friend invited you.</span>
-					<span className="text-white/70 max-sm:hidden">
+					<span className="text-white/80 max-sm:hidden">
 						{" "}
 						Your first month of Pro is on them.
 					</span>
-					<span className="text-white/70 sm:hidden">
+					<span className="text-white/80 sm:hidden">
 						{" "}
 						First month of Pro free.
 					</span>
@@ -50,7 +51,7 @@ export function InviteBanner({
 				</Link>
 				<button
 					aria-label="Close"
-					className="grid size-8 shrink-0 place-items-center rounded-full text-white/60 outline-none hover:bg-white/10 hover:text-white focus-visible:ring-2 focus-visible:ring-white/70"
+					className="grid size-8 shrink-0 place-items-center rounded-full text-white/75 outline-none hover:bg-white/10 hover:text-white focus-visible:ring-2 focus-visible:ring-white/70"
 					onClick={onClose}
 					type="button"
 				>

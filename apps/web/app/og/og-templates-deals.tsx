@@ -1,8 +1,4 @@
-import {
-	moonsSvg,
-	singaporeSvg,
-	svgUri,
-} from "@updatenight/carousel/night/art";
+import { moonsSvg, svgUri } from "@updatenight/carousel/night/art";
 import { CLAMP, Clock } from "@updatenight/carousel/night/clock";
 import {
 	AccentText,
@@ -22,10 +18,10 @@ import {
 import { SITE_HOST } from "@/src/lib/site";
 import { FootRow } from "./og-foot";
 
-const SINGAPORE = svgUri(singaporeSvg());
+const LETTER = /\p{L}/u;
 const MOONS = svgUri(moonsSvg(1, 1056, 150));
 
-/** A deals campaign: the /deals poster in one frame. */
+/** A deals campaign: its name, its dates and one line about it. */
 export function OgCampaign({
 	dates,
 	line,
@@ -40,87 +36,27 @@ export function OgCampaign({
 	tagline: string;
 }) {
 	return (
-		<Sky
-			art={
-				<div
-					style={{
-						position: "absolute",
-						left: 0,
-						bottom: 0,
-						width: 1200,
-						height: 320,
-						display: "flex",
-					}}
-				>
-					<div
-						style={{
-							position: "absolute",
-							left: 0,
-							bottom: 52,
-							width: 1200,
-							height: 268,
-							display: "flex",
-							backgroundImage: `radial-gradient(34% 70% at 30% 100%, ${oklch(0.8, 0.16, 60, 0.5)} 0%, rgba(0,0,0,0) 72%)`,
-						}}
-					/>
-					<div
-						style={{
-							position: "absolute",
-							left: 0,
-							bottom: 52,
-							width: 1200,
-							height: 268,
-							display: "flex",
-							backgroundImage: `radial-gradient(40% 80% at 66% 100%, ${oklch(0.7, 0.24, 345, 0.6)} 0%, rgba(0,0,0,0) 72%)`,
-						}}
-					/>
-					{/* biome-ignore lint/performance/noImgElement: takumi renders to a static image, not the DOM */}
-					<img
-						alt=""
-						height={260}
-						src={SINGAPORE}
-						style={{
-							position: "absolute",
-							left: 0,
-							bottom: 52,
-							width: 1200,
-							height: 260,
-						}}
-						width={1200}
-					/>
-					<div
-						style={{
-							position: "absolute",
-							left: 0,
-							bottom: 0,
-							width: 1200,
-							height: 52,
-							display: "flex",
-							backgroundImage: `linear-gradient(180deg, ${oklch(0.17, 0.045, 275)}, ${oklch(0.11, 0.025, 262)})`,
-						}}
-					/>
-				</div>
-			}
-			glowAt={58}
-			hue={340}
-			padding="44px 72px 12px"
-		>
+		<Sky padding="44px 72px 130px" seed={name}>
 			<Clock right={92} size={150} top={54} />
-			<div style={{ display: "flex", flexDirection: "column", gap: 4 }}>
-				<div style={{ display: "flex", alignItems: "center", gap: 14 }}>
-					<Eyebrow color="rgba(255,255,255,0.86)">Update Night Deals</Eyebrow>
-					<Eyebrow color="rgba(255,255,255,0.35)">/</Eyebrow>
-					<Eyebrow>{dates}</Eyebrow>
-				</div>
+			<div style={{ display: "flex", alignItems: "center", gap: 14 }}>
+				<Eyebrow color="rgba(255,255,255,0.86)">Update Night Deals</Eyebrow>
+				<Eyebrow color="rgba(255,255,255,0.35)">/</Eyebrow>
+				<Eyebrow>{dates}</Eyebrow>
+			</div>
+			<div style={{ display: "flex", flexDirection: "column", gap: 12 }}>
 				<AccentText
 					style={{
-						...NUMERAL,
+						// Letters set as tight as numerals run into each other.
+						...(LETTER.test(name) ? DISPLAY : NUMERAL),
+						// Ends left of the clock.
+						maxWidth: 870,
 						marginLeft: -6,
 						fontSize: fitTitle(
 							name,
 							[
 								[5, 236],
 								[9, 168],
+								[16, 148],
 							],
 							120
 						),
@@ -155,7 +91,7 @@ export function OgCampaign({
 						display: "flex",
 						fontSize: 21,
 						fontWeight: 500,
-						color: "rgba(255,255,255,0.6)",
+						color: "rgba(255,255,255,0.72)",
 					}}
 				>
 					{SITE_HOST}/deals
@@ -203,16 +139,17 @@ export function OgDeal({
 	where?: string;
 }) {
 	const hue = hueFor(merchant);
+	// Half a circle cut from the edge of the ticket, in the colour of the night.
 	const notch = {
 		position: "absolute",
 		left: 677,
 		width: 44,
-		height: 44,
-		borderRadius: 22,
+		height: 22,
+		background: INK.skyTop,
 		display: "flex",
 	} as const;
 	return (
-		<Sky art={<div style={{ display: "flex" }} />} glowAt={50} hue={hue}>
+		<Sky seed={`${merchant} ${headline}`}>
 			<BrandRow label={campaign} suffix="Deals" />
 			<div style={{ display: "flex", justifyContent: "center" }}>
 				<div
@@ -329,12 +266,8 @@ export function OgDeal({
 							borderLeft: `3px dashed ${oklch(0.2, 0.03, 275, 0.22)}`,
 						}}
 					/>
-					<div
-						style={{ ...notch, top: -22, background: oklch(0.185, 0.05, 278) }}
-					/>
-					<div
-						style={{ ...notch, bottom: -22, background: oklch(0.3, 0.1, hue) }}
-					/>
+					<div style={{ ...notch, top: 0, borderRadius: "0 0 22px 22px" }} />
+					<div style={{ ...notch, bottom: 0, borderRadius: "22px 22px 0 0" }} />
 					<div
 						style={{
 							display: "flex",
@@ -387,7 +320,7 @@ export function OgDeal({
 /** The card a referral link unfurls to. It names nobody. */
 export function OgReferral({ offer }: { offer?: string }) {
 	return (
-		<Sky art={<div style={{ display: "flex" }} />} glowAt={50} hue={72}>
+		<Sky seed="referral">
 			<BrandRow label="Invite a friend" />
 			<div style={{ display: "flex", flexDirection: "column", gap: 16 }}>
 				<div

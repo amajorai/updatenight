@@ -60,6 +60,7 @@ export async function GET(
 			)}
 			items={items}
 			owner={stack.owner.name}
+			seed={id}
 			title={stack.title}
 		/>
 	);

@@ -1,7 +1,6 @@
-// What makes two banners differ: the colour, the order of the picture and the
-// sky all follow from the issue, so the same issue always draws the same one.
+// What makes two banners differ: the order of the picture and the sky both
+// follow from the issue, so the same issue always draws the same one.
 
-import { ACCENT_HUES } from "../night/theme";
 import { isImageData } from "../picture";
 import type { BannerInput, BannerTile } from "./types";
 
@@ -9,9 +8,7 @@ import type { BannerInput, BannerTile } from "./types";
 export type BannerLayout = "below" | "left" | "plain" | "right";
 
 const LAYOUTS = ["right", "below", "left"] as const;
-/** Steps through the colours so the next issue is far from this one. */
-const HUE_STEP = 3;
-/** The random of the art needs a seed from 1 up to this prime. */
+/** The random of the tilts needs a seed from 1 up to this prime. */
 const SEED_LIMIT = 2_147_483_646;
 const MAX_HEADLINE = 120;
 const MIN_TILES = 2;
@@ -25,10 +22,11 @@ const LAST_WORD = /\s+\S*$/;
 const END_MARKS = /[\s,;:.-]+$/;
 
 export interface BannerLook {
-	hue: number;
 	layout: BannerLayout;
-	/** A number for the stars, the city and the tilts. */
+	/** A number for the tilts of the pictures and logos. */
 	seed: number;
+	/** Picks the sky: one more for the next issue and for another drawing. */
+	sky: number;
 }
 
 export function seedOf(text: string): number {
@@ -68,14 +66,7 @@ export function bannerLook(
 	} else if (layout === "below" && !fillsRow(pictures, tiles)) {
 		layout = seed % 2 === 0 ? "right" : "left";
 	}
-	return {
-		hue:
-			ACCENT_HUES[
-				place(input.turn * HUE_STEP + input.take, ACCENT_HUES.length)
-			] ?? 276,
-		layout,
-		seed,
-	};
+	return { layout, seed, sky: nr };
 }
 
 /** A headline that fits: a very long one ends at a whole word. */

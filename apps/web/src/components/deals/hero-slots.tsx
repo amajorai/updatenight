@@ -1,15 +1,14 @@
 import { EntryLogoImage } from "@updatenight/ui/components/entry-logo-image";
 import { cn } from "@updatenight/ui/lib/utils";
 import { ArrowUpRight, Plus } from "lucide-react";
-import type { CSSProperties } from "react";
 import { DealLink } from "@/src/components/deals/deal-link";
+import { NightSky } from "@/src/components/night-sky/night-sky";
 import {
 	countryName,
 	type DealView,
 	dealMerchant,
 	HERO_SLOTS_PER_COUNTRY,
 } from "@/src/lib/deals";
-import { hueFor } from "./countries";
 
 function Discount({ deal }: { deal: DealView }) {
 	if (deal.discountPercent) {
@@ -32,10 +31,11 @@ function Banner({ deal }: { deal: DealView }) {
 	const merchant = dealMerchant(deal);
 	return (
 		<DealLink
-			className="group/hero un-hero-plate relative flex h-[168px] w-[84vw] max-w-[380px] shrink-0 snap-start flex-col justify-between overflow-hidden rounded-2xl p-4 outline-none ring-1 ring-white/10 transition-transform hover:-translate-y-0.5 focus-visible:ring-2 focus-visible:ring-ring sm:w-auto sm:max-w-none"
+			className="group/hero relative isolate flex h-[168px] w-[84vw] max-w-[380px] shrink-0 snap-start flex-col justify-between overflow-hidden rounded-2xl p-4 pb-10 outline-none ring-1 ring-white/10 transition-transform hover:-translate-y-0.5 focus-visible:ring-2 focus-visible:ring-ring sm:w-auto sm:max-w-none"
 			deal={deal}
-			style={{ "--h": hueFor(merchant.name) } as CSSProperties}
 		>
+			{/* The room under the words is for the horizon. */}
+			<NightSky seed={deal._id} />
 			<div className="relative flex items-center gap-2.5">
 				<span className="grid size-9 place-items-center overflow-hidden rounded-[10px] bg-white font-semibold text-[15px] text-black">
 					{merchant.logo ? (
@@ -52,13 +52,13 @@ function Banner({ deal }: { deal: DealView }) {
 					<span className="block truncate font-semibold text-[15px] text-white">
 						{merchant.name}
 					</span>
-					<span className="block font-medium text-[11px] text-white/50 uppercase tracking-wider">
+					<span className="block font-medium text-[11px] text-white/75 uppercase tracking-wider">
 						Campaign hero
 					</span>
 				</span>
 				<ArrowUpRight
 					aria-hidden="true"
-					className="ml-auto size-4 text-white/50 transition-transform group-hover/hero:translate-x-0.5 group-hover/hero:-translate-y-0.5 group-hover/hero:text-white"
+					className="ml-auto size-4 text-white/75 transition-transform group-hover/hero:translate-x-0.5 group-hover/hero:-translate-y-0.5 group-hover/hero:text-white"
 				/>
 			</div>
 			<div className="relative flex items-end justify-between gap-3">

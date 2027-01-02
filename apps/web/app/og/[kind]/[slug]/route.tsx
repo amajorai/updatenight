@@ -31,5 +31,5 @@ export async function GET(
 		notFound();
 	}
 
-	return renderEntryImage(entry, { kind: apiKind });
+	return renderEntryImage(entry, { kind: apiKind, seed: slug });
 }

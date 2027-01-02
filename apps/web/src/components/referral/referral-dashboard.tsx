@@ -14,6 +14,7 @@ import {
 	referralCopy,
 } from "@/src/lib/referral/program";
 import "./referral.css";
+import { NightSky } from "@/src/components/night-sky/night-sky";
 import { PAGE_FRAME, PAGE_TOP } from "@/src/components/page-shell";
 import { useCopy } from "@/src/components/share/copy-link";
 
@@ -252,17 +253,11 @@ export function ReferralDashboard({
 			className={`${PAGE_FRAME} ${PAGE_TOP} flex flex-col gap-6 pb-6 sm:pb-10`}
 		>
 			{/* The invitation: a night sky in both themes, like the share image. */}
-			<section className="un-invite-banner relative overflow-hidden rounded-[28px] px-5 pt-7 pb-5 text-white sm:px-8 sm:pt-9 sm:pb-7">
-				<div
-					aria-hidden="true"
-					className="un-referral-stars pointer-events-none absolute inset-0"
-				/>
-				<div
-					aria-hidden="true"
-					className="un-referral-glow pointer-events-none absolute inset-x-0 -bottom-24 h-48"
-				/>
+			<section className="relative isolate overflow-hidden rounded-[28px] px-5 pt-7 pb-28 text-white sm:px-8 sm:pt-9 sm:pb-32">
+				{/* The room under the link is for the horizon. */}
+				<NightSky priority seed="invite" words="left" />
 				<div className="relative">
-					<p className="font-medium text-[11px] text-white/55 uppercase tracking-[0.14em]">
+					<p className="font-medium text-[11px] text-white/75 uppercase tracking-[0.14em]">
 						Invite friends
 					</p>
 					<h1
@@ -274,14 +269,13 @@ export function ReferralDashboard({
 						{flags.discountReady && flags.rewardsEnabled ? (
 							<>
 								Give a month,
-								<br className="sm:hidden" />{" "}
-								<span className="un-referral-accent">get a month</span>
+								<br className="sm:hidden" /> get a month
 							</>
 						) : (
-							<span className="un-referral-accent">{copy.title}</span>
+							copy.title
 						)}
 					</h1>
-					<p className="mt-3 max-w-[34rem] text-[15px] text-white/75 leading-snug sm:text-[16px]">
+					<p className="mt-3 max-w-[34rem] text-[15px] text-white/80 leading-snug sm:text-[16px]">
 						{copy.intro}
 					</p>
 
@@ -292,7 +286,7 @@ export function ReferralDashboard({
 								earned={earned}
 								waiting={waiting}
 							/>
-							<p className="mt-1.5 text-[13px] text-white/60">
+							<p className="mt-1.5 text-[13px] text-white/75">
 								<span className="font-semibold text-white">
 									{earned} of {REFERRAL_YEARLY_REWARD_CAP}
 								</span>{" "}

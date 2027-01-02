@@ -19,20 +19,25 @@ export interface OgEntryData {
 	tagline?: string;
 }
 
-/** The site card (home and pages without a card of their own), as PNG. */
-export function renderSiteImage(props: { subtitle?: string; title?: string }) {
+/** The site card (home and pages without a card of their own), as JPEG. */
+export function renderSiteImage(props: {
+	seed?: string;
+	subtitle?: string;
+	title?: string;
+}) {
 	return renderOg(<OgSite {...props} />);
 }
 
 /**
- * The card of a tool, skill, MCP server, library or component, as PNG. The
+ * The card of a tool, skill, MCP server, library or component, as JPEG. The
  * logo is the publisher's, fetched from an allowed host with a short timeout;
  * without it the card shows the monogram. `maker` overrides the publisher
- * name (a component shows its library).
+ * name (a component shows its library). `seed` is the address of the entry,
+ * which picks its sky.
  */
 export async function renderEntryImage(
 	entry: OgEntryData,
-	{ kind, maker }: { kind: string; maker?: string }
+	{ kind, maker, seed }: { kind: string; maker?: string; seed: string }
 ) {
 	const logo = await loadOgLogo(entry.brand?.logo, ogLogoHosts());
 	return renderOg(
@@ -42,6 +47,7 @@ export async function renderEntryImage(
 			logo={logo}
 			maker={maker ?? entry.brand?.name}
 			name={entry.name}
+			seed={seed}
 			tagline={entry.tagline}
 		/>
 	);

@@ -1,4 +1,5 @@
 import { describe, expect, it } from "bun:test";
+import { skyVersion } from "../night/sky-version";
 import { bannerHeadline, bannerLook, bannerTiles } from "./look";
 
 const PICTURE = "data:image/webp;base64,AAAA";
@@ -22,21 +23,23 @@ describe("bannerLook", () => {
 		expect(look(2970)).toEqual(look(2970));
 	});
 
-	it("gives the next issue another colour, order and sky", () => {
+	it("gives the next issue another sky, order and tilts", () => {
 		for (let turn = 2960; turn < 2990; turn++) {
 			const one = look(turn);
 			const next = look(turn + 1);
-			expect(next.hue).not.toBe(one.hue);
+			expect(skyVersion(next.sky)).not.toBe(skyVersion(one.sky));
 			expect(next.layout).not.toBe(one.layout);
 			expect(next.seed).not.toBe(one.seed);
 		}
 	});
 
-	it("gives another drawing of one issue another colour and order", () => {
-		const one = look(2970);
-		const again = look(2970, 1);
-		expect(again.hue).not.toBe(one.hue);
-		expect(again.layout).not.toBe(one.layout);
+	it("gives another drawing of one issue another sky and order", () => {
+		for (let take = 0; take < 12; take++) {
+			const one = look(2970, take);
+			const again = look(2970, take + 1);
+			expect(skyVersion(again.sky)).not.toBe(skyVersion(one.sky));
+			expect(again.layout).not.toBe(one.layout);
+		}
 	});
 
 	it("has an order without a hole when there is nothing to show", () => {

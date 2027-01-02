@@ -1,6 +1,6 @@
 "use client";
 
-import type { CSSProperties, ReactNode } from "react";
+import type { ReactNode } from "react";
 import { type DealView, dealOutbound } from "@/src/lib/deals";
 
 const SERVER_URL = process.env.NEXT_PUBLIC_SERVER_URL ?? "";
@@ -31,13 +31,11 @@ export function DealLink({
 	className,
 	deal,
 	label,
-	style,
 }: {
 	children: ReactNode;
 	className?: string;
 	deal: Pick<DealView, "_id" | "affiliateUrl" | "dealUrl" | "featured">;
 	label?: string;
-	style?: CSSProperties;
 }) {
 	const { href, rel } = dealOutbound(deal);
 	return (
@@ -47,7 +45,6 @@ export function DealLink({
 			href={href}
 			onClick={() => recordClick(deal._id)}
 			rel={rel}
-			style={style}
 			target="_blank"
 		>
 			{children}

@@ -24,11 +24,11 @@ const person = {
 	replies: [],
 };
 
-async function expectPng(res: Response) {
+async function expectJpeg(res: Response) {
 	expect(res.status).toBe(200);
-	expect(res.headers.get("content-type")).toBe("image/png");
+	expect(res.headers.get("content-type")).toBe("image/jpeg");
 	const bytes = new Uint8Array(await res.arrayBuffer());
-	expect([...bytes.slice(0, 4)]).toEqual([0x89, 0x50, 0x4e, 0x47]);
+	expect([...bytes.slice(0, 3)]).toEqual([0xff, 0xd8, 0xff]);
 }
 
 describe("GET /og/project/[id]", () => {
@@ -37,9 +37,9 @@ describe("GET /og/project/[id]", () => {
 			params: Promise.resolve({ id }),
 		});
 
-	test("draws the project as a PNG from the public API", async () => {
+	test("draws the project as a JPEG from the public API", async () => {
 		answer(() => Response.json(project));
-		await expectPng(await get(project.id));
+		await expectJpeg(await get(project.id));
 		expect(calls.map((call) => call.url)).toEqual([
 			`https://api.example.test/api/community/projects/${project.id}`,
 		]);
@@ -63,9 +63,9 @@ describe("GET /og/person/[handle]", () => {
 			params: Promise.resolve({ handle }),
 		});
 
-	test("draws the builder as a PNG from the public API", async () => {
+	test("draws the builder as a JPEG from the public API", async () => {
 		answer(() => Response.json(person));
-		await expectPng(await get("mei"));
+		await expectJpeg(await get("mei"));
 		expect(calls.map((call) => call.url)).toEqual([
 			"https://api.example.test/api/community/people/mei",
 		]);
@@ -90,7 +90,7 @@ describe("GET /og/person/[handle]", () => {
 				projects: [],
 			})
 		);
-		await expectPng(await get("mei"));
+		await expectJpeg(await get("mei"));
 	});
 
 	test("a handle with a path in it never reaches the API", async () => {

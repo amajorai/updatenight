@@ -44,5 +44,5 @@ export async function GET(
 	}
 	const { imageUrl, ...fields } = newsCardFields(story);
 	const image = await loadOgLogo(imageUrl, ogLogoHosts());
-	return renderOg(<OgNews {...fields} image={image} />);
+	return renderOg(<OgNews {...fields} image={image} seed={id} />);
 }

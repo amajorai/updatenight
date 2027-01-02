@@ -1,10 +1,11 @@
-import { ImageResponse } from "@takumi-rs/image-response";
-import { generate as DefaultImage } from "fumadocs-ui/og/takumi";
 import { notFound } from "next/navigation";
 
-import { appName } from "@/src/docs/lib/shared";
 import { getPageImage, source } from "@/src/docs/lib/source";
+import { renderOg } from "../../og-render";
+import { OgDocs } from "../../og-templates-docs";
 
+// Native takumi core can only run on the Node.js runtime.
+export const runtime = "nodejs";
 export const revalidate = false;
 
 export async function GET(
@@ -17,17 +18,12 @@ export async function GET(
 		notFound();
 	}
 
-	return new ImageResponse(
-		<DefaultImage
+	return renderOg(
+		<OgDocs
 			description={page.data.description}
-			site={appName}
+			seed={page.url}
 			title={page.data.title}
-		/>,
-		{
-			width: 1200,
-			height: 630,
-			format: "webp",
-		}
+		/>
 	);
 }
 

@@ -18,5 +18,8 @@ export async function GET(
 		notFound();
 	}
 
-	return renderEntryImage(entry, { kind: "component" });
+	return renderEntryImage(entry, {
+		kind: "component",
+		seed: `${slug}/${componentSlug}`,
+	});
 }

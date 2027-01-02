@@ -1,0 +1,33 @@
+/*
+ * The night sky behind the site's own banners: night-sky.tsx. Banners with it
+ * are night in both themes, so none of this follows the theme.
+ */
+
+/* The colour of the sky while its picture loads, and when it does not. */
+.un-night-sky {
+	background: #060f23;
+}
+
+/*
+ * Darkens the sky behind the words, so they stay readable on the bright
+ * parts too. It is one colour that fades out above the horizon.
+ */
+.un-night-sky-shade {
+	background: rgb(6 15 35 / 0.34);
+	mask-image: linear-gradient(to top, transparent 4%, #000 19%);
+}
+/* On a wide banner the words stand on the left: the right shows more sky. */
+@media (min-width: 64rem) {
+	.un-night-sky-shade[data-words="left"] {
+		background: linear-gradient(
+			to right,
+			rgb(6 15 35 / 0.34) 65%,
+			rgb(6 15 35 / 0.16) 85%,
+			rgb(6 15 35 / 0)
+		);
+	}
+}
+/* No horizon in the strip, so nothing to fade out for. */
+.un-night-sky-shade[data-plain="true"] {
+	mask-image: none;
+}

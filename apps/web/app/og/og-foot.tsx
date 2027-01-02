@@ -16,7 +16,7 @@ export function FootRow({ children }: { children?: ReactNode }) {
 					display: "flex",
 					fontSize: 22,
 					fontWeight: 500,
-					color: "rgba(255,255,255,0.55)",
+					color: "rgba(255,255,255,0.72)",
 				}}
 			>
 				{SITE_HOST}

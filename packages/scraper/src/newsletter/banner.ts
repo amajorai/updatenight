@@ -35,7 +35,8 @@ const LOOK_BACK_MS = 72 * HOUR_MS;
 const PER_TICK = 5;
 /** An issue that fails this often is left alone until the next release. */
 const MAX_TRIES = 5;
-const QUALITY = 88;
+/** High: a night sky is dark and smooth, where a JPEG shows steps first. */
+const QUALITY = 94;
 const HASH_LENGTH = 12;
 
 export interface BannerDeps {

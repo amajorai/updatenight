@@ -1,14 +1,8 @@
 import type { CSSProperties, ReactNode } from "react";
 import { LOGO_DATA_URI } from "../logo";
-import { citySvg, starsSvg, svgUri } from "./art";
-import {
-	accentWindow,
-	CJK_FAMILY,
-	INK,
-	monogram,
-	OG_SIZE,
-	oklch,
-} from "./theme";
+import { SKIES } from "./sky-pictures";
+import { skyVersion } from "./sky-version";
+import { CJK_FAMILY, INK, monogram, OG_SIZE, oklch } from "./theme";
 
 // The shared pieces of every share image. takumi needs an explicit display
 // on each box and reads inline styles only.
@@ -35,29 +29,22 @@ const FILL: CSSProperties = {
 	display: "flex",
 };
 
-const STARS = svgUri(starsSvg(1212));
-const CITY = svgUri(citySvg());
+/** Ends the words above the horizon, which has the lowest 100 px. */
+export const CARD_PADDING = "56px 72px 118px";
 
 /**
- * The night sky every card sits on. `hue` tints the horizon, so a card takes
- * one accent colour from what it is about. `art` replaces the plain city.
+ * The night every card stands in. `seed` picks one of the skies: the address
+ * or id of what the card is about, so a page always gets the same one. No
+ * words go below y 520, where the horizon is.
  */
 export function Sky({
-	art,
 	children,
-	glowAt = 50,
-	hue,
-	padding = "56px 72px 48px",
-	stars = STARS,
+	padding = CARD_PADDING,
+	seed,
 }: {
-	art?: ReactNode;
 	children: ReactNode;
-	/** Where the horizon glow sits, in percent from the left. */
-	glowAt?: number;
-	hue: number;
 	padding?: string;
-	/** The stars as a picture address, for a card that keeps them off its words. */
-	stars?: string;
+	seed: number | string;
 }) {
 	return (
 		<div
@@ -73,54 +60,14 @@ export function Sky({
 				fontSynthesis: "none",
 			}}
 		>
-			<div
-				style={{
-					...FILL,
-					backgroundImage: `linear-gradient(180deg, ${INK.skyTop} 0%, ${INK.skyMid} 46%, ${oklch(0.25, 0.08, 305)} 74%, ${INK.skyLow} 100%)`,
-				}}
-			/>
-			<div
-				style={{
-					...FILL,
-					backgroundImage: `radial-gradient(70% 55% at 80% 14%, ${oklch(0.42, 0.1, 280, 0.5)}, rgba(0,0,0,0) 70%)`,
-				}}
-			/>
 			{/* biome-ignore lint/performance/noImgElement: takumi renders to a static image, not the DOM */}
 			<img
 				alt=""
 				height={OG_SIZE.height}
-				src={stars}
+				src={SKIES[skyVersion(seed)]}
 				style={FILL}
 				width={OG_SIZE.width}
 			/>
-			<div
-				style={{
-					...FILL,
-					backgroundImage: `radial-gradient(85% 34% at ${glowAt}% 100%, ${oklch(0.66, 0.2, hue, 0.5)} 0%, rgba(0,0,0,0) 70%)`,
-				}}
-			/>
-			<div
-				style={{
-					...FILL,
-					backgroundImage: `radial-gradient(40% 48% at ${glowAt}% 100%, ${oklch(0.8, 0.19, hue, 0.6)} 0%, ${oklch(0.66, 0.2, hue, 0.2)} 48%, rgba(0,0,0,0) 74%)`,
-				}}
-			/>
-			{art ?? (
-				// biome-ignore lint/performance/noImgElement: takumi renders to a static image, not the DOM
-				<img
-					alt=""
-					height={260}
-					src={CITY}
-					style={{
-						position: "absolute",
-						left: 0,
-						bottom: -104,
-						width: 1200,
-						height: 260,
-					}}
-					width={1200}
-				/>
-			)}
 			<div
 				style={{
 					...FILL,
@@ -294,7 +241,7 @@ export function Tile({
 	);
 }
 
-/** Words painted with one quarter of the 2026 accent (amber to pink). */
+/** Words in the one accent colour of the cards. */
 export function AccentText({
 	children,
 	style,
@@ -306,9 +253,7 @@ export function AccentText({
 		<span
 			style={{
 				display: "flex",
-				backgroundImage: accentWindow(0),
-				backgroundClip: "text",
-				color: "transparent",
+				color: INK.accent,
 				...style,
 			}}
 		>

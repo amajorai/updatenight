@@ -98,7 +98,7 @@ const nextConfig: NextConfig = {
 	outputFileTracingRoot: path.join(import.meta.dirname, "../../"),
 	// takumi's native rendering core must not be bundled, and its platform
 	// .node binary has to be traced into the standalone output for the og routes.
-	// fumadocs-ui/og/takumi (the docs' cards, app/og/docs) imports takumi-js.
+	// @takumi-rs/image-response imports takumi-js.
 	serverExternalPackages: [
 		"@takumi-rs/image-response",
 		"@takumi-rs/core",

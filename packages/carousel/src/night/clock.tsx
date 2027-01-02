@@ -1,10 +1,12 @@
 import { clockSvg, svgUri } from "./art";
-import { oklch } from "./theme";
+import { HALO } from "./halo-picture";
 
 // Pieces shared by the share images of the site (apps/web/app/og) and the
 // banners of the newsletter.
 
 const CLOCK = svgUri(clockSvg(240));
+/** The width of the light around the clock, in clocks. */
+const HALO_SIZE = 3;
 
 /**
  * A text that is cut with three dots when it is too long. A block, not a flex
@@ -37,16 +39,19 @@ export function Clock({
 				display: "flex",
 			}}
 		>
-			<div
+			{/* biome-ignore lint/performance/noImgElement: takumi renders to a static image, not the DOM */}
+			<img
+				alt=""
+				height={size * HALO_SIZE}
+				src={HALO}
 				style={{
 					position: "absolute",
-					top: -size * 0.6,
-					left: -size * 0.6,
-					width: size * 2.2,
-					height: size * 2.2,
-					display: "flex",
-					backgroundImage: `radial-gradient(50% 50% at 50% 50%, ${oklch(0.9, 0.06, 85, 0.3)} 0%, ${oklch(0.7, 0.12, 300, 0.14)} 45%, rgba(0,0,0,0) 70%)`,
+					top: (size * (1 - HALO_SIZE)) / 2,
+					left: (size * (1 - HALO_SIZE)) / 2,
+					width: size * HALO_SIZE,
+					height: size * HALO_SIZE,
 				}}
+				width={size * HALO_SIZE}
 			/>
 			{/* biome-ignore lint/performance/noImgElement: takumi renders to a static image, not the DOM */}
 			<img

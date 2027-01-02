@@ -6,6 +6,7 @@ import { fakeFetch } from "@/src/testing/fake-fetch";
 import {
 	OgCollection,
 	OgDeal,
+	OgDocs,
 	OgEntry,
 	OgNews,
 	OgProfile,
@@ -38,11 +39,21 @@ test("a cut text is a block on every card, so an emoji stays in its line", () =>
 	const items = [{ id: "1", name: LONG }];
 	const cards: [ReactElement, number][] = [
 		[OgSite({ title: LONG, subtitle: LONG }), 2],
-		[OgEntry({ kind: "tool", name: LONG, tagline: LONG }), 2],
-		[OgNews({ date: "29 Nov 2026", hue: 200, source: LONG, title: LONG }), 2],
-		[OgProfile({ line: LONG, name: LONG, role: "Maker" }), 2],
+		[OgEntry({ kind: "tool", name: LONG, seed: "a", tagline: LONG }), 2],
+		[OgNews({ date: "29 Nov 2026", seed: "a", source: LONG, title: LONG }), 2],
+		[OgDocs({ description: LONG, seed: "a", title: LONG }), 2],
+		[OgProfile({ line: LONG, name: LONG, role: "Maker", seed: "a" }), 2],
 		[OgCollection({ entries: items, eyebrow: "Tools", title: LONG }), 1],
-		[OgStack({ count: "1 tool", items, owner: LONG, title: LONG }), 3],
+		[
+			OgStack({
+				count: "1 tool",
+				items,
+				owner: LONG,
+				seed: "a",
+				title: LONG,
+			}),
+			3,
+		],
 		[OgReferral({ offer: LONG }), 1],
 		[
 			OgDeal({ amount: "40%", campaign: "x", headline: LONG, merchant: LONG }),
@@ -64,13 +75,15 @@ test("the second line of a text with an emoji in front starts at the left", asyn
 				{ headers: { "content-type": "image/svg+xml" } }
 			)
 	);
-	const card = <OgEntry kind="tool" name="rustfs" tagline={LONG} />;
+	const card = (
+		<OgEntry kind="tool" name="rustfs" seed="rustfs" tagline={LONG} />
+	);
 	const res = new ImageResponse(card, { ...OG_SIZE, format: "raw" });
 	const pixels = new Uint8Array(await res.arrayBuffer());
 	expect(pixels).toHaveLength(OG_SIZE.width * OG_SIZE.height * 4);
 	// The place below the emoji: 30 wide, in the height of the second line.
 	let light = 0;
-	for (let y = 400; y < 425; y++) {
+	for (let y = 363; y < 388; y++) {
 		for (let x = 74; x < 104; x++) {
 			const at = (y * OG_SIZE.width + x) * 4;
 			light += (pixels[at + 1] ?? 0) > 150 ? 1 : 0;

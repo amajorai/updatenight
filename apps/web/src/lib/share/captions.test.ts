@@ -204,10 +204,10 @@ describe("captionIntentUrl", () => {
 describe("cardFileName", () => {
 	test("a short, safe file name from the kind and title", () => {
 		expect(cardFileName(story)).toBe(
-			"updatenight-news-openai-ships-a-faster-model.png"
+			"updatenight-news-openai-ships-a-faster-model.jpg"
 		);
 		expect(cardFileName({ kind: "post", title: "!!!" })).toBe(
-			"updatenight-post.png"
+			"updatenight-post.jpg"
 		);
 	});
 });

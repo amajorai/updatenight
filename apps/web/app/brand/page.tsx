@@ -77,7 +77,7 @@ export default function BrandKitPage() {
 
 			<div className="relative mt-10 overflow-hidden rounded-3xl bg-frame">
 				<Image
-					alt="The Update Night mark on a night and yellow gradient"
+					alt="The Update Night mark in the night sky"
 					className="aspect-[4/3] h-auto w-full object-cover sm:aspect-[21/9]"
 					fetchPriority="high"
 					height={1080}
@@ -249,7 +249,7 @@ export default function BrandKitPage() {
 							alt="Desktop wallpaper: the mark on a night and yellow gradient"
 							className="aspect-[16/9] h-auto w-full rounded-[18px] object-cover"
 							height={1080}
-							src={fileUrl("banner/update-night-banner.jpg")}
+							src={fileUrl("wallpaper/update-night-wallpaper-desktop.jpg")}
 							unoptimized
 							width={1920}
 						/>

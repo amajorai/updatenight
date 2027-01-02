@@ -12,7 +12,7 @@ const { answer, calls } = fakeFetch();
 
 async function bytesOf(res: Response): Promise<Buffer> {
 	const bytes = Buffer.from(await res.arrayBuffer());
-	expect([...bytes.subarray(0, 4)]).toEqual([0x89, 0x50, 0x4e, 0x47]);
+	expect([...bytes.subarray(0, 3)]).toEqual([0xff, 0xd8, 0xff]);
 	return bytes;
 }
 
@@ -93,7 +93,7 @@ describe("Chinese, Japanese and Korean on a share card", () => {
 test("a long outlet name leaves the date and the address in place", async () => {
 	const long = "A Very Long Outlet Name About Developer Tools ".repeat(2);
 	const card = (source: string, date?: string) =>
-		renderOg(<OgNews date={date} hue={200} source={source} title="Hello" />);
+		renderOg(<OgNews date={date} seed="a" source={source} title="Hello" />);
 	const day = "29 Nov 2026";
 	// Past the limit, more letters change nothing on the card. The colour of
 	// the tile comes from the name, so the longer name needs the same one.

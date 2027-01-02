@@ -59,6 +59,7 @@ export async function GET(
 			line={profile.headline?.trim() || projectCountLine(projects.length)}
 			name={profile.displayName}
 			role="Maker"
+			seed={profile.handle}
 		/>
 	);
 }

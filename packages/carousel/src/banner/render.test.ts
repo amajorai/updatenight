@@ -2,6 +2,10 @@ import { describe, expect, it } from "bun:test";
 import { renderBanner } from "./render";
 import type { BannerInput } from "./types";
 
+/** One pixel. */
+const LOGO =
+	"data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNk+M9QDwADhgGAWjR9awAAAABJRU5ErkJggg==";
+
 const WEEK: BannerInput = {
 	date: "5 December 2026",
 	headline: "Amazon opens the model it used in its own shops",
@@ -35,6 +39,12 @@ describe("renderBanner", () => {
 			turn: 2971,
 		});
 		expect(next.equals(one)).toBe(false);
-		expect((await renderBanner({ ...WEEK, take: 1 })).equals(one)).toBe(false);
+	});
+
+	it("draws another picture when the same issue is made again", async () => {
+		const tiles = ["a", "b", "c", "d"].map((name) => ({ logo: LOGO, name }));
+		const one = await renderBanner({ ...WEEK, tiles });
+		const again = await renderBanner({ ...WEEK, take: 1, tiles });
+		expect(again.equals(one)).toBe(false);
 	});
 });

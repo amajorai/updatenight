@@ -45,6 +45,7 @@ export async function GET(
 			kind="project"
 			maker={project.owner.name}
 			name={project.title}
+			seed={id}
 			tagline={project.tagline}
 		/>
 	);

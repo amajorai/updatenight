@@ -16,6 +16,7 @@ export function OgProfile({
 	line,
 	name,
 	role,
+	seed,
 }: {
 	avatar?: string;
 	/** Names (and logos) of up to five things they list. */
@@ -24,10 +25,12 @@ export function OgProfile({
 	line?: string;
 	name: string;
 	role: "Publisher" | "Maker";
+	/** Picks the sky: the handle or address of the profile. */
+	seed: string;
 }) {
 	const hue = hueFor(name);
 	return (
-		<Sky glowAt={20} hue={hue}>
+		<Sky seed={seed}>
 			<BrandRow label={role} />
 			<div style={{ display: "flex", alignItems: "center", gap: 44 }}>
 				<Tile
@@ -108,14 +111,13 @@ export function OgCollection({
 	eyebrow: string;
 	title: string;
 }) {
-	const hue = hueFor(title);
 	const shown = entries.slice(0, 6);
 	const tilts = [-7, 4, -3, 6, -5, 3];
 	const lifts = [10, -14, 6, -8, 12, -4];
 	return (
-		<Sky glowAt={64} hue={hue} padding="56px 72px 48px">
+		<Sky seed={title}>
 			<BrandRow label={eyebrow} />
-			<div style={{ display: "flex", flexDirection: "column", gap: 30 }}>
+			<div style={{ display: "flex", flexDirection: "column", gap: 24 }}>
 				<div style={{ display: "flex", flexDirection: "column", gap: 12 }}>
 					<div
 						style={{
@@ -142,7 +144,7 @@ export function OgCollection({
 						display: "flex",
 						alignItems: "center",
 						gap: 26,
-						height: 150,
+						height: 128,
 					}}
 				>
 					{shown.map((entry, i) => (
@@ -154,7 +156,7 @@ export function OgCollection({
 								hue={hueFor(entry.name)}
 								logo={entry.logo}
 								name={entry.name}
-								size={128}
+								size={112}
 								tilt={tilts[i]}
 							/>
 						</div>

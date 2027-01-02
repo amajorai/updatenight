@@ -20,7 +20,7 @@ export interface BannerInput {
 	pictures: ImageData[];
 	/** The same words always draw the same picture: the issue and its take. */
 	seed: string;
-	/** Which try this is: a new one gets another colour and another order. */
+	/** Which try this is: a new one gets another sky and another order. */
 	take: number;
 	/** One logo alone is not shown: it would look like the maker of all. */
 	tiles: BannerTile[];

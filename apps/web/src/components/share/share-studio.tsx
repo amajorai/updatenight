@@ -46,7 +46,7 @@ function useCardFile(
 			.then((res) => (res.ok ? res.blob() : Promise.reject(res.status)))
 			.then((blob) => {
 				const next = new File([blob], cardFileName({ kind, title }), {
-					type: "image/png",
+					type: "image/jpeg",
 				});
 				if (navigator.canShare({ files: [next] })) {
 					setFile(next);

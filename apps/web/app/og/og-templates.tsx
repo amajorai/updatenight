@@ -1,5 +1,4 @@
 import { LOGO_DATA_URI } from "@updatenight/carousel/logo";
-import { starsSvg, svgUri } from "@updatenight/carousel/night/art";
 import { CLAMP, Clock } from "@updatenight/carousel/night/clock";
 import {
 	AccentText,
@@ -11,17 +10,13 @@ import {
 	Sky,
 	Tile,
 } from "@updatenight/carousel/night/parts";
-import {
-	fitTitle,
-	hueFor,
-	INK,
-	oklch,
-} from "@updatenight/carousel/night/theme";
+import { fitTitle, hueFor, INK } from "@updatenight/carousel/night/theme";
 import { SITE_HOST } from "@/src/lib/site";
 import { FootRow } from "./og-foot";
 
 export { compact } from "@updatenight/carousel/night/theme";
 export { OgCampaign, OgDeal, OgReferral } from "./og-templates-deals";
+export { OgDocs } from "./og-templates-docs";
 export { OgCollection, OgProfile } from "./og-templates-people";
 
 // One template per kind of page. Each takes plain data, so a route only
@@ -37,25 +32,20 @@ const KIND_LABELS: Record<string, string> = {
 	project: "Project",
 };
 
-/** The night sky of the site card, with no star behind its words. */
-const SITE_STARS = svgUri(
-	starsSvg(1212, 1200, 630, 62, 80, [
-		[64, 48, 530, 52],
-		[64, 180, 840, 230],
-	])
-);
-
 /** The site card: home, pricing, about and any page with no card of its own. */
 export function OgSite({
+	seed = "home",
 	subtitle,
 	title,
 }: {
+	/** Picks the sky: the id of what the card is about. */
+	seed?: string;
 	subtitle?: string;
 	title?: string;
 }) {
 	return (
-		<Sky glowAt={32} hue={351.9} stars={SITE_STARS}>
-			<Clock right={96} size={170} top={70} />
+		<Sky seed={seed}>
+			<Clock right={72} size={160} top={70} />
 			<div style={{ display: "flex", alignItems: "center", gap: 16 }}>
 				{/* biome-ignore lint/performance/noImgElement: takumi renders to a static image, not the DOM */}
 				<img
@@ -85,7 +75,7 @@ export function OgSite({
 					display: "flex",
 					flexDirection: "column",
 					gap: 20,
-					marginBottom: 54,
+					marginBottom: 24,
 				}}
 			>
 				{title ? (
@@ -93,7 +83,7 @@ export function OgSite({
 						style={{
 							...DISPLAY,
 							...CLAMP,
-							maxWidth: 900,
+							maxWidth: 880,
 							fontSize: fitTitle(
 								title,
 								[
@@ -148,6 +138,7 @@ export function OgEntry({
 	logo,
 	maker,
 	name,
+	seed,
 	tagline,
 }: {
 	/** Up to three short real facts, such as "12.4k stars" or "Open source". */
@@ -157,11 +148,13 @@ export function OgEntry({
 	/** Who makes it, or the library a component belongs to. */
 	maker?: string;
 	name: string;
+	/** Picks the sky: the address of the entry. */
+	seed: string;
 	tagline?: string;
 }) {
 	const hue = hueFor(name);
 	return (
-		<Sky glowAt={78} hue={hue}>
+		<Sky seed={seed}>
 			<BrandRow label={KIND_LABELS[kind] ?? kind} />
 			<div
 				style={{
@@ -175,12 +168,12 @@ export function OgEntry({
 					style={{
 						display: "flex",
 						flexDirection: "column",
-						gap: 18,
+						gap: 14,
 						width: 690,
 					}}
 				>
 					{maker ? (
-						<Eyebrow color={oklch(0.86, 0.12, hue)}>{maker}</Eyebrow>
+						<Eyebrow color="rgba(255,255,255,0.82)">{maker}</Eyebrow>
 					) : null}
 					<div
 						style={{
@@ -233,21 +226,20 @@ export function OgEntry({
 export function OgNews({
 	category,
 	date,
-	hue,
 	image,
+	seed,
 	source,
 	title,
 }: {
 	category?: string;
 	/** Already formatted, for example "29 Nov 2026". */
 	date?: string;
-	/** The category's hue; falls back to one from the source name. */
-	hue?: number;
 	image?: string;
+	/** Picks the sky: the id of the story. */
+	seed: string;
 	source: string;
 	title: string;
 }) {
-	const tint = hue ?? hueFor(source);
 	const wide = !image;
 	const size = wide
 		? fitTitle(
@@ -267,16 +259,12 @@ export function OgNews({
 				48
 			);
 	return (
-		<Sky
-			art={<div style={{ display: "flex" }} />}
-			glowAt={wide ? 70 : 24}
-			hue={tint}
-		>
+		<Sky seed={seed}>
 			{image ? (
 				<div
 					style={{
 						position: "absolute",
-						top: 138,
+						top: 106,
 						right: 76,
 						width: 430,
 						height: 330,
@@ -320,12 +308,10 @@ export function OgNews({
 							width: 44,
 							height: 8,
 							borderRadius: 4,
-							background: oklch(0.8, 0.17, tint),
+							background: INK.accent,
 						}}
 					/>
-					<Eyebrow color={oklch(0.88, 0.12, tint)}>
-						{category ?? "News"}
-					</Eyebrow>
+					<Eyebrow color={INK.accent}>{category ?? "News"}</Eyebrow>
 				</div>
 				<div
 					style={{
@@ -360,7 +346,7 @@ export function OgNews({
 							flexShrink: 0,
 							fontSize: 23,
 							fontWeight: 500,
-							color: "rgba(255,255,255,0.55)",
+							color: "rgba(255,255,255,0.72)",
 						}}
 					>
 						{date}
@@ -373,7 +359,7 @@ export function OgNews({
 						marginLeft: 8,
 						fontSize: 22,
 						fontWeight: 500,
-						color: "rgba(255,255,255,0.45)",
+						color: "rgba(255,255,255,0.72)",
 					}}
 				>
 					{SITE_HOST}
