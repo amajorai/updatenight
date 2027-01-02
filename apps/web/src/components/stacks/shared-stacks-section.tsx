@@ -1,14 +1,26 @@
 "use client";
 
 import {
+	SHARED_STACK_TITLE_MAX,
 	type SharedStackItemInput,
 	type SharedStackSummary,
 	sharedStackPath,
 } from "@updatenight/types/stack";
 import { useConfirm } from "@updatenight/ui/components/confirm-dialog";
+import {
+	EditableField,
+	useEditable,
+} from "@updatenight/ui/components/editable";
 import { LocalTime } from "@updatenight/ui/components/time-zone";
 import { cn } from "@updatenight/ui/lib/utils";
-import { ArrowUpRight, Check, Link2, RefreshCw, Trash2 } from "lucide-react";
+import {
+	ArrowUpRight,
+	Check,
+	Link2,
+	Pencil,
+	RefreshCw,
+	Trash2,
+} from "lucide-react";
 import Link from "next/link";
 import { useState } from "react";
 import { toast } from "sonner";
@@ -18,7 +30,7 @@ import {
 } from "@/src/components/gallery/gallery-classes";
 import { useCopy } from "@/src/components/share/copy-link";
 import { apiDelete, apiPatch } from "@/src/lib/api";
-import { isNotFoundError } from "@/src/lib/api-error";
+import { isNotFoundError, problemText } from "@/src/lib/api-error";
 import {
 	leftOutMessage,
 	stackErrorMessage,
@@ -102,6 +114,23 @@ export function SharedStacksSection({
 		}
 	}
 
+	/** True when it is saved, else why not. */
+	async function rename(stack: SharedStackSummary, title: string) {
+		try {
+			const updated = await apiPatch<SharedStackSummary>(
+				`/api/stacks/${stack.id}`,
+				{ title }
+			);
+			// It keeps its place in the list: only its name changed.
+			onChange((current) =>
+				current.map((one) => (one.id === updated.id ? updated : one))
+			);
+			return true;
+		} catch (error) {
+			return problemText(error, "Could not rename the stack. Try again.");
+		}
+	}
+
 	async function remove(stack: SharedStackSummary) {
 		const confirmed = await confirm({
 			actionLabel: "Delete stack",
@@ -152,6 +181,7 @@ export function SharedStacksSection({
 							busy={busy === stack.id}
 							canUpdate={selected.length > 0}
 							onDelete={() => remove(stack)}
+							onRename={(title) => rename(stack, title)}
 							onUpdate={() => update(stack)}
 							stack={stack}
 						/>
@@ -182,30 +212,45 @@ function LoadFailed({
 	);
 }
 
+const STACK_NAME = "font-medium text-[15px] tracking-[-0.01em]";
+
 function SharedStackRow({
 	busy,
 	canUpdate,
 	onDelete,
+	onRename,
 	onUpdate,
 	stack,
 }: {
 	busy: boolean;
 	canUpdate: boolean;
 	onDelete: () => void;
+	onRename: (title: string) => Promise<boolean | string>;
 	onUpdate: () => void;
 	stack: SharedStackSummary;
 }) {
 	const { copied, copy } = useCopy(useStackLink(stack.id));
 	const path = sharedStackPath(stack.id);
+	const title = useEditable({
+		label: "Stack name",
+		maxLength: SHARED_STACK_TITLE_MAX,
+		onSave: onRename,
+		value: stack.title,
+	});
 	return (
 		<article className="flex flex-col gap-4 rounded-2xl bg-frame p-4 sm:p-5 lg:flex-row lg:items-center lg:justify-between">
 			<div className="min-w-0">
-				<Link
-					className="block truncate font-medium text-[15px] tracking-[-0.01em] hover:underline"
-					href={path}
-				>
-					{stack.title}
-				</Link>
+				{title.editing ? (
+					<EditableField className={STACK_NAME} edit={title} />
+				) : (
+					<Link
+						{...title.opener}
+						className={cn(STACK_NAME, "block truncate hover:underline")}
+						href={path}
+					>
+						{title.shown}
+					</Link>
+				)}
 				<p className="mt-1 text-[13px] text-foreground/60 tabular-nums">
 					{stackItemCount(stack.itemCount)}
 					<span aria-hidden="true" className="px-1.5 text-foreground/30">
@@ -231,6 +276,15 @@ function SharedStackRow({
 					Open
 					<ArrowUpRight aria-hidden="true" className="size-3.5" />
 				</Link>
+				<button
+					className={PANEL_ACTION}
+					disabled={busy}
+					onClick={title.start}
+					type="button"
+				>
+					<Pencil aria-hidden="true" className="size-3.5" />
+					Rename
+				</button>
 				<button
 					className={PANEL_ACTION}
 					disabled={busy || !canUpdate}

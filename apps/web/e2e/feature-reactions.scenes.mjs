@@ -34,6 +34,8 @@ const inTray = (page, name) =>
 	tray(page).getByRole("button", { exact: true, name });
 const gone = (part) => part.waitFor({ state: "detached" });
 const FOUND = "fire";
+/** Open pages ask for the counts every 15 seconds. */
+const NEXT_COUNTS_MS = 30_000;
 
 const fieldSays = (field, words) =>
 	assertSoon(async () => assert.equal(await field.inputValue(), words));
@@ -103,6 +105,35 @@ export const scenes = [
 			const seen = await cy.call("GET", `/community/posts/${id}/reactions`);
 			assert.equal(seen?.reactions?.[0]?.count, 3);
 			assert.ok(ada);
+		},
+	},
+	{
+		as: "ada",
+		name: "from-others",
+		play: async ({ open, page, shot, site, stamp }) => {
+			const { bo, cy } = site.people;
+			const id = await write(bo, `Who is still up? ${stamp}`, {
+				allowReactions: true,
+			});
+			await react(bo, id, FIRE);
+			await react(cy, id, FIRE);
+			const firstCounts = page.waitForResponse(/\/live-counts\?/);
+			await open(`/posts/${id}`);
+			await firstCounts;
+			const post = postOf(page, id);
+			await chipIs(post, FIRE, 2, false);
+
+			// What others do meanwhile arrives by itself, without a reload.
+			await react(cy, id, FIRE, false);
+			await react(cy, id, CLAP);
+			await chip(post, CLAP).waitFor({ timeout: NEXT_COUNTS_MS });
+			await chipIs(post, CLAP, 1, false);
+			await chipIs(post, FIRE, 1, false);
+			await shot("from-others-1-arrived");
+
+			// The viewer's own goes on top of it.
+			await chip(post, CLAP).click();
+			await chipIs(post, CLAP, 2, true);
 		},
 	},
 	{

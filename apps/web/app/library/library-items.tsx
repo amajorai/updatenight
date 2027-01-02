@@ -20,6 +20,7 @@ import { articlePath } from "@/src/lib/articles";
 import { itemSaveKey, sendItemSave } from "@/src/lib/item-saves";
 import { itemSaves, useAllLiveState } from "@/src/lib/live-state";
 import { newsItemPath } from "@/src/lib/news";
+import { withKeys } from "@/src/lib/shortcuts/list";
 import { NO_SAVED_ITEMS, SAVED_ITEMS_PART } from "./saved-items-part";
 
 const keyOf = (item: SavedItem) => itemSaveKey(item.type, item.id);
@@ -113,10 +114,14 @@ function ItemRow({ item }: { item: SavedItem }) {
 	const title = titleOf(item);
 	const { href, word } = placeOf(item);
 	return (
-		<li className="flex items-start gap-3 rounded-2xl bg-frame p-3 sm:p-4">
+		<li
+			className="flex items-start gap-3 rounded-2xl bg-frame p-3 sm:p-4"
+			data-key-row=""
+		>
 			<div className="min-w-0 flex-1">
 				<Link
 					className="line-clamp-2 break-words rounded-sm font-medium text-[15px] text-foreground leading-snug underline-offset-2 outline-none hover:underline focus-visible:ring-2 focus-visible:ring-ring"
+					data-key-open=""
 					href={href}
 				>
 					{title}
@@ -132,8 +137,9 @@ function ItemRow({ item }: { item: SavedItem }) {
 			<button
 				aria-label={`Remove ${title} from Saved`}
 				className="flex pointer-coarse:size-11 size-9 shrink-0 items-center justify-center rounded-full text-foreground outline-none transition-colors hover:bg-background focus-visible:ring-2 focus-visible:ring-ring"
+				data-key-action="save"
 				onClick={() => remove(item)}
-				title="Remove from Saved"
+				title={withKeys("Remove from Saved", "item.save")}
 				type="button"
 			>
 				<SaveMark className="size-5" saved saves={0} />

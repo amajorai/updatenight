@@ -39,6 +39,19 @@ export async function createCollectionAction(
 	}
 }
 
+export async function renameCollectionAction(
+	collectionId: string,
+	name: string
+): Promise<ActionResult> {
+	return await runAction("The folder was not renamed.", () =>
+		sendJson(
+			`/api/library/collections/${encodeURIComponent(collectionId)}`,
+			"PATCH",
+			{ name }
+		)
+	);
+}
+
 export async function deleteCollectionAction(
 	collectionId: string
 ): Promise<ActionResult> {

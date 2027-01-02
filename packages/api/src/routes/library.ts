@@ -14,6 +14,7 @@ import {
 	personalItemParam,
 	personalSaveInput,
 	personalSaveUpdate,
+	renamePersonalCollection,
 	updatePersonalSave,
 } from "../lib/personal-library.ts";
 import {
@@ -77,6 +78,21 @@ library.post(
 			}
 			throw error;
 		}
+	}
+);
+
+library.patch(
+	"/collections/:id",
+	zValidator("param", personalItemParam),
+	zValidator("json", personalFolderInput),
+	async (c) => {
+		const user = c.get("user") as { id: string };
+		const folder = await renamePersonalCollection(
+			user.id,
+			c.req.valid("param").id,
+			c.req.valid("json").name
+		);
+		return folder ? c.json(folder) : c.json({ error: "Not found" }, 404);
 	}
 );
 

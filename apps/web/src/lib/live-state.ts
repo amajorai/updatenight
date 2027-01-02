@@ -1,4 +1,8 @@
-import type { CommunityPost, PostReaction } from "@updatenight/types";
+import type {
+	CommunityPost,
+	PostReaction,
+	ReactionCount,
+} from "@updatenight/types";
 import type { MyAlerts } from "@updatenight/types/alerts";
 import type { MySocialLinks } from "@updatenight/types/social-links";
 import { useSyncExternalStore } from "react";
@@ -110,6 +114,19 @@ export const postLikes = createLiveState<{
 
 /** The reactions under a post or reply after the viewer pressed one, by post id. */
 export const postReactions = createLiveState<PostReaction[]>();
+
+/**
+ * The reactions of a post as the live counts last gave them, by post id: the
+ * same for everybody, so they do not say which are the viewer's. Null from a
+ * press of the viewer until the server counts it.
+ */
+export const reactionCounts = createLiveState<ReactionCount[] | null>();
+
+/** Shows the viewer's own change to the reactions of a post. */
+export function showReactions(id: string, reactions: PostReaction[]) {
+	postReactions.set(id, reactions);
+	reactionCounts.sync(id, null);
+}
 
 /**
  * "Allow reactions" of a post as its author last set it here, by post id. A

@@ -15,6 +15,7 @@ import {
 	sendItemSave,
 } from "@/src/lib/item-saves";
 import { itemSaves, useLiveState } from "@/src/lib/live-state";
+import { withKeys } from "@/src/lib/shortcuts/list";
 import { useViewer } from "@/src/lib/use-viewer";
 import { ACTION_ICON, POST_ACTION } from "./post-actions";
 import { loginHref } from "./thread-model";
@@ -88,8 +89,9 @@ export function ItemSaveButton({
 				buttonVariants({ size: "sm", variant: "ghost" }),
 				POST_ACTION
 			)}
+			data-key-action="save"
 			onClick={toggle}
-			title={saved ? "Saved" : "Save"}
+			title={withKeys(saved ? "Saved" : "Save", "item.save")}
 			type="button"
 		>
 			{/* The bookmark is Save and never red: red is for Like. */}

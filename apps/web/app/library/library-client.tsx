@@ -5,7 +5,6 @@ import { Button } from "@updatenight/ui/components/button";
 import { useConfirm } from "@updatenight/ui/components/confirm-dialog";
 import { EmptyState } from "@updatenight/ui/components/empty";
 import { Input } from "@updatenight/ui/components/input";
-import { cn } from "@updatenight/ui/lib/utils";
 import { Bookmark, Folder, FolderPlus, X } from "lucide-react";
 import Link from "next/link";
 import { useSearchParams } from "next/navigation";
@@ -16,10 +15,7 @@ import {
 	DiscoveryShell,
 } from "@/src/components/discovery";
 import { ErrorState } from "@/src/components/error-state";
-import {
-	PRIMARY_ACTION,
-	pillClass,
-} from "@/src/components/gallery/gallery-classes";
+import { PRIMARY_ACTION } from "@/src/components/gallery/gallery-classes";
 import { ListPlace } from "@/src/components/list-place";
 import { PageHeader } from "@/src/components/page-header";
 import { PageShell } from "@/src/components/page-shell";
@@ -30,6 +26,7 @@ import { placeName } from "@/src/lib/names";
 import { createCollectionAction, deleteCollectionAction } from "./actions";
 import { chosenFolder, folderHref, UNSORTED } from "./folder-address";
 import { pagesIn, withoutFolder, withoutPage } from "./folder-counts";
+import { chipClass, FolderPill } from "./library-folder-pill";
 import { LibraryItemsSection, useSavedItems } from "./library-items";
 import { LibraryPagesSection } from "./library-pages";
 import type {
@@ -58,14 +55,6 @@ function toDiscoveryEntry(save: SavedEntry): DiscoveryEntry {
 		componentSlug: save.entry.componentSlug,
 		brand: save.entry.brand ?? null,
 	};
-}
-
-/** A folder filter: a gallery pill that keeps its colour on hover. */
-function chipClass(on: boolean): string {
-	return pillClass(
-		on,
-		cn("h-8 px-3.5", on && "hover:bg-foreground hover:text-background")
-	);
 }
 
 interface Props {
@@ -322,32 +311,24 @@ function LibraryContent({
 								saves.filter((s) => s.collectionIds.includes(col._id)).length +
 								pagesIn(pageCounts, col._id);
 							return (
-								<div className="inline-flex items-center gap-0.5" key={col._id}>
-									<Button
-										aria-pressed={activeCollection === col._id}
-										className={chipClass(activeCollection === col._id)}
-										onClick={() =>
-											setActiveCollection(
-												activeCollection === col._id ? null : col._id
-											)
-										}
-										variant="ghost"
-									>
-										<Folder className="size-3 shrink-0" />
-										{col.name}
-										<span className="opacity-60">{count}</span>
-									</Button>
-									<Button
-										aria-label={`Delete ${col.name}`}
-										className="rounded-full text-foreground/60 hover:text-destructive"
-										disabled={deletingCollectionId !== null}
-										onClick={() => handleDeleteCollection(col)}
-										size="icon-xs"
-										variant="ghost"
-									>
-										<X className="size-3" />
-									</Button>
-								</div>
+								<FolderPill
+									count={count}
+									deleting={deletingCollectionId !== null}
+									folder={col}
+									key={col._id}
+									on={activeCollection === col._id}
+									onDelete={() => handleDeleteCollection(col)}
+									onRenamed={(name) =>
+										setCollections((prev) =>
+											prev.map((c) => (c._id === col._id ? { ...c, name } : c))
+										)
+									}
+									onToggle={() =>
+										setActiveCollection(
+											activeCollection === col._id ? null : col._id
+										)
+									}
+								/>
 							);
 						})}
 						{collectionError && (

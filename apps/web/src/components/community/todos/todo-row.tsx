@@ -1,20 +1,28 @@
 "use client";
 
 import { GithubMark } from "@updatenight/icons/github";
-import type { TodoEntry, TodoProject } from "@updatenight/types/todos";
+import {
+	TODO_MAX_LENGTH,
+	type TodoEntry,
+	type TodoProject,
+} from "@updatenight/types/todos";
 import { Checkbox } from "@updatenight/ui/components/checkbox";
 import {
 	DropDrawer,
 	DropDrawerContent,
 	DropDrawerItem,
+	DropDrawerShortcut,
 	DropDrawerTrigger,
 } from "@updatenight/ui/components/drop-drawer";
+import { EditableText, useEditable } from "@updatenight/ui/components/editable";
+import { useIsPhone } from "@updatenight/ui/hooks/use-media-query";
 import {
 	Circle,
 	CircleCheck,
 	Flag,
 	MoreHorizontal,
 	Pencil,
+	TextCursorInput,
 	Trash2,
 } from "lucide-react";
 import Link from "next/link";
@@ -130,6 +138,18 @@ export function TodoRow({
 	// An imported item has only its project to change.
 	const canEdit = !imported || projects.length > 0 || todo.project !== null;
 
+	const phone = useIsPhone();
+	const name = useEditable({
+		label: "Todo",
+		maxLength: TODO_MAX_LENGTH,
+		onSave: (text) => actions.onChange(todo, { text }),
+		value: todo.text,
+	});
+	// On GitHub's items the title is GitHub's. On a phone the menu starts it,
+	// so a tap while scrolling does not.
+	const renames = own && !imported;
+	const clicks = name.editing || (renames && !phone);
+
 	async function tick(done: boolean) {
 		setBusy(true);
 		await actions.onChange(todo, { done });
@@ -168,16 +188,19 @@ export function TodoRow({
 	}
 
 	return (
-		<li className="flex items-start gap-3 py-2" data-hold-menu="">
+		<li
+			className="flex items-start gap-3 py-2"
+			data-hold-menu={name.editing ? undefined : ""}
+		>
 			<TodoMark busy={busy} onTick={tick} own={own} todo={todo} />
 			<div className="min-w-0 flex-1">
-				<p
+				<div
 					className={`break-words text-[15px] leading-relaxed ${
 						todo.doneAt ? "text-foreground/60" : "text-foreground/85"
 					}`}
 				>
-					{todo.text}
-				</p>
+					{clicks ? <EditableText edit={name} multiline /> : name.shown}
+				</div>
 				<TodoLinks todo={todo} />
 			</div>
 			<DropDrawer>
@@ -189,6 +212,13 @@ export function TodoRow({
 					<MoreHorizontal aria-hidden="true" className="size-4" />
 				</DropDrawerTrigger>
 				<DropDrawerContent align="end" className="w-52">
+					{renames && (
+						<DropDrawerItem afterClose={name.start}>
+							<TextCursorInput aria-hidden="true" />
+							Rename
+							<DropDrawerShortcut>F2</DropDrawerShortcut>
+						</DropDrawerItem>
+					)}
 					{own && canEdit && (
 						<DropDrawerItem afterClose={() => setEditing(true)}>
 							<Pencil aria-hidden="true" />

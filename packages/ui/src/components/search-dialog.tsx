@@ -44,6 +44,21 @@ export function closesSearch(event: {
 }
 
 /**
+ * Where an arrow key goes from place `at` in the rows under the box. The box
+ * itself is -1. Null when the key moves nothing, so that it keeps its own use.
+ */
+export function rowAfter(
+	key: string,
+	at: number,
+	count: number
+): number | null {
+	if (key === "ArrowDown" && at < count - 1) {
+		return at + 1;
+	}
+	return key === "ArrowUp" && at >= 0 ? at - 1 : null;
+}
+
+/**
  * Quick search box over the page (header search button and keyboard
  * shortcut). On phones it is the bottom drawer, with the box at its top.
  */
@@ -56,6 +71,7 @@ export function SearchDialog({
 }: SearchDialogProps) {
 	const [value, setValue] = useState("");
 	const inputRef = useRef<HTMLInputElement>(null);
+	const resultsRef = useRef<HTMLDivElement>(null);
 	const phone = useIsPhone();
 	// On phones, Back closes the drawer instead of leaving the page.
 	useBackStep(phone, open, onOpenChange);
@@ -72,9 +88,26 @@ export function SearchDialog({
 		}
 	}, [open]);
 
-	function handleKeyDown(e: KeyboardEvent<HTMLInputElement>) {
+	function handleKeyDown(e: KeyboardEvent<HTMLElement>) {
 		if (closesSearch(e)) {
+			// Else what is open under the search would close with it.
+			e.preventDefault();
 			onOpenChange(false);
+			return;
+		}
+		if (e.nativeEvent.isComposing || e.keyCode === 229) {
+			return;
+		}
+		const rows = [
+			...(resultsRef.current?.querySelectorAll<HTMLElement>(
+				"a[href], button"
+			) ?? []),
+		];
+		const at = rows.indexOf(document.activeElement as HTMLElement);
+		const to = rowAfter(e.key, at, rows.length);
+		if (to !== null) {
+			e.preventDefault();
+			(rows[to] ?? inputRef.current)?.focus();
 		}
 	}
 
@@ -111,7 +144,6 @@ export function SearchDialog({
 					maxLength={500}
 					name="q"
 					onChange={(e) => setValue(e.target.value)}
-					onKeyDown={handleKeyDown}
 					placeholder={placeholder}
 					ref={inputRef}
 					type="search"
@@ -138,11 +170,14 @@ export function SearchDialog({
 					aria-label="Search"
 					className="gap-2 px-3"
 					initialFocus={inputRef}
+					onKeyDown={handleKeyDown}
 				>
 					<div className="sticky top-0 z-10 -mx-3 bg-popover px-3 pb-1">
 						{box}
 					</div>
-					{renderResults?.(value)}
+					<div className="empty:hidden" ref={resultsRef}>
+						{renderResults?.(value)}
+					</div>
 				</PhoneDrawerContent>
 			</PhoneDrawerRoot>
 		);
@@ -156,10 +191,11 @@ export function SearchDialog({
 				<Dialog.Popup
 					className="data-open:fade-in-0 data-open:zoom-in-95 data-closed:fade-out-0 data-closed:zoom-out-95 fixed top-[28%] left-1/2 z-50 w-full max-w-2xl -translate-x-1/2 px-4 outline-none data-closed:animate-out data-open:animate-in"
 					data-slot="dialog-content"
+					onKeyDown={handleKeyDown}
 				>
 					<div className="rounded-2xl bg-background/95 p-2 shadow-2xl backdrop-blur-xl">
 						{box}
-						{renderResults?.(value)}
+						<div ref={resultsRef}>{renderResults?.(value)}</div>
 					</div>
 				</Dialog.Popup>
 			</Dialog.Portal>

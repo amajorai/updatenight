@@ -5,10 +5,14 @@ import {
 	useMutation,
 	useQueryClient,
 } from "@tanstack/react-query";
+import {
+	EditableField,
+	useEditable,
+} from "@updatenight/ui/components/editable";
 import { Spinner } from "@updatenight/ui/components/spinner";
 import { cn } from "@updatenight/ui/lib/utils";
 import { Pencil, Trash2 } from "lucide-react";
-import { type FormEvent, useState } from "react";
+import { useState } from "react";
 import { toast } from "sonner";
 import { TimeAgo } from "@/src/components/time-ago";
 import {
@@ -25,7 +29,10 @@ export const CONVERSATIONS_QUERY_KEY = ["agent-conversations"] as const;
 const MAX_TITLE_LENGTH = 80;
 
 const rowButton =
-	"flex size-9 shrink-0 items-center justify-center rounded-full text-muted-foreground outline-none transition-colors hover:bg-muted hover:text-foreground focus-visible:ring-2 focus-visible:ring-ring [&_svg]:size-4";
+	"flex size-9 shrink-0 items-center justify-center rounded-full text-muted-foreground outline-none transition-colors hover:bg-muted hover:text-foreground focus-visible:ring-2 focus-visible:ring-ring pointer-coarse:size-11 [&_svg]:size-4";
+
+const openButton =
+	"flex min-w-0 flex-1 flex-col items-start rounded-xl px-2 py-2 text-left outline-none";
 
 function errorText(error: unknown, fallback: string): string {
 	return error instanceof AgentApiError ? error.message : fallback;
@@ -40,18 +47,23 @@ interface RowProps {
 
 function ConversationRow({ active, item, onDeleted, onOpen }: RowProps) {
 	const queryClient = useQueryClient();
-	const [mode, setMode] = useState<"view" | "rename" | "delete">("view");
-	const [title, setTitle] = useState(item.title);
+	const [deleting, setDeleting] = useState(false);
 	const refresh = () =>
 		queryClient.invalidateQueries({ queryKey: CONVERSATIONS_QUERY_KEY });
 
-	const rename = useMutation({
-		mutationFn: (next: string) => renameConversation(item.id, next),
-		onError: (error) => toast.error(errorText(error, "Couldn't rename it.")),
-		onSuccess: () => {
-			setMode("view");
+	const title = useEditable({
+		label: "Chat name",
+		maxLength: MAX_TITLE_LENGTH,
+		onSave: async (next) => {
+			try {
+				await renameConversation(item.id, next);
+			} catch (error) {
+				return errorText(error, "Couldn't rename it.");
+			}
 			refresh();
+			return true;
 		},
+		value: item.title,
 	});
 	const remove = useMutation({
 		mutationFn: () => deleteConversation(item.id),
@@ -62,63 +74,11 @@ function ConversationRow({ active, item, onDeleted, onOpen }: RowProps) {
 		},
 	});
 
-	const submit = (event: FormEvent) => {
-		event.preventDefault();
-		const next = title.trim();
-		if (!next || next === item.title) {
-			setMode("view");
-			return;
-		}
-		rename.mutate(next);
-	};
-
-	if (mode === "rename") {
-		return (
-			<li className="py-2">
-				<form className="flex items-center gap-2" onSubmit={submit}>
-					<input
-						aria-label="Chat name"
-						autoFocus
-						className="h-9 min-w-0 flex-1 rounded-full bg-muted px-3.5 text-[14px] outline-none focus-visible:ring-2 focus-visible:ring-ring"
-						maxLength={MAX_TITLE_LENGTH}
-						onChange={(event) => setTitle(event.target.value)}
-						onKeyDown={(event) => {
-							if (event.key === "Escape") {
-								event.preventDefault();
-								event.stopPropagation();
-								setMode("view");
-							}
-						}}
-						value={title}
-					/>
-					<button
-						className={cn(pill, "h-9 bg-foreground text-background")}
-						disabled={rename.isPending || !title.trim()}
-						type="submit"
-					>
-						{rename.isPending ? <Spinner /> : null}
-						Save
-					</button>
-					<button
-						className={cn(
-							pill,
-							"h-9 bg-muted text-foreground hover:bg-muted/70"
-						)}
-						onClick={() => setMode("view")}
-						type="button"
-					>
-						Cancel
-					</button>
-				</form>
-			</li>
-		);
-	}
-
-	if (mode === "delete") {
+	if (deleting) {
 		return (
 			<li className="flex min-h-12 items-center gap-2 py-2">
 				<p className="min-w-0 flex-1 truncate text-[14px]">
-					Delete “{item.title}”?
+					Delete “{title.shown}”?
 				</p>
 				<button
 					className={cn(
@@ -134,7 +94,7 @@ function ConversationRow({ active, item, onDeleted, onOpen }: RowProps) {
 				</button>
 				<button
 					className={cn(pill, "h-9 bg-muted text-foreground hover:bg-muted/70")}
-					onClick={() => setMode("view")}
+					onClick={() => setDeleting(false)}
 					type="button"
 				>
 					Cancel
@@ -143,39 +103,52 @@ function ConversationRow({ active, item, onDeleted, onOpen }: RowProps) {
 		);
 	}
 
+	const changed = (
+		<span className="text-[13px] text-muted-foreground">
+			<TimeAgo value={item.updatedAt} />
+		</span>
+	);
+
 	return (
 		<li className="flex min-h-12 items-center gap-1">
+			{title.editing ? (
+				<div className={openButton}>
+					<EditableField
+						className="w-full text-[14px] leading-snug"
+						edit={title}
+					/>
+					{changed}
+				</div>
+			) : (
+				<button
+					{...title.opener}
+					aria-current={active ? "true" : undefined}
+					className={cn(
+						openButton,
+						"transition-colors hover:bg-muted focus-visible:ring-2 focus-visible:ring-ring",
+						active && "bg-muted"
+					)}
+					onClick={() => onOpen(item.id)}
+					type="button"
+				>
+					<span className="w-full truncate text-[14px] leading-snug">
+						{title.shown}
+					</span>
+					{changed}
+				</button>
+			)}
 			<button
-				aria-current={active ? "true" : undefined}
-				className={cn(
-					"flex min-w-0 flex-1 flex-col items-start rounded-xl px-2 py-2 text-left outline-none transition-colors hover:bg-muted focus-visible:ring-2 focus-visible:ring-ring",
-					active && "bg-muted"
-				)}
-				onClick={() => onOpen(item.id)}
-				type="button"
-			>
-				<span className="w-full truncate text-[14px] leading-snug">
-					{item.title}
-				</span>
-				<span className="text-[13px] text-muted-foreground">
-					<TimeAgo value={item.updatedAt} />
-				</span>
-			</button>
-			<button
-				aria-label={`Rename ${item.title}`}
+				aria-label={`Rename ${title.shown}`}
 				className={rowButton}
-				onClick={() => {
-					setTitle(item.title);
-					setMode("rename");
-				}}
+				onClick={title.start}
 				type="button"
 			>
 				<Pencil aria-hidden="true" />
 			</button>
 			<button
-				aria-label={`Delete ${item.title}`}
+				aria-label={`Delete ${title.shown}`}
 				className={rowButton}
-				onClick={() => setMode("delete")}
+				onClick={() => setDeleting(true)}
 				type="button"
 			>
 				<Trash2 aria-hidden="true" />

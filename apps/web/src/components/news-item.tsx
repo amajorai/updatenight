@@ -39,6 +39,7 @@ export function NewsItem({
 					: "rounded-lg px-3 py-3 hover:bg-accent",
 				className
 			)}
+			data-key-row=""
 		>
 			<Heading
 				className={cn(

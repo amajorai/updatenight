@@ -4,6 +4,7 @@ import {
 	MAX_REACTIONS_ON_POST,
 	type PostReaction,
 	type PostReactionsAnswer,
+	type ReactionCount,
 } from "@updatenight/types";
 import { apiPost } from "./api";
 
@@ -35,6 +36,20 @@ export function withReaction(
 	return count > 0
 		? reactions.map((one) => (one === known ? { count, emoji, mine: on } : one))
 		: reactions.filter((one) => one !== known);
+}
+
+/** The newest counts, with the viewer's own still marked. */
+export function withLiveCounts(
+	reactions: PostReaction[],
+	counts: readonly ReactionCount[] | null | undefined
+): PostReaction[] {
+	if (!counts) {
+		return reactions;
+	}
+	const mine = new Set(
+		reactions.filter((one) => one.mine).map(({ emoji }) => emoji)
+	);
+	return counts.map((one) => ({ ...one, mine: mine.has(one.emoji) }));
 }
 
 /** Why the viewer cannot add `emoji` now, or null when they can. */

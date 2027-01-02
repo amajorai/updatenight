@@ -161,8 +161,19 @@ export const scenes = [
 
 			await open("/library");
 			await pill(page, "Workshop", 3).click();
-			const remove = page.getByRole("button", { name: "Delete Workshop" });
-			await remove.click();
+			const menu = page.getByRole("button", { name: "More for Workshop" });
+			const remove = async () => {
+				await menu.click();
+				await page
+					.getByRole("menuitem", { name: "Delete folder" })
+					.or(
+						page
+							.getByRole("dialog")
+							.getByRole("button", { name: "Delete folder" })
+					)
+					.click();
+			};
+			await remove();
 			const question = page.getByRole("alertdialog", { name: QUESTION });
 			await question.getByText(STAYS).waitFor();
 			await question.getByText("Workshop").waitFor();
@@ -177,9 +188,9 @@ export const scenes = [
 			const before = await otis.call("GET", "/library/collections");
 			assert.equal(before.length, 2, "Cancel deleted a folder");
 
-			await remove.click();
+			await remove();
 			await question.getByRole("button", { name: "Delete folder" }).click();
-			await remove.waitFor({ state: "hidden" });
+			await menu.waitFor({ state: "hidden" });
 			// Everything that was in it is still here, now outside of it.
 			const allThere = async () => {
 				await pill(page, "All", 3).waitFor();
@@ -188,7 +199,7 @@ export const scenes = [
 				await bookmark(page, PLANNER, true);
 				await bookmark(page, TIMER, true);
 				await page.getByRole("link", { name: PAGE }).waitFor();
-				assert.equal(await remove.count(), 0, "the folder is back");
+				assert.equal(await menu.count(), 0, "the folder is back");
 			};
 			await allThere();
 			await shot("2-folder-deleted");
@@ -233,7 +244,10 @@ export const scenes = [
 			// Saving it again leaves the panel open, with the folders.
 			await again.click();
 			const saved = panel(page, SAVED);
-			const folder = saved.getByRole("button", { name: "Kitchen" });
+			const folder = saved.getByRole("button", {
+				exact: true,
+				name: "Kitchen",
+			});
 			await folder.waitFor();
 			assert.equal(await folder.getAttribute("aria-pressed"), "false");
 			assert.equal((await held(otis, id)).saved, true);
@@ -285,7 +299,7 @@ export const scenes = [
 			await button.click();
 			await failed;
 			await panel(page, SAVED)
-				.getByRole("button", { name: "Kitchen", pressed: true })
+				.getByRole("button", { exact: true, name: "Kitchen", pressed: true })
 				.waitFor();
 			await page.waitForTimeout(400);
 			await panel(page, SAVED).waitFor();

@@ -8,7 +8,13 @@ import { LoadError } from "../popup/views/LoadError";
 import { failure, RowsSkeleton, Section } from "./parts";
 
 const SAVES_COUNT = 5;
-const LOADING = <RowsSkeleton count={SAVES_COUNT} label="Loading your saves" />;
+/** Only how many rows this part had last time, so what is below it stays in place. */
+const ROWS_KEY = "un_newtab_saves";
+
+function Loading() {
+	const last = Number(localStorage.getItem(ROWS_KEY) ?? SAVES_COUNT);
+	return <RowsSkeleton count={Math.min(Math.max(last, 1), SAVES_COUNT)} label="Loading your saves" />;
+}
 
 const signInEnded = (error: unknown) => error instanceof LibraryApiError && error.reason === "unauthorized";
 
@@ -49,6 +55,11 @@ function Library({ onSignedOut }: { onSignedOut: () => void }) {
 		return () => document.removeEventListener("visibilitychange", onShown);
 	}, [onSignedOut]);
 
+	const count = items?.length;
+	useEffect(() => {
+		if (count !== undefined) localStorage.setItem(ROWS_KEY, String(count));
+	}, [count]);
+
 	const failed = error !== null;
 	useEffect(() => {
 		if (!failed) return;
@@ -58,7 +69,7 @@ function Library({ onSignedOut }: { onSignedOut: () => void }) {
 	}, [failed, load]);
 
 	if (error) return <LoadError message={error} onRetry={() => void load()} />;
-	if (!items) return LOADING;
+	if (!items) return <Loading />;
 	if (items.length === 0) {
 		return (
 			<p className="nt-plain">No saves yet. Press the Update Night button in the toolbar on any page to save it.</p>
@@ -69,6 +80,7 @@ function Library({ onSignedOut }: { onSignedOut: () => void }) {
 
 function SignIn({ auth }: { auth: ReturnType<typeof useAuth> }) {
 	const [starting, setStarting] = useState(false);
+	useEffect(() => localStorage.setItem(ROWS_KEY, "0"), []);
 
 	function start() {
 		setStarting(true);
@@ -110,7 +122,7 @@ export function Saves() {
 			link={auth.user ? { href: LIBRARY_URL, label: "Open Saved" } : undefined}
 			busy={auth.loading}
 		>
-			{auth.loading ? LOADING : auth.user ? <Library key={auth.user.id} onSignedOut={onSignedOut} /> : <SignIn auth={auth} />}
+			{auth.loading ? <Loading /> : auth.user ? <Library key={auth.user.id} onSignedOut={onSignedOut} /> : <SignIn auth={auth} />}
 		</Section>
 	);
 }

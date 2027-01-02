@@ -15,7 +15,7 @@ import {
 	type LucideIcon,
 	TerminalSquare,
 } from "lucide-react";
-import { Fragment, type ReactElement } from "react";
+import { Fragment, type ReactElement, type ReactNode } from "react";
 
 /**
  * One menu row. Internal rows use the app's router, `ownSite` rows are pages
@@ -134,6 +134,7 @@ export function UserMenuContent<THref extends string>({
 	linkProps,
 	onSignOut,
 	profileHref,
+	rowHint,
 	sections,
 	side,
 	sideOffset,
@@ -150,6 +151,8 @@ export function UserMenuContent<THref extends string>({
 	 * already shows the name and the navigation has the profile link.
 	 */
 	profileHref?: THref;
+	/** What stands at the end of a row, such as its keyboard shortcut. */
+	rowHint?: (item: UserMenuItem<THref>) => ReactNode;
 	/** Groups of rows, drawn with a separator between groups. */
 	sections: UserMenuItem<THref>[][];
 	/** Where the menu opens: over a trigger that sits at the foot of the page. */
@@ -213,6 +216,7 @@ export function UserMenuContent<THref extends string>({
 									<span className="sr-only"> unread</span>
 								</span>
 							) : null}
+							{rowHint?.(item)}
 						</DropDrawerItem>
 					))}
 				</Fragment>

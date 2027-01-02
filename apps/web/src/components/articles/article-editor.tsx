@@ -29,6 +29,8 @@ import {
 } from "@/src/lib/articles";
 import { leavePost } from "@/src/lib/leave-post";
 import { isSearchShortcut } from "@/src/lib/search-shortcut";
+import { isShortcut } from "@/src/lib/shortcuts/list";
+import { useShortcuts } from "@/src/lib/shortcuts/use-shortcuts";
 import { ArticleBody } from "./article-body";
 import { ArticleEditorBar } from "./article-editor-bar";
 import { ArticleCover } from "./article-image";
@@ -282,22 +284,28 @@ export function ArticleEditor({ article }: { article: ArticleForEditing }) {
 		}
 	}
 
+	// The two fields act on these themselves, so here they are only listed.
+	useShortcuts({
+		"article.bold": {},
+		"article.italic": {},
+		"article.link": {},
+		"article.save": {},
+	});
+
 	function shortcuts(event: KeyboardEvent<HTMLTextAreaElement>) {
-		if (!(event.metaKey || event.ctrlKey) || event.altKey || event.shiftKey) {
-			return;
-		}
+		const press = event.nativeEvent;
 		const inText = event.currentTarget === box.current;
-		const keys: Record<string, false | (() => unknown)> = {
-			b: inText && (() => edit(makeBold)),
-			i: inText && (() => edit(makeItalic)),
-			k: inText && (() => open("link")),
-			s: () => draft.save(),
-		};
-		// The same rule as the search has, so that it never opens over the link.
-		const key = isSearchShortcut(event.nativeEvent)
-			? "k"
-			: event.key.toLowerCase();
-		const run = keys[key];
+		let run: (() => unknown) | undefined;
+		if (isShortcut(press, "article.save")) {
+			run = draft.save;
+		} else if (inText && isShortcut(press, "article.bold")) {
+			run = () => edit(makeBold);
+		} else if (inText && isShortcut(press, "article.italic")) {
+			run = () => edit(makeItalic);
+		} else if (inText && isSearchShortcut(press)) {
+			// The keys of the search, which does not open over the link then.
+			run = () => open("link");
+		}
 		if (run) {
 			event.preventDefault();
 			run();

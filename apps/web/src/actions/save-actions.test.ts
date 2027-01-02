@@ -20,6 +20,7 @@ const {
 	deleteCollection,
 	fetchSaveStatus,
 	listCollections,
+	renameCollection,
 	savedEntryProblem,
 	toggleSave,
 	updateSaveCollections,
@@ -53,6 +54,24 @@ describe("saved collection action", () => {
 		});
 
 		expect(result).toEqual({ ok: false });
+	});
+});
+
+describe("renaming a folder", () => {
+	it("sends the new name to that folder", async () => {
+		expect(
+			await renameCollection({ collectionId: "folder-a", name: "Work" })
+		).toEqual({ ok: true });
+		expect(apiPatch).toHaveBeenCalledWith("/api/library/collections/folder-a", {
+			name: "Work",
+		});
+	});
+
+	it("tells when it did not work, so the old name comes back", async () => {
+		apiPatch.mockRejectedValueOnce(new Error("API error 503"));
+		expect(
+			await renameCollection({ collectionId: "folder-a", name: "Work" })
+		).toEqual({ ok: false });
 	});
 });
 

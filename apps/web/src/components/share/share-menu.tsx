@@ -235,7 +235,7 @@ export function ShareMenu({
 			{/* biome-ignore lint/a11y/noStaticElementInteractions: a summary is a button, a phone opens the drawer with it */}
 			<summary
 				className={cn(
-					"inline-flex h-9 cursor-pointer select-none items-center gap-1.5 rounded-full bg-frame px-3.5 font-medium text-[13.5px] text-foreground outline-none transition-colors hover:bg-frame-hover focus-visible:ring-2 focus-visible:ring-foreground/40",
+					"inline-flex h-10 cursor-pointer select-none items-center gap-2 rounded-full bg-frame px-4 text-[14px] text-foreground outline-none transition-colors hover:bg-frame-hover focus-visible:ring-2 focus-visible:ring-foreground/40",
 					open && "bg-frame-hover",
 					triggerClassName
 				)}

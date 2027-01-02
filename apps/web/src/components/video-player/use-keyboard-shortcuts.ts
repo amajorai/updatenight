@@ -2,6 +2,9 @@
 
 import { useCallback, type KeyboardEvent as ReactKeyboardEvent } from "react";
 
+import { keyName } from "@/src/lib/shortcuts/keys";
+import { type ShortcutId, shortcutOf } from "@/src/lib/shortcuts/list";
+import { useShortcuts } from "@/src/lib/shortcuts/use-shortcuts";
 import { DEFAULT_SEEK_STEP, DEFAULT_VOLUME_STEP } from "./controls-options";
 import type { PlayerState, PlayerStateStore } from "./player-state-store";
 import type { PlayerActions } from "./use-player";
@@ -76,6 +79,24 @@ function seekToFraction(fraction: number): Shortcut {
 }
 
 /**
+ * Les touches sont dans la liste du site (lib/shortcuts/list.ts), ici on ne
+ * dit que ce qu'elles font. Les chiffres (`video.part`) ont `digitOf`.
+ */
+const VIDEO_SHORTCUTS = {
+  "video.back": seekBy(-DEFAULT_SEEK_STEP),
+  "video.forward": seekBy(DEFAULT_SEEK_STEP),
+  "video.full": TOGGLE_FULLSCREEN,
+  "video.louder": stepVolume(DEFAULT_VOLUME_STEP),
+  "video.mute": TOGGLE_MUTED,
+  "video.play": TOGGLE_PLAY,
+  "video.quieter": stepVolume(-DEFAULT_VOLUME_STEP),
+} satisfies Partial<Record<ShortcutId, Shortcut>>;
+
+const VIDEO_IDS = Object.keys(
+  VIDEO_SHORTCUTS,
+) as (keyof typeof VIDEO_SHORTCUTS)[];
+
+/**
  * Le chiffre d'abord par sa valeur : c'est elle qui est gravée sur la touche,
  * sur le pavé numérique comme sur la rangée du haut d'un clavier QWERTY. À
  * défaut, par la position sur la rangée du haut : en AZERTY, la touche `1`
@@ -94,30 +115,9 @@ function digitOf(event: ReactKeyboardEvent): number | null {
  * ne doit rien changer.
  */
 function resolveShortcut(event: ReactKeyboardEvent): Shortcut | null {
-  switch (event.key) {
-    case " ":
-      return TOGGLE_PLAY;
-    case "ArrowLeft":
-      return seekBy(-DEFAULT_SEEK_STEP);
-    case "ArrowRight":
-      return seekBy(DEFAULT_SEEK_STEP);
-    case "ArrowUp":
-      return stepVolume(DEFAULT_VOLUME_STEP);
-    case "ArrowDown":
-      return stepVolume(-DEFAULT_VOLUME_STEP);
-    default:
-      break;
-  }
-  switch (event.key.toLowerCase()) {
-    case "k":
-      return TOGGLE_PLAY;
-    case "m":
-      return TOGGLE_MUTED;
-    case "f":
-      return TOGGLE_FULLSCREEN;
-    default:
-      break;
-  }
+  const name = keyName(event.key);
+  const id = VIDEO_IDS.find((one) => shortcutOf(one).keys.includes(name));
+  if (id) return VIDEO_SHORTCUTS[id];
   const digit = digitOf(event);
   return digit === null ? null : seekToFraction(digit / 10);
 }
@@ -181,6 +181,19 @@ export function useKeyboardShortcuts(
     },
     [actions, reveal, store],
   );
+
+  // Les touches restent au lecteur ; elles sont seulement dites derrière `?`.
+  const listed = enabled && {};
+  useShortcuts({
+    "video.back": listed,
+    "video.forward": listed,
+    "video.full": listed,
+    "video.louder": listed,
+    "video.mute": listed,
+    "video.part": listed,
+    "video.play": listed,
+    "video.quieter": listed,
+  });
 
   return enabled ? handleKeyDown : undefined;
 }

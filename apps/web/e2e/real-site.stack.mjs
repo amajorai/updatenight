@@ -88,7 +88,7 @@ export function mongo(script) {
 /** The same, for a script whose last value is `JSON.stringify(...)`. */
 export const mongoJson = (script) => JSON.parse(mongo(script));
 
-async function startMongo() {
+export async function startMongo() {
 	spawnSync("docker", ["rm", "-f", MONGO_NAME]);
 	// One plain server without a replica set, as production has.
 	await run("docker", [

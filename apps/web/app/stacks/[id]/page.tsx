@@ -17,8 +17,10 @@ import {
 	QUIET_LINK,
 	SECTION_TITLE,
 } from "@/src/components/gallery/gallery-classes";
+import { JsonLd } from "@/src/components/json-ld";
 import { NetworkLayout } from "@/src/components/network-layout";
 import { PageHeader } from "@/src/components/page-header";
+import { PageName } from "@/src/components/page-name";
 import { PageShare } from "@/src/components/share/page-share";
 import {
 	AddAllToStack,
@@ -34,6 +36,7 @@ import {
 	toEntry,
 	toListedComponent,
 } from "@/src/lib/directory-entries";
+import { stackJsonLd } from "@/src/lib/seo/community-jsonld";
 import { buildMetadata } from "@/src/lib/seo/metadata";
 import { serverFetch } from "@/src/lib/server-api";
 import {
@@ -103,6 +106,11 @@ function describeStack(stack: Stack): string {
 	return `${stackItemCount(totalCount(stack))} picked by ${stack.owner.name} on Update Night: ${names}.`;
 }
 
+// Indexed only while Stacks is open to search and this stack has real
+// content: a known stack, or a listed one with a few tools in it.
+const isIndexed = async (stack: Stack) =>
+	stackHasContent(stack) && (await isCommunitySectionOpen("stacks"));
+
 export async function generateMetadata({
 	params,
 }: {
@@ -113,10 +121,7 @@ export async function generateMetadata({
 	if (!stack) {
 		return { robots: NO_INDEX, title: "Stack not found" };
 	}
-	// Indexed only while Stacks is open to search and this stack has real
-	// content: a known stack, or a listed one with a few tools in it.
-	const indexed =
-		stackHasContent(stack) && (await isCommunitySectionOpen("stacks"));
+	const indexed = await isIndexed(stack);
 	return {
 		...buildMetadata({
 			description: describeStack(stack),
@@ -141,6 +146,7 @@ export default async function SharedStackPage({
 		notFound();
 	}
 
+	const indexed = await isIndexed(stack);
 	const groups = groupStackItems(stack.items);
 	// What "Add all to your stack" adds: the items the catalog still lists, as
 	// the same stack items their cards add one by one.
@@ -151,6 +157,7 @@ export default async function SharedStackPage({
 
 	return (
 		<NetworkLayout active="stacks">
+			{indexed && <JsonLd data={stackJsonLd(stack)} />}
 			<PageHeader
 				actions={
 					<>
@@ -212,7 +219,13 @@ export default async function SharedStackPage({
 						</span>
 					</>
 				}
-				title={stack.title}
+				title={
+					stack.mine ? (
+						<PageName id={stack.id} kind="stack" name={stack.title} />
+					) : (
+						stack.title
+					)
+				}
 			/>
 
 			{groups.map((group) => (

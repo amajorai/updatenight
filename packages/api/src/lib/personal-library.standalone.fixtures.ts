@@ -208,6 +208,17 @@ const Collection = {
 		folders = folders.filter((candidate) => candidate !== row);
 		return row;
 	},
+	findOneAndUpdate: async (
+		filter: Record<string, unknown>,
+		update: { $set: Record<string, unknown> }
+	) => {
+		await yieldTurn();
+		const row = folders.find((candidate) => matchesFilter(candidate, filter));
+		if (row) {
+			applyUpdate(row, update);
+		}
+		return row ?? null;
+	},
 	updateOne: async (
 		filter: Record<string, unknown>,
 		update: { $set: Record<string, unknown> }
@@ -252,6 +263,7 @@ export const {
 	deletePersonalCollection,
 	deletePersonalSave,
 	LibraryLimitError,
+	renamePersonalCollection,
 	updatePersonalSave,
 } = await import("./personal-library.ts");
 

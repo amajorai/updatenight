@@ -14,6 +14,8 @@ Chrome and Firefox extension (WXT, React, Manifest V3).
 - Chrome: the switch on the options page. When it is off, our page sends its tab on to `chrome://new-tab-page/`. This needs no permission.
 - Firefox: no switch, because an add-on may not open Firefox's own new tab page. People change it in Firefox's settings, and the options page says where.
 
+Its keyboard shortcuts are all in `lib/newtab-keys.ts`, with the same keys as the website. The listener, the list behind `?` and the tests read them there.
+
 The page shows the feed it kept from last time (`un_newtab_feed` in the extension's storage), then loads a newer one when that feed is more than 5 minutes old. A tab left open asks again when you come back to it after 30 minutes. The feed is asked for without the sign-in. Saves are never stored.
 
 ## Hosts
@@ -35,9 +37,9 @@ bun run zip            # .output/extension-<version>-chrome.zip, for the store
 bun run zip:firefox    # Firefox build and source zip
 bun run check-types
 bun test lib           # unit tests
-bun run test:browser   # loads the build in Chromium against a local stand-in API
+bun run test:browser   # loads the builds in Chromium and Firefox against a local stand-in API
 ```
 
-`test:browser` saves screenshots when `SHOTS_DIR` is set, and store images when `STORE_DIR` is set too.
+`test:browser` saves screenshots when `SHOTS_DIR` is set, and store images when `STORE_DIR` is set too. Its Firefox part needs Firefox and geckodriver, and is left out where geckodriver is missing, except on GitHub.
 
 Privacy note shown in the stores: `apps/web/content/docs/extension/privacy.mdx`.

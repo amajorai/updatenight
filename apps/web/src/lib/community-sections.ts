@@ -67,18 +67,25 @@ export function openCommunityPaths(counts: CommunityCounts | null): string[] {
 	).map((section) => COMMUNITY_SECTION_PATHS[section]);
 }
 
-const SECTION_PATHS: readonly string[] = Object.values(COMMUNITY_SECTION_PATHS);
+/**
+ * The pages that are only linked while they have something to show: the
+ * community sections and the security incidents (open-nav-data.ts).
+ */
+const PATHS_WHEN_FILLED: readonly string[] = [
+	...Object.values(COMMUNITY_SECTION_PATHS),
+	"/security",
+];
 
 /**
- * Whether a nav link shows: links outside the community always do, a
- * community section only while open (Stacks always, see ALWAYS_IN_NAV).
+ * Whether a nav link shows: most always do, a community section and the
+ * security incidents only while open (Stacks always, see ALWAYS_IN_NAV).
  */
 export function isNavLinkShown(
 	href: string,
 	openPaths: readonly string[]
 ): boolean {
 	return (
-		!SECTION_PATHS.includes(href) ||
+		!PATHS_WHEN_FILLED.includes(href) ||
 		ALWAYS_IN_NAV.includes(href) ||
 		openPaths.includes(href)
 	);

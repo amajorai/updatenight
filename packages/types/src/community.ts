@@ -54,6 +54,8 @@ export interface ShowcaseProject {
 	demoUrl?: string;
 	description: string;
 	id: string;
+	/** Only for the owner, on the project's own page: they may rename it. */
+	mine?: boolean;
 	owner: CommunityAuthor;
 	sourceUrl?: string;
 	tagline: string;

@@ -1,5 +1,7 @@
+import type { PublicIssue } from "@updatenight/types/newsletter";
 import type { Metadata } from "next";
 import { notFound } from "next/navigation";
+import { JsonLd } from "@/src/components/json-ld";
 import { fetchIssue } from "@/src/components/newsletter/issue-data";
 import {
 	issueHref,
@@ -11,12 +13,17 @@ import {
 	newsletterPageMetadata,
 	requireNewsletterPublic,
 } from "@/src/lib/newsletter-public";
+import { issueJsonLd } from "@/src/lib/seo/community-jsonld";
 import { buildMetadata } from "@/src/lib/seo/metadata";
 import { NOT_FOUND_METADATA } from "@/src/lib/site";
 
 interface IssuePageProps {
 	params: Promise<{ slug: string }>;
 }
+
+// Daily issues are for paid plans, so most visitors (and every crawler) only
+// see their subject: they stay out of the index.
+const isIndexed = (issue: PublicIssue) => issue.kind !== "daily";
 
 export const generateMetadata = newsletterPageMetadata(
 	async ({ params }: IssuePageProps): Promise<Metadata> => {
@@ -33,9 +40,7 @@ export const generateMetadata = newsletterPageMetadata(
 			path: issueHref(issue.slug),
 			type: "article",
 			publishedTime: issue.sentAt ?? undefined,
-			// Daily issues are for paid plans, so most visitors (and every
-			// crawler) only see their subject: they stay out of the index.
-			noindex: issue.kind === "daily",
+			noindex: !isIndexed(issue),
 		});
 	}
 );
@@ -49,5 +54,10 @@ export default async function NewsletterIssuePage({ params }: IssuePageProps) {
 	}
 	// The session matters only for a locked issue: sign in, or see the plans.
 	const signedIn = issue.locked ? (await getServerSession()) !== null : true;
-	return <IssueView issue={issue} signedIn={signedIn} />;
+	return (
+		<>
+			{isIndexed(issue) && <JsonLd data={issueJsonLd(issue)} />}
+			<IssueView issue={issue} signedIn={signedIn} />
+		</>
+	);
 }

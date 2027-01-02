@@ -237,10 +237,10 @@ export const scenes = [
 			await panel
 				.getByRole("button", { exact: true, name: "Create folder" })
 				.click();
-			await panel.getByRole("button", { name: FOLDER }).waitFor();
+			await panel.getByRole("button", { exact: true, name: FOLDER }).waitFor();
 			await page.keyboard.press("Escape");
 			await panel.waitFor({ state: "hidden" });
-			await page.getByRole("button", { name: `Delete ${FOLDER}` }).waitFor();
+			await page.getByRole("button", { name: `More for ${FOLDER}` }).waitFor();
 			await shot("9-new-folder");
 
 			// The connection drops during a search of the saved pages.

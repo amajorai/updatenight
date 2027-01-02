@@ -17,8 +17,19 @@
 # ANDROID_KEY_PASSWORD default the store password). For Play this is the upload
 # key. Without it the debug key of the Expo template signs them, which Play
 # refuses. The key and its passwords never go into the repo or a command line.
+#
+# ANDROID_WALK=1 makes the test build of walk.sh instead: it only knows an API
+# on the same machine, may speak plain http to it, and gives no Play bundle.
 set -euo pipefail
 
+if [ "${ANDROID_WALK:-}" = 1 ]; then
+	EXPO_PUBLIC_SERVER_URL=http://localhost:3000
+	EXPO_PUBLIC_SITE_URL=http://localhost:3001
+	# Cloudflare's published test key: its check always passes.
+	EXPO_PUBLIC_TURNSTILE_SITE_KEY=1x00000000000000000000AA
+	ANDROID_ABIS=x86_64
+	ANDROID_KEYSTORE=""
+fi
 : "${EXPO_PUBLIC_SERVER_URL:=https://api.updatenight.com}"
 : "${EXPO_PUBLIC_SITE_URL:=https://updatenight.com}"
 : "${ANDROID_ABIS:=arm64-v8a,x86_64}"
@@ -51,6 +62,13 @@ echo "PREBUILD_OK"
 cd android
 # The template's 2 GB heap is too small for two ABIs of React Native 0.83.
 sed -i 's/^org.gradle.jvmargs=.*/org.gradle.jvmargs=-Xmx6g -XX:MaxMetaspaceSize=1g -Dfile.encoding=UTF-8/' gradle.properties
+tasks=(assembleRelease bundleRelease)
+if [ "${ANDROID_WALK:-}" = 1 ]; then
+	tasks=(assembleRelease)
+	manifest=app/src/main/AndroidManifest.xml
+	sed -i -E 's/ android:usesCleartextTraffic="[^"]*"//; s/<application /<application android:usesCleartextTraffic="true" /' "$manifest"
+	grep -q 'usesCleartextTraffic="true"' "$manifest"
+fi
 
 # Gradle reads ORG_GRADLE_PROJECT_<name> as the project property <name>. The
 # Android "injected signing" names contain dots, which a shell cannot export,
@@ -69,13 +87,17 @@ if (process.env.SIGN_RELEASE === "1") {
 }
 const r = spawnSync("bash", ["./gradlew", ...process.argv.slice(1)], { stdio: "inherit", env });
 process.exit(r.status ?? 1);
-' -- --no-daemon assembleRelease bundleRelease -PreactNativeArchitectures="$ANDROID_ABIS"
+' -- --no-daemon "${tasks[@]}" -PreactNativeArchitectures="$ANDROID_ABIS"
 echo "GRADLE_OK"
 
 apk=app/build/outputs/apk/release/app-release.apk
 aab=app/build/outputs/bundle/release/app-release.aab
 build_tools=$(ls -d "$ANDROID_HOME"/build-tools/* | sort -V | tail -1)
 "$build_tools/apksigner" verify --print-certs "$apk" | grep -E "certificate (DN|SHA-256)"
+if [ "${ANDROID_WALK:-}" = 1 ]; then
+	echo "SIGN_OK debug key, test build for walk.sh"
+	exit 0
+fi
 jarsigner -verify "$aab" | tail -1
 if [ "$signed" = 1 ]; then
 	echo "SIGN_OK release key"

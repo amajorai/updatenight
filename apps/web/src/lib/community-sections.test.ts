@@ -106,7 +106,7 @@ describe("the nav", () => {
 	});
 
 	test("the footer drops closed sections and keeps every other link", () => {
-		const closed = ["/projects", "/talent", "/events", "/jobs"];
+		const closed = ["/projects", "/talent", "/events", "/jobs", "/security"];
 		const shown = visibleColumns(FOOTER_COLUMNS, []);
 		const all = FOOTER_COLUMNS.flatMap((column) => hrefs(column.items));
 		const kept = shown.flatMap((column) => hrefs(column.items));

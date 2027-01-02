@@ -481,7 +481,7 @@ export const scenes = [
 			await button(page, new RegExp(`^Rename A second chat, ${stamp}`)).click();
 			await shot("history-3-rename");
 			await panel(page).getByLabel("Chat name").fill(`Renamed ${stamp}`);
-			await button(page, "Save").click();
+			await panel(page).getByLabel("Chat name").press("Enter");
 			await button(page, `Delete Renamed ${stamp}`).click();
 			await shot("history-4-delete");
 			await button(page, "Delete").click();

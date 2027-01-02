@@ -24,11 +24,14 @@ import {
 	SECTION_TITLE,
 	TAG,
 } from "@/src/components/gallery/gallery-classes";
+import { JsonLd } from "@/src/components/json-ld";
 import { NetworkLayout } from "@/src/components/network-layout";
+import { PageName } from "@/src/components/page-name";
 import { PageShare } from "@/src/components/share/page-share";
 import { isNotFoundError } from "@/src/lib/api-error";
 import { projectHasContent } from "@/src/lib/community-sections";
 import { isCommunitySectionOpen } from "@/src/lib/community-sections-data";
+import { projectJsonLd } from "@/src/lib/seo/community-jsonld";
 import { projectMetadata } from "@/src/lib/seo/community-metadata";
 import { serverFetch } from "@/src/lib/server-api";
 import { projectShareSubject } from "@/src/lib/share/subjects";
@@ -55,6 +58,9 @@ const getProject = cache(
 
 // Indexed only while the section is open to search and this page has real
 // content (src/lib/community-sections.ts).
+const isIndexed = async (project: ShowcaseProject) =>
+	projectHasContent(project) && (await isCommunitySectionOpen("projects"));
+
 export async function generateMetadata({
 	params,
 }: {
@@ -65,9 +71,7 @@ export async function generateMetadata({
 	if (!found) {
 		return { robots: NO_INDEX, title: "Project" };
 	}
-	const indexed =
-		projectHasContent(found) && (await isCommunitySectionOpen("projects"));
-	return projectMetadata(found, indexed);
+	return projectMetadata(found, await isIndexed(found));
 }
 
 export default async function ProjectPage({
@@ -81,6 +85,7 @@ export default async function ProjectPage({
 		notFound();
 	}
 
+	const indexed = await isIndexed(project);
 	const typeLabel = project.type.replace("-", " ");
 
 	return (
@@ -118,6 +123,7 @@ export default async function ProjectPage({
 				</div>
 			}
 		>
+			{indexed && <JsonLd data={projectJsonLd(project)} />}
 			<article>
 				<nav aria-label="Breadcrumb" className="text-[13px] text-foreground/60">
 					<Link className="hover:text-foreground" href="/projects">
@@ -137,7 +143,11 @@ export default async function ProjectPage({
 				<header className="mt-6 mb-8 flex flex-col gap-6 lg:flex-row lg:items-end lg:justify-between">
 					<div className="min-w-0">
 						<h1 className="break-words font-display font-normal text-[44px] text-foreground leading-[0.95] tracking-[-0.01em] sm:text-[60px]">
-							{project.title}
+							{project.mine ? (
+								<PageName id={project.id} kind="project" name={project.title} />
+							) : (
+								project.title
+							)}
 						</h1>
 						<p className="mt-3 max-w-xl text-[16px] text-foreground/60 leading-relaxed">
 							{project.tagline}

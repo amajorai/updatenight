@@ -49,10 +49,10 @@ export function OrgSettingsSkeleton() {
 				<CardContent>
 					<ContentSkeleton label="Loading the name">
 						<p className="mb-4 font-medium text-base">Publisher name</p>
-						<div className="flex items-center gap-2">
-							<div className="h-9 flex-1 rounded-3xl bg-background" />
-							<div className="h-8 w-16 rounded-full bg-background" />
-						</div>
+						<p className="font-medium text-[15px]">Publisher</p>
+						<p className="mt-1 text-[13px]">
+							Click or tap the name to change it.
+						</p>
 					</ContentSkeleton>
 				</CardContent>
 			</Card>

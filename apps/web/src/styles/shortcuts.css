@@ -1,0 +1,5 @@
+/* J, K and the arrows scroll the chosen row into view: it stays clear of the
+   bar at the top and of the composer at the bottom (lib/shortcuts/rows.ts). */
+[data-key-row] {
+	scroll-margin-block: 5rem 8rem;
+}

@@ -10,6 +10,7 @@ import {
 	isLikeEmoji,
 	sendReaction,
 	whyNoRoom,
+	withLiveCounts,
 	withReaction,
 } from "./post-reactions";
 
@@ -18,6 +19,24 @@ const { answer, calls } = fakeFetch({ serverUrl: "https://api.example.test" });
 function reaction(emoji: string, count: number, mine = false): PostReaction {
 	return { count, emoji, mine };
 }
+
+describe("live counts", () => {
+	test("bring what others chose, and keep the viewer's own marked", () => {
+		const shown = [reaction("👍", 1, true), reaction("🔥", 2)];
+		expect(
+			withLiveCounts(shown, [
+				{ count: 3, emoji: "👍" },
+				{ count: 1, emoji: "👏" },
+			])
+		).toEqual([reaction("👍", 3, true), reaction("👏", 1)]);
+	});
+
+	test("change nothing until there are some", () => {
+		const shown = [reaction("👍", 1, true)];
+		expect(withLiveCounts(shown, undefined)).toBe(shown);
+		expect(withLiveCounts(shown, null)).toBe(shown);
+	});
+});
 
 const asked = () => calls.map((call) => JSON.parse(String(call.init?.body)));
 

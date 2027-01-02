@@ -11,7 +11,6 @@ import { usePostReactions } from "@/src/components/community/reactions/use-post-
 import { PostActionRow } from "@/src/components/community/thread/action-row";
 import { HeldNote } from "@/src/components/community/thread/held-note";
 import { usePostLike } from "@/src/components/community/thread/post-actions";
-import { RULED } from "@/src/components/gallery/gallery-classes";
 import { TimeAgo } from "@/src/components/time-ago";
 import { postPagePath } from "@/src/lib/articles";
 import { isOwnHandle, useOwnHandle } from "@/src/lib/own-handle";
@@ -33,7 +32,7 @@ function PersonPost({
 	const mine = isOwnHandle(useOwnHandle(), post.author.handle);
 	const path = postPagePath(post);
 	return (
-		<li className="px-5 py-4">
+		<li className="py-5 first:pt-1">
 			<HeldNote className="mb-3" post={post} />
 			<p className="mb-1 text-[12.5px] text-foreground/60">
 				<Link className="hover:underline" href={path}>
@@ -94,7 +93,7 @@ export function PersonPosts({
 	const returnTo = `/people/${handle}`;
 	return (
 		<>
-			<ol className={`${RULED} divide-y divide-border`}>
+			<ol className="divide-y divide-border">
 				{posts.map((post) => (
 					<HideDeleted key={post.id} postId={post.id}>
 						<PersonPost post={post} returnTo={returnTo} signedIn={signedIn} />

@@ -170,8 +170,14 @@ function PostCard({
 
 	return (
 		<article
-			className={cn(FEED_ROW, "flex-col gap-0", feedbackMotion(feedback))}
+			className={cn(
+				FEED_ROW,
+				// The link of the row is its small time, so the keys light up the row.
+				"flex-col gap-0 has-[[data-key-open]:focus-visible]:bg-frame/60",
+				feedbackMotion(feedback)
+			)}
 			data-hold-menu=""
+			data-key-row=""
 			onClickCapture={signals.onClickCapture}
 			ref={signals.ref}
 		>
@@ -209,6 +215,7 @@ function PostCard({
 						</span>
 						<Link
 							className="shrink-0 rounded-sm text-[14px] text-foreground/60 outline-none hover:underline focus-visible:ring-2 focus-visible:ring-ring"
+							data-key-open=""
 							href={path}
 						>
 							<TimeAgo

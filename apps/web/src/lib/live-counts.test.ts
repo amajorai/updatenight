@@ -10,9 +10,13 @@ const {
 	setItemReaction,
 	syncItemReaction,
 } = await import("./item-reactions.ts");
-const { forgetLiveState, postLikes, postReplyCounts } = await import(
-	"./live-state.ts"
-);
+const {
+	forgetLiveState,
+	postLikes,
+	postReplyCounts,
+	reactionCounts,
+	showReactions,
+} = await import("./live-state.ts");
 const { applyLiveCounts, resetLiveCounts, rowHidden, rowShown } = await import(
 	"./live-counts.ts"
 );
@@ -103,6 +107,34 @@ describe("putting live counts in place", () => {
 			now + LATER
 		);
 		expect(postReplyCounts.get(POST)).toBe(5);
+	});
+
+	it("shows the reactions of others, and waits after the viewer's own", () => {
+		const fires = (count: number) => ({
+			[`post:${POST}`]: {
+				likeCount: 0,
+				reactions: [{ count, emoji: "🔥" }],
+				replyCount: 0,
+			},
+		});
+		const now = Date.now();
+		applyLiveCounts(fires(1), now);
+		expect(reactionCounts.get(POST)).toEqual([{ count: 1, emoji: "🔥" }]);
+
+		// An answer from before the press would take it away again.
+		showReactions(POST, [{ count: 2, emoji: "🔥", mine: true }]);
+		applyLiveCounts(fires(1), now);
+		expect(reactionCounts.get(POST)).toBeNull();
+		applyLiveCounts(fires(3), now + LATER);
+		expect(reactionCounts.get(POST)).toEqual([{ count: 3, emoji: "🔥" }]);
+	});
+
+	it("leaves the reactions alone while the author has them off", () => {
+		applyLiveCounts(
+			{ [`post:${POST}`]: { likeCount: 1, replyCount: 0 } },
+			Date.now()
+		);
+		expect(reactionCounts.get(POST)).toBeUndefined();
 	});
 
 	it("tells nobody when a count did not change", () => {

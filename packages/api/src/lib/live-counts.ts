@@ -7,6 +7,7 @@ import {
 	keptCounts,
 	type LiveCounts,
 } from "./live-counts-cache.ts";
+import { rootsWithReactions, shownReactions } from "./reaction-summary.ts";
 
 /** What a count request can ask about: posts and the automatic feed rows. */
 export type CountKind = "post" | ItemType;
@@ -42,6 +43,32 @@ const LIKE_COUNT = { $size: { $ifNull: ["$likedBy", []] } };
 
 type Counted = [key: string, counts: LiveCounts];
 
+type CountedPost = Pick<
+	CommunityPostRecord,
+	| "_id"
+	| "allowReactions"
+	| "article"
+	| "ownerPublic"
+	| "reactions"
+	| "rootId"
+	| "type"
+> & { likeCount: number; replyCount?: number };
+
+/** Each reaction and its count, without a word on who chose it. */
+function reactionsOf(
+	post: CountedPost,
+	openRoots: ReadonlySet<string>
+): Pick<LiveCounts, "reactions"> {
+	// A post only its author may open gives nothing away here.
+	const { reactions } =
+		post.ownerPublic === false
+			? {}
+			: shownReactions(post, undefined, openRoots);
+	return reactions
+		? { reactions: reactions.map(({ count, emoji }) => ({ count, emoji })) }
+		: {};
+}
+
 /** Posts that are gone or hidden are left out. */
 async function postCounts(ids: string[]): Promise<Counted[]> {
 	if (ids.length === 0) {
@@ -53,16 +80,25 @@ async function postCounts(ids: string[]): Promise<Counted[]> {
 		...OPEN_POST,
 		deletedAt: null,
 	})
-		.select({ likeCount: LIKE_COUNT, replyCount: 1 })
-		.lean<
-			(Pick<CommunityPostRecord, "_id"> & {
-				likeCount: number;
-				replyCount?: number;
-			})[]
-		>();
+		.select({
+			allowReactions: 1,
+			"article.title": 1,
+			likeCount: LIKE_COUNT,
+			ownerPublic: 1,
+			"reactions.emoji": 1,
+			replyCount: 1,
+			rootId: 1,
+			type: 1,
+		})
+		.lean<CountedPost[]>();
+	const openRoots = await rootsWithReactions(rows);
 	return rows.map((row) => [
 		`post:${row._id.toString()}`,
-		{ likeCount: row.likeCount, replyCount: row.replyCount ?? 0 },
+		{
+			likeCount: row.likeCount,
+			replyCount: row.replyCount ?? 0,
+			...reactionsOf(row, openRoots),
+		},
 	]);
 }
 
@@ -92,8 +128,9 @@ async function itemCounts(
 }
 
 /**
- * The like and reply counts of the rows on a reader's screen, by key. They
- * are the same for every reader, so the answer never says who liked what.
+ * The like, reply and reaction counts of the rows on a reader's screen, by
+ * key. They are the same for every reader, so the answer never says who liked
+ * or chose what.
  */
 export async function liveCountsOf(
 	keys: CountKey[]

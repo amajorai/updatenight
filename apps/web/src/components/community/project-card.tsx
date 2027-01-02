@@ -123,7 +123,7 @@ export function ProjectCard({
 	project: ShowcaseProject;
 }) {
 	return (
-		<article className="group/card relative flex flex-col">
+		<article className="group/card relative flex flex-col" data-key-row="">
 			<Link
 				aria-label={`View ${project.title} project`}
 				className="block rounded-2xl outline-none focus-visible:ring-2 focus-visible:ring-ring"

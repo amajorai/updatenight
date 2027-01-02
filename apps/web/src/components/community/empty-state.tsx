@@ -23,7 +23,6 @@ export function EmptyState({
 					{actionLabel}
 				</Link>
 			}
-			className="border-0 bg-frame"
 			description={description}
 			icon={<Icon aria-hidden="true" className="size-5" />}
 			title={title}

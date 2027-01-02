@@ -9,6 +9,7 @@
 @import "../src/styles/touch.css";
 @import "../src/styles/scrollbars.css";
 @import "../src/styles/rail.css";
+@import "../src/styles/shortcuts.css";
 /* The docs (app/docs): fumadocs styles, pointed at the app tokens. */
 @import "../src/docs/docs.css";
 @source "../../node_modules/streamdown/dist/*.js";

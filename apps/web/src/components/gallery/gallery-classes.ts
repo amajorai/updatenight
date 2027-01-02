@@ -68,8 +68,12 @@ export const MEMBER_PANEL_TITLE =
 export const PANEL_HOVER =
 	"rounded-2xl bg-frame transition-colors duration-300 hover:bg-frame-hover";
 
-/** A thin ruled list or fact sheet, as on an entry page. */
-export const RULED = "rounded-2xl border border-border";
+/**
+ * A list or fact sheet of ruled rows on a soft frame, as on an entry page.
+ * What is drawn in the frame colour inside it, such as the round initial of a
+ * person, takes the page colour, so it still shows.
+ */
+export const RULED = "rounded-2xl bg-frame [&_.bg-frame]:bg-background";
 
 /** The picture inside a soft frame: a slightly lifted white card. */
 export const PICTURE =

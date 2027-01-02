@@ -22,6 +22,7 @@ mock.module("@updatenight/db", () => ({
 }));
 
 const { community } = await import("./community.ts");
+const { clearLiveCountsCache } = await import("../lib/live-counts-cache.ts");
 
 type Viewer = AppEnv["Variables"]["user"];
 const ADA = { id: "user-1", email: "ada@example.test", name: "Ada" } as Viewer;
@@ -52,12 +53,15 @@ const inFeed = async (id: string) =>
 	(await send("GET", "/feed")).body.items.find(
 		(item: { id: string }) => item.id === id
 	);
+const liveCounts = async (id: string) =>
+	(await send("GET", `/live-counts?ids=post:${id}`)).body.items[`post:${id}`];
 const stored = (id: string) => posts.rows.find((row) => row._id === id);
 
 const openPost = () =>
 	post({ allowReactions: true, body: "Shipped v1", type: "launch" });
 
 beforeEach(() => {
+	clearLiveCountsCache();
 	store.reset();
 	for (const model of [blocks, drafts, users]) {
 		model.rows.length = 0;
@@ -224,6 +228,46 @@ describe("a reaction to a reply", () => {
 			target: { itemId: NEWS_ID, itemType: "news" },
 		});
 		expect((await react(reply, "🔥")).status).toBe(403);
+	});
+});
+
+describe("the live counts of a post", () => {
+	it("have its reactions at once, and say nothing about who", async () => {
+		const id = await openPost();
+		expect((await liveCounts(id)).reactions).toEqual([]);
+		await react(id, "🔥");
+		session.viewer = BEN;
+		await react(id, "👍");
+		expect((await liveCounts(id)).reactions).toEqual([
+			{ count: 1, emoji: "🔥" },
+			{ count: 1, emoji: "👍" },
+		]);
+		await react(id, "👍", false);
+		expect((await liveCounts(id)).reactions).toEqual([
+			{ count: 1, emoji: "🔥" },
+		]);
+	});
+
+	it("leave them out while they are off, and for a private post", async () => {
+		const id = await openPost();
+		await react(id, "🔥");
+		await allow(id, false);
+		expect(await liveCounts(id)).not.toHaveProperty("reactions");
+		await allow(id, true);
+		expect((await liveCounts(id)).reactions).toHaveLength(1);
+
+		clearLiveCountsCache();
+		Object.assign(stored(id) ?? {}, { ownerPublic: false });
+		expect(await liveCounts(id)).not.toHaveProperty("reactions");
+	});
+
+	it("follow the thread for a reply", async () => {
+		const id = await openPost();
+		const reply = await post({ body: "Congrats", replyToId: id });
+		await react(reply, "👏");
+		expect((await liveCounts(reply)).reactions).toEqual([
+			{ count: 1, emoji: "👏" },
+		]);
 	});
 });
 

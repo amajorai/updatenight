@@ -8,7 +8,8 @@ body.newtab-page {
   min-height: 100%;
   overflow: auto;
 }
-html { scrollbar-gutter: stable; }
+/* The padding keeps an item chosen with the keys off the edge. */
+html { scrollbar-gutter: stable; scroll-padding: 24px; }
 body.newtab-page { font-size: 14px; }
 body.newtab-page #root { height: auto; }
 
@@ -35,7 +36,8 @@ body.newtab-page #root { height: auto; }
 .nt-brand .brand-name { font-size: 15px; }
 .nt .icon-btn { width: 36px; height: 36px; }
 /* The icon, not its button, lines up with the page's right edge. */
-.nt-head .icon-btn { margin-right: -9px; }
+.nt-head-buttons { display: flex; margin: 0 -9px 0 auto; }
+.nt-head .icon-btn { margin: 0; }
 
 /* Search */
 .nt-search {
@@ -70,13 +72,47 @@ body.newtab-page #root { height: auto; }
 .nt-key {
   display: grid;
   place-items: center;
-  width: 26px;
+  min-width: 26px;
   height: 26px;
-  margin-right: 6px;
+  padding: 0 7px;
   border-radius: 8px;
   background: var(--fill-strong);
+  font: inherit;
   font-size: 13px;
 }
+.nt-search .nt-key { margin-right: 6px; }
+
+/* The list of shortcuts behind "?". */
+.nt-dialog {
+  width: min(460px, calc(100vw - 32px));
+  max-height: calc(100dvh - 32px);
+  margin: auto;
+  border: none;
+  border-radius: 20px;
+  background: var(--popover);
+  color: var(--foreground);
+  box-shadow: 0 24px 64px oklch(0 0 0 / 22%);
+}
+.nt-dialog::backdrop { background: oklch(0 0 0 / 42%); }
+.nt-dialog-body { padding: 18px 22px 20px; }
+.nt-dialog-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  min-height: 36px;
+  margin-bottom: 8px;
+}
+.nt-dialog-head h2 { font-size: 17px; font-weight: 600; letter-spacing: -0.01em; }
+.nt-dialog-head .icon-btn { margin: 0 -9px 0 0; }
+.nt-keys > div {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+  min-height: 38px;
+}
+.nt-keys dd { display: flex; flex-shrink: 0; align-items: center; gap: 4px; }
+.nt-keys .nt-then { padding: 0 3px; color: var(--muted-foreground); font-size: 12.5px; }
 
 /* Two columns: what is new, and what is yours. */
 .nt-columns {
@@ -258,7 +294,7 @@ a.nt-story:hover { background: var(--fill); }
   .nt-search { height: 52px; margin-top: 18px; padding-left: 18px; }
   .nt-columns,
   .nt-results { grid-template-columns: minmax(0, 1fr); margin-top: 28px; gap: 36px; }
-  .nt-key { display: none; }
+  .nt-search .nt-key { display: none; }
   .nt-story { gap: 14px; }
   .nt-story.is-lead .nt-story-title { font-size: 20px; }
   .nt-story-picture { width: 84px; height: 60px; }

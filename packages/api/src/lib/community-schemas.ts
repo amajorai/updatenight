@@ -102,6 +102,11 @@ export const projectInputSchema = z.object({
 	sourceUrl: webUrlSchema.optional(),
 });
 
+/** The one part of a project that changes on its page: its name. */
+export const projectTitleSchema = projectInputSchema
+	.pick({ title: true })
+	.strict();
+
 export const postInputSchema = z.object({
 	body: z.string().trim().min(1).max(2000),
 	projectId: z

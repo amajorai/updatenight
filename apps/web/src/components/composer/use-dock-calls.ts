@@ -3,24 +3,20 @@
 import { useRouter } from "next/navigation";
 import { useEffect, useRef } from "react";
 import { COMPOSE_EVENT, COMPOSE_ID } from "@/src/lib/compose-events";
+import { useShortcuts } from "@/src/lib/shortcuts/use-shortcuts";
 import {
 	loginHref,
 	REPLY_EVENT,
 	replyRequestOf,
 } from "../community/thread/thread-model";
-import {
-	type ComposerViewer,
-	type DockMode,
-	type DockPlace,
-	isTypingTarget,
-} from "./composer-model";
+import type { ComposerViewer, DockMode, DockPlace } from "./composer-model";
 import { composerStore } from "./composer-store";
 import type { DraftReplyTo } from "./drafts";
 
 /**
  * What brings the dock up from elsewhere on the page: the rail's Post button
- * and the welcome banner, a reply button in the thread, and "/" anywhere
- * outside a field.
+ * and the welcome banner, a reply button in the thread, and its shortcut,
+ * "/".
  */
 export function useDockCalls({
 	draft,
@@ -53,33 +49,24 @@ export function useDockCalls({
 			latest.current.draft.setReplyTo(isDefault ? null : request);
 			latest.current.openIn("post");
 		};
-		const slash = (event: globalThis.KeyboardEvent) => {
-			if (
-				event.key !== "/" ||
-				event.metaKey ||
-				event.ctrlKey ||
-				event.altKey ||
-				event.defaultPrevented ||
-				isTypingTarget(event.target as HTMLElement | null)
-			) {
-				return;
-			}
-			event.preventDefault();
-			const now = composerStore.getState().mode;
-			latest.current.openIn(
-				latest.current.viewer && now !== "search" ? "post" : "search"
-			);
-		};
 		if (window.location.hash === `#${COMPOSE_ID}`) {
 			compose();
 		}
 		window.addEventListener(COMPOSE_EVENT, compose);
 		window.addEventListener(REPLY_EVENT, reply);
-		window.addEventListener("keydown", slash);
 		return () => {
 			window.removeEventListener(COMPOSE_EVENT, compose);
 			window.removeEventListener(REPLY_EVENT, reply);
-			window.removeEventListener("keydown", slash);
 		};
 	}, []);
+	useShortcuts({
+		bar: () => {
+			const now = composerStore.getState().mode;
+			openIn(viewer && now !== "search" ? "post" : "search");
+		},
+		// The box handles these itself (post-editor.tsx, floating-composer.tsx).
+		"composer.mode": {},
+		"composer.send": viewer !== null && {},
+		"composer.size": viewer !== null && {},
+	});
 }

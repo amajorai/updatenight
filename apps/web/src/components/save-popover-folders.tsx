@@ -2,12 +2,22 @@
 
 import { QUOTAS } from "@updatenight/config/constants";
 import { Button, buttonVariants } from "@updatenight/ui/components/button";
+import {
+	EditableField,
+	useEditable,
+} from "@updatenight/ui/components/editable";
 import { Input } from "@updatenight/ui/components/input";
 import { cn } from "@updatenight/ui/lib/utils";
-import { CheckIcon, FolderIcon, FolderPlusIcon, XIcon } from "lucide-react";
+import {
+	CheckIcon,
+	FolderIcon,
+	FolderPlusIcon,
+	PencilIcon,
+	XIcon,
+} from "lucide-react";
 import Link from "next/link";
 import type { MouseEvent, RefObject } from "react";
-import type { SaveFailure } from "@/src/actions/save-actions";
+import { renameCollection, type SaveFailure } from "@/src/actions/save-actions";
 import { getSaveErrorMessage } from "@/src/components/save-popover-messages";
 import { SignInLink } from "@/src/components/sign-in-link";
 
@@ -19,6 +29,85 @@ export interface CollectionItem {
 /** A row under the folders, a finger tall on a touch screen. */
 const PANEL_ROW =
 	"flex h-auto w-full items-center justify-start gap-2 rounded px-2 py-1.5 text-left text-xs pointer-coarse:min-h-11";
+
+const FOLDER_ROW =
+	"flex h-auto min-w-0 flex-1 items-center justify-start gap-2.5 rounded-none px-3 py-2 text-left text-sm pointer-coarse:min-h-11";
+
+/**
+ * One folder: a click puts the entry in it or takes it out, the pencil at
+ * its end or F2 renames it.
+ */
+function FolderRow({
+	active,
+	disabled,
+	folder,
+	onRenamed,
+	onToggle,
+}: {
+	active: boolean;
+	disabled: boolean;
+	folder: CollectionItem;
+	onRenamed: () => void;
+	onToggle: () => void;
+}) {
+	const name = useEditable({
+		label: "Folder name",
+		maxLength: 100,
+		onSave: async (next) => {
+			const { ok } = await renameCollection({
+				collectionId: folder._id,
+				name: next,
+			});
+			if (ok) {
+				onRenamed();
+			}
+			return ok || "Could not rename this folder. Try again.";
+		},
+		value: folder.name,
+	});
+	const icon = <FolderIcon className="size-3.5 shrink-0 text-foreground/50" />;
+	const check = active && (
+		<CheckIcon className="size-3.5 shrink-0 text-primary" />
+	);
+	return (
+		<div className="group/folder flex items-center">
+			{name.editing ? (
+				<div
+					className={cn(FOLDER_ROW, "border border-transparent font-medium")}
+				>
+					{icon}
+					<EditableField className="flex-1 text-foreground/80" edit={name} />
+					{check}
+				</div>
+			) : (
+				<Button
+					{...name.opener}
+					aria-pressed={active}
+					className={FOLDER_ROW}
+					disabled={disabled}
+					onClick={onToggle}
+					variant="ghost"
+				>
+					{icon}
+					<span className="flex-1 truncate text-foreground/80">
+						{name.shown}
+					</span>
+					{check}
+				</Button>
+			)}
+			<Button
+				aria-label={`Rename ${name.shown}`}
+				className="mx-1 pointer-coarse:mx-0 pointer-coarse:size-11 text-foreground/60 opacity-0 hover:text-foreground focus-visible:opacity-100 group-hover/folder:opacity-100 pointer-coarse:opacity-100"
+				disabled={disabled}
+				onClick={name.start}
+				size="icon-xs"
+				variant="ghost"
+			>
+				<PencilIcon className="size-3.5" />
+			</Button>
+		</div>
+	);
+}
 
 /** What stands in place of the folders while there are none to show. */
 function folderNote(collections: CollectionItem[] | null, failed: boolean) {
@@ -61,6 +150,7 @@ export function SaveFolderList({
 	newFolderMode,
 	newFolderName,
 	onLeaveNewFolder,
+	onRenamed,
 	saveError,
 	setNewFolderName,
 }: {
@@ -78,6 +168,7 @@ export function SaveFolderList({
 	newFolderMode: boolean;
 	newFolderName: string;
 	onLeaveNewFolder: () => void;
+	onRenamed: () => void;
 	saveError: SaveFailure | null;
 	setNewFolderName: (name: string) => void;
 }) {
@@ -98,27 +189,16 @@ export function SaveFolderList({
 						restored.
 					</p>
 				)}
-				{collections?.map((col) => {
-					const active = collectionIds.includes(col._id);
-					return (
-						<Button
-							aria-pressed={active}
-							className="flex h-auto pointer-coarse:min-h-11 w-full items-center justify-start gap-2.5 rounded-none px-3 py-2 text-left text-sm"
-							disabled={collectionUpdating}
-							key={col._id}
-							onClick={() => handleToggleCollection(col._id)}
-							variant="ghost"
-						>
-							<FolderIcon className="size-3.5 shrink-0 text-foreground/50" />
-							<span className="flex-1 truncate text-foreground/80">
-								{col.name}
-							</span>
-							{active && (
-								<CheckIcon className="size-3.5 shrink-0 text-primary" />
-							)}
-						</Button>
-					);
-				})}
+				{collections?.map((col) => (
+					<FolderRow
+						active={collectionIds.includes(col._id)}
+						disabled={collectionUpdating}
+						folder={col}
+						key={col._id}
+						onRenamed={onRenamed}
+						onToggle={() => handleToggleCollection(col._id)}
+					/>
+				))}
 			</div>
 
 			{newFolderMode && (

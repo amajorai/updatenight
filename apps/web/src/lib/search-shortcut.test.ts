@@ -1,5 +1,5 @@
 import { describe, expect, test } from "bun:test";
-import { listenForSearchShortcut } from "./search-shortcut";
+import { createShortcuts } from "./shortcuts/engine";
 
 const CTRL_K = { code: "KeyK", ctrlKey: true, key: "k" };
 
@@ -13,9 +13,13 @@ function press(
 	if (page) {
 		target.addEventListener("keydown", page);
 	}
-	listenForSearchShortcut(target, () => {
-		opened += 1;
+	const shortcuts = createShortcuts();
+	shortcuts.add("search", {
+		run: () => {
+			opened += 1;
+		},
 	});
+	shortcuts.listen(target);
 	const keydown = new Event("keydown", { cancelable: true });
 	const event = Object.assign(keydown, keys);
 	target.dispatchEvent(event);
@@ -77,9 +81,13 @@ describe("the search shortcut", () => {
 	test("stops when the page asks", () => {
 		const target = new EventTarget();
 		let opened = 0;
-		const stop = listenForSearchShortcut(target, () => {
-			opened += 1;
+		const shortcuts = createShortcuts();
+		shortcuts.add("search", {
+			run: () => {
+				opened += 1;
+			},
 		});
+		const stop = shortcuts.listen(target);
 		stop();
 		target.dispatchEvent(Object.assign(new Event("keydown"), CTRL_K));
 		expect(opened).toBe(0);

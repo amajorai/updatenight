@@ -188,6 +188,71 @@ export function signedOutNewTab(env) {
 		await tab.close();
 	});
 
+	it("is used with the keys alone", async () => {
+		const tab = await open();
+		await heading(tab, stories[0].title).waitFor();
+		await tab.getByRole("link", { name: /Papertrail/ }).waitFor();
+		const chosen = () => tab.evaluate(() => document.activeElement?.textContent ?? "");
+		const isChosen = async (words, after) => assert.ok((await chosen()).includes(words), `${after} chooses "${words}", not "${await chosen()}"`);
+
+		await tab.keyboard.press("ArrowDown");
+		assert.equal(await tab.evaluate(() => document.activeElement === document.body), true, "an arrow scrolls until an item is chosen");
+		await tab.keyboard.press("j");
+		await isChosen(stories[0].title, "J");
+		await shoot(tab, "newtab-keys-chosen");
+		await tab.keyboard.press("j");
+		await isChosen(stories[1].title, "J again");
+		await tab.keyboard.press("ArrowDown");
+		await isChosen(stories[2].title, "the down arrow");
+		await tab.keyboard.press("k");
+		await isChosen(stories[1].title, "K");
+		await tab.keyboard.press("ArrowRight");
+		assert.equal(await tab.evaluate(() => document.activeElement?.className), "lib-item", "the right arrow goes to the tools");
+		await tab.keyboard.press("ArrowLeft");
+		assert.match(await tab.evaluate(() => document.activeElement?.className ?? ""), /nt-story/);
+
+		const opened = tab.context().waitForEvent("page");
+		await tab.keyboard.press("ControlOrMeta+Enter");
+		const other = await opened;
+		await other.waitForURL(/\/story-/);
+		await other.close();
+		await tab.bringToFront();
+
+		await tab.keyboard.press("?");
+		const list = tab.getByRole("dialog", { name: "Keyboard shortcuts" });
+		await list.getByText("Next item").waitFor();
+		await sizes(tab, "newtab-keys");
+		await tab.keyboard.press("j");
+		assert.equal(await list.evaluate((node) => node.contains(document.activeElement)), true, "the list keeps the keys");
+		await tab.keyboard.press("?");
+		await list.waitFor({ state: "detached" });
+		assert.match(await tab.evaluate(() => document.activeElement?.className ?? ""), /nt-story/, "the chosen item is chosen again");
+		await tab.getByRole("button", { name: "Keyboard shortcuts" }).click();
+		await list.waitFor();
+		await tab.keyboard.press("Escape");
+		await list.waitFor({ state: "detached" });
+
+		await tab.keyboard.press("/");
+		await tab.keyboard.type("voice j k ? /");
+		assert.equal(await search(tab).inputValue(), "voice j k ? /", "the keys are only letters while typing");
+		await tab.keyboard.press("Enter");
+		await tab.getByRole("link", { name: /Inkpad/ }).waitFor();
+		await tab.keyboard.press("ArrowDown");
+		await isChosen("Inkpad", "the down arrow in the search");
+		await tab.keyboard.press("ArrowUp");
+		assert.equal(await search(tab).evaluate((node) => node === document.activeElement), true, "above the first result is the search");
+		await tab.keyboard.press("ArrowDown");
+		await tab.keyboard.press("Escape");
+		await heading(tab, stories[0].title).waitFor();
+		assert.equal(await search(tab).inputValue(), "");
+
+		await search(tab).blur();
+		await tab.keyboard.press("g");
+		await tab.keyboard.press("n");
+		await tab.waitForURL(`${WEB}/news`);
+		await tab.close();
+	});
+
 	it("runs a search again by itself when the network is back", async () => {
 		const tab = await open();
 		await heading(tab, stories[0].title).waitFor();
@@ -256,6 +321,24 @@ export function signedInNewTab(env) {
 		await empty.getByRole("region", { name: "Your saves" }).getByRole("button", { name: "Try again" }).click();
 		await empty.getByRole("link", { name: /Ledger MCP/ }).waitFor();
 		await empty.close();
+	});
+
+	it("keeps the tools in place while the saves load", async () => {
+		const tab = await open();
+		await tab.getByRole("link", { name: /Ledger MCP/ }).waitFor();
+		await tab.route("**/api/me/library/items?**", async (route) => {
+			await new Promise((done) => setTimeout(done, 900));
+			await route.continue();
+		});
+		await tab.reload();
+		await heading(tab, stories[0].title).waitFor();
+		await tab.getByRole("status", { name: "Loading your saves" }).waitFor();
+		const place = async () => (await heading(tab, "New tools").boundingBox()).y;
+		const loading = await place();
+		await tab.getByRole("link", { name: /Ledger MCP/ }).waitFor();
+		const moved = Math.abs((await place()) - loading);
+		assert.ok(moved < 8, `the tools moved ${moved}px when the saves came`);
+		await tab.close();
 	});
 
 	it("follows saves and a sign-out made in another tab", async () => {

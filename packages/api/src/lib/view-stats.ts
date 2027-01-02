@@ -189,9 +189,17 @@ async function topRows(from: Date, kind: StatsKind, scope: ViewScope) {
 
 type Doc = Record<string, unknown> & { _id: unknown; viewCount?: number };
 
-/** A post's title: the start of its words, else whose post it is. */
-export const titleOfPost = (doc: { authorName?: unknown; body?: unknown }) => {
-	const text = String(doc.body ?? "")
+/**
+ * A post's title: that of its article, the start of its words, else whose
+ * post it is. The body of an article's post is the title and then the text.
+ */
+export const titleOfPost = (doc: {
+	article?: unknown;
+	authorName?: unknown;
+	body?: unknown;
+}) => {
+	const article = doc.article as { title?: string } | null | undefined;
+	const text = String(article?.title || doc.body || "")
 		.replace(/\s+/g, " ")
 		.trim();
 	if (!text) {
@@ -212,7 +220,7 @@ async function pagesOf(kind: StatsKind, ids: unknown[]) {
 			.lean()) as Doc[];
 	} else if (kind === "post") {
 		docs = (await CommunityPost.find({ ...filter, deletedAt: null })
-			.select("body authorName viewCount")
+			.select("article.title body authorName viewCount")
 			.lean()) as Doc[];
 	} else {
 		docs = (await News.find(filter).select("title viewCount").lean()) as Doc[];
@@ -232,7 +240,11 @@ async function pagesOf(kind: StatsKind, ids: unknown[]) {
 			found.set(id, {
 				all,
 				path: `/posts/${id}`,
-				title: titleOfPost({ authorName: doc.authorName, body: doc.body }),
+				title: titleOfPost({
+					article: doc.article,
+					authorName: doc.authorName,
+					body: doc.body,
+				}),
 			});
 		} else {
 			found.set(id, { all, path: `/news/${id}`, title: String(doc.title) });

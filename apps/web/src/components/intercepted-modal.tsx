@@ -62,6 +62,7 @@ export function InterceptedModal({
 				aria-label={label}
 				aria-modal="true"
 				className="fade-in slide-in-from-bottom-10 relative z-10 h-[calc(100svh-1rem-env(safe-area-inset-bottom))] w-full max-w-[1280px] animate-in overflow-y-auto rounded-[28px] bg-background shadow-2xl duration-[450ms] ease-[cubic-bezier(0.22,1,0.36,1)] motion-reduce:animate-none sm:h-[calc(100svh-2.75rem-env(safe-area-inset-bottom))]"
+				data-key-sheet=""
 				role="dialog"
 			>
 				{/* No height of its own, so the page below starts at the top. */}

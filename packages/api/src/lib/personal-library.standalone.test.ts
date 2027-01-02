@@ -15,6 +15,7 @@ import {
 	newId,
 	paidUsers,
 	personalSaves,
+	renamePersonalCollection,
 	resetStandaloneLibrary,
 	saves,
 	settled,
@@ -263,6 +264,13 @@ describe("personal library on a MongoDB without transactions", () => {
 		expect(
 			await deletePersonalSave("intruder", { saveId: save._id })
 		).toBeNull();
+		expect(
+			await renamePersonalCollection("intruder", folder._id, "Taken")
+		).toBeNull();
+		expect(foldersOf("owner")[0].name).toBe("Mine");
+		expect(
+			await renamePersonalCollection("owner", folder._id, " Reading ")
+		).toMatchObject({ _id: folder._id, name: "Reading" });
 		expect(await deletePersonalCollection("intruder", folder._id)).toBeNull();
 		expect(personalSaves("owner")[0]).toMatchObject({
 			collectionIds: [folder._id],

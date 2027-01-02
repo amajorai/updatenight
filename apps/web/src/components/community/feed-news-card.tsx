@@ -114,6 +114,7 @@ export function FeedNewsCard({
 				feedbackMotion(feedback)
 			)}
 			data-hold-menu=""
+			data-key-row=""
 			onClickCapture={signals.onClickCapture}
 			ref={signals.ref}
 		>

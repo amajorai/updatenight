@@ -12,8 +12,6 @@ import {
 	YEARLY_SAVING_PERCENT,
 } from "@updatenight/config/pricing-tiers";
 import type { Tier } from "@updatenight/types";
-import { Badge } from "@updatenight/ui/components/badge";
-import { Button, buttonVariants } from "@updatenight/ui/components/button";
 import {
 	Card,
 	CardContent,
@@ -24,9 +22,15 @@ import {
 } from "@updatenight/ui/components/card";
 import { Progress } from "@updatenight/ui/components/progress";
 import { SlidingNumber } from "@updatenight/ui/components/sliding-number";
+import { cn } from "@updatenight/ui/lib/utils";
 import { Check } from "lucide-react";
 import Link from "next/link";
 import { useCallback, useState } from "react";
+import {
+	PANEL_ACTION,
+	PANEL_ACTION_SOLID,
+	pillClass,
+} from "@/src/components/gallery/gallery-classes";
 import { ConnectionNotice } from "@/src/components/offline/offline-indicator";
 import { PricingFaq } from "@/src/components/pricing-faq";
 import { usePageRestored } from "@/src/hooks/use-page-restored";
@@ -38,6 +42,27 @@ import {
 
 /** The perk line of Pro and Lifetime, shown only while the group is on. */
 const DISCORD_PERK = "Private Discord group";
+
+/** A card of this page: a soft frame, no line around it. */
+const PLAN_CARD = "bg-frame ring-0";
+
+/** An action of a card, as high on a phone as a finger needs. */
+const planAction = (solid: boolean, className?: string) =>
+	cn(
+		solid ? PANEL_ACTION_SOLID : PANEL_ACTION,
+		"cursor-pointer pointer-coarse:h-11",
+		className
+	);
+
+/** One choice of the Monthly and Yearly switch. */
+const periodClass = (on: boolean) =>
+	pillClass(
+		on,
+		cn(
+			"cursor-pointer font-medium pointer-coarse:h-11",
+			!on && "bg-transparent"
+		)
+	);
 
 interface PricingClientProps {
 	count: number | null;
@@ -73,40 +98,25 @@ function TierCtaButton({
 }: TierCtaButtonProps) {
 	if (cta.disabled) {
 		return (
-			<Button
-				className="w-full cursor-default justify-center"
-				disabled
-				size="sm"
-				type="button"
-				variant="secondary"
-			>
+			<button className={planAction(false, "w-full")} disabled type="button">
 				{cta.label}
-			</Button>
+			</button>
 		);
 	}
 	if (href === null) {
 		return (
-			<Button
-				className="w-full justify-center"
+			<button
+				className={planAction(accent, "w-full")}
 				disabled={checkoutLoading === loadingKey}
 				onClick={() => onCheckout(tierKey, billing)}
-				size="sm"
 				type="button"
-				variant={accent ? "default" : "outline"}
 			>
 				{checkoutLoading === loadingKey ? "Redirecting…" : cta.label}
-			</Button>
+			</button>
 		);
 	}
 	return (
-		<Link
-			className={buttonVariants({
-				variant: accent ? "default" : "outline",
-				size: "sm",
-				className: "w-full justify-center",
-			})}
-			href={href}
-		>
+		<Link className={planAction(accent, "w-full")} href={href}>
 			{cta.label}
 		</Link>
 	);
@@ -145,21 +155,15 @@ function TierCard({
 	const loadingKey = `${tierKey}-${billing}`;
 
 	return (
-		<Card
-			className={
-				tier.accent
-					? "border border-foreground/30 ring-2 ring-foreground/10"
-					: ""
-			}
-		>
+		<Card className={cn(PLAN_CARD, tier.accent && "bg-frame-hover")}>
 			<CardHeader>
 				<CardTitle>{tier.name}</CardTitle>
 				<CardDescription>{tier.description}</CardDescription>
 			</CardHeader>
 			<CardContent>
 				<div className="mb-4 flex items-baseline gap-1">
-					<span className="font-medium text-2xl text-foreground">$</span>
-					<span className="font-medium text-2xl text-foreground tabular-nums">
+					<span className="inline-flex items-baseline font-medium text-2xl text-foreground tabular-nums">
+						$
 						<SlidingNumber value={priceData.price} />
 					</span>
 					{periodLabel && (
@@ -215,10 +219,10 @@ function LifetimeBanner({
 	signedIn,
 }: LifetimeBannerProps) {
 	return (
-		<Card className="mb-8 text-center">
+		<Card className={cn(PLAN_CARD, "mb-8 text-center")}>
 			<CardHeader>
 				<CardTitle>Founding Lifetime</CardTitle>
-				<CardDescription>
+				<CardDescription className="text-balance">
 					{LIFETIME_SUMMARY}
 					{discordGroup && ` · ${DISCORD_PERK}`}
 				</CardDescription>
@@ -228,13 +232,20 @@ function LifetimeBanner({
 					Only <span className="text-foreground tabular-nums">{remaining}</span>{" "}
 					of <span className="tabular-nums">{LIFETIME_CAP}</span> spots left.
 				</p>
-				<Progress
-					aria-label="Lifetime spots taken"
-					className="mb-4"
-					value={Math.max(1, ((LIFETIME_CAP - remaining) / LIFETIME_CAP) * 100)}
-				/>
+				{/* No bar while nobody has a spot: it would be an empty line. */}
+				{remaining < LIFETIME_CAP && (
+					<Progress
+						aria-label="Lifetime spots taken"
+						className="mb-4"
+						value={Math.max(
+							1,
+							((LIFETIME_CAP - remaining) / LIFETIME_CAP) * 100
+						)}
+					/>
+				)}
 				{signedIn ? (
-					<Button
+					<button
+						className={planAction(true)}
 						disabled={checkoutLoading === "lifetime-yearly"}
 						onClick={() => onCheckout("lifetime", "yearly")}
 						type="button"
@@ -242,9 +253,9 @@ function LifetimeBanner({
 						{checkoutLoading === "lifetime-yearly"
 							? "Redirecting…"
 							: "Claim lifetime access"}
-					</Button>
+					</button>
 				) : (
-					<Link className={buttonVariants()} href="/login?redirect=/pricing">
+					<Link className={planAction(true)} href="/login?redirect=/pricing">
 						Claim lifetime access
 					</Link>
 				)}
@@ -290,28 +301,26 @@ export function PricingClient({
 	return (
 		<>
 			<div className="mb-8 flex justify-center">
-				<div className="inline-flex items-center gap-1">
-					<Button
+				<div className="inline-flex items-center rounded-full bg-frame p-1">
+					<button
 						aria-pressed={billing === "monthly"}
+						className={periodClass(billing === "monthly")}
 						onClick={() => setBilling("monthly")}
-						size="sm"
 						type="button"
-						variant={billing === "monthly" ? "secondary" : "ghost"}
 					>
 						Monthly
-					</Button>
-					<Button
+					</button>
+					<button
 						aria-pressed={billing === "yearly"}
+						className={periodClass(billing === "yearly")}
 						onClick={() => setBilling("yearly")}
-						size="sm"
 						type="button"
-						variant={billing === "yearly" ? "secondary" : "ghost"}
 					>
 						Yearly
-						<Badge className="ml-1" variant="secondary">
+						<span className="font-normal opacity-75">
 							save {YEARLY_SAVING_PERCENT}%
-						</Badge>
-					</Button>
+						</span>
+					</button>
 				</div>
 			</div>
 

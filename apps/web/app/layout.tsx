@@ -31,10 +31,10 @@ import { ReferralRoot } from "@/src/components/referral/referral-root";
 import { ShellFrame } from "@/src/components/shell/shell-frame";
 import { SiteRail } from "@/src/components/shell/site-rail";
 import { TouchGestures } from "@/src/components/touch-gestures";
-import { loadOpenCommunityPaths } from "@/src/lib/community-sections-data";
 import { BUILD_ID } from "@/src/lib/fresh/build-id";
 import { staleCodeGuardScript } from "@/src/lib/fresh/stale-code-guard";
 import { isOfflineSwitchedOff, OFFLINE_SWITCH } from "@/src/lib/offline/config";
+import { loadOpenNavPaths } from "@/src/lib/open-nav-data";
 import { PageUnderDialogTracker } from "@/src/lib/page-under-dialog";
 import { SITE_FEED_ALTERNATE } from "@/src/lib/seo/metadata";
 import { hasSessionCookie } from "@/src/lib/shell-viewer";
@@ -108,12 +108,13 @@ export default async function RootLayout({
 	children: React.ReactNode;
 	modal: React.ReactNode;
 }) {
-	// The community sections with too few real entries stay out of the nav.
+	// Community sections with too few real entries, and the security incidents
+	// while there are none, stay out of the nav.
 	const [signedInHint, leaderboardOpen, communityOpen, timeZoneSetting] =
 		await Promise.all([
 			hasSessionCookie(),
 			isLeaderboardOpen(),
-			loadOpenCommunityPaths(),
+			loadOpenNavPaths(),
 			savedTimeZoneSetting(),
 		]);
 	return (

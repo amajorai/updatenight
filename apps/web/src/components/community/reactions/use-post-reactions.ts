@@ -6,13 +6,16 @@ import { toast } from "sonner";
 import { problemText } from "@/src/lib/api-error";
 import {
 	postReactions,
+	reactionCounts,
 	reactionSwitches,
+	showReactions,
 	useLiveState,
 } from "@/src/lib/live-state";
 import {
 	isLikeEmoji,
 	sendReaction,
 	whyNoRoom,
+	withLiveCounts,
 	withReaction,
 } from "@/src/lib/post-reactions";
 import { loginHref } from "../thread/thread-model";
@@ -32,7 +35,8 @@ const NONE: PostReaction[] = [];
 /**
  * The reactions of a post, or null while its author has them off. A reply
  * follows the post that starts its thread. A press shows at once and the
- * server settles it; a visitor is sent to sign in, back to `returnTo`.
+ * server settles it; what others choose arrives with the live counts. A
+ * visitor is sent to sign in, back to `returnTo`.
  */
 export function usePostReactions(
 	post: Pick<CommunityPost, "id" | "reactions" | "rootId">,
@@ -43,7 +47,8 @@ export function usePostReactions(
 	const router = useRouter();
 	const { id } = post;
 	const switched = useLiveState(reactionSwitches, post.rootId ?? id);
-	const live = useLiveState(postReactions, id);
+	const pressed = useLiveState(postReactions, id);
+	const counts = useLiveState(reactionCounts, id);
 	const loaded = post.reactions ?? NONE;
 
 	if (!(switched ?? post.reactions !== undefined)) {
@@ -55,7 +60,10 @@ export function usePostReactions(
 			router.push(loginHref(returnTo));
 			return;
 		}
-		const before = postReactions.get(id) ?? loaded;
+		const before = withLiveCounts(
+			postReactions.get(id) ?? loaded,
+			reactionCounts.get(id)
+		);
 		const mine = before.some((one) => one.mine && one.emoji === emoji);
 		const on = wanted ?? !mine;
 		if (on === mine) {
@@ -66,8 +74,7 @@ export function usePostReactions(
 			toast.error(refusal);
 			return;
 		}
-		const show = (reactions: PostReaction[]) =>
-			postReactions.set(id, reactions);
+		const show = (reactions: PostReaction[]) => showReactions(id, reactions);
 		show(withReaction(before, emoji, on));
 		try {
 			await sendReaction({ before, emoji, on, postId: id, show });
@@ -86,7 +93,7 @@ export function usePostReactions(
 				press(emoji, true);
 			}
 		},
-		list: live ?? loaded,
+		list: withLiveCounts(pressed ?? loaded, counts),
 		postId: id,
 		toggle: (emoji) => press(emoji),
 	};

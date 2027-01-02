@@ -102,6 +102,7 @@ export function JobCard({
 	return (
 		<article
 			className={`${PANEL_HOVER} relative flex gap-4 p-4 sm:p-5`}
+			data-key-row=""
 			data-testid="job-card"
 		>
 			<EntryLogoTile

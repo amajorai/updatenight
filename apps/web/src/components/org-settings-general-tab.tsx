@@ -21,6 +21,7 @@ import {
 	DropDrawerItem,
 	DropDrawerTrigger,
 } from "@updatenight/ui/components/drop-drawer";
+import { Editable } from "@updatenight/ui/components/editable";
 import { Input } from "@updatenight/ui/components/input";
 import { UserAvatar } from "@updatenight/ui/components/user-avatar";
 import { Trash2 } from "lucide-react";
@@ -43,8 +44,6 @@ export function GeneralTab({
 	onOrgUpdated: (updated: Partial<FullOrg>) => void;
 }) {
 	const router = useRouter();
-	const [name, setName] = useState(org.name);
-	const [nameSaving, setNameSaving] = useState(false);
 	const [logoUploading, setLogoUploading] = useState(false);
 	const [localLogo, setLocalLogo] = useState<string | null | undefined>(
 		org.logo
@@ -56,25 +55,19 @@ export function GeneralTab({
 
 	const canManage = currentRole === "owner" || currentRole === "admin";
 
-	async function handleNameSave(e: React.FormEvent) {
-		e.preventDefault();
-		if (!name.trim() || name === org.name) {
-			return;
-		}
-		setNameSaving(true);
+	/** True when it is saved, else why not. */
+	async function rename(name: string) {
 		const { error } = await answered(
 			authClient.organization.update({
 				organizationId: org.id,
-				data: { name: name.trim() },
+				data: { name },
 			})
 		);
-		setNameSaving(false);
 		if (error) {
-			toast.error("Failed to update name", { description: error.message });
-			return;
+			return error.message || "The name could not be saved. Try again.";
 		}
-		onOrgUpdated({ name: name.trim() });
-		toast.success("Publisher name updated");
+		onOrgUpdated({ name });
+		return true;
 	}
 
 	async function handleLogoChange(e: React.ChangeEvent<HTMLInputElement>) {
@@ -224,24 +217,22 @@ export function GeneralTab({
 					<CardTitle>Publisher name</CardTitle>
 				</CardHeader>
 				<CardContent>
-					<form className="flex gap-2" onSubmit={handleNameSave}>
-						<Input
-							aria-label="Publisher name"
-							disabled={!canManage}
-							onChange={(e) => setName(e.target.value)}
-							placeholder="Publisher name"
-							value={name}
-						/>
-						{canManage && (
-							<Button
-								disabled={nameSaving || name === org.name || !name.trim()}
-								size="sm"
-								type="submit"
-							>
-								{nameSaving ? "Saving…" : "Save"}
-							</Button>
-						)}
-					</form>
+					{canManage ? (
+						<>
+							<Editable
+								className="font-medium text-[15px]"
+								label="Publisher name"
+								maxLength={100}
+								onSave={rename}
+								value={org.name}
+							/>
+							<p className="mt-1 text-[13px] text-muted-foreground">
+								Click or tap the name to change it.
+							</p>
+						</>
+					) : (
+						<p className="break-words font-medium text-[15px]">{org.name}</p>
+					)}
 				</CardContent>
 			</Card>
 

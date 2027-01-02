@@ -27,10 +27,10 @@ import {
 	SaveFolderList,
 } from "@/src/components/save-popover-folders";
 import {
-	getSaveButtonLabel,
 	getSaveErrorMessage,
 	getSavePopoverDescription,
 	getSavePopoverTitle,
+	saveButtonNames,
 } from "@/src/components/save-popover-messages";
 import {
 	knownSaveStatus,
@@ -399,7 +399,7 @@ export function SavePopover({
 		<PopoverDrawer onOpenChange={handleOpenChange} open={open}>
 			{/* Always visible at rest, so touch and keyboard users can reach Save. */}
 			<PopoverDrawerTrigger
-				aria-label={getSaveButtonLabel(saved, name)}
+				{...saveButtonNames(saved, name)}
 				className={cn(
 					"inline-flex shrink-0 items-center justify-center rounded-lg outline-none transition-colors focus-visible:ring-2 focus-visible:ring-ring",
 					// The bookmark is Save and never red: red is for Like.
@@ -473,10 +473,10 @@ export function SavePopover({
 							newFolderMode={newFolderMode}
 							newFolderName={newFolderName}
 							onLeaveNewFolder={leaveNewFolder}
+							onRenamed={foldersChanged}
 							saveError={saveError}
 							setNewFolderName={setNewFolderName}
 						/>
-
 						<div className="border-foreground/8 border-t px-1 py-1.5">
 							{!newFolderMode && (
 								<NewFolderButton onClick={() => setNewFolderMode(true)} />

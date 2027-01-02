@@ -61,6 +61,7 @@ function loadPage(build = "b1", old = false) {
 	new Function("window", staleCodeGuardScript(build))(win);
 	return {
 		error: (event: GuardEvent) => listeners.get("error")?.(event),
+		isLeaving: () => win.unLeaving?.(),
 		leave: () => listeners.get("beforeunload")?.({}),
 		navigate: (event: GuardNavigation) => navigate?.(event),
 		rejection: (reason: unknown) =>
@@ -99,6 +100,15 @@ beforeEach(() => {
 });
 
 describe("the stale-code guard", () => {
+	test("says whether the reader is on the way out", () => {
+		const page = loadPage();
+		expect(page.isLeaving()).toBe(false);
+		page.leave();
+		expect(page.isLeaving()).toBe(true);
+		page.show(true);
+		expect(page.isLeaving()).toBe(false);
+	});
+
 	test("a chunk that fails to load reloads once, then never loops", () => {
 		loadPage().error(missingChunk);
 		expect(reloads).toBe(1);

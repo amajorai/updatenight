@@ -168,7 +168,7 @@ export function NewsCard({
 			? story.category
 			: undefined;
 	return (
-		<article className="group/news relative flex flex-col">
+		<article className="group/news relative flex flex-col" data-key-row="">
 			<div className={CARD_PICTURE}>
 				<div className="size-full transition-transform duration-500 ease-out group-hover/news:scale-[1.03]">
 					<StoryPicture
@@ -224,6 +224,7 @@ export function NewsLead({
 				"group/news relative mb-12 grid items-center gap-5 md:grid-cols-[minmax(0,7fr)_minmax(0,5fr)] md:gap-10",
 				className
 			)}
+			data-key-row=""
 		>
 			<div className={cn(CARD_PICTURE, "md:rounded-3xl")}>
 				<div className="size-full transition-transform duration-500 ease-out group-hover/news:scale-[1.03]">

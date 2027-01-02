@@ -3,6 +3,8 @@
 import { cn } from "@updatenight/ui/lib/utils";
 import { Maximize2, Minimize2, X } from "lucide-react";
 import type { KeyboardEvent, MouseEvent } from "react";
+import { isShortcut, shortcutAria, withKeys } from "@/src/lib/shortcuts/list";
+import { useIsMac } from "@/src/lib/shortcuts/use-shortcuts";
 
 const BUTTON =
 	"inline-flex size-8 shrink-0 items-center justify-center rounded-lg text-foreground/60 outline-none transition-colors hover:text-foreground focus-visible:ring-2 focus-visible:ring-ring";
@@ -14,12 +16,7 @@ function keepFocus(event: MouseEvent) {
 
 /** Ctrl or Cmd with Shift and E moves the composer, in both directions. */
 export function isSizeKey(event: KeyboardEvent): boolean {
-	return (
-		event.key.toLowerCase() === "e" &&
-		event.shiftKey &&
-		!event.altKey &&
-		(event.ctrlKey || event.metaKey)
-	);
+	return isShortcut(event, "composer.size");
 }
 
 /**
@@ -37,16 +34,17 @@ export function SizeButtons({
 	onToggle: () => void;
 }) {
 	const label = expanded ? "Move back to the bottom" : "Write in a larger box";
+	const mac = useIsMac();
 	const Icon = expanded ? Minimize2 : Maximize2;
 	return (
 		<>
 			<button
-				aria-keyshortcuts="Control+Shift+E Meta+Shift+E"
+				aria-keyshortcuts={shortcutAria("composer.size")}
 				aria-label={label}
 				className={BUTTON}
 				onClick={onToggle}
 				onMouseDown={keepFocus}
-				title={`${label} (Ctrl or Cmd + Shift + E)`}
+				title={withKeys(label, "composer.size", mac)}
 				type="button"
 			>
 				<Icon aria-hidden="true" className="size-4" />

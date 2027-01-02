@@ -17,7 +17,7 @@ export function EventCard({ event }: { event: BuildEvent }) {
 			: `/people/${event.organizer.handle}`;
 
 	return (
-		<article className="group/event relative flex flex-col">
+		<article className="group/event relative flex flex-col" data-key-row="">
 			<div className="relative flex aspect-[16/9] flex-col items-center justify-center rounded-2xl bg-frame transition-colors duration-300 group-hover/event:bg-frame-hover">
 				<span className="font-display text-[72px] text-frame-ink leading-none sm:text-[88px]">
 					<LocalTime format="day" value={event.startsAt} />

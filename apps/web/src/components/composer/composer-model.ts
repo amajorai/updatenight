@@ -197,25 +197,6 @@ export function escapeStep({
 	return "blur";
 }
 
-/** The parts of an element the "/" shortcut needs to know. */
-export interface KeyTarget {
-	isContentEditable?: boolean;
-	tagName?: string;
-}
-
-const FIELDS = new Set(["INPUT", "SELECT", "TEXTAREA"]);
-
-/** "/" is typed into a field, not taken as the shortcut, inside one. */
-export function isTypingTarget(target: KeyTarget | null): boolean {
-	if (!target) {
-		return false;
-	}
-	return (
-		target.isContentEditable === true ||
-		FIELDS.has((target.tagName ?? "").toUpperCase())
-	);
-}
-
 /** The shortest query that searches. */
 export const SEARCH_MIN_LENGTH = 2;
 export const SEARCH_MAX_LENGTH = 200;

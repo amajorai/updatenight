@@ -7,8 +7,8 @@ import { toast } from "sonner";
 import { apiPut } from "@/src/lib/api";
 import { problemText } from "@/src/lib/api-error";
 import {
-	postReactions,
 	reactionSwitches,
+	showReactions,
 	useLiveState,
 } from "@/src/lib/live-state";
 
@@ -31,7 +31,7 @@ export function ReactionSwitchItem({
 				{ allow: !on }
 			);
 			if (reactions) {
-				postReactions.set(id, reactions);
+				showReactions(id, reactions);
 			}
 			reactionSwitches.set(id, allow);
 			toast.success(allow ? "Reactions are on" : "Reactions are off");

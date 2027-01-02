@@ -34,6 +34,11 @@ export function useQuietReloadHold(held: boolean): void {
 	}, [held]);
 }
 
+/** Whether a screen holds off a reload now. */
+export function isReloadHeld(): boolean {
+	return holds > 0;
+}
+
 /** What the reader does that means the tab is in use. */
 const INPUT_EVENTS = ["keydown", "pointerdown", "wheel", "touchstart"] as const;
 

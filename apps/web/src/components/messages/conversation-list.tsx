@@ -46,6 +46,7 @@ function ConversationRow({ item }: { item: ConversationSummary }) {
 		<li>
 			<Link
 				className="-mx-3 flex items-center gap-3 rounded-2xl px-3 py-3 outline-none transition-colors hover:bg-frame focus-visible:ring-2 focus-visible:ring-ring"
+				data-key-row=""
 				href={conversationPath(id)}
 				prefetch={false}
 			>

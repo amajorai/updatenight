@@ -3,6 +3,7 @@
 import { Button, buttonVariants } from "@updatenight/ui/components/button";
 import { Toaster } from "@updatenight/ui/components/sonner";
 import { GeistSans } from "geist/font/sans";
+import { LoadingAgain, useCutPage } from "@/src/components/cut-page";
 import { ErrorId, useErrorReport } from "@/src/components/trace/error-id";
 import { HOME_HREF } from "@/src/lib/nav";
 import "./globals.css";
@@ -17,6 +18,16 @@ export default function GlobalError({
 }) {
 	// Sent to the API with this id, which the screen shows to copy.
 	const errorId = useErrorReport(error, "global-boundary");
+	const { loadingAgain, retry } = useCutPage(error, reset);
+	if (loadingAgain) {
+		return (
+			<html className={GeistSans.variable} lang="en">
+				<body className="bg-background text-foreground antialiased">
+					<LoadingAgain />
+				</body>
+			</html>
+		);
+	}
 	return (
 		<html className={GeistSans.variable} lang="en">
 			<body className="bg-background text-foreground antialiased">
@@ -34,7 +45,7 @@ export default function GlobalError({
 						The site could not load. Try again in a moment.
 					</p>
 					<div className="flex gap-2">
-						<Button onClick={reset} size="sm" type="button">
+						<Button onClick={retry} size="sm" type="button">
 							Retry
 						</Button>
 						{/* A full reload, not a client navigation: the root layout failed. */}

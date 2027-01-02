@@ -47,7 +47,10 @@ function LaunchRow({
 }) {
 	const { project } = item;
 	return (
-		<li className="flex items-center gap-3.5 px-4 py-3.5 sm:px-5">
+		<li
+			className="flex items-center gap-3.5 px-4 py-3.5 sm:px-5"
+			data-key-row=""
+		>
 			<LaunchIcon item={item} />
 			<div className="min-w-0 flex-1">
 				<h3 className="truncate font-medium text-[15px] text-foreground tracking-[-0.01em]">

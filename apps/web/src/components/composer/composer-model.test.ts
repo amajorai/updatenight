@@ -6,7 +6,6 @@ import {
 	draftScope,
 	escapeStep,
 	highlightParts,
-	isTypingTarget,
 	nextMode,
 	promptText,
 	replyChip,
@@ -157,18 +156,6 @@ describe("escape", () => {
 		expect(
 			escapeStep({ chipRemovable: false, expanded: false, panelOpen: false })
 		).toBe("blur");
-	});
-});
-
-describe("slash shortcut", () => {
-	test("is typed, not taken, inside a field", () => {
-		expect(isTypingTarget({ tagName: "INPUT" })).toBe(true);
-		expect(isTypingTarget({ tagName: "textarea" })).toBe(true);
-		expect(isTypingTarget({ isContentEditable: true, tagName: "DIV" })).toBe(
-			true
-		);
-		expect(isTypingTarget({ tagName: "BUTTON" })).toBe(false);
-		expect(isTypingTarget(null)).toBe(false);
 	});
 });
 

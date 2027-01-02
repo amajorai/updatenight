@@ -1,0 +1,270 @@
+{
+  "/api/community/projects/{projectId}/domain": {
+    "get": {
+      "operationId": "getProjectDomain",
+      "tags": ["Community"],
+      "summary": "Get the proof of your project's domain",
+      "description": "Returns the domain of the project's `demoUrl`, the caller's proof of it and the badge the project has now. Only the project's owner can read it.",
+      "security": [
+        {
+          "bearerAuth": []
+        },
+        {
+          "sessionCookie": []
+        }
+      ],
+      "parameters": [
+        {
+          "name": "projectId",
+          "in": "path",
+          "required": true,
+          "description": "Id of the project.",
+          "schema": {
+            "type": "string"
+          },
+          "example": "66db00000000000000000000"
+        }
+      ],
+      "responses": {
+        "200": {
+          "description": "The state of the proof.",
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ProjectDomain"
+              }
+            }
+          }
+        },
+        "401": {
+          "$ref": "#/components/responses/Unauthorized"
+        },
+        "404": {
+          "description": "No published project of the caller with this id, or the server has project domains switched off.",
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/Error"
+              },
+              "example": {
+                "error": "Project not found."
+              }
+            }
+          }
+        }
+      }
+    },
+    "post": {
+      "operationId": "startProjectDomain",
+      "tags": ["Community"],
+      "summary": "Start to verify your project's domain",
+      "description": "Starts a proof of the domain of the project's `demoUrl` and returns what to publish. Asking again returns the same proof. One proof serves all of the caller's projects on the domain. No body is read.",
+      "security": [
+        {
+          "bearerAuth": []
+        },
+        {
+          "sessionCookie": []
+        }
+      ],
+      "parameters": [
+        {
+          "name": "projectId",
+          "in": "path",
+          "required": true,
+          "description": "Id of the project.",
+          "schema": {
+            "type": "string"
+          },
+          "example": "66db00000000000000000000"
+        }
+      ],
+      "responses": {
+        "200": {
+          "description": "The proof the caller already had.",
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ProjectDomain"
+              }
+            }
+          }
+        },
+        "201": {
+          "description": "The proof was started.",
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ProjectDomain"
+              }
+            }
+          }
+        },
+        "401": {
+          "$ref": "#/components/responses/Unauthorized"
+        },
+        "403": {
+          "$ref": "#/components/responses/UntrustedOrigin"
+        },
+        "404": {
+          "description": "No published project of the caller with this id, or the server has project domains switched off.",
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/Error"
+              },
+              "example": {
+                "error": "Project not found."
+              }
+            }
+          }
+        },
+        "409": {
+          "description": "The project has no website, many people share its host, or the caller already holds 20 domains.",
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/Error"
+              },
+              "example": {
+                "error": "github.com is shared by many people, so it can't be verified."
+              }
+            }
+          }
+        },
+        "429": {
+          "$ref": "#/components/responses/TooManyWrites"
+        }
+      }
+    },
+    "delete": {
+      "operationId": "removeProjectDomain",
+      "tags": ["Community"],
+      "summary": "Remove the proof of your project's domain",
+      "description": "Removes the caller's proof, and the badge it gave to the caller's projects on the domain. No body is read.",
+      "security": [
+        {
+          "bearerAuth": []
+        },
+        {
+          "sessionCookie": []
+        }
+      ],
+      "parameters": [
+        {
+          "name": "projectId",
+          "in": "path",
+          "required": true,
+          "description": "Id of the project.",
+          "schema": {
+            "type": "string"
+          },
+          "example": "66db00000000000000000000"
+        }
+      ],
+      "responses": {
+        "200": {
+          "description": "The state without the proof.",
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ProjectDomain"
+              }
+            }
+          }
+        },
+        "401": {
+          "$ref": "#/components/responses/Unauthorized"
+        },
+        "403": {
+          "$ref": "#/components/responses/UntrustedOrigin"
+        },
+        "404": {
+          "description": "No published project of the caller with this id, or the server has project domains switched off.",
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/Error"
+              },
+              "example": {
+                "error": "Project not found."
+              }
+            }
+          }
+        }
+      }
+    }
+  },
+  "/api/community/projects/{projectId}/domain/check": {
+    "post": {
+      "operationId": "checkProjectDomain",
+      "tags": ["Community"],
+      "summary": "Check the proof of your project's domain",
+      "description": "Looks for the proof in DNS, in the file and on the home page, and returns the new state. No body is read.",
+      "security": [
+        {
+          "bearerAuth": []
+        },
+        {
+          "sessionCookie": []
+        }
+      ],
+      "parameters": [
+        {
+          "name": "projectId",
+          "in": "path",
+          "required": true,
+          "description": "Id of the project.",
+          "schema": {
+            "type": "string"
+          },
+          "example": "66db00000000000000000000"
+        }
+      ],
+      "responses": {
+        "200": {
+          "description": "The new state.",
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ProjectDomainCheck"
+              }
+            }
+          }
+        },
+        "401": {
+          "$ref": "#/components/responses/Unauthorized"
+        },
+        "403": {
+          "$ref": "#/components/responses/UntrustedOrigin"
+        },
+        "404": {
+          "description": "The project is not found, or the caller has not started a proof.",
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/Error"
+              },
+              "example": {
+                "error": "Start with a proof for this domain first."
+              }
+            }
+          }
+        },
+        "429": {
+          "description": "The domain was checked less than 10 seconds ago.",
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/Error"
+              },
+              "example": {
+                "error": "Checked a moment ago. Try again shortly."
+              }
+            }
+          }
+        }
+      }
+    }
+  }
+}

@@ -21,6 +21,7 @@ import {
 	Building2,
 	Ellipsis,
 	Gift,
+	Keyboard,
 	ListTodo,
 	Mail,
 	Megaphone,
@@ -31,10 +32,12 @@ import {
 	User,
 } from "lucide-react";
 import Link from "next/link";
+import { useRouter } from "next/navigation";
 import { useEffect, useState } from "react";
 import { toast } from "sonner";
 import { ONBOARD_AGENT_LABEL } from "@/src/components/agent-onboarding/agent-onboarding-button";
 import { useUnreadMessages } from "@/src/components/messages/use-unread-messages";
+import { ShortcutHint } from "@/src/components/shortcuts/shortcut-keys";
 import { SignInLink } from "@/src/components/sign-in-link";
 import { accountIdentity, signOutLabel } from "@/src/lib/account-identity";
 import { ADS_ENABLED } from "@/src/lib/ads-flag";
@@ -51,6 +54,9 @@ import {
 	signOutFailedMessage,
 } from "@/src/lib/offline/online";
 import { resetSavedLookup } from "@/src/lib/saved-lookup";
+import { shortcuts } from "@/src/lib/shortcuts/engine";
+import { shortcutOf, shortcutTo } from "@/src/lib/shortcuts/list";
+import { useShortcuts } from "@/src/lib/shortcuts/use-shortcuts";
 import { DOCS_URL } from "@/src/lib/site";
 import type { Viewer } from "@/src/lib/use-viewer";
 
@@ -59,6 +65,14 @@ import type { Viewer } from "@/src/lib/use-viewer";
  * chip at the foot of the rail, or the "You" tab of the phone bar.
  */
 export type AccountMenuVariant = "avatar" | "chip" | "tab";
+
+const SHORTCUTS_LABEL = shortcutOf("help").label;
+
+/** The keys of a row, if it has any. */
+function rowHint({ href, label }: { href?: string; label: string }) {
+	const id = label === SHORTCUTS_LABEL ? "help" : shortcutTo(href ?? "");
+	return id && <ShortcutHint className="ml-auto pl-3" id={id} />;
+}
 
 /**
  * The rows of the menu in one place. A row that the navigation of that place
@@ -70,7 +84,8 @@ export type AccountMenuVariant = "avatar" | "chip" | "tab";
  * "Onboard your agent" opens its dialog from here in every place: the menu is
  * its home for a signed-in person. "Advertise" shows only while the
  * advertising plans are on (ads-flag), "Messages" only while direct messages
- * are on: `unreadMessages` is null until then.
+ * are on: `unreadMessages` is null until then. The phone's menu has no row
+ * for the keyboard shortcuts.
  */
 export function menuSections(
 	isAdmin: boolean,
@@ -136,7 +151,14 @@ export function menuSections(
 			...updateNightToolLinks(DOCS_URL),
 			...(variant === "tab"
 				? []
-				: [{ href: DOCS_URL, icon: BookOpen, label: "Docs" }]),
+				: [
+						{ href: DOCS_URL, icon: BookOpen, label: "Docs" },
+						{
+							icon: Keyboard,
+							label: SHORTCUTS_LABEL,
+							onSelect: () => shortcuts.run("help"),
+						},
+					]),
 		],
 	];
 }
@@ -225,7 +247,16 @@ export function AccountMenu({
 	user: Viewer;
 	variant?: AccountMenuVariant;
 }) {
+	const router = useRouter();
 	const unreadMessages = useUnreadMessages();
+	// The other pages are the rail's (use-go-shortcuts.ts); only the menu knows
+	// whether direct messages are on.
+	useShortcuts({
+		"go.messages":
+			unreadMessages !== null &&
+			variant !== "avatar" &&
+			(() => router.push("/messages")),
+	});
 
 	const handleSignOut = async () => {
 		// Pages and data kept for offline use belong to this visitor: they are
@@ -290,6 +321,7 @@ export function AccountMenu({
 				// The chip already shows who is signed in, right under the menu: no
 				// second copy on top of it. Its Profile link is a row of the menu.
 				profileHref={variant === "chip" ? undefined : "/profile"}
+				rowHint={rowHint}
 				sections={menuSections(isAdmin, variant, ADS_ENABLED, unreadMessages)}
 				side={variant === "avatar" ? undefined : "top"}
 				// The round Home button of the phone bar stands higher than the tabs:

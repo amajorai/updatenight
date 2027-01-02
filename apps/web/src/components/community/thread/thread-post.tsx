@@ -159,6 +159,7 @@ function PostHead({
 			</span>
 			<Link
 				className="shrink-0 rounded-sm text-[14px] text-foreground/60 outline-none hover:underline focus-visible:ring-2 focus-visible:ring-ring"
+				data-key-open=""
 				href={postPagePath(post)}
 			>
 				<TimeAgo className="cursor-pointer" value={post.createdAt} />
@@ -192,6 +193,10 @@ function PostWords({
 		/>
 	);
 }
+
+/** The keys step from post to post. The post of the page itself is no stop. */
+const keyRowOf = (variant: ThreadPostVariant) =>
+	variant === "focused" ? undefined : "";
 
 /**
  * One post in a thread, as Threads shows it: the picture on the left with
@@ -263,6 +268,7 @@ export function ThreadPost({
 		// biome-ignore lint/a11y/noNoninteractiveElementInteractions: a tap on the row is a shortcut to the time's link
 		<article
 			className={cn("flex gap-3", openOnTap && "cursor-pointer")}
+			data-key-row={keyRowOf(variant)}
 			data-post-id={post.id}
 			onClick={openOnTap}
 		>

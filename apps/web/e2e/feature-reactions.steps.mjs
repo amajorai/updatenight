@@ -32,10 +32,10 @@ export async function write(person, body, more) {
 	return made.id;
 }
 
-export async function react(person, id, emoji) {
+export async function react(person, id, emoji, on = true) {
 	const saved = await person.call("POST", `/community/feed/${id}/reactions`, {
 		emoji,
-		on: true,
+		on,
 	});
 	assert.ok(saved?.reactions, `${person.handle} could not react`);
 }

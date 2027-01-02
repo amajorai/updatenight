@@ -25,11 +25,14 @@ import {
 	toggleLines,
 	toggleMark,
 } from "@/src/lib/article-edits";
+import { type ShortcutId, withKeys } from "@/src/lib/shortcuts/list";
+import { useIsMac } from "@/src/lib/shortcuts/use-shortcuts";
 
 export type EditText = (change: (selected: Selected) => TextEdit) => void;
 
 interface Tool {
 	icon: LucideIcon;
+	keys?: ShortcutId;
 	label: string;
 	run: (selected: Selected) => TextEdit;
 }
@@ -44,8 +47,8 @@ const lines = (style: LineStyle) => (selected: Selected) =>
 
 const WORDS: Tool[] = [
 	{ icon: Heading2, label: "Heading", run: lines("heading") },
-	{ icon: Bold, label: "Bold", run: makeBold },
-	{ icon: Italic, label: "Italic", run: makeItalic },
+	{ icon: Bold, keys: "article.bold", label: "Bold", run: makeBold },
+	{ icon: Italic, keys: "article.italic", label: "Italic", run: makeItalic },
 ];
 
 const BLOCKS: Tool[] = [
@@ -58,13 +61,16 @@ const BLOCKS: Tool[] = [
 
 function ToolButton({
 	icon: Icon,
+	keys,
 	label,
 	onClick,
 }: {
 	icon: LucideIcon;
+	keys?: ShortcutId;
 	label: string;
 	onClick: () => void;
 }) {
+	const mac = useIsMac();
 	return (
 		<button
 			aria-label={label}
@@ -72,7 +78,7 @@ function ToolButton({
 			onClick={onClick}
 			// The words stay selected while a button is pressed.
 			onMouseDown={(event) => event.preventDefault()}
-			title={label}
+			title={keys ? withKeys(label, keys, mac) : label}
 			type="button"
 		>
 			<Icon aria-hidden="true" className="size-[17px]" />
@@ -97,6 +103,7 @@ export function ArticleToolbar({
 		<ToolButton
 			icon={tool.icon}
 			key={tool.label}
+			keys={tool.keys}
 			label={tool.label}
 			onClick={() => edit(tool.run)}
 		/>
@@ -108,7 +115,12 @@ export function ArticleToolbar({
 			role="toolbar"
 		>
 			{WORDS.map(button)}
-			<ToolButton icon={Link2} label="Link" onClick={onLink} />
+			<ToolButton
+				icon={Link2}
+				keys="article.link"
+				label="Link"
+				onClick={onLink}
+			/>
 			<ToolButton icon={ImagePlus} label="Picture" onClick={onPicture} />
 			<EmojiButton
 				className={cn(toolButtonClass(), "pointer-coarse:size-10")}

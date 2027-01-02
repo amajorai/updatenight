@@ -121,7 +121,7 @@ function MoveDialog({
 					</p>
 				)}
 				<CredenzaFooter>
-					<CredenzaClose render={<Button variant="outline" />}>
+					<CredenzaClose render={<Button variant="secondary" />}>
 						Close
 					</CredenzaClose>
 					{day && (
@@ -203,6 +203,7 @@ export function OwnLaunches({
 							)}
 							{launch.canMove && (
 								<Button
+									className="bg-background hover:bg-background/60"
 									disabled={pending}
 									onClick={() => setMoving(launch)}
 									size="sm"

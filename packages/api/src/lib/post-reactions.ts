@@ -9,6 +9,7 @@ import {
 	type ReactionPerson,
 } from "@updatenight/types";
 import { isPrivateTo, OPEN_POST } from "./community-reply-groups.ts";
+import { forgetLiveCounts } from "./live-counts-cache.ts";
 import { blocksBetween, loadPeople } from "./messages/people.ts";
 import type { ReactionInput } from "./reaction-emoji.ts";
 import {
@@ -135,6 +136,9 @@ export async function setReaction(
 			QUIETLY
 		);
 	}
+	if (on !== has) {
+		forgetLiveCounts(`post:${postId}`);
+	}
 	const now = await readablePost(postId, userId);
 	if (!now) {
 		return { state: "not_found" };
@@ -179,6 +183,7 @@ export async function setAllowReactions(
 	if (matchedCount === 0) {
 		return null;
 	}
+	forgetLiveCounts(`post:${postId}`);
 	// Changes to the article that are not out yet would turn it back.
 	await ArticleDraft.updateOne(
 		{ articleId: postId, userId },

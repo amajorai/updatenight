@@ -5,7 +5,7 @@ function Empty({ className, ...props }: React.ComponentProps<"div">) {
 	return (
 		<div
 			className={cn(
-				"flex w-full min-w-0 flex-1 flex-col items-center justify-center gap-4 text-balance rounded-2xl border-dashed p-12 text-center",
+				"flex w-full min-w-0 flex-1 flex-col items-center justify-center gap-4 text-balance rounded-2xl p-12 text-center",
 				className
 			)}
 			data-slot="empty"
@@ -103,8 +103,9 @@ export {
 };
 
 /**
- * The one empty state of the app: optional icon, a title, a short
- * description and an optional action (pass a link or button).
+ * The one empty state of the app, on the soft frame: optional icon, a title, a
+ * short description and an optional action (pass a link or button). An action
+ * in the frame colour takes the page colour here, so it still shows.
  */
 function EmptyState({
 	action,
@@ -125,7 +126,7 @@ function EmptyState({
 	return (
 		<Empty
 			className={cn(
-				"flex-none border border-border bg-foreground/[0.015] px-6 py-10",
+				"flex-none bg-frame px-6 py-10 [&_.bg-frame]:bg-background",
 				className
 			)}
 		>

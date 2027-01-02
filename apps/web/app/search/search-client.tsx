@@ -4,6 +4,7 @@ import { Button } from "@updatenight/ui/components/button";
 import { EmptyState } from "@updatenight/ui/components/empty";
 import { Input } from "@updatenight/ui/components/input";
 import { UpgradeCard } from "@updatenight/ui/components/upgrade-card";
+import { Search } from "lucide-react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useEffect, useState } from "react";
@@ -85,7 +86,13 @@ function renderResults({
 			/>
 		);
 	}
-	return <EmptyState title="Enter a search term above." />;
+	return (
+		<EmptyState
+			description="Tools, skills, MCP servers and components."
+			icon={<Search aria-hidden="true" className="size-5" />}
+			title="Search the directory"
+		/>
+	);
 }
 
 export function SearchClient({
@@ -132,10 +139,10 @@ export function SearchClient({
 	return (
 		<div className={`${PAGE_FRAME} ${PAGE_TOP} pb-8`}>
 			<h1 className="sr-only">Search</h1>
-			<form className="mb-2 flex gap-2" onSubmit={handleSubmit}>
+			<form className="mb-4 flex gap-2" onSubmit={handleSubmit}>
 				<Input
 					aria-label="Search Update Night"
-					className="flex-1 border-0 bg-frame shadow-none focus-visible:border-transparent focus-visible:ring-0"
+					className="flex-1 border-0 bg-frame px-4 shadow-none focus-visible:border-transparent focus-visible:ring-0"
 					inputSize="lg"
 					maxLength={500}
 					onChange={(e) => setInput(e.target.value)}
@@ -143,7 +150,12 @@ export function SearchClient({
 					type="search"
 					value={input}
 				/>
-				<Button disabled={!input.trim()} size="lg" type="submit">
+				<Button
+					className="h-11 px-5"
+					disabled={!input.trim()}
+					size="lg"
+					type="submit"
+				>
 					Search
 				</Button>
 			</form>

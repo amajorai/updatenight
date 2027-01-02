@@ -18,10 +18,11 @@ const querySchema = z.object({
 		.max(MAX_COUNT_KEYS * 32),
 });
 
-// The like and reply counts of the posts, stories and entries on screen, in
-// one request: ?ids=post:<id>,news:<id>,entry:<id>. Open pages poll it, so
-// it carries two numbers a row and nothing else. The browser keeps no copy;
-// the server reuses its own for a few seconds.
+// The like and reply counts of the posts, stories and entries on screen, and
+// the reactions of the posts, in one request:
+// ?ids=post:<id>,news:<id>,entry:<id>. Open pages poll it, so it carries
+// numbers and nothing else. The browser keeps no copy; the server reuses its
+// own for a few seconds.
 counts.get("/live-counts", zValidator("query", querySchema), async (c) => {
 	c.header("Cache-Control", "no-store");
 	return c.json({

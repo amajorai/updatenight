@@ -13,6 +13,8 @@
 	 * Point it at Geist, the face the body already uses.
 	 */
 	--font-sans: var(--font-geist-sans), sans-serif;
+	/* No monospace on the site: code and commands are in the text face too. */
+	--font-mono: var(--font-geist-sans), sans-serif;
 }
 
 /*

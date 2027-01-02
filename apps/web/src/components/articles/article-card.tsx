@@ -20,7 +20,7 @@ export function ArticleCard({
 	return (
 		<Link
 			className={cn(
-				"block overflow-hidden rounded-2xl border border-border outline-none transition-colors hover:bg-frame/60 focus-visible:ring-2 focus-visible:ring-ring",
+				"block overflow-hidden rounded-2xl bg-frame outline-none transition-colors hover:bg-frame-hover focus-visible:ring-2 focus-visible:ring-ring",
 				className
 			)}
 			data-article-card=""

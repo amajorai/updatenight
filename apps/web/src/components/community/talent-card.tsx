@@ -16,7 +16,10 @@ export function TalentCard({ profile }: { profile: PublicBuilderProfile }) {
 		skills = ["Software"];
 	}
 	return (
-		<article className={`${PANEL_HOVER} relative flex flex-col p-5 sm:p-6`}>
+		<article
+			className={`${PANEL_HOVER} relative flex flex-col p-5 sm:p-6`}
+			data-key-row=""
+		>
 			<div className="flex items-start justify-between gap-3">
 				<span
 					className={cn(AVATAR, "size-14 bg-background font-display text-2xl")}

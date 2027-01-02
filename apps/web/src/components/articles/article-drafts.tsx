@@ -1,10 +1,17 @@
 "use client";
 
-import type { ArticleDraftSummary } from "@updatenight/types";
+import {
+	ARTICLE_TITLE_MAX_LENGTH,
+	type ArticleDraftSummary,
+} from "@updatenight/types";
 import { useConfirm } from "@updatenight/ui/components/confirm-dialog";
+import {
+	EditableField,
+	useEditable,
+} from "@updatenight/ui/components/editable";
 import { Skeleton } from "@updatenight/ui/components/skeleton";
 import { cn } from "@updatenight/ui/lib/utils";
-import { FileText, Trash2 } from "lucide-react";
+import { FileText, Pencil, Trash2 } from "lucide-react";
 import Link from "next/link";
 import { useCallback, useEffect, useState } from "react";
 import { toast } from "sonner";
@@ -23,34 +30,68 @@ import {
 	articleProblem,
 	NEW_ARTICLE_PATH,
 } from "@/src/lib/articles";
+import { renameDraft } from "./rename-draft";
 import { savesDone } from "./use-article-draft";
+
+const NO_TITLE = "No title yet";
+const DRAFT_TEXT = "min-w-0 flex-1 rounded-2xl px-4 py-3.5";
+const DRAFT_TITLE = "font-medium text-[15px] text-foreground";
+const ROW_BUTTON = cn(CARD_MENU_TRIGGER, "pointer-coarse:size-11");
 
 function DraftRow({
 	draft,
 	onDelete,
+	onRename,
 }: {
 	draft: ArticleDraftSummary;
 	onDelete: () => void;
+	onRename: (title: string) => Promise<boolean | string>;
 }) {
-	const title = draft.title.trim() || "No title yet";
+	const name = useEditable({
+		label: "Article title",
+		maxLength: ARTICLE_TITLE_MAX_LENGTH,
+		onSave: onRename,
+		value: draft.title.trim(),
+	});
+	const title = name.shown || NO_TITLE;
+	const saved = (
+		<p className="mt-0.5 text-[13px] text-foreground/60">
+			Saved <TimeAgo value={draft.savedAt} />
+			{draft.published && " · Changes not published yet"}
+		</p>
+	);
 	return (
 		<li className="flex items-center gap-2 pr-3 transition-colors hover:bg-frame/60">
-			<Link
-				className="min-w-0 flex-1 rounded-2xl px-4 py-3.5 outline-none focus-visible:ring-2 focus-visible:ring-ring"
-				href={articleEditPath(draft.id)}
-				prefetch={false}
+			{name.editing ? (
+				<div className={DRAFT_TEXT}>
+					<EditableField className={DRAFT_TITLE} edit={name} />
+					{saved}
+				</div>
+			) : (
+				<Link
+					{...name.opener}
+					className={cn(
+						DRAFT_TEXT,
+						"outline-none focus-visible:ring-2 focus-visible:ring-ring"
+					)}
+					href={articleEditPath(draft.id)}
+					prefetch={false}
+				>
+					<p className={cn(DRAFT_TITLE, "truncate")}>{title}</p>
+					{saved}
+				</Link>
+			)}
+			<button
+				aria-label={`Rename the draft ${title}`}
+				className={ROW_BUTTON}
+				onClick={name.start}
+				type="button"
 			>
-				<p className="truncate font-medium text-[15px] text-foreground">
-					{title}
-				</p>
-				<p className="mt-0.5 text-[13px] text-foreground/60">
-					Saved <TimeAgo value={draft.savedAt} />
-					{draft.published && " · Changes not published yet"}
-				</p>
-			</Link>
+				<Pencil aria-hidden="true" className="size-4" />
+			</button>
 			<button
 				aria-label={`Delete the draft ${title}`}
-				className={cn(CARD_MENU_TRIGGER, "pointer-coarse:size-10")}
+				className={ROW_BUTTON}
 				onClick={onDelete}
 				type="button"
 			>
@@ -91,6 +132,23 @@ export function ArticleDrafts({
 		load();
 	}, [load]);
 
+	/** True when it is saved, else why not. */
+	async function rename(draft: ArticleDraftSummary, title: string) {
+		try {
+			await savesDone();
+			const savedAt = await renameDraft(draft.id, title);
+			setDrafts(
+				(list) =>
+					list?.map((one) =>
+						one.id === draft.id ? { ...one, savedAt, title } : one
+					) ?? null
+			);
+			return true;
+		} catch (reason) {
+			return articleProblem(reason, "save").text;
+		}
+	}
+
 	async function remove(draft: ArticleDraftSummary) {
 		const sure = await confirm({
 			actionLabel: "Delete draft",
@@ -98,7 +156,7 @@ export function ArticleDrafts({
 				? "The published article stays as it is."
 				: "The words are gone for good.",
 			destructive: true,
-			title: `Delete the draft "${draft.title.trim() || "No title yet"}"?`,
+			title: `Delete the draft "${draft.title.trim() || NO_TITLE}"?`,
 		});
 		if (!sure) {
 			return;
@@ -156,6 +214,7 @@ export function ArticleDrafts({
 							draft={draft}
 							key={draft.id}
 							onDelete={() => remove(draft)}
+							onRename={(title) => rename(draft, title)}
 						/>
 					))}
 				</ul>

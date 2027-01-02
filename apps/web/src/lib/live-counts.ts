@@ -1,3 +1,4 @@
+import type { ReactionCount } from "@updatenight/types";
 import { useCallback } from "react";
 import { apiGet } from "@/src/lib/api";
 import {
@@ -5,11 +6,16 @@ import {
 	itemTouchedAt,
 	syncItemReaction,
 } from "@/src/lib/item-reactions";
-import { postLikes, postReplyCounts } from "@/src/lib/live-state";
+import {
+	postLikes,
+	postReactions,
+	postReplyCounts,
+	reactionCounts,
+} from "@/src/lib/live-state";
 
-// The like and reply counts of the rows on screen, kept fresh while someone
-// reads: one small request for all of them when a row comes into view and
-// every LIVE_COUNTS_POLL_MS after that. It stops while the tab is hidden.
+// The like, reply and reaction counts of the rows on screen, kept fresh while
+// someone reads: one small request for all of them when a row comes into view
+// and every LIVE_COUNTS_POLL_MS after that. It stops while the tab is hidden.
 
 /** How often the counts on screen are asked for again. */
 export const LIVE_COUNTS_POLL_MS = 15_000;
@@ -27,7 +33,7 @@ const GATHER_MS = 120;
 const GAP_MS = 800;
 
 /**
- * An answer asked for this soon after the viewer's own like or reply is
+ * An answer asked for this soon after the viewer's own like, reply or press is
  * left out: the server may still count from before it (it reuses its counts
  * for 5 seconds), and the number must not go back and forth.
  */
@@ -40,6 +46,8 @@ const POST = "post:";
 
 interface Counts {
 	likeCount: number;
+	/** Only for a post whose author has reactions on. */
+	reactions?: ReactionCount[];
 	replyCount: number;
 }
 
@@ -94,6 +102,34 @@ function syncReplies(id: string, replyCount: number, asked: number) {
 	}
 }
 
+/** Whether two counts of a post's reactions show the same. */
+function sameReactions(
+	a: readonly ReactionCount[] | null | undefined,
+	b: readonly ReactionCount[]
+): boolean {
+	return (
+		a?.length === b.length &&
+		b.every(({ count, emoji }, at) => {
+			const other = a[at];
+			return other?.emoji === emoji && other.count === count;
+		})
+	);
+}
+
+function syncReactions(
+	id: string,
+	reactions: ReactionCount[] | undefined,
+	asked: number
+) {
+	if (
+		reactions &&
+		!changedHere(postReactions.touchedAt(id), asked) &&
+		!sameReactions(reactionCounts.get(id), reactions)
+	) {
+		reactionCounts.sync(id, reactions);
+	}
+}
+
 function syncPost(id: string, counts: Counts, asked: number) {
 	const live = postLikes.get(id);
 	if (
@@ -102,6 +138,7 @@ function syncPost(id: string, counts: Counts, asked: number) {
 	) {
 		postLikes.sync(id, { ...live, likeCount: counts.likeCount });
 	}
+	syncReactions(id, counts.reactions, asked);
 	syncReplies(id, counts.replyCount, asked);
 }
 

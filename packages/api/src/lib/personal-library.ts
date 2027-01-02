@@ -354,6 +354,20 @@ export async function createPersonalCollection(userId: string, name: string) {
 	return Collection.create({ userId, name: normalized });
 }
 
+/** Renames a folder; null when the person has no such folder. */
+export async function renamePersonalCollection(
+	userId: string,
+	collectionId: string,
+	name: string
+) {
+	const { Collection } = await connectedDb();
+	return Collection.findOneAndUpdate(
+		{ _id: id.parse(collectionId), userId },
+		{ $set: { name: folderName.parse(name) } },
+		{ new: true }
+	);
+}
+
 export async function deletePersonalCollection(
 	userId: string,
 	collectionId: string

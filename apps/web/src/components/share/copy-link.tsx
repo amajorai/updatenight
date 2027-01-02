@@ -14,12 +14,12 @@ const shortUrl = (url: string) =>
 // Field and button colours by tone, at rest and once copied.
 const FIELD = {
 	night: {
-		rest: "border-white/35 bg-white/[0.06] text-white",
-		copied: "border-transparent bg-white text-[oklch(0.2_0.03_270)]",
+		rest: "bg-white/[0.14] text-white",
+		copied: "bg-white text-[oklch(0.2_0.03_270)]",
 	},
 	page: {
-		rest: "border-foreground/25 text-foreground",
-		copied: "border-transparent bg-foreground text-background",
+		rest: "bg-foreground/[0.06] text-foreground",
+		copied: "bg-foreground text-background",
 	},
 } as const;
 const BUTTON = {
@@ -58,12 +58,14 @@ export function CopyLink({
 	return (
 		<div
 			className={cn(
-				// It clips the sweep line, so in a scrolling column (the phone share
-				// sheet) it could be squashed under the button's height: min-h-fit
-				// keeps its height, min-w-0 lets a long address truncate instead of
-				// pushing Copy out.
-				"relative flex min-h-fit min-w-0 items-center gap-2 overflow-hidden border border-dashed transition-colors duration-200",
-				lg ? "rounded-2xl py-2 pr-2 pl-4" : "rounded-xl py-1.5 pr-1.5 pl-3",
+				// It clips the sweep line with overflow-clip: with overflow-hidden the
+				// scrolling column of the phone share sheet made it lower than its
+				// button, and the networks came up over it. min-w-0 lets a long
+				// address truncate instead of pushing Copy out.
+				"relative flex min-w-0 shrink-0 items-center gap-2 overflow-clip transition-colors duration-200",
+				lg
+					? "min-h-14 rounded-2xl py-2 pr-2 pl-4"
+					: "min-h-11 rounded-xl py-1.5 pr-1.5 pl-3",
 				FIELD[tone][copied ? "copied" : "rest"],
 				className
 			)}
@@ -86,8 +88,8 @@ export function CopyLink({
 				className={cn(
 					"inline-flex shrink-0 items-center gap-1.5 font-medium transition-colors",
 					lg
-						? "h-10 rounded-xl px-4 text-[14.5px]"
-						: "h-8 rounded-lg px-3 text-[13px]",
+						? "h-10 rounded-xl px-4 text-[14.5px] pointer-coarse:h-11"
+						: "h-8 rounded-lg px-3 text-[13px] pointer-coarse:h-11",
 					BUTTON[tone][copied ? "copied" : "rest"]
 				)}
 				onClick={copy}

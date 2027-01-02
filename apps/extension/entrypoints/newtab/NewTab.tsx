@@ -1,14 +1,16 @@
-import { type FormEvent, type KeyboardEvent, useEffect, useRef, useState } from "react";
+import { type FormEvent, type KeyboardEvent, type RefObject, useRef, useState } from "react";
 import { WEB_BASE } from "@/lib/config";
 import { NEWS_COUNT, TOOL_COUNT } from "@/lib/newtab-feed";
 import { timeAgo } from "@/lib/time-ago";
 import { Icon } from "../popup/Icon";
 import { LinkRows } from "../popup/views/LinkRows";
 import { LoadError } from "../popup/views/LoadError";
+import { KeysDialog } from "./KeysDialog";
 import { entryRow, failure, RowsSkeleton, Section, Stories, StoriesSkeleton, useBackOnline } from "./parts";
 import { Results } from "./Results";
 import { Saves } from "./Saves";
 import { type FeedState, useFeed } from "./use-feed";
+import { moveChoice, useKeys } from "./use-keys";
 
 /** The words of the open search, so Back from a result finds it again. */
 const QUERY_KEY = "un_newtab_query";
@@ -73,37 +75,35 @@ function FeedTools({ feed, loading, failed, retry }: FeedState) {
  * The search box. It never takes the focus by itself: on a new tab that
  * belongs to the address bar. The slash key goes to it from the page.
  */
-function SearchBox({ asked, onAsk }: { asked: string; onAsk: (q: string) => void }) {
-	const [value, setValue] = useState(asked);
-	const input = useRef<HTMLInputElement>(null);
-
-	useEffect(() => {
-		const onKey = (event: globalThis.KeyboardEvent) => {
-			if (event.key !== "/" || event.ctrlKey || event.metaKey || event.altKey) return;
-			if (event.target instanceof HTMLInputElement) return;
-			event.preventDefault();
-			input.current?.focus();
-		};
-		window.addEventListener("keydown", onKey);
-		return () => window.removeEventListener("keydown", onKey);
-	}, []);
-
-	function clear() {
-		setValue("");
-		onAsk("");
-		input.current?.focus();
-	}
-
+function SearchBox({
+	asked,
+	input,
+	onAsk,
+	onClear,
+	onType,
+	value,
+}: {
+	asked: string;
+	input: RefObject<HTMLInputElement | null>;
+	onAsk: (q: string) => void;
+	onClear: () => void;
+	onType: (words: string) => void;
+	value: string;
+}) {
 	function onSubmit(event: FormEvent) {
 		event.preventDefault();
 		onAsk(value.trim());
 	}
 
 	function onKeyDown(event: KeyboardEvent<HTMLInputElement>) {
-		// Escape that closes an IME candidate list must not clear the words.
-		if (event.key !== "Escape" || event.nativeEvent.isComposing || event.keyCode === 229) return;
-		event.preventDefault();
-		clear();
+		// The keys of an IME candidate list are not for us.
+		if (event.nativeEvent.isComposing || event.keyCode === 229) return;
+		if (event.key === "Escape") {
+			event.preventDefault();
+			onClear();
+		} else if (event.key === "ArrowDown" && moveChoice("down")) {
+			event.preventDefault();
+		}
 	}
 
 	return (
@@ -113,7 +113,7 @@ function SearchBox({ asked, onAsk }: { asked: string; onAsk: (q: string) => void
 				ref={input}
 				type="search"
 				value={value}
-				onChange={(event) => setValue(event.target.value)}
+				onChange={(event) => onType(event.target.value)}
 				onKeyDown={onKeyDown}
 				placeholder="Search tools and news"
 				aria-label="Search tools and news on Update Night"
@@ -124,7 +124,7 @@ function SearchBox({ asked, onAsk }: { asked: string; onAsk: (q: string) => void
 				maxLength={200}
 			/>
 			{value || asked ? (
-				<button type="button" className="icon-btn" aria-label="Clear the search" onClick={clear}>
+				<button type="button" className="icon-btn" aria-label="Clear the search" onClick={onClear}>
 					<Icon name="x" size={16} />
 				</button>
 			) : (
@@ -139,12 +139,27 @@ function SearchBox({ asked, onAsk }: { asked: string; onAsk: (q: string) => void
 export function NewTab() {
 	const feed = useFeed();
 	const [asked, setAsked] = useState({ q: sessionStorage.getItem(QUERY_KEY) ?? "", turn: 0 });
+	const [words, setWords] = useState(asked.q);
+	const [help, setHelp] = useState(false);
+	const input = useRef<HTMLInputElement>(null);
 
 	function ask(q: string) {
 		sessionStorage.setItem(QUERY_KEY, q);
 		// Enter on the same words asks again.
 		setAsked((last) => ({ q, turn: last.turn + 1 }));
 	}
+
+	function clear() {
+		setWords("");
+		ask("");
+		input.current?.focus();
+	}
+
+	useKeys({
+		clear: asked.q || words ? clear : null,
+		help: () => setHelp(true),
+		search: () => input.current?.focus(),
+	});
 
 	return (
 		<div className="nt">
@@ -153,17 +168,37 @@ export function NewTab() {
 					<img className="brand-logo" src="/logo.svg" alt="" width={18} height={18} />
 					<h1 className="brand-name">Update Night</h1>
 				</a>
-				<button
-					type="button"
-					className="icon-btn"
-					aria-label="Settings"
-					onClick={() => void browser.runtime.openOptionsPage()}
-				>
-					<Icon name="settings" size={18} />
-				</button>
+				<div className="nt-head-buttons">
+					<button
+						type="button"
+						className="icon-btn"
+						aria-label="Keyboard shortcuts"
+						aria-keyshortcuts="?"
+						title="Keyboard shortcuts (?)"
+						onClick={() => setHelp(true)}
+					>
+						<Icon name="keyboard" size={18} />
+					</button>
+					<button
+						type="button"
+						className="icon-btn"
+						aria-label="Settings"
+						title="Settings"
+						onClick={() => void browser.runtime.openOptionsPage()}
+					>
+						<Icon name="settings" size={18} />
+					</button>
+				</div>
 			</header>
 			<main>
-				<SearchBox asked={asked.q} onAsk={ask} />
+				<SearchBox
+					asked={asked.q}
+					input={input}
+					onAsk={ask}
+					onClear={clear}
+					onType={setWords}
+					value={words}
+				/>
 				{asked.q && <Results key={asked.turn} q={asked.q} />}
 				{/* Hidden, not removed, so clearing the search does not load it all again. */}
 				<div hidden={asked.q !== ""}>
@@ -177,6 +212,7 @@ export function NewTab() {
 					</div>
 				</div>
 			</main>
+			{help && <KeysDialog onClose={() => setHelp(false)} />}
 		</div>
 	);
 }

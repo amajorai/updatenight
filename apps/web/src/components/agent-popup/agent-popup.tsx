@@ -60,8 +60,9 @@ const TABS = [
 	{ value: "activity", label: "Activity", href: "?agent=activity" },
 ] as const;
 
+/** On a phone the place to press is 44px high, the button looks the same. */
 const iconButton =
-	"flex size-8 shrink-0 items-center justify-center rounded-full text-muted-foreground outline-none transition-colors hover:bg-muted hover:text-foreground focus-visible:ring-2 focus-visible:ring-ring aria-expanded:bg-muted aria-expanded:text-foreground [&_svg]:size-[18px]";
+	"relative flex size-8 shrink-0 items-center justify-center rounded-full text-muted-foreground outline-none transition-colors hover:bg-muted hover:text-foreground focus-visible:ring-2 focus-visible:ring-ring aria-expanded:bg-muted aria-expanded:text-foreground pointer-coarse:after:absolute pointer-coarse:after:inset-x-0 pointer-coarse:after:-inset-y-1.5 [&_svg]:size-[18px]";
 
 export interface AgentPopupProps {
 	/** Questions from the composer dock that are not sent yet. */

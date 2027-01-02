@@ -225,6 +225,90 @@
           "$ref": "#/components/responses/UntrustedOrigin"
         }
       }
+    },
+    "patch": {
+      "operationId": "renameLibraryCollection",
+      "tags": ["Library"],
+      "summary": "Rename a folder",
+      "description": "Gives a folder of the caller another name. The saves in it stay.",
+      "security": [
+        {
+          "bearerAuth": []
+        },
+        {
+          "sessionCookie": []
+        }
+      ],
+      "parameters": [
+        {
+          "name": "id",
+          "in": "path",
+          "required": true,
+          "description": "Id of the folder.",
+          "schema": {
+            "type": "string",
+            "pattern": "^[a-fA-F0-9]{24}$",
+            "description": "A 24 character hexadecimal id."
+          },
+          "example": "66db00000000000000000000"
+        }
+      ],
+      "requestBody": {
+        "required": true,
+        "content": {
+          "application/json": {
+            "schema": {
+              "type": "object",
+              "properties": {
+                "name": {
+                  "type": "string",
+                  "description": "Leading and trailing spaces are removed first, so a name of only spaces is refused.",
+                  "minLength": 1,
+                  "maxLength": 100
+                }
+              },
+              "required": ["name"]
+            },
+            "example": {
+              "name": "Vector databases"
+            }
+          }
+        }
+      },
+      "responses": {
+        "200": {
+          "description": "The folder with its new name.",
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/Collection"
+              }
+            }
+          }
+        },
+        "400": {
+          "$ref": "#/components/responses/ValidationFailed"
+        },
+        "401": {
+          "$ref": "#/components/responses/Unauthorized"
+        },
+        "403": {
+          "$ref": "#/components/responses/UntrustedOrigin"
+        },
+        "404": {
+          "description": "The caller has no folder with this id.",
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/Error"
+              },
+              "example": {
+                "error": "Not found"
+              }
+            }
+          }
+        }
+      }
     }
   }
 }

@@ -99,11 +99,15 @@ function PageRow({ page, now, deleting, onDelete }: RowProps) {
 	const site = page.siteName || hostOf(page.url);
 	const when = timeAgo(page.createdAt, now);
 	return (
-		<li className="flex items-start gap-3 rounded-2xl bg-frame p-3 sm:p-4">
+		<li
+			className="flex items-start gap-3 rounded-2xl bg-frame p-3 sm:p-4"
+			data-key-row=""
+		>
 			<PageIcon page={page} />
 			<div className="min-w-0 flex-1">
 				<a
 					className="line-clamp-2 font-medium text-[15px] text-foreground leading-snug underline-offset-2 hover:underline"
+					data-key-open=""
 					href={page.url}
 					rel="noopener noreferrer"
 					target="_blank"

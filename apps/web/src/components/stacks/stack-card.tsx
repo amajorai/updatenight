@@ -42,7 +42,10 @@ export function StackCard({ stack }: { stack: StackCardData }) {
 	const path = sharedStackPath(stack.id);
 	const names = stack.logos.map((logo) => logo.name).join(", ");
 	return (
-		<article className="group/card relative flex min-w-0 flex-col rounded-2xl bg-frame p-4 transition-colors focus-within:ring-2 focus-within:ring-ring hover:bg-frame-hover sm:p-5">
+		<article
+			className="group/card relative flex min-w-0 flex-col rounded-2xl bg-frame p-4 transition-colors focus-within:ring-2 focus-within:ring-ring hover:bg-frame-hover sm:p-5"
+			data-key-row=""
+		>
 			<div aria-hidden="true" className="flex flex-wrap gap-1.5">
 				{stack.logos.map((logo) => (
 					<LogoTile key={logo.name} logo={logo} />

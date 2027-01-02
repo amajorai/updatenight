@@ -19,6 +19,7 @@ const OBJECT_ID = /^[a-f\d]{24}$/i;
 /** A post whose stats its author may read. */
 export interface StatsPost {
 	_id: unknown;
+	article?: { title?: string };
 	authorHandle: string;
 	authorId: string;
 	authorName: string;
@@ -33,7 +34,7 @@ export async function findStatsPost(id: string): Promise<StatsPost | null> {
 	}
 	const { CommunityPost } = await connectedDb();
 	return (await CommunityPost.findOne({ _id: id, deletedAt: null })
-		.select("authorId authorHandle authorName body viewCount")
+		.select("article.title authorId authorHandle authorName body viewCount")
 		.lean()) as StatsPost | null;
 }
 

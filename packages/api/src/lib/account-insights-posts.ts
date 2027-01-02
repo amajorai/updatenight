@@ -22,6 +22,7 @@ export interface InsightPostQuery {
 
 interface PostRow {
 	_id: unknown;
+	article?: { title?: string };
 	authorName?: string;
 	body?: string;
 	createdAt: Date;
@@ -79,6 +80,7 @@ export async function loadInsightPosts(
 			{ $limit: INSIGHT_POSTS_LIMIT },
 			{
 				$project: {
+					"article.title": 1,
 					authorName: 1,
 					body: 1,
 					createdAt: 1,

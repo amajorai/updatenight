@@ -72,6 +72,8 @@ const findUnslottedFolders = mock((_filter: Record<string, unknown>) => ({
 }));
 const buildFolderIndex = mock(async () => "userId_1_freeFolderSlot_1");
 const deleteCollection = mock(async () => ({ _id: collectionId }));
+let renamedFolder: Record<string, unknown> | null = null;
+const renameCollection = mock(async () => renamedFolder);
 const updateSaves = mock(async () => ({ modifiedCount: 1 }));
 const findSubscription = mock((_filter: Record<string, unknown>) => ({
 	lean: async () => currentSubscription,
@@ -87,6 +89,7 @@ mock.module("@updatenight/db", () => ({
 		create: createCollection,
 		find: findUnslottedFolders,
 		findOneAndDelete: deleteCollection,
+		findOneAndUpdate: renameCollection,
 		schema: {
 			indexes: () => [
 				[
@@ -128,6 +131,8 @@ beforeEach(() => {
 	createCollection.mockClear();
 	countFolders.mockClear();
 	deleteCollection.mockClear();
+	renamedFolder = { _id: collectionId, name: "Reading" };
+	renameCollection.mockClear();
 	updateSaves.mockClear();
 	findSubscription.mockClear();
 });
@@ -337,6 +342,36 @@ describe("personal Library workflows", () => {
 		expect(findAndUpdateSave).not.toHaveBeenCalled();
 		expect(findAndDeleteSave).not.toHaveBeenCalled();
 		expect(deleteCollection).not.toHaveBeenCalled();
+	});
+
+	const rename = (id: string, name: unknown) =>
+		library.request(`/collections/${id}`, {
+			method: "PATCH",
+			headers: { "Content-Type": "application/json" },
+			body: JSON.stringify({ name }),
+		});
+
+	it("renames a folder of the signed-in user only", async () => {
+		const own = await rename(collectionId, "  Reading ");
+		expect(own.status).toBe(200);
+		expect(await own.json()).toEqual(renamedFolder);
+		expect(renameCollection).toHaveBeenCalledWith(
+			{ _id: collectionId, userId: "library-user" },
+			{ $set: { name: "Reading" } },
+			{ new: true }
+		);
+
+		renamedFolder = null;
+		const foreign = await rename(collectionId, "Mine now");
+		expect(foreign.status).toBe(404);
+	});
+
+	it("refuses a new folder name that is empty or too long, before any write", async () => {
+		for (const name of ["   ", "x".repeat(101), 7]) {
+			expect((await rename(collectionId, name)).status).toBe(400);
+		}
+		expect((await rename("abc", "Reading")).status).toBe(400);
+		expect(renameCollection).not.toHaveBeenCalled();
 	});
 
 	it("answers 400 for a folder name of only spaces", async () => {

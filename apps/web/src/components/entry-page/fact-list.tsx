@@ -1,4 +1,5 @@
 import type { ReactNode } from "react";
+import { RULED } from "@/src/components/gallery/gallery-classes";
 
 /** One line of a fact sheet: its label and its value. */
 export type Fact = [label: string, value: ReactNode];
@@ -9,7 +10,7 @@ export type Fact = [label: string, value: ReactNode];
  */
 export function FactList({ facts }: { facts: Fact[] }) {
 	return (
-		<dl className="divide-y divide-border rounded-2xl border border-border text-[14px]">
+		<dl className={`${RULED} divide-y divide-border text-[14px]`}>
 			{facts.map(([label, value]) => (
 				<div className="flex justify-between gap-4 px-4 py-3" key={label}>
 					<dt className="shrink-0 text-foreground/60">{label}</dt>

@@ -90,7 +90,10 @@ const TABS = [
 	["Invitations", (panel) => panel.getByText(NO_INVITATIONS)],
 	["Domains", (panel) => panel.getByText(DOMAIN, { exact: true })],
 	["Jobs", (panel) => panel.getByText(JOB, { exact: true })],
-	["General", (panel) => panel.getByLabel("Publisher name", { exact: true })],
+	[
+		"General",
+		(panel) => panel.getByRole("button", { exact: true, name: TEAM.name }),
+	],
 ];
 
 export const scenes = [

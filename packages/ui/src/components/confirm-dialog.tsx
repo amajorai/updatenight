@@ -94,7 +94,10 @@ export function useConfirm() {
 					) : null}
 				</CredenzaHeader>
 				<CredenzaFooter>
-					<CredenzaClose ref={cancelRef} render={<Button variant="outline" />}>
+					<CredenzaClose
+						ref={cancelRef}
+						render={<Button variant="secondary" />}
+					>
 						{cancelLabel}
 					</CredenzaClose>
 					<Button onClick={() => settle(true)} variant={actionVariant}>

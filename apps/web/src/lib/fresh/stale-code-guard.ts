@@ -75,6 +75,8 @@ export interface GuardWindow {
 	};
 	readonly sessionStorage: ReloadMarks;
 	setTimeout: (run: () => void, ms: number) => unknown;
+	/** Whether the reader is on the way out, for a page cut short (cut-page.ts). */
+	unLeaving?: () => boolean;
 }
 
 /**
@@ -97,6 +99,7 @@ export function staleCodeGuard(
 	let leaving = false;
 	let times = 0;
 	let failed = false;
+	win.unLeaving = () => leaving;
 	const reload = () => {
 		if (leaving) {
 			failed = true;

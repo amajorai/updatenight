@@ -1,4 +1,5 @@
 import type { SaveFailure } from "@/src/actions/save-actions";
+import { withKeys } from "@/src/lib/shortcuts/list";
 
 /**
  * What a screen reader calls the Save button. Without a name (a page that
@@ -9,6 +10,15 @@ export function getSaveButtonLabel(saved: boolean, name?: string): string {
 		return name ? `${name} saved, open options` : "Saved, open options";
 	}
 	return name ? `Save ${name}` : "Save";
+}
+
+/** The Save button for a screen reader, the mouse and the S key. */
+export function saveButtonNames(saved: boolean, name?: string) {
+	return {
+		"aria-label": getSaveButtonLabel(saved, name),
+		"data-key-action": "save",
+		title: withKeys(saved ? "Saved" : "Save", "item.save"),
+	};
 }
 
 export function getSavePopoverTitle(

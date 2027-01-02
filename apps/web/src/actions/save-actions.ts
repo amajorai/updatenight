@@ -156,6 +156,21 @@ export async function createCollection(data: { name: string }): Promise<{
 	}
 }
 
+export async function renameCollection(data: {
+	collectionId: string;
+	name: string;
+}): Promise<{ ok: boolean }> {
+	try {
+		await apiPatch(
+			`/api/library/collections/${encodeURIComponent(data.collectionId)}`,
+			{ name: data.name }
+		);
+		return { ok: true };
+	} catch {
+		return { ok: false };
+	}
+}
+
 export async function deleteCollection(data: {
 	collectionId: string;
 }): Promise<{ ok: boolean }> {

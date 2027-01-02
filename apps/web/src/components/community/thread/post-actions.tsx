@@ -19,6 +19,7 @@ import { postLikes, useLiveState } from "@/src/lib/live-state";
 import { pressedLike, sendLike } from "@/src/lib/send-like";
 import type { ShareSubject } from "@/src/lib/share/captions";
 import { postShareSubject } from "@/src/lib/share/subjects";
+import { withKeys } from "@/src/lib/shortcuts/list";
 import { ReplyIcon, ShareIcon } from "./action-icons";
 import { loginHref, postExcerpt } from "./thread-model";
 
@@ -124,9 +125,10 @@ export function LikeButton({
 				POST_ACTION,
 				className
 			)}
+			data-key-action="like"
 			onClick={like.toggle}
 			// The count beside the heart is short: 1.2K. Here it is whole.
-			title={likeLabel(like.likeCount ?? 0)}
+			title={withKeys(likeLabel(like.likeCount ?? 0), "item.like")}
 			{...props}
 			type="button"
 		>

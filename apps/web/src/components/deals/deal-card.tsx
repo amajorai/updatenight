@@ -141,6 +141,7 @@ export function DealCard({
 					: "shadow-[inset_0_0_0_1px_var(--border)]"
 			)}
 			data-copied={copied}
+			data-key-row=""
 			id={dealAnchorId(deal)}
 			style={{ "--h": hue } as CSSProperties}
 		>

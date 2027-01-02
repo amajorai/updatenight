@@ -3,9 +3,11 @@ import { expect, it, mock } from "bun:test";
 const serverFetch = mock(async (_path: string, _init: RequestInit) => ({}));
 mock.module("@/src/lib/server-api", () => ({ serverFetch }));
 
-const { createCollectionAction, deleteCollectionAction } = await import(
-	"./actions.ts"
-);
+const {
+	createCollectionAction,
+	deleteCollectionAction,
+	renameCollectionAction,
+} = await import("./actions.ts");
 
 it("deletes only the selected saved collection", async () => {
 	serverFetch.mockClear();
@@ -15,6 +17,24 @@ it("deletes only the selected saved collection", async () => {
 		"/api/library/collections/folder-a",
 		{ method: "DELETE" }
 	);
+});
+
+it("renames only the selected folder, and says when it did not", async () => {
+	serverFetch.mockClear();
+	expect(await renameCollectionAction("folder-a", "Work")).toEqual({
+		ok: true,
+	});
+	expect(serverFetch).toHaveBeenCalledWith(
+		"/api/library/collections/folder-a",
+		{
+			method: "PATCH",
+			headers: { "Content-Type": "application/json" },
+			body: JSON.stringify({ name: "Work" }),
+		}
+	);
+
+	serverFetch.mockRejectedValueOnce(new Error("API error 404"));
+	expect((await renameCollectionAction("folder-a", "Work")).ok).toBe(false);
 });
 
 it("preserves API errors so the library UI can keep the folder visible", async () => {

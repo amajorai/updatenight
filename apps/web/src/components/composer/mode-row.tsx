@@ -1,9 +1,9 @@
 "use client";
 
-import { Kbd } from "@updatenight/ui/components/kbd";
 import { cn } from "@updatenight/ui/lib/utils";
 import type { KeyboardEvent, ReactNode } from "react";
 import { useRef } from "react";
+import { ShortcutHint } from "@/src/components/shortcuts/shortcut-keys";
 import type { DockMode, DockTab } from "./composer-model";
 
 /** The id of a tab's panel, for `aria-controls`. */
@@ -91,7 +91,7 @@ export function ModeRow({
 			</div>
 			<div className="ml-auto flex items-center gap-1 max-[359px]:gap-0">
 				{actions}
-				<Kbd className="max-md:hidden">Tab</Kbd>
+				<ShortcutHint className="max-md:hidden" id="composer.mode" />
 				{end}
 			</div>
 		</div>

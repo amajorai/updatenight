@@ -23,6 +23,7 @@ export function FeedIssueCard({ issue }: { issue: IssueSummary }) {
 				FEED_ROW,
 				"group/row transition-colors duration-200 hover:bg-frame/60"
 			)}
+			data-key-row=""
 		>
 			<span
 				aria-hidden="true"

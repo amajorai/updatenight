@@ -12,10 +12,14 @@ export const MAX_REACTIONS_EACH = 5;
 /** How many different reactions one post can have. */
 export const MAX_REACTIONS_ON_POST = 20;
 
-/** One reaction under a post: how many chose it, and whether the viewer did. */
-export interface PostReaction {
+/** One reaction under a post and how many chose it, the same for everybody. */
+export interface ReactionCount {
 	count: number;
 	emoji: string;
+}
+
+/** One reaction as a viewer sees it: with whether they chose it too. */
+export interface PostReaction extends ReactionCount {
 	mine: boolean;
 }
 

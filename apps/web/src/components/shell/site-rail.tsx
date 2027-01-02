@@ -28,6 +28,8 @@ import {
 } from "react";
 import { useCatalogCart } from "@/src/components/catalog-cart-provider";
 import { useHeldPlace } from "@/src/components/shell/held-place";
+import { ShortcutHint } from "@/src/components/shortcuts/shortcut-keys";
+import { useGoShortcuts } from "@/src/components/shortcuts/use-go-shortcuts";
 import {
 	StackCountChip,
 	stackCountLabel,
@@ -60,6 +62,12 @@ import {
 } from "@/src/lib/nav";
 import { useShellPathname } from "@/src/lib/page-under-dialog";
 import { openSearch } from "@/src/lib/search-events";
+import {
+	type ShortcutId,
+	shortcutAria,
+	shortcutTo,
+	withKeys,
+} from "@/src/lib/shortcuts/list";
 import { STACKS_PATH } from "@/src/lib/stack-redirects";
 import { useViewer } from "@/src/lib/use-viewer";
 
@@ -92,6 +100,21 @@ function place(index: number): CSSProperties {
 
 /** The action and the account come in with the last rows of the list. */
 const LATE = place(8);
+
+/**
+ * The keys of a row, after its word while the pointer or the keyboard is on
+ * it. They take no room, so that the rail is as wide as its words.
+ */
+function RailKeys({ id }: { id: ShortcutId | undefined }) {
+	return id ? (
+		<span className="rail-label absolute inset-y-0 left-full hidden items-center pl-2 group-hover/rail-row:flex group-focus-visible/rail-row:flex">
+			<ShortcutHint id={id} />
+		</span>
+	) : null;
+}
+
+/** A row of the rail, with a name for what shows on it. */
+const ROW = `group/rail-row ${RAIL_ITEM}`;
 
 /**
  * The icon of a row, as titan.tf draws it: 24px in a 48px box, stroke 1.8 in
@@ -139,7 +162,7 @@ function RailLink({
 	return (
 		<Link
 			aria-current={active ? "page" : undefined}
-			className={RAIL_ITEM}
+			className={ROW}
 			href={item.href}
 		>
 			<RailIcon active={active} href={item.href}>
@@ -149,6 +172,7 @@ function RailLink({
 				{item.label}
 				{children}
 			</span>
+			<RailKeys id={shortcutTo(item.href)} />
 		</Link>
 	);
 }
@@ -217,6 +241,20 @@ export function SiteRail({
 	const { signedIn, viewer } = useViewer(signedInHint);
 	const rail = useRef<HTMLElement>(null);
 	useHeldPlace(rail, pathname);
+	const bare = pathname.startsWith("/admin") || isBarePage(pathname);
+	const sections = [
+		...PRIMARY_NAV,
+		...visibleNav(COMMUNITY_NAV, communityOpen),
+	];
+	useGoShortcuts({
+		off: bare,
+		pathname,
+		sections: [
+			...sections.map(({ href }) => href),
+			...(leaderboardOpen ? [LEADERBOARD_NAV.href] : []),
+		],
+		signedIn,
+	});
 
 	useEffect(() => {
 		const element = rail.current;
@@ -233,7 +271,7 @@ export function SiteRail({
 		return () => observer.disconnect();
 	}, []);
 
-	if (pathname.startsWith("/admin") || isBarePage(pathname)) {
+	if (bare) {
 		return null;
 	}
 	const searching = isActive(pathname, "/search");
@@ -247,10 +285,6 @@ export function SiteRail({
 		}
 	}
 
-	const sections = [
-		...PRIMARY_NAV,
-		...visibleNav(COMMUNITY_NAV, communityOpen),
-	];
 	// Each row's place in the column, counted down the list: Home, Search,
 	// the sections, the leaderboard while it is open, then Saved.
 	const leaderboardAt = sections.length + 2;
@@ -304,7 +338,8 @@ export function SiteRail({
 						<RailLink index={0} item={HOME_NAV} pathname={pathname} />
 						<button
 							aria-current={searching ? "page" : undefined}
-							className={RAIL_ITEM}
+							aria-keyshortcuts={shortcutAria("search")}
+							className={ROW}
 							onClick={openSearch}
 							type="button"
 						>
@@ -312,6 +347,7 @@ export function SiteRail({
 							<span className="rail-label" style={place(1)}>
 								Search
 							</span>
+							<RailKeys id="search" />
 						</button>
 						{sections.map((item, at) =>
 							item.href === STACKS_PATH ? (
@@ -344,9 +380,11 @@ export function SiteRail({
 					<div className="shrink-0 pt-4 pb-2 [@media(min-height:860px)]:pt-5">
 						{signedIn ? (
 							<Link
+								aria-keyshortcuts={shortcutAria("write")}
 								className={RAIL_ACTION}
 								href={COMPOSE_HREF}
 								onClick={compose}
+								title={withKeys("Write a post", "write")}
 							>
 								<span className="grid size-12 shrink-0 place-items-center">
 									<Plus

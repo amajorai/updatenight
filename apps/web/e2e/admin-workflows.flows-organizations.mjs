@@ -22,9 +22,11 @@ export function registerOrganizationFlows() {
 				.waitFor();
 
 			await page
-				.getByPlaceholder("Publisher name")
-				.fill("Regression Organization");
-			await page.getByRole("button", { name: "Save", exact: true }).click();
+				.getByRole("button", { name: seedOrganization.name, exact: true })
+				.click();
+			const name = page.getByLabel("Publisher name", { exact: true });
+			await name.fill("Regression Organization");
+			await name.press("Enter");
 			await page
 				.getByRole("heading", { name: "Regression Organization" })
 				.waitFor();
@@ -196,10 +198,9 @@ export function registerOrganizationFlows() {
 				waitUntil: "domcontentloaded",
 			});
 			await page.getByRole("heading", { name: organization.name }).waitFor();
-			assert.equal(
-				await page.getByPlaceholder("Publisher name").isDisabled(),
-				true
-			);
+			// Only an owner or an admin can change the name.
+			await page.getByText("Publisher name", { exact: true }).waitFor();
+			assert.equal(await page.getByTitle("Rename", { exact: true }).count(), 0);
 			assert.equal(
 				await page.getByText("Delete publisher team", { exact: true }).count(),
 				0

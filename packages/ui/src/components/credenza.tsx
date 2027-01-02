@@ -186,8 +186,12 @@ function CredenzaContent({
 /** Pinned to the top of the phone drawer while its content scrolls. */
 const PHONE_HEADER = "sticky top-0 z-10 -mx-5 bg-popover px-5 pt-4 pb-1";
 
-/** Pinned to the bottom of the phone drawer while its content scrolls. */
-const PHONE_FOOTER = "sticky bottom-0 z-10 -mx-5 bg-popover px-5 pt-3 pb-5";
+/**
+ * Pinned to the bottom of the phone drawer while its content scrolls. Its
+ * buttons are as high as a finger needs.
+ */
+const PHONE_FOOTER =
+	"sticky bottom-0 z-10 -mx-5 bg-popover px-5 pt-3 pb-5 [&>a]:min-h-11 [&>button]:min-h-11";
 
 function CredenzaHeader({ className, ...props }: ComponentProps<"div">) {
 	const phone = useContext(PhoneContext);

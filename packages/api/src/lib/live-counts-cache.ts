@@ -1,6 +1,10 @@
-/** The like and reply counts of one row. */
+import type { ReactionCount } from "@updatenight/types";
+
+/** The counts of one row. */
 export interface LiveCounts {
 	likeCount: number;
+	/** Only for a post whose author has reactions on. */
+	reactions?: ReactionCount[];
 	replyCount: number;
 }
 
@@ -53,7 +57,7 @@ export function countsKeeper(): (
 }
 
 /**
- * Someone liked or answered this row ("post:<id>", "news:<id>"). Its next
+ * Someone liked, answered or reacted to this row ("post:<id>", "news:<id>"). Its next
  * reader gets the new count: whoever loads the page again right after a like
  * would else see the count from before it.
  */

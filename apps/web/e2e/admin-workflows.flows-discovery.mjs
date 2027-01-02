@@ -427,8 +427,9 @@ export function registerDiscoveryFlows() {
 			);
 
 			await page
-				.getByRole("button", { name: "Delete Regression folder" })
+				.getByRole("button", { name: "More for Regression folder" })
 				.click();
+			await page.getByRole("menuitem", { name: "Delete folder" }).click();
 			const question = page.getByRole("alertdialog", {
 				name: "Delete this folder?",
 			});

@@ -8,6 +8,7 @@ import { Hono } from "hono";
 import {
 	projectInputSchema,
 	projectQuerySchema,
+	projectTitleSchema,
 	talentQuerySchema,
 } from "../lib/community-schemas.ts";
 import { anyFieldContains, sameText } from "../lib/keyword-search.ts";
@@ -131,8 +132,41 @@ community.get("/projects/:projectId", async (c) => {
 		c.header("Cache-Control", "private, no-store");
 	}
 	const canVerify = own && Boolean(project.demoUrl) && projectDomainsOn();
-	return c.json({ ...shape, ...(canVerify ? { canVerify } : {}) });
+	return c.json({
+		...shape,
+		...(canVerify ? { canVerify } : {}),
+		...(own ? { mine: true } : {}),
+	});
 });
+
+// The owner gives a project another name; nothing else of it changes here.
+community.patch(
+	"/projects/:projectId",
+	requireUserMiddleware(),
+	zValidator("json", projectTitleSchema),
+	async (c) => {
+		const user = c.get("user");
+		if (!user) {
+			return c.json({ error: "Unauthorized" }, 401);
+		}
+		const projectId = c.req.param("projectId");
+		if (!isObjectId(projectId)) {
+			return c.json({ error: "Project not found." }, 404);
+		}
+		if (await overWriteBudget("project", user.id)) {
+			return c.json(TOO_MANY_WRITES, 429);
+		}
+		const { ShowcaseProject } = await import("@updatenight/db");
+		const project = await ShowcaseProject.findOneAndUpdate(
+			{ _id: projectId, ownerId: user.id, status: "published" },
+			{ $set: c.req.valid("json") },
+			{ new: true }
+		).lean<ShowcaseProjectRecord | null>();
+		return project
+			? c.json({ id: projectId, title: project.title })
+			: c.json({ error: "Project not found." }, 404);
+	}
+);
 
 community.get("/talent", zValidator("query", talentQuerySchema), async (c) => {
 	const { limit, openToWork, page, q, skill } = c.req.valid("query");
