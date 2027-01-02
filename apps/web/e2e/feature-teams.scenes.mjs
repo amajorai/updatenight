@@ -1,7 +1,8 @@
 // A publisher team and the people in it: who may join, what a page says when
 // an invitation fails, what stays when an admin leaves, and the Verified badge
 // while the website of the team is down (#507, #508, #577, #597, #600, #603,
-// #632, #635). Mail only goes to the made-up service of this feature.
+// #632, #635), and each tab of the settings (#688). Mail only goes to the
+// made-up service of this feature.
 
 import assert from "node:assert/strict";
 import { said } from "./feature-dock.steps.mjs";
@@ -83,6 +84,15 @@ const sendInvitation = async (page, person) => {
 	await page.getByRole("button", { exact: true, name: "Invite" }).click();
 };
 
+/** What each tab of the settings shows, in the order they are pressed. */
+const TABS = [
+	["Members", (panel) => panel.getByText("Members (1)", { exact: true })],
+	["Invitations", (panel) => panel.getByText(NO_INVITATIONS)],
+	["Domains", (panel) => panel.getByText(DOMAIN, { exact: true })],
+	["Jobs", (panel) => panel.getByText(JOB, { exact: true })],
+	["General", (panel) => panel.getByLabel("Publisher name", { exact: true })],
+];
+
 export const scenes = [
 	{
 		as: "kira",
@@ -161,6 +171,24 @@ export const scenes = [
 			await shot("admin-gone");
 			await page.reload();
 			await page.getByText(NO_INVITATIONS).waitFor();
+		},
+	},
+	{
+		as: "kira",
+		name: "tabs",
+		play: async ({ open, page, shot, site }) => {
+			site.teams.team.reset();
+			await open(TEAM_PAGE);
+			for (const [name, content] of TABS) {
+				const tab = page.getByRole("tab", { exact: true, name });
+				await tab.click();
+				// The page has to follow the press, without a reload (#688).
+				await content(page.getByRole("tabpanel")).first().waitFor();
+				assert.equal(await tab.getAttribute("aria-selected"), "true", name);
+				const value = name === "General" ? null : name.toLowerCase();
+				assert.equal(new URL(page.url()).searchParams.get("tab"), value);
+				await shot(`tab-${name.toLowerCase()}`);
+			}
 		},
 	},
 	{
