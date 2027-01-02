@@ -179,6 +179,7 @@ describe("whose app it is", () => {
 		expect(sameProduct("acme-notes", "Acme Notes: Write & Share")).toBe(true);
 		expect(sameProduct("acme-notes-1a2b3c", "Acme Notes")).toBe(true);
 		expect(sameProduct("arc", "Arcade Games")).toBe(false);
+		expect(sameProduct("acme-cli", "Acme")).toBe(false);
 		expect(sameProduct("acme", "Slack")).toBe(false);
 		expect(sameProduct("acme", "!!!")).toBe(false);
 	});
@@ -193,6 +194,16 @@ describe("whose app it is", () => {
 				{ ...listing, pictures: [] },
 				product
 			)
+		).toBe(true);
+	});
+
+	test("on a page inside a website only the name counts", () => {
+		const website = "https://acme.dev/font";
+		const app = { ...listing, pictures: [], site: "https://acme.dev" };
+		const own = { ...link, own: true };
+		expect(isOwnListing(own, app, { slug: "sans", website })).toBe(false);
+		expect(
+			isOwnListing(link, { ...app, name: "Sans" }, { slug: "sans", website })
 		).toBe(true);
 	});
 

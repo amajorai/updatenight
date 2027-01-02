@@ -57,6 +57,8 @@ const IMAGE_TAG_RE = /<img\b[^<>]*>/gi;
 const NAME_END_RE = /\s[-|]\s|[:\u2013\u2014|]/;
 const NOT_WORD_RE = /[^\p{L}\p{N}]+/gu;
 const WWW_RE = /^www\./;
+/** The code that tells two tools of one name apart, as in "acme-1a2b3c". */
+const SLUG_CODE_RE = /-(?=[a-z]*\d)[a-z\d]{6}$/;
 /** Shorter names must be equal; from here the start of the name is enough. */
 const MIN_PREFIX = 4;
 
@@ -224,19 +226,19 @@ function compact(value: string): string {
 	return value.normalize("NFKC").toLowerCase().replace(NOT_WORD_RE, "");
 }
 
-/** "Acme: Notes & Tasks" in a store is the product with the slug "acme". */
+/**
+ * "Acme: Notes & Tasks" in a store is the product with the slug "acme". The
+ * other way round it is not: "Acme" is not the app of "acme-cli".
+ */
 export function sameProduct(slug: string, storeName: string): boolean {
-	const product = compact(slug);
+	const product = compact(slug.replace(SLUG_CODE_RE, ""));
 	const app = compact(storeName.split(NAME_END_RE)[0] ?? "");
 	if (!(product && app)) {
 		return false;
 	}
-	if (product === app) {
-		return true;
-	}
-	const [short, long] =
-		product.length < app.length ? [product, app] : [app, product];
-	return short.length >= MIN_PREFIX && long.startsWith(short);
+	return (
+		product === app || (product.length >= MIN_PREFIX && app.startsWith(product))
+	);
 }
 
 function hostOf(value: string | undefined): string | null {
@@ -250,17 +252,20 @@ function hostOf(value: string | undefined): string | null {
 /**
  * Whether a listing is the product's own app: its website says so, the store
  * names that website as the seller's, or the names agree. Another app that a
- * website only links to never counts.
+ * website only links to never counts. A page inside a website can be about one
+ * part of a bigger product, such as its font, so there only the names count.
  */
 export function isOwnListing(
 	link: StoreLink,
 	listing: StoreListing,
 	product: { slug: string; website?: string }
 ): boolean {
+	if (sameProduct(product.slug, listing.name)) {
+		return true;
+	}
+	if (product.website && new URL(product.website).pathname !== "/") {
+		return false;
+	}
 	const website = hostOf(product.website);
-	return (
-		link.own ||
-		(website !== null && website === hostOf(listing.site)) ||
-		sameProduct(product.slug, listing.name)
-	);
+	return link.own || (website !== null && website === hostOf(listing.site));
 }

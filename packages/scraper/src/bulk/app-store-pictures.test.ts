@@ -225,6 +225,23 @@ describe("store pictures of one tool", () => {
 		expect(STORE_PICTURES_QUERY.slug).toEqual({ $nin: NOT_THE_APP });
 	});
 
+	test("a website that leads to GitHub does not get GitHub's app", async () => {
+		const run = setup(TOOL);
+		const reader: StoreReader = {
+			...run.reader,
+			fetchHtml: () =>
+				Promise.resolve({
+					html: '<meta name="apple-itunes-app" content="app-id=1477376905">',
+					url: "https://github.com/acme/acme",
+				}),
+		};
+		expect(
+			await addStorePictures(run.deps, "1", run.services, reader)
+		).toBeNull();
+		expect(run.asked).toEqual([]);
+		expect(run.updates).toEqual([]);
+	});
+
 	test("a store that does not answer never fails the tool", async () => {
 		const run = setup(TOOL);
 		const reader: StoreReader = {

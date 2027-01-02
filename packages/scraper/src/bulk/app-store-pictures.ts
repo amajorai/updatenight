@@ -34,10 +34,15 @@ export const APP_CATEGORY = "Mobile Apps";
 const MAX_CATEGORIES = 3;
 /**
  * Tools whose website links to a store app that is not the tool itself: the
- * phone app beside a desktop app, or one sample made with a toolkit. They get
+ * phone app beside a desktop app, or another app of the same maker. They get
  * no pictures and no category from a store, also not when they are refreshed.
  */
-export const NOT_THE_APP: readonly string[] = ["google-ai-edge", "tdesktop"];
+export const NOT_THE_APP: readonly string[] = [
+	"google-ai-edge",
+	"proxyman",
+	"signal-android",
+	"tdesktop",
+];
 /** Smaller than this is an icon or a banner, not a screenshot. */
 const MIN_SIDE = 300;
 /** Apple allows about 20 lookups a minute. */
@@ -84,12 +89,14 @@ export async function findListing(
 	reader: StoreReader
 ): Promise<StoreListing | null> {
 	const direct = storeLink(entry.homepageUrl);
-	const website = asWebsite(entry.homepageUrl);
+	const website = direct ? undefined : asWebsite(entry.homepageUrl);
 	let links: StoreLink[] = [];
 	if (direct) {
 		links = [{ ...direct, own: true }];
 	} else if (website) {
-		links = storeLinksOf(await reader.fetchHtml(website));
+		const page = await reader.fetchHtml(website);
+		// An address that leads to GitHub shows GitHub's own app.
+		links = asWebsite(page.url) ? storeLinksOf(page) : [];
 	}
 	let plain: StoreListing | null = null;
 	for (const link of links) {
