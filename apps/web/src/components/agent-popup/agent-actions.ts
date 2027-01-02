@@ -302,7 +302,7 @@ export function putSettled(
 	return Object.fromEntries(entries);
 }
 
-interface MessageLike {
+export interface MessageLike {
 	id: string;
 	metadata?: unknown;
 	parts: unknown[];

@@ -33,7 +33,6 @@ import { ACTIVITY_QUERY_KEY, ActivityList, AskSetting } from "./activity-list";
 import {
 	type ActionResult,
 	actionResultParts,
-	isActionResultMessage,
 	isWaitingForApproval,
 	type PendingAction,
 	parseSettledStore,
@@ -42,7 +41,6 @@ import {
 	type SettledAction,
 	type SettledStore,
 	shouldTellModel,
-	withPendingActionParts,
 } from "./agent-actions";
 import { agentChatUrl, fetchConversation } from "./agent-api";
 import { AgentActionsContext } from "./approve-card";
@@ -55,6 +53,7 @@ import { SLOTS, STARTERS } from "./popup-slots";
 import { withSavedMessages } from "./saved-messages";
 import { useSendAsked } from "./use-asked";
 import { ChatPicturesContext, useChatPictures } from "./use-chat-pictures";
+import { useShownMessages } from "./use-shown-messages";
 
 export type AgentTab = "chat" | "history" | "activity";
 
@@ -243,15 +242,7 @@ export default function AgentPopup({
 		[reportResult, settle, settled]
 	);
 
-	// What the member sees: the messages sent back for the model stay out,
-	// pending actions become cards.
-	const shown = useMemo(
-		() =>
-			withPendingActionParts(
-				messages.filter((message) => !isActionResultMessage(message))
-			),
-		[messages]
-	);
+	const shown = useShownMessages(messages);
 	const shownError = useMemo(
 		() => (error ? new Error(describeChatError(error).message) : undefined),
 		[error]
