@@ -70,6 +70,11 @@ export function loginHref(path: string): string {
 	return `/login?redirect=${encodeURIComponent(path)}`;
 }
 
+/** The sign-up page, back to `path` after. */
+export function signUpHref(path: string): string {
+	return `/signup?redirect=${encodeURIComponent(path)}`;
+}
+
 /** "View 1 more reply", "View 4 more replies". */
 export function moreRepliesLabel(count: number): string {
 	return `View ${count} more ${count === 1 ? "reply" : "replies"}`;

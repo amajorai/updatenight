@@ -61,15 +61,18 @@ export interface PostChoices {
 	type: PostType;
 }
 
-/** A visitor's Post or Reply tab: the prompt and Sign in. */
-export function SignInPanel({
+/** A visitor's Post or Reply tab: the prompt and Sign up. */
+export function SignUpPanel({
 	listId,
+	onSignUp,
 	prompt,
-	signInHref,
+	signUpHref,
 }: {
 	listId: string;
+	/** Keeps what the visitor wants to write, for after the sign-up. */
+	onSignUp: () => void;
 	prompt: string;
-	signInHref: string;
+	signUpHref: string;
 }) {
 	return (
 		<div
@@ -79,8 +82,8 @@ export function SignInPanel({
 			role="tabpanel"
 		>
 			<p className="min-w-0 flex-1 text-[15px] text-foreground/60">{prompt}</p>
-			<Link className={SOLID_BUTTON} href={signInHref}>
-				Sign in
+			<Link className={SOLID_BUTTON} href={signUpHref} onClick={onSignUp}>
+				Sign up
 			</Link>
 		</div>
 	);

@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 import { ErrorState } from "@/src/components/error-state";
 import { OnboardingFlow } from "@/src/components/onboarding/onboarding-flow";
+import { OnwardLink } from "@/src/components/onboarding/onward-link";
 import { PageShell } from "@/src/components/page-shell";
 import { loadOnboardingPools } from "@/src/lib/onboarding-candidates";
 import { suggestHandle } from "@/src/lib/person-page";
@@ -53,6 +54,7 @@ export default async function OnboardingPage() {
 		return (
 			<PageShell width="narrow">
 				<ErrorState description="We could not load the tools to pick from. The problem is on our side. Try again in a moment." />
+				<OnwardLink />
 			</PageShell>
 		);
 	}

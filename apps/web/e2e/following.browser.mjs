@@ -303,14 +303,15 @@ describe("following", () => {
 		assert.equal(await buttons.count(), 0);
 	});
 
-	it("the card sends a visitor to sign in", TIMEOUT, async () => {
+	it("the card sends a visitor to sign up", TIMEOUT, async () => {
 		const { name, page, seen } = await openRow(null);
 		await name.hover();
 		await buttonOf(page, "Follow Dana Builder").click();
-		await page.waitForURL((url) => url.pathname === "/login");
+		await page.waitForURL((url) => url.pathname === "/signup");
+		// Back to the row the card stood on, where the follow is done.
 		assert.equal(
 			new URL(page.url()).searchParams.get("redirect"),
-			"/people/dana"
+			"/?sort=recent"
 		);
 		assert.equal(seen.puts, 0);
 	});

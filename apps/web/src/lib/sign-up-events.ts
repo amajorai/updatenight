@@ -1,3 +1,4 @@
+import type { SocialProviderId } from "@updatenight/auth/social-providers";
 import { type AnalyticsEvent, countEvent } from "./analytics-event";
 
 /**
@@ -88,8 +89,8 @@ function withMemory(run: (memory: Memory) => void): void {
 
 let started = false;
 
-/** The person began to sign up: the first change in the form, or GitHub. */
-export function noteSignUpStarted(method: "email" | "github"): void {
+/** The person began to sign up: the first change in the form, or one tap. */
+export function noteSignUpStarted(method: "email" | SocialProviderId): void {
 	if (started) {
 		return;
 	}

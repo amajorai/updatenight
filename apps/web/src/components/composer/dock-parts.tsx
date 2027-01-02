@@ -62,24 +62,27 @@ export function ReplyChip({
  * The dock at rest: one pill that opens it. A signed-in person sees their
  * picture and the prompt, or the first words of their draft, only as long as
  * its words; the surface around it is the dock's shell, which grows into the
- * editor. A visitor sees a full-width pill with the prompt and Sign in.
+ * editor. A visitor sees a full-width pill with the prompt and Sign up.
  */
 export function RestingPill({
 	draftLine,
 	mode,
 	onOpen,
+	onSignUp,
 	pillRef,
 	prompt,
-	signInHref,
+	signUpHref,
 	viewer,
 }: {
 	/** The first words of the saved draft, shown in place of the prompt. */
 	draftLine: string;
 	mode: DockMode;
 	onOpen: () => void;
+	/** Keeps what a visitor wants to write, for after the sign-up. */
+	onSignUp: () => void;
 	pillRef: Ref<HTMLButtonElement>;
 	prompt: string;
-	signInHref: string;
+	signUpHref: string;
 	viewer: ComposerViewer | null;
 }) {
 	if (!viewer) {
@@ -102,8 +105,8 @@ export function RestingPill({
 					)}
 					<span className="min-w-0 truncate">{prompt}</span>
 				</button>
-				<Link className={SOLID_BUTTON} href={signInHref}>
-					Sign in
+				<Link className={SOLID_BUTTON} href={signUpHref} onClick={onSignUp}>
+					Sign up
 				</Link>
 			</div>
 		);

@@ -12,6 +12,7 @@ import {
 } from "@/src/components/onboarding/step-classes";
 import { PAGE_TOP } from "@/src/components/page-shell";
 import { GRID_TILES, gridSlots } from "@/src/lib/onboarding-grid";
+import { pendingReturnPath } from "@/src/lib/pending-action";
 import {
 	IMPORT_STEP_COPY,
 	type OnboardingImporter,
@@ -43,7 +44,8 @@ export interface OnboardingPool {
  * Minimal onboarding: three calm grids of tools, building blocks and news
  * sources. Tap to pick, Continue or Skip on every step, and the last one
  * opens For you with the picks in it. A member gets one more step after the
- * grids, to fill their profile; the picks are saved before it.
+ * grids, to fill their profile; the picks are saved before it. Somebody who
+ * came here from a page, to save or follow something on it, goes back there.
  */
 export function OnboardingFlow({
 	importer,
@@ -58,6 +60,11 @@ export function OnboardingFlow({
 	const [index, setIndex] = useState(0);
 	const [fresh, setFresh] = useState<Set<string>>(new Set());
 	const [leaving, setLeaving] = useState(false);
+	// Known in the browser only, so after the first draw.
+	const [goesBack, setGoesBack] = useState(false);
+	useEffect(() => {
+		setGoesBack(pendingReturnPath() !== null);
+	}, []);
 	const focusSlot = useRef<number | null>(null);
 	const heading = useRef<HTMLHeadingElement>(null);
 	const grid = useRef<HTMLUListElement>(null);
@@ -118,7 +125,7 @@ export function OnboardingFlow({
 
 	function leave() {
 		setLeaving(true);
-		router.push(FOR_YOU_PATH);
+		router.push(pendingReturnPath() ?? FOR_YOU_PATH);
 	}
 
 	function next() {
@@ -172,6 +179,7 @@ export function OnboardingFlow({
 
 			{isImport && importer ? (
 				<ImportStep
+					goesBack={goesBack}
 					heading={heading}
 					importer={importer}
 					leaving={leaving}
@@ -216,6 +224,7 @@ export function OnboardingFlow({
 					<StepActions
 						count={library.picks.length}
 						disabled={leaving}
+						label={isLastPool && !importer && goesBack ? "Finish" : undefined}
 						last={isLastPool && !importer}
 						onContinue={onContinue}
 						onSkip={onSkip}

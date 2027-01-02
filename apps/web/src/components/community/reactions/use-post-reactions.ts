@@ -1,8 +1,8 @@
 "use client";
 
 import type { CommunityPost, PostReaction } from "@updatenight/types";
-import { useRouter } from "next/navigation";
 import { toast } from "sonner";
+import { useAccountFirst } from "@/src/hooks/use-account-first";
 import { problemText } from "@/src/lib/api-error";
 import {
 	postReactions,
@@ -18,7 +18,6 @@ import {
 	withLiveCounts,
 	withReaction,
 } from "@/src/lib/post-reactions";
-import { loginHref } from "../thread/thread-model";
 
 /** The reactions of one post, and what the viewer can do with them. */
 export interface Reactions {
@@ -36,7 +35,7 @@ const NONE: PostReaction[] = [];
  * The reactions of a post, or null while its author has them off. A reply
  * follows the post that starts its thread. A press shows at once and the
  * server settles it; what others choose arrives with the live counts. A
- * visitor is sent to sign in, back to `returnTo`.
+ * visitor signs up first, and it is added after.
  */
 export function usePostReactions(
 	post: Pick<CommunityPost, "id" | "reactions" | "rootId">,
@@ -44,7 +43,7 @@ export function usePostReactions(
 	returnTo: string,
 	likeOnce: () => void
 ): Reactions | null {
-	const router = useRouter();
+	const accountFirst = useAccountFirst();
 	const { id } = post;
 	const switched = useLiveState(reactionSwitches, post.rootId ?? id);
 	const pressed = useLiveState(postReactions, id);
@@ -57,7 +56,7 @@ export function usePostReactions(
 
 	async function press(emoji: string, wanted?: boolean) {
 		if (!authenticated) {
-			router.push(loginHref(returnTo));
+			accountFirst({ do: "react", emoji, id }, { returnTo });
 			return;
 		}
 		const before = withLiveCounts(

@@ -16,14 +16,17 @@ import { STEP_LEAD, STEP_TITLE } from "./step-classes";
 /**
  * The optional last step, for members: fill the profile from GitHub or a
  * link. Skip leaves without saving, and the main button saves what is
- * chosen, then opens the feed.
+ * chosen, then opens the feed, or the page they came from.
  */
 export function ImportStep({
+	goesBack = false,
 	heading,
 	importer: { defaultHandle, defaultName, profile },
 	leaving,
 	onDone,
 }: {
+	/** They came from a page, and go back to it. */
+	goesBack?: boolean;
 	heading: Ref<HTMLHeadingElement>;
 	importer: OnboardingImporter;
 	leaving: boolean;
@@ -49,9 +52,11 @@ export function ImportStep({
 		}
 	}
 
-	let label = count > 0 ? "Save and show my feed" : "Show my feed";
+	let label = goesBack ? "Finish" : "Show my feed";
 	if (saving) {
 		label = "Saving...";
+	} else if (count > 0) {
+		label = goesBack ? "Save and finish" : "Save and show my feed";
 	}
 
 	return (

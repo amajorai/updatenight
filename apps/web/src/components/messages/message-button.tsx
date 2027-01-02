@@ -12,10 +12,10 @@ import {
 } from "@updatenight/ui/components/credenza";
 import { Mail } from "lucide-react";
 import Link from "next/link";
-import { useRouter } from "next/navigation";
+import { usePathname, useRouter } from "next/navigation";
 import { type FormEvent, useEffect, useId, useRef, useState } from "react";
 import { toast } from "sonner";
-import { loginHref } from "@/src/components/community/thread/thread-model";
+import { signUpHref } from "@/src/components/community/thread/thread-model";
 import { FieldEmojiButton } from "@/src/components/emoji/field-emoji-button";
 import { SECONDARY_ACTION } from "@/src/components/gallery/gallery-classes";
 import { apiGet } from "@/src/lib/api";
@@ -24,6 +24,13 @@ import {
 	conversationPath,
 	messageError,
 } from "@/src/lib/messages";
+import { rememberAction } from "@/src/lib/pending-action";
+import { pendingActionCopy } from "@/src/lib/pending-action-copy";
+import {
+	type OpenAction,
+	takeOpen,
+	useOpenOffer,
+} from "@/src/lib/pending-open";
 import { useViewer } from "@/src/lib/use-viewer";
 import { REFUSED, sendFirstMessage } from "./first-message";
 
@@ -136,8 +143,8 @@ function FirstMessageDialog({
 
 /**
  * The Message button of a profile. It opens the conversation the two people
- * already have, or a dialog for the first message. A visitor is sent to sign
- * in. It is left out when this person cannot be written to.
+ * already have, or a dialog for the first message. A visitor signs up first,
+ * and it opens after. It is left out when this person cannot be written to.
  */
 export function MessageButton({
 	handle,
@@ -154,6 +161,8 @@ export function MessageButton({
 	const [asking, setAsking] = useState(false);
 	const [open, setOpen] = useState(false);
 	const path = contactApiPath(handle);
+	const pathname = usePathname() ?? "/";
+	const offered = useOpenOffer();
 
 	useEffect(() => {
 		if (!signedIn) {
@@ -174,22 +183,7 @@ export function MessageButton({
 		};
 	}, [path, signedIn]);
 
-	if (!signedIn) {
-		return (
-			<Link
-				className={SECONDARY_ACTION}
-				href={loginHref(`/people/${encodeURIComponent(handle)}`)}
-			>
-				<Mail aria-hidden="true" className="size-4" />
-				Message
-			</Link>
-		);
-	}
-	if (contact?.send === "closed" && !contact.conversationId) {
-		return null;
-	}
-
-	async function start() {
+	async function start(welcome?: string) {
 		setAsking(true);
 		try {
 			const now = contact ?? (await apiGet<MessageContact>(path));
@@ -205,6 +199,9 @@ export function MessageButton({
 				});
 			} else if (now.send === "yes") {
 				setOpen(true);
+				if (welcome) {
+					toast.success(welcome);
+				}
 			} else {
 				toast.error(REFUSED);
 			}
@@ -215,12 +212,46 @@ export function MessageButton({
 		}
 	}
 
+	// Pressed before they had an account: it opens now.
+	const startNow = useRef(start);
+	startNow.current = start;
+	useEffect(() => {
+		if (!(offered && signedIn)) {
+			return;
+		}
+		const isThisOne = (
+			action: OpenAction
+		): action is Extract<OpenAction, { do: "message" }> =>
+			action.do === "message" && action.handle === handle;
+		const action = takeOpen(isThisOne, pathname);
+		if (action) {
+			startNow.current(pendingActionCopy(action).done);
+		}
+	}, [handle, offered, pathname, signedIn]);
+
+	if (!signedIn) {
+		const profile = `/people/${encodeURIComponent(handle)}`;
+		return (
+			<Link
+				className={SECONDARY_ACTION}
+				href={signUpHref(profile)}
+				onClick={() => rememberAction({ do: "message", handle, name }, profile)}
+			>
+				<Mail aria-hidden="true" className="size-4" />
+				Message
+			</Link>
+		);
+	}
+	if (contact?.send === "closed" && !contact.conversationId) {
+		return null;
+	}
+
 	return (
 		<>
 			<button
 				className={SECONDARY_ACTION}
 				disabled={asking}
-				onClick={start}
+				onClick={() => start()}
 				type="button"
 			>
 				<Mail aria-hidden="true" className="size-4" />

@@ -31,7 +31,7 @@ export interface AuthSwitchLinkProps {
 
 /** What each app passes to the shared sign in and sign up forms. */
 export interface AuthFormFrameProps {
-	/** Another way in (for example a GitHub button), drawn below an OR line. */
+	/** A quicker way in (for example a GitHub button), above the form and an OR line. */
 	alternative?: ReactNode;
 	/** A short line under the form (for example a "Forgot password?" link). */
 	footnote?: ReactNode;
@@ -91,6 +91,17 @@ export function AuthFormLayout({
 
 				{notice}
 
+				{alternative ? (
+					<>
+						{alternative}
+						<div className="my-5 flex items-center gap-3 text-muted-foreground text-xs">
+							<Separator aria-hidden="true" className="flex-1" />
+							<span>OR</span>
+							<Separator aria-hidden="true" className="flex-1" />
+						</div>
+					</>
+				) : null}
+
 				<form
 					className="space-y-3"
 					onChange={onStart}
@@ -105,17 +116,6 @@ export function AuthFormLayout({
 
 				{footnote ? (
 					<div className="mt-3 text-right text-sm">{footnote}</div>
-				) : null}
-
-				{alternative ? (
-					<>
-						<div className="my-5 flex items-center gap-3 text-muted-foreground text-xs">
-							<Separator aria-hidden="true" className="flex-1" />
-							<span>OR</span>
-							<Separator aria-hidden="true" className="flex-1" />
-						</div>
-						{alternative}
-					</>
 				) : null}
 
 				<div className="mt-4 text-center text-sm">

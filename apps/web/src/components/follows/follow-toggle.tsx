@@ -36,6 +36,7 @@ export function FollowToggle({
 		initial: initial ?? null,
 		kind,
 		known: Boolean(initial),
+		name,
 		onSaved,
 		// Until the session is known the press asks the API, which knows.
 		signedInHint: true,

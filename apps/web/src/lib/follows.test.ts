@@ -1,11 +1,13 @@
 import { describe, expect, it } from "bun:test";
 import {
+	FOLLOWED_EVENT,
 	followApiPath,
 	followDailyPath,
 	followersLabel,
 	followersPath,
 	followingLabel,
 	followingPath,
+	followNewsFor,
 	followPagePath,
 	followStatsPath,
 	hiddenFollowersNote,
@@ -19,6 +21,19 @@ import {
 } from "./follows";
 
 const STATE = { followed: false, followers: 4, following: 2, own: false };
+
+describe("a follow saved away from its button", () => {
+	it("reaches the buttons of that target only", () => {
+		const event = new CustomEvent(FOLLOWED_EVENT, {
+			detail: { path: followApiPath("publisher", "acme"), state: STATE },
+		});
+		expect(followNewsFor(event, "/api/follows/publisher/acme")).toEqual(STATE);
+		expect(followNewsFor(event, "/api/follows/person/acme")).toBeNull();
+		expect(
+			followNewsFor(new Event(FOLLOWED_EVENT), "/api/follows/person/acme")
+		).toBeNull();
+	});
+});
 
 describe("follow paths", () => {
 	it("points at the person or publisher pages", () => {

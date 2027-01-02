@@ -384,10 +384,10 @@ export const scenes = [
 			await shot("thread");
 			await page
 				.locator(REPLY)
-				.getByRole("link", { name: "Sign in" })
+				.getByRole("link", { name: "Sign up" })
 				.first()
 				.click();
-			await page.waitForURL(/\/login\?redirect=/);
+			await page.waitForURL(/\/signup\?redirect=/);
 		},
 	},
 	{

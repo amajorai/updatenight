@@ -77,7 +77,7 @@ export const scenes = [
 			await shot("4-nothing-older");
 			await open("/launches");
 			await page.locator("button[aria-pressed]").first().click();
-			await page.waitForURL(/\/login\?/);
+			await page.waitForURL(/\/signup\?/);
 			if (!decodeURIComponent(page.url()).includes("redirect=/launches")) {
 				throw new Error(`signing in leads to ${page.url()}`);
 			}

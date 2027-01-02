@@ -8,6 +8,7 @@ import {
 import { LocalTime } from "@updatenight/ui/components/time-zone";
 import Link from "next/link";
 import type { ReactNode } from "react";
+import { EntryAccountLine } from "@/src/components/entry-page/entry-account-line";
 import { EntryHeader } from "@/src/components/entry-page/entry-header";
 import { type Fact, FactList } from "@/src/components/entry-page/fact-list";
 import type { OverflowItem } from "@/src/components/entry-page/overflow-row";
@@ -266,6 +267,7 @@ export function EntryPage({
 				repoUrl={entry.repoUrl}
 				tagline={entry.tagline}
 			/>
+			<EntryAccountLine entry={entry} />
 
 			<Showcase entry={entry} />
 

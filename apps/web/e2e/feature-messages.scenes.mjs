@@ -37,10 +37,10 @@ export const scenes = [
 			await open("/people/gus-mill");
 			await shot("visitor-profile");
 			await page.getByRole("link", { exact: true, name: "Message" }).click();
-			await page.waitForURL(/\/login/);
+			await page.waitForURL(/\/signup/);
 			must(
 				decodeURIComponent(page.url()).includes("/people/gus-mill"),
-				`signing in does not lead back: ${page.url()}`
+				`signing up does not lead back: ${page.url()}`
 			);
 		},
 	},

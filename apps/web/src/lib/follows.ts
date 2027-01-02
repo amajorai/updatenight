@@ -73,6 +73,36 @@ export function followDailyPath(kind: FollowTopicKind, key: string): string {
 	return `${followApiPath(kind, key)}/daily`;
 }
 
+/**
+ * Sent when a follow was saved away from its button, such as the one somebody
+ * pressed before they had an account. Its detail is a FollowNews.
+ */
+export const FOLLOWED_EVENT = "un:followed";
+
+interface FollowNews {
+	path: string;
+	state: FollowState;
+}
+
+/** Tells every Follow button of the target what the server holds now. */
+export function announceFollow(
+	kind: FollowTargetKind,
+	key: string,
+	state: FollowState
+): void {
+	window.dispatchEvent(
+		new CustomEvent<FollowNews>(FOLLOWED_EVENT, {
+			detail: { path: followApiPath(kind, key), state },
+		})
+	);
+}
+
+/** The state a FOLLOWED_EVENT brings for the follows at `path`, else null. */
+export function followNewsFor(event: Event, path: string): FollowState | null {
+	const { detail } = event as CustomEvent<FollowNews | null>;
+	return detail?.path === path ? detail.state : null;
+}
+
 const number = new Intl.NumberFormat("en-US");
 
 /** "1 follower", "1,204 followers". */

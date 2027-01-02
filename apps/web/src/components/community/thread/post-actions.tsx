@@ -5,12 +5,12 @@ import { buttonVariants } from "@updatenight/ui/components/button";
 import { cn } from "@updatenight/ui/lib/utils";
 import { Eye } from "lucide-react";
 import Link from "next/link";
-import { useRouter } from "next/navigation";
 import { type ComponentProps, type MouseEvent, useMemo } from "react";
 import { toast } from "sonner";
 import { LikeHeart } from "@/src/components/motion/like-heart";
 import { RollingCount } from "@/src/components/motion/rolling-count";
 import { PageShare } from "@/src/components/share/page-share";
+import { useAccountFirst } from "@/src/hooks/use-account-first";
 import { problemText } from "@/src/lib/api-error";
 import { postPagePath } from "@/src/lib/articles";
 import { compactCount } from "@/src/lib/home-rail-data";
@@ -21,7 +21,7 @@ import type { ShareSubject } from "@/src/lib/share/captions";
 import { postShareSubject } from "@/src/lib/share/subjects";
 import { withKeys } from "@/src/lib/shortcuts/list";
 import { ReplyIcon, ShareIcon } from "./action-icons";
-import { loginHref, postExcerpt } from "./thread-model";
+import { postExcerpt } from "./thread-model";
 
 /**
  * A button under a post, a reply or a feed row (like, reply, share, save): a
@@ -52,14 +52,14 @@ const FACT =
 
 /**
  * The heart of a post: it answers the tap at once and the server's count
- * settles it. A visitor is sent to sign in, back to `returnTo`.
+ * settles it. A visitor signs up first, and the like is saved after.
  */
 export function usePostLike(
 	post: Pick<CommunityPost, "id" | "likeCount" | "liked">,
 	authenticated: boolean,
 	returnTo: string
 ) {
-	const router = useRouter();
+	const accountFirst = useAccountFirst();
 	// The like set in this tab wins over a page Back replays from before it,
 	// and every copy of the post (feed row, thread, profile) shows it.
 	const live = useLiveState(postLikes, post.id);
@@ -68,7 +68,7 @@ export function usePostLike(
 
 	async function toggle() {
 		if (!authenticated) {
-			router.push(loginHref(returnTo));
+			accountFirst({ do: "like-post", id: post.id }, { returnTo });
 			return;
 		}
 		const before = { liked, likeCount };

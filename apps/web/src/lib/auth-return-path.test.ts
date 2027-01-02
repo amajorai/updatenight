@@ -103,6 +103,13 @@ describe("authDialogReturnPath", () => {
 		expect(authDialogReturnPath(["/cart", "/news"], "/tools")).toBe("/cart");
 	});
 
+	it("keeps the whole query of the page that asked, in the dialog too", () => {
+		const page = "/confirm-email?token=a.b-c%2Bd%3D&from=mail";
+		expect(authReturnPath(page)).toBe(page);
+		expect(authDialogReturnPath(page, "/tools")).toBe(page);
+		expect(authDialogReturnPath(undefined, page)).toBe(page);
+	});
+
 	it("does not go back to a sign in page", () => {
 		for (const page of [
 			"/login",

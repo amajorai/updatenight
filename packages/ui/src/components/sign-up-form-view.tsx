@@ -52,7 +52,7 @@ export function SignUpFormView({
 			{...frame}
 			onSubmit={() => form.handleSubmit()}
 			switchLabel="Sign in"
-			switchPrompt="Already have an account?"
+			switchPrompt="Have an account?"
 		>
 			<form.Field name="name" validators={liveCheck(fields.name)}>
 				{(field) => (

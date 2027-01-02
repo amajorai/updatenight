@@ -4,6 +4,7 @@ import type { CommunityPost } from "@updatenight/types";
 import { useRouter } from "next/navigation";
 import { useCallback, useRef, useState } from "react";
 import { toast } from "sonner";
+import { useAccountFirst } from "@/src/hooks/use-account-first";
 import { apiPost } from "@/src/lib/api";
 import { ApiError, problemText } from "@/src/lib/api-error";
 import {
@@ -18,7 +19,7 @@ import {
 	type PendingPhoto,
 } from "../community/post-photos/photo-rules";
 import { usePostPhotos } from "../community/post-photos/use-post-photos";
-import { loginHref, type ReplyTo } from "../community/thread/thread-model";
+import type { ReplyTo } from "../community/thread/thread-model";
 import { restAfterSend } from "./composer-model";
 import { crossPostTo } from "./cross-post-choice";
 
@@ -124,7 +125,8 @@ function showSent(answer: SentAnswer, reply: boolean) {
 function showSendError(
 	error: unknown,
 	reply: boolean,
-	router: ReturnType<typeof useRouter>
+	router: ReturnType<typeof useRouter>,
+	accountFirst: ReturnType<typeof useAccountFirst>
 ) {
 	if (error instanceof ApiError && error.status === HTTP_NO_PROFILE) {
 		toast.error(
@@ -136,7 +138,7 @@ function showSendError(
 		return;
 	}
 	if (error instanceof ApiError && error.status === HTTP_UNAUTHORIZED) {
-		router.push(loginHref(window.location.pathname));
+		accountFirst({ do: "write" }, { page: "login" });
 		return;
 	}
 	toast.error(
@@ -153,6 +155,7 @@ function showSendError(
  * uploading, a public profile to post, and signing in on a lapsed session.
  */
 export function useComposeForm() {
+	const accountFirst = useAccountFirst();
 	const router = useRouter();
 	const [draft, setDraft] = useState(EMPTY_DRAFT);
 	const [saving, setSaving] = useState(false);
@@ -226,7 +229,7 @@ export function useComposeForm() {
 			showSent(answer, reply);
 			return { left, post: answer.post ?? null };
 		} catch (error) {
-			showSendError(error, reply, router);
+			showSendError(error, reply, router, accountFirst);
 			return null;
 		} finally {
 			setSaving(false);

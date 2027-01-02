@@ -8,24 +8,24 @@ import {
 import { cn } from "@updatenight/ui/lib/utils";
 import { BarChart3, Check, Plus } from "lucide-react";
 import Link from "next/link";
-import { useRouter } from "next/navigation";
 import { useEffect, useRef, useState } from "react";
 import { toast } from "sonner";
 import { forgetKeptPagesAction } from "@/src/actions/kept-pages";
-import { loginHref } from "@/src/components/community/thread/thread-model";
 import {
 	PRIMARY_ACTION,
 	SECONDARY_ACTION,
 } from "@/src/components/gallery/gallery-classes";
+import { useAccountFirst } from "@/src/hooks/use-account-first";
 import { apiDelete, apiGet, apiPut } from "@/src/lib/api";
 import { ApiError } from "@/src/lib/api-error";
 import {
+	FOLLOWED_EVENT,
 	followApiPath,
 	followersLabel,
 	followersPath,
 	followingLabel,
 	followingPath,
-	followPagePath,
+	followNewsFor,
 	followStatsPath,
 	optimisticFollow,
 } from "@/src/lib/follows";
@@ -36,13 +36,6 @@ import { TopicDaily } from "./topic-daily";
 const COUNT_LINK =
 	"text-foreground/60 tabular-nums underline-offset-4 outline-none transition-colors hover:text-foreground hover:underline focus-visible:underline";
 
-/** Where signing in leads back to. A category has several pages. */
-function returnPath(kind: FollowTargetKind, targetKey: string): string {
-	return isFollowTopicKind(kind)
-		? `${window.location.pathname}${window.location.search}`
-		: followPagePath(kind, targetKey);
-}
-
 const failureText = (error: unknown) =>
 	error instanceof ApiError && error.status === 429
 		? "Too many follows for now. Try again in a while."
@@ -51,12 +44,13 @@ const failureText = (error: unknown) =>
 /**
  * One follow, for every Follow button: its state as the viewer sees it, and
  * the press that changes it at once and puts it back when the server says
- * no. A visitor is sent to sign in.
+ * no. A visitor signs up first, and the follow is saved after.
  */
 export function useFollow({
 	initial,
 	known = false,
 	kind,
+	name,
 	onSaved,
 	signedInHint,
 	targetKey,
@@ -66,14 +60,16 @@ export function useFollow({
 	/** `initial` is the viewer's own state: do not read it again. */
 	known?: boolean;
 	kind: FollowTargetKind;
+	/** What a visitor is asked to follow, when its key does not say it. */
+	name?: string;
 	/** After the server has saved a press. */
 	onSaved?: () => void;
 	signedInHint: boolean;
 	/** The handle of a person, the slug of a publisher, or a topic's key. */
 	targetKey: string;
 }) {
-	const router = useRouter();
-	const { signedIn } = useViewer(signedInHint);
+	const accountFirst = useAccountFirst();
+	const { signedIn, viewer } = useViewer(signedInHint);
 	const [state, setState] = useState<FollowState | null>(initial);
 	const [busy, setBusy] = useState(false);
 	// A read that started before a press says nothing about after it.
@@ -102,13 +98,26 @@ export function useFollow({
 		};
 	}, [known, path, signedIn]);
 
+	// Followed from elsewhere on the page, or right after signing up.
+	useEffect(() => {
+		const hear = (event: Event) => {
+			const news = followNewsFor(event, path);
+			if (news) {
+				presses.current += 1;
+				setState(news);
+			}
+		};
+		window.addEventListener(FOLLOWED_EVENT, hear);
+		return () => window.removeEventListener(FOLLOWED_EVENT, hear);
+	}, [path]);
+
 	async function toggle() {
 		if (!state || busy) {
 			return;
 		}
-		const returnTo = returnPath(kind, targetKey);
+		const action = { do: "follow", key: targetKey, kind, name } as const;
 		if (!signedIn) {
-			router.push(loginHref(returnTo));
+			accountFirst(action);
 			return;
 		}
 		const before = state;
@@ -128,7 +137,9 @@ export function useFollow({
 		} catch (error) {
 			setState(before);
 			if (error instanceof ApiError && error.status === 401) {
-				router.push(loginHref(returnTo));
+				// A member signs in again; a visitor pressed before the session
+				// was read.
+				accountFirst(action, { page: viewer ? "login" : "signup" });
 				return;
 			}
 			toast.error(failureText(error));
@@ -147,14 +158,15 @@ export function forgetLists() {
 
 /**
  * The Follow button of the page of a person, a publisher or a topic with its
- * follower (and, for a person, following) counts. A visitor is sent to sign
- * in. The owner sees a Stats link in place of the button, and the follower of
+ * follower (and, for a person, following) counts. A visitor signs up
+ * first. The owner sees a Stats link in place of the button, and the follower of
  * a topic the switch for its daily summary.
  */
 export function FollowBar({
 	className,
 	initial,
 	kind,
+	name,
 	signedInHint,
 	targetKey,
 }: {
@@ -162,6 +174,8 @@ export function FollowBar({
 	/** The state the page was rendered with, null when it could not load. */
 	initial: FollowState | null;
 	kind: FollowTargetKind;
+	/** The name of a publisher, for the sign-up page. */
+	name?: string;
 	signedInHint: boolean;
 	/** The handle of a person, the slug of a publisher, or a topic's key. */
 	targetKey: string;
@@ -169,6 +183,7 @@ export function FollowBar({
 	const { busy, state, toggle } = useFollow({
 		initial,
 		kind,
+		name,
 		onSaved: forgetLists,
 		signedInHint,
 		targetKey,

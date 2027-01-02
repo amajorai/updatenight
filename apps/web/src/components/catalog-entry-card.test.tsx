@@ -1,8 +1,17 @@
-import { describe, expect, test } from "bun:test";
+import { describe, expect, mock, test } from "bun:test";
 import type { EntryCardLayout } from "@updatenight/ui/components/entry-card";
 import { renderToStaticMarkup } from "react-dom/server";
-import { CatalogEntryCard } from "@/src/components/catalog-entry-card";
 import { type DiscoveryEntry, entryMaker } from "@/src/lib/catalog-entry";
+
+// The Save button leads a visitor to the sign-up page.
+const navigation = await import("next/navigation");
+mock.module("next/navigation", () => ({
+	...navigation,
+	useRouter: () => ({ push: () => undefined }),
+}));
+const { CatalogEntryCard } = await import(
+	"@/src/components/catalog-entry-card"
+);
 
 const TOOL: DiscoveryEntry = {
 	_id: "e1",

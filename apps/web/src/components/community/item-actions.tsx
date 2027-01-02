@@ -1,8 +1,8 @@
 "use client";
 
-import { useRouter } from "next/navigation";
 import type { ReactNode } from "react";
 import { toast } from "sonner";
+import { useAccountFirst } from "@/src/hooks/use-account-first";
 import { ApiError, problemText } from "@/src/lib/api-error";
 import { recordSignal } from "@/src/lib/for-you-signals";
 import {
@@ -20,7 +20,7 @@ import type { ShareSubject } from "@/src/lib/share/captions";
 import { ActionRow } from "./thread/action-row";
 import { ItemSaveButton } from "./thread/item-save-button";
 import { ItemShareButton, ReplyLink } from "./thread/post-actions";
-import { loginHref, REPLIES_ID } from "./thread/thread-model";
+import { REPLIES_ID } from "./thread/thread-model";
 
 /**
  * The buttons of a news story or a catalog entry, the same as on a post: the
@@ -42,7 +42,7 @@ export function ItemActions({
 	/** The item's own page, where its replies are. */
 	href: string;
 	id: string;
-	/** Where a visitor comes back to after signing in to like. */
+	/** The page this stands on, with the #hash a visitor comes back to. */
 	returnTo?: string;
 	/** The save button of an entry. */
 	save?: ReactNode;
@@ -50,7 +50,7 @@ export function ItemActions({
 	share?: ShareSubject;
 	type: ReactionItemType;
 }) {
-	const router = useRouter();
+	const accountFirst = useAccountFirst();
 	const key = itemReactionKey(type, id);
 	const summary = useItemReaction(type, id);
 	const liked = summary?.liked ?? false;
@@ -59,9 +59,12 @@ export function ItemActions({
 	const replyCount = sentCount ?? summary?.replyCount;
 	const onScreen = useCountsOnScreen(key);
 
+	const signUpToLike = () =>
+		accountFirst({ do: "like-item", id, type }, { returnTo });
+
 	async function toggleLike() {
 		if (!authenticated) {
-			router.push(loginHref(returnTo));
+			signUpToLike();
 			return;
 		}
 		// The heart answers the tap at once; the server's count settles it.
@@ -83,7 +86,7 @@ export function ItemActions({
 		} catch (error) {
 			// The session ended, or was not known yet at the tap.
 			if (error instanceof ApiError && error.status === 401) {
-				router.push(loginHref(returnTo));
+				signUpToLike();
 				return;
 			}
 			toast.error(problemText(error, "Could not save your like. Try again."));

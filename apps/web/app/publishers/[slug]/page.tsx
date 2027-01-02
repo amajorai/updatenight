@@ -193,6 +193,7 @@ export default async function PublisherPage({ params, searchParams }: Props) {
 							className="mt-5"
 							initial={follows}
 							kind="publisher"
+							name={publisher.name}
 							signedInHint={signedInHint}
 							targetKey={publisher.slug}
 						/>

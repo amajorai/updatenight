@@ -25,7 +25,7 @@ export function StepActions({
 	/** Picks so far, over all steps. */
 	count: number;
 	disabled: boolean;
-	/** Other words for the main action, when the step saves something. */
+	/** Other words for the main action, when the step saves something or leads elsewhere. */
 	label?: string;
 	/** The last step opens the feed. */
 	last: boolean;

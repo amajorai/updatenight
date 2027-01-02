@@ -443,8 +443,8 @@ export const scenes = [
 				.getByRole("button", { name: /^Like/ })
 				.first()
 				.click();
-			await page.waitForURL(/login/);
-			await shot("visitor-2-sign-in");
+			await page.waitForURL(/signup/);
+			await shot("visitor-2-sign-up");
 			await page.goBack();
 			await page.waitForURL(new RegExp(`/news/${site.imports.story}`));
 			await shot("visitor-3-back");

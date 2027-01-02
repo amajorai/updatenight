@@ -84,6 +84,20 @@ describe("the profile step", () => {
 		expect(html).toContain(">Show my feed</button>");
 	});
 
+	test("finishes when what was pressed before waits on another page", () => {
+		const back = renderToStaticMarkup(
+			<ImportStep
+				goesBack
+				heading={null}
+				importer={{ defaultHandle: "ada", defaultName: "Ada", profile: null }}
+				leaving={false}
+				onDone={noop}
+			/>
+		);
+		expect(back).toContain(">Finish</button>");
+		expect(back).not.toContain("Show my feed");
+	});
+
 	test("says nothing of a resume before the server says it is on", () => {
 		expect(html.toLowerCase()).not.toContain("resume");
 	});

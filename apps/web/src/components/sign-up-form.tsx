@@ -4,57 +4,67 @@ import { SignUpFormView } from "@updatenight/ui/components/sign-up-form-view";
 import { emailAuthCallbacks } from "@updatenight/ui/lib/email-auth-callbacks";
 import { sonnerNotifier } from "@updatenight/ui/lib/sonner-notifier";
 import { authPageHref, useAuthPage } from "@/src/hooks/use-auth-page";
-import { useSignInProvider } from "@/src/hooks/use-sign-in-provider";
 import { authClient } from "@/src/lib/auth-client";
 import { authRequestError } from "@/src/lib/auth-errors";
 import { purgeUserData } from "@/src/lib/offline/messages";
 import { requireConnection } from "@/src/lib/offline/use-online";
+import { pendingActionCopy } from "@/src/lib/pending-action-copy";
 import { ONBOARDING_PATH } from "@/src/lib/self-library";
 import { noteSignUpStarted } from "@/src/lib/sign-up-events";
 import { captchaFetchOptions } from "@/src/lib/turnstile";
 import { AuthLink } from "./auth-dialog";
 import { AuthErrorNotice } from "./auth-error-notice";
 import { BarePageHeader } from "./bare-page-header";
-import { GitHubSignInButton } from "./github-sign-in-button";
 import { ConsentLine } from "./legal/consent-line";
 import { ConnectionNotice } from "./offline/offline-indicator";
+import { SocialSignIn } from "./social-sign-in";
 import { useTurnstile } from "./turnstile-widget";
 
-/** Web signup form: shared view, Better Auth calls, offline guard, GitHub sign in. */
+/**
+ * Web signup form: shared view, Better Auth calls, offline guard, social sign
+ * in. After a press that needs an account it says what the account gives for
+ * that.
+ */
 export default function SignUpForm() {
 	const {
+		action,
 		inDialog,
 		online,
 		pending,
+		providers,
 		redirect,
 		returnPath: asked,
 	} = useAuthPage();
-	// A new account picks what it loves first, unless a page sent it here.
-	const returnPath = redirect ? asked : ONBOARDING_PATH;
-	// Shown only when the server registers GitHub, so it never ends in
-	// "Provider not found".
-	const github = useSignInProvider("github");
+	// A new account picks what it loves first, unless a page sent it here. What
+	// was pressed on that page waits until the picking is done.
+	const returnPath = redirect && !action ? asked : ONBOARDING_PATH;
 	// Cloudflare Turnstile; nothing in a build without a site key.
 	const captcha = useTurnstile();
 
 	return (
 		<SignUpFormView
 			alternative={
-				github ? (
-					<GitHubSignInButton
-						errorMessage="Unable to continue with GitHub"
+				providers.length > 0 && (
+					<SocialSignIn
 						errorPage="/signup"
+						newAccountPath={action ? ONBOARDING_PATH : undefined}
 						online={online}
-						onStart={() => noteSignUpStarted("github")}
-						returnPath={returnPath}
+						onStart={noteSignUpStarted}
+						providers={providers}
+						// Somebody who has an account goes straight back.
+						returnPath={action ? asked : returnPath}
 					/>
-				) : undefined
+				)
 			}
 			captcha={captcha.widget}
 			consent={<ConsentLine action="creating an account" />}
 			header={
 				<BarePageHeader
-					subtitle="Post your progress. Meet the people who care."
+					subtitle={
+						action
+							? pendingActionCopy(action).offer
+							: "Post your progress. Meet the people who care."
+					}
 					title="Create account"
 				/>
 			}

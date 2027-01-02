@@ -31,24 +31,35 @@ export function resetSignInProviders(): void {
 	request = null;
 }
 
+/** The form does not wait longer than this for the list. */
+const WAIT_MS = 2000;
+
 /**
- * True once the server says it registers `provider`. False while asking and
- * when it does not, so the button for it is simply not shown.
+ * The providers the server registers, null while asking. The form waits for
+ * the answer, so its buttons do not push the fields down once it shows; a
+ * server that is slow to say leaves the email form.
  */
-export function useSignInProvider(provider: SocialProviderId): boolean {
-	const [enabled, setEnabled] = useState(false);
+export function useSignInProviders(): readonly SocialProviderId[] | null {
+	const [providers, setProviders] = useState<
+		readonly SocialProviderId[] | null
+	>(null);
 
 	useEffect(() => {
 		let current = true;
-		loadSignInProviders().then((providers) => {
+		loadSignInProviders().then((answer) => {
 			if (current) {
-				setEnabled(providers.includes(provider));
+				setProviders(answer);
 			}
 		});
+		const waited = window.setTimeout(
+			() => setProviders((now) => now ?? []),
+			WAIT_MS
+		);
 		return () => {
 			current = false;
+			window.clearTimeout(waited);
 		};
-	}, [provider]);
+	}, []);
 
-	return enabled;
+	return providers;
 }

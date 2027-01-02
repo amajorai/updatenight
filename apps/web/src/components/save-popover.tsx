@@ -19,6 +19,7 @@ import {
 	updateSaveCollections,
 } from "@/src/actions/save-actions";
 import { SaveMark } from "@/src/components/motion/save-mark";
+import { useAccountToSave } from "@/src/components/save-popover-account";
 import {
 	type CollectionItem,
 	NewFolderButton,
@@ -32,6 +33,7 @@ import {
 	getSavePopoverTitle,
 	saveButtonNames,
 } from "@/src/components/save-popover-messages";
+import { BUTTON_SIZE, ICON_SIZE } from "@/src/components/save-popover-sizes";
 import {
 	knownSaveStatus,
 	showPendingSave,
@@ -65,19 +67,6 @@ interface SavePopoverProps {
 	/** "row" stands in the action row of a feed row, like the heart there. */
 	size?: "sm" | "md" | "row";
 }
-
-const ICON_CLASS = { md: "size-5", row: "size-[22px]", sm: "size-4" };
-
-/**
- * The button's size, with at least 44px to tap on a touch screen. In a card
- * the area grows mostly to the left and up, so the menu beside it keeps its
- * own taps.
- */
-const SIZE_CLASS = {
-	md: "relative size-10 pointer-coarse:after:absolute pointer-coarse:after:-inset-0.5",
-	row: "size-9 rounded-full text-foreground pointer-coarse:size-11",
-	sm: "relative size-8 pointer-coarse:after:absolute pointer-coarse:after:-inset-y-1.5 pointer-coarse:after:-right-0.5 pointer-coarse:after:-left-2.5",
-};
 
 // biome-ignore lint/complexity/noExcessiveCognitiveComplexity: Coordinates async save, folder, and popover state; persistence and rollback are covered by separate tests.
 export function SavePopover({
@@ -126,6 +115,7 @@ export function SavePopover({
 	const [pendingSync, setPendingSync] = useState<OutboxKind | null>(null);
 	const hadPending = useRef(false);
 	const online = useOnline();
+	const { keepForSignIn, signUpFirst } = useAccountToSave(entryId, name);
 
 	useEffect(() => {
 		if (newFolderMode) {
@@ -231,8 +221,8 @@ export function SavePopover({
 		setSaveError(savedEntryProblem(status) ?? stillSaved);
 	};
 
-	/** Saves the entry on the server, or keeps the save for later. */
-	const saveNow = async () => {
+	/** Saves the entry now or later. True when an account has to come first. */
+	const saveNow = async (): Promise<boolean> => {
 		setLoading(true);
 		try {
 			const [saveResult, colsResult] = await Promise.all([
@@ -242,7 +232,12 @@ export function SavePopover({
 			if (saveResult.error === "offline") {
 				// The request found no connection: keep the save for later.
 				await saveForLater("save");
-				return;
+				return false;
+			}
+			if (saveResult.error === "sign-in") {
+				setSaved(false);
+				signUpFirst();
+				return true;
 			}
 			setSaved(saveResult.saved);
 			setSaveId(saveResult.saveId);
@@ -261,6 +256,7 @@ export function SavePopover({
 		} finally {
 			setLoading(false);
 		}
+		return false;
 	};
 
 	const handleOpenChange = async (next: boolean) => {
@@ -285,8 +281,8 @@ export function SavePopover({
 		setSaves((count) => count + 1);
 		if (isOfflineNow()) {
 			await saveForLater("save");
-		} else {
-			await saveNow();
+		} else if (await saveNow()) {
+			return;
 		}
 		setOpen(true);
 	};
@@ -406,7 +402,7 @@ export function SavePopover({
 					saved
 						? "text-foreground hover:bg-foreground/10"
 						: "text-muted-foreground hover:bg-foreground/10 hover:text-foreground",
-					SIZE_CLASS[size],
+					BUTTON_SIZE[size],
 					loading && "cursor-wait opacity-70",
 					className
 				)}
@@ -414,7 +410,7 @@ export function SavePopover({
 				disabled={loading}
 				onClick={(e) => e.stopPropagation()}
 			>
-				<SaveMark className={ICON_CLASS[size]} saved={saved} saves={saves} />
+				<SaveMark className={ICON_SIZE[size]} saved={saved} saves={saves} />
 			</PopoverDrawerTrigger>
 
 			<PopoverDrawerContent
@@ -488,7 +484,10 @@ export function SavePopover({
 				{!saved && (
 					<NotSaved
 						error={saveError}
-						onLeave={() => setOpen(false)}
+						onLeave={() => {
+							setOpen(false);
+							keepForSignIn(saveError);
+						}}
 						onSaveAgain={saveNow}
 						saving={loading}
 					/>

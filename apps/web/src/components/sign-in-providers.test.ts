@@ -7,8 +7,8 @@ import { SOCIAL_PROVIDER_IDS } from "@updatenight/auth/social-providers";
 // A sign-in button that names a provider the server cannot register ends in
 // "Provider not found" (live on 9 Dec 2026). These tests fail the build when
 // any client asks Better Auth for a provider id the server does not know, and
-// when the login or signup page shows the GitHub button without asking the
-// server whether GitHub is set up.
+// when the login or signup page shows a social button without asking the
+// server whether it is set up.
 
 const ROOT = fileURLToPath(new URL("../../../../", import.meta.url));
 const SOURCE = /\.(ts|tsx|js|jsx|mjs)$/;
@@ -41,8 +41,8 @@ function sourceFiles(): string[] {
 
 const SOCIAL_CALL = "signIn.social(";
 const PROVIDER_OPTION = /provider:\s*["'`]([^"'`]+)["'`]/g;
-// The GitHub button sits behind the answer of the server.
-const GITHUB_BUTTON_GATE = /github \? \(\s*<GitHubSignInButton/;
+// The buttons sit behind the answer of the server.
+const BUTTONS_GATE = /providers\.length > 0 && \(\s*<SocialSignIn\b/;
 
 /**
  * The text of one call, from its name to the bracket that closes it. Brackets
@@ -118,21 +118,23 @@ describe("reading the provider of a sign-in call", () => {
 describe("sign-in buttons", () => {
 	it("only name providers the server can register", () => {
 		const used = socialProvidersUsed();
-		// The GitHub button is one of them, so this test cannot pass empty.
-		expect(used.map((u) => u.provider)).toContain("github");
+		// These two are among them, so this test cannot pass empty.
+		expect(used.map((u) => u.provider)).toEqual(
+			expect.arrayContaining(["github", "google"])
+		);
 		const known: readonly string[] = SOCIAL_PROVIDER_IDS;
 		const unknown = used.filter((u) => !known.includes(u.provider));
 		expect(unknown).toEqual([]);
 	});
 
-	it("show GitHub on login and signup only after the server lists it", () => {
+	it("show on login and signup only after the server lists them", () => {
 		for (const form of ["sign-in-form.tsx", "sign-up-form.tsx"]) {
 			const text = readFileSync(
 				join(ROOT, "apps/web/src/components", form),
 				"utf8"
 			);
-			expect(text).toContain('useSignInProvider("github")');
-			expect(text).toMatch(GITHUB_BUTTON_GATE);
+			expect(text).toMatch(BUTTONS_GATE);
+			expect(text).not.toContain("SignInButton");
 		}
 	});
 });

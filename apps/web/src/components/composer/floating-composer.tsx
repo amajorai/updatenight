@@ -42,7 +42,7 @@ import {
 import { EASE, RestingPill, SearchBox, SURFACE } from "./dock-parts";
 import { DraftBar } from "./draft-bar";
 import { ModeRow } from "./mode-row";
-import { PostPanel, SignInPanel } from "./post-panel";
+import { PostPanel, SignUpPanel } from "./post-panel";
 import { SearchPanel, searchOptionId } from "./search-panel";
 import { isSizeKey, SizeButtons } from "./size-buttons";
 import { useComposeForm } from "./use-compose-form";
@@ -50,6 +50,7 @@ import { useComposerFrame } from "./use-composer-frame";
 import { useDockCalls } from "./use-dock-calls";
 import { useDockDraft } from "./use-dock-draft";
 import { useDockSearch } from "./use-dock-search";
+import { signUpToWrite, useSignedUpCall } from "./use-signed-up-call";
 
 // Only signed-in people get the moving shell, so visitors do not download the
 // animation library it needs.
@@ -84,7 +85,7 @@ export function FloatingComposer({
 	place: DockPlace;
 	/** The viewer's projects, to attach to a post; fetched when not given. */
 	projects?: ShowcaseProject[];
-	/** The page to come back to after signing in. */
+	/** The page to come back to after signing up or in. */
 	returnTo: string;
 	viewer: ComposerViewer | null;
 }) {
@@ -147,6 +148,7 @@ export function FloatingComposer({
 	}, [pendingInsert, draft.ready, replaceText, show]);
 
 	useDockCalls({ draft, openIn, place, returnTo, viewer });
+	useSignedUpCall({ draft, openIn, place, viewer });
 
 	function switchMode(next: DockMode) {
 		if (next === mode) {
@@ -290,13 +292,11 @@ export function FloatingComposer({
 		}
 	}
 
-	const signInHref = loginHref(returnTo);
+	const signUp = signUpToWrite(place, returnTo);
 
 	function postTab() {
 		if (!viewer) {
-			return (
-				<SignInPanel listId={listId} prompt={prompt} signInHref={signInHref} />
-			);
+			return <SignUpPanel listId={listId} prompt={prompt} {...signUp} />;
 		}
 		return (
 			<PostPanel
@@ -342,7 +342,7 @@ export function FloatingComposer({
 				onFocusBox={focusBox}
 				onFold={() => close("pill")}
 				onHeldChange={hold("drafts")}
-				signInHref={signInHref}
+				signInHref={loginHref(returnTo)}
 			/>
 		) : null;
 	}
@@ -442,8 +442,8 @@ export function FloatingComposer({
 				onOpen={() => openIn(mode)}
 				pillRef={frame.pill}
 				prompt={prompt}
-				signInHref={signInHref}
 				viewer={viewer}
+				{...signUp}
 			/>
 		);
 	}

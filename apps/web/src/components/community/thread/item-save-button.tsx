@@ -2,11 +2,11 @@
 
 import { buttonVariants } from "@updatenight/ui/components/button";
 import { cn } from "@updatenight/ui/lib/utils";
-import { useRouter } from "next/navigation";
 import { useEffect, useState } from "react";
 import { toast } from "sonner";
 import { forgetKeptPagesAction } from "@/src/actions/kept-pages";
 import { SaveMark } from "@/src/components/motion/save-mark";
+import { useAccountFirst } from "@/src/hooks/use-account-first";
 import { ApiError, problemText } from "@/src/lib/api-error";
 import {
 	itemSaveKey,
@@ -18,12 +18,11 @@ import { itemSaves, useLiveState } from "@/src/lib/live-state";
 import { withKeys } from "@/src/lib/shortcuts/list";
 import { useViewer } from "@/src/lib/use-viewer";
 import { ACTION_ICON, POST_ACTION } from "./post-actions";
-import { loginHref } from "./thread-model";
 
 /**
  * Save on a post, an article or a news story: the bookmark fills at once, and
  * the thing is in the Library. Tools have folders, so theirs is SavePopover.
- * A visitor is sent to sign in, back to `returnTo`.
+ * A visitor signs up first, and it is saved after.
  */
 export function ItemSaveButton({
 	authenticated,
@@ -39,7 +38,7 @@ export function ItemSaveButton({
 	returnTo: string;
 	type: SaveableType;
 }) {
-	const router = useRouter();
+	const accountFirst = useAccountFirst();
 	const key = itemSaveKey(type, id);
 	const saved = useLiveState(itemSaves, key) ?? false;
 	const [saves, setSaves] = useState(0);
@@ -52,9 +51,12 @@ export function ItemSaveButton({
 		}
 	}, [key, signedIn]);
 
+	const signUpToSave = () =>
+		accountFirst({ do: "save-item", id, type }, { returnTo });
+
 	async function toggle() {
 		if (!authenticated) {
-			router.push(loginHref(returnTo));
+			signUpToSave();
 			return;
 		}
 		if (!saved) {
@@ -67,7 +69,7 @@ export function ItemSaveButton({
 		} catch (error) {
 			// The session ended, or was not known yet at the tap.
 			if (error instanceof ApiError && error.status === 401) {
-				router.push(loginHref(returnTo));
+				signUpToSave();
 				return;
 			}
 			toast.error(

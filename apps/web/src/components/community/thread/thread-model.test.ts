@@ -14,6 +14,7 @@ import {
 	replyRequestOf,
 	replyViewHref,
 	replyViewOfSearch,
+	signUpHref,
 	withNextPage,
 	withSentReplies,
 } from "./thread-model";
@@ -51,6 +52,18 @@ describe("paths", () => {
 
 	test("signing in comes back to the page", () => {
 		expect(loginHref("/posts/abc")).toBe("/login?redirect=%2Fposts%2Fabc");
+		expect(signUpHref("/news?page=2")).toBe(
+			"/signup?redirect=%2Fnews%3Fpage%3D2"
+		);
+	});
+
+	test("a page address with its own query comes back whole", () => {
+		const page = "/confirm-email?token=a.b-c%2Bd%3D&from=mail";
+		for (const href of [loginHref(page), signUpHref(page)]) {
+			const { searchParams } = new URL(href, "https://updatenight.com");
+			expect([...searchParams.keys()]).toEqual(["redirect"]);
+			expect(searchParams.get("redirect")).toBe(page);
+		}
 	});
 });
 

@@ -5,26 +5,25 @@ import { emailAuthCallbacks } from "@updatenight/ui/lib/email-auth-callbacks";
 import { sonnerNotifier } from "@updatenight/ui/lib/sonner-notifier";
 import { useState } from "react";
 import { authPageHref, useAuthPage } from "@/src/hooks/use-auth-page";
-import { useSignInProvider } from "@/src/hooks/use-sign-in-provider";
 import { authClient } from "@/src/lib/auth-client";
 import { authRequestError } from "@/src/lib/auth-errors";
 import { purgeUserData } from "@/src/lib/offline/messages";
 import { requireConnection } from "@/src/lib/offline/use-online";
+import { pendingActionCopy } from "@/src/lib/pending-action-copy";
+import { ONBOARDING_PATH } from "@/src/lib/self-library";
 import { captchaFetchOptions, withCheckToken } from "@/src/lib/turnstile";
 import { AuthLink } from "./auth-dialog";
 import { AuthErrorNotice } from "./auth-error-notice";
 import { BarePageHeader } from "./bare-page-header";
-import { GitHubSignInButton } from "./github-sign-in-button";
 import { ConnectionNotice } from "./offline/offline-indicator";
+import { SocialSignIn } from "./social-sign-in";
 import { useTurnstile } from "./turnstile-widget";
 import { SignInSecondStep } from "./two-step/sign-in-second-step";
 
-/** Web login form: shared view, Better Auth calls, offline guard, GitHub sign in. */
+/** Web login form: shared view, Better Auth calls, offline guard, social sign in. */
 export default function SignInForm() {
-	const { inDialog, online, pending, redirect, returnPath } = useAuthPage();
-	// Shown only when the server registers GitHub, so it never ends in
-	// "Provider not found".
-	const github = useSignInProvider("github");
+	const { action, inDialog, online, pending, providers, redirect, returnPath } =
+		useAuthPage();
 	// Cloudflare Turnstile; nothing in a build without a site key.
 	const captcha = useTurnstile();
 	// The password was right and the account has an authenticator app.
@@ -52,14 +51,15 @@ export default function SignInForm() {
 	return (
 		<SignInFormView
 			alternative={
-				github ? (
-					<GitHubSignInButton
-						errorMessage="Unable to sign in with GitHub"
+				providers.length > 0 && (
+					<SocialSignIn
 						errorPage="/login"
+						newAccountPath={action ? ONBOARDING_PATH : undefined}
 						online={online}
+						providers={providers}
 						returnPath={returnPath}
 					/>
-				) : undefined
+				)
 			}
 			captcha={captcha.widget}
 			footnote={
@@ -72,7 +72,11 @@ export default function SignInForm() {
 			}
 			header={
 				<BarePageHeader
-					subtitle="Discover what builders are shipping, and share your own."
+					subtitle={
+						action
+							? pendingActionCopy(action).offer
+							: "Discover what builders are shipping, and share your own."
+					}
 					title="Welcome back"
 				/>
 			}

@@ -7,6 +7,7 @@ import { NuqsAdapter } from "nuqs/adapters/next/app";
 import type { ReactNode } from "react";
 import { CatalogCartProvider } from "@/src/components/catalog-cart-provider";
 import { OfflineRuntime } from "@/src/components/offline/offline-runtime";
+import { PendingActionRunner } from "@/src/components/pending-action/pending-action-runner";
 import { QueryProvider } from "@/src/components/query-provider";
 import { ThemeCookieSync } from "@/src/components/theme-cookie-sync";
 import { ClientErrorListener } from "@/src/components/trace/client-error-listener";
@@ -37,6 +38,8 @@ export function Providers({
 						<CatalogCartProvider>
 							<TooltipProvider>{children}</TooltipProvider>
 							<OfflineRuntime enabled={offlineEnabled} />
+							{/* Finishes what was pressed before signing in. */}
+							<PendingActionRunner />
 						</CatalogCartProvider>
 					</TimeZoneProvider>
 				</ThemeProvider>
