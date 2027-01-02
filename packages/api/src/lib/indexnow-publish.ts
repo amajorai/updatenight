@@ -15,6 +15,44 @@ interface PublishedEntryDoc {
 	slug: string;
 }
 
+/** The public addresses of these entries, without the unpublished ones. */
+export async function entryPageUrls(
+	ids: readonly string[],
+	base: string
+): Promise<string[]> {
+	const { Entry } = await import("@updatenight/db");
+	const entries = await Entry.find({
+		_id: { $in: ids },
+		status: "published",
+	})
+		.select("kind slug componentLibrarySlug componentSlug")
+		.lean<PublishedEntryDoc[]>();
+	return entries.flatMap((entry) => {
+		const item = entrySitemapPath(entry);
+		return item ? [`${base}${item.path}`] : [];
+	});
+}
+
+/** The public addresses of these stories, after the news page itself. */
+export async function newsPageUrls(
+	ids: readonly string[],
+	base: string
+): Promise<string[]> {
+	const { News } = await import("@updatenight/db");
+	const stories = await News.find({
+		_id: { $in: ids },
+		status: "published",
+	})
+		.select("_id")
+		.lean<{ _id: unknown }[]>();
+	return stories.length === 0
+		? []
+		: [
+				`${base}/news`,
+				...stories.map((story) => `${base}${newsItemSitemapPath(story).path}`),
+			];
+}
+
 /** Ping the pages of entries that were just published or changed. */
 export async function notifyEntriesPublished(
 	ids: readonly string[]
@@ -23,19 +61,8 @@ export async function notifyEntriesPublished(
 		return;
 	}
 	try {
-		const { Entry } = await import("@updatenight/db");
-		const entries = await Entry.find({
-			_id: { $in: ids },
-			status: "published",
-		})
-			.select("kind slug componentLibrarySlug componentSlug")
-			.lean<PublishedEntryDoc[]>();
 		const base = serverSiteUrl();
-		const urls = entries.flatMap((entry) => {
-			const item = entrySitemapPath(entry);
-			return item ? [`${base}${item.path}`] : [];
-		});
-		await pingIndexNow(urls, { siteUrl: base });
+		await pingIndexNow(await entryPageUrls(ids, base), { siteUrl: base });
 	} catch (error) {
 		const message = error instanceof Error ? error.message : String(error);
 		console.error(`[indexnow] entry ping failed: ${message}`);
@@ -50,22 +77,8 @@ export async function notifyNewsPublished(
 		return;
 	}
 	try {
-		const { News } = await import("@updatenight/db");
-		const stories = await News.find({
-			_id: { $in: ids },
-			status: "published",
-		})
-			.select("_id")
-			.lean<{ _id: unknown }[]>();
-		if (stories.length === 0) {
-			return;
-		}
 		const base = serverSiteUrl();
-		const paths = stories.map((story) => newsItemSitemapPath(story).path);
-		await pingIndexNow(
-			["/news", ...paths].map((path) => `${base}${path}`),
-			{ siteUrl: base }
-		);
+		await pingIndexNow(await newsPageUrls(ids, base), { siteUrl: base });
 	} catch (error) {
 		const message = error instanceof Error ? error.message : String(error);
 		console.error(`[indexnow] news ping failed: ${message}`);

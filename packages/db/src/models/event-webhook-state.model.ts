@@ -2,7 +2,10 @@ import mongoose from "mongoose";
 
 const { Schema } = mongoose;
 
-/** Where the job that looks for newly published items has come to: one row. */
+/**
+ * Where a job that looks for newly published items has come to: one row per
+ * job (the event webhooks, the IndexNow sweep).
+ */
 const eventWebhookStateSchema = new Schema(
 	{
 		key: { type: String, required: true, unique: true },

@@ -191,6 +191,7 @@ export { startDomainRatingInServer } from "./lib/domain-rating/scheduler.ts";
 export { startDomainRecheckInServer } from "./lib/domain-recheck.ts";
 export { startEventWebhooksInServer } from "./lib/event-webhooks/scheduler.ts";
 export { startPhotoChecksInServer } from "./lib/hidden-photos-server.ts";
+export { startIndexNowInServer } from "./lib/indexnow-scheduler.ts";
 export { startInsightRollupInServer } from "./lib/insight-scheduler.ts";
 export { startNewsletterInServer } from "./lib/newsletter-scheduler.ts";
 export { startOutreachInServer } from "./lib/outreach/scheduler.ts";

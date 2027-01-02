@@ -9,6 +9,7 @@ import {
 } from "@/src/components/entry-page/entry-header";
 import { EntryPage } from "@/src/components/entry-page/entry-page";
 import { JsonLd } from "@/src/components/json-ld";
+import { DigestBlock } from "@/src/components/newsletter/digest-block";
 import { SavePopover } from "@/src/components/save-popover";
 import { EntryLinks } from "@/src/components/seo/entry-links";
 import { ListingShareExtras } from "@/src/components/share/listing-share-extras";
@@ -16,6 +17,7 @@ import { PageShare } from "@/src/components/share/page-share";
 import { ToolDetailClient } from "@/src/components/tool-detail-client";
 import { fetchEntryDetail } from "@/src/lib/fetch-entry-detail";
 import { catalogEntryJsonLd } from "@/src/lib/json-ld";
+import { isNewsletterPublic } from "@/src/lib/newsletter-public";
 import { serverSaveStatus } from "@/src/lib/save-status-server";
 import { entryMetadata } from "@/src/lib/seo/entry-metadata";
 import { entryShareSubject } from "@/src/lib/share/subjects";
@@ -103,6 +105,13 @@ export default async function ToolPage({
 				<Suspense fallback={null}>
 					<EntryLinks entry={entry} kind="tool" />
 				</Suspense>
+				{isNewsletterPublic() && (
+					<DigestBlock
+						className="mt-14"
+						source="entry-page"
+						title="Get the best new tools by email"
+					/>
+				)}
 				<ItemReplies
 					className="mt-14"
 					id={String(entry._id)}

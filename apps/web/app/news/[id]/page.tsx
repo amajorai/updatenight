@@ -15,6 +15,7 @@ import { CompiledArticle } from "@/src/components/news/compiled-article";
 import { GoogleFavoritesPrompt } from "@/src/components/news/google-favorites-prompt";
 import type { NewsStory } from "@/src/components/news/news-card";
 import { OutletLink, outletName } from "@/src/components/news/outlet-link";
+import { DigestBlock } from "@/src/components/newsletter/digest-block";
 import { curatedOrigin, OriginMark } from "@/src/components/origin-mark";
 import { TagLinks } from "@/src/components/tags/tag-links";
 import { TimeAgo } from "@/src/components/time-ago";
@@ -23,6 +24,7 @@ import { isNotFoundError } from "@/src/lib/api-error";
 import { compactCount } from "@/src/lib/home-rail-data";
 import { allStoryMedia } from "@/src/lib/media";
 import { newsItemPath, sourceHost, withRef } from "@/src/lib/news";
+import { isNewsletterPublic } from "@/src/lib/newsletter-public";
 import { buildMetadata, NEWS_ITEMS_INDEXABLE } from "@/src/lib/seo/metadata";
 import { newsItemJsonLd, storyImageUrls } from "@/src/lib/seo/news-article";
 import { serverFetch } from "@/src/lib/server-api";
@@ -230,6 +232,13 @@ export default async function NewsStoryPage({
 					type="news"
 				/>
 				<GoogleFavoritesPrompt className="mt-5" />
+				{isNewsletterPublic() && (
+					<DigestBlock
+						className="mt-5"
+						source="news-story"
+						title="Get stories like this by email"
+					/>
+				)}
 			</article>
 			<ItemReplies
 				className="mt-8 border-border border-t pt-6"

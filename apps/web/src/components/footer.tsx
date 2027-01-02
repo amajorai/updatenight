@@ -11,10 +11,13 @@ import { RequestToolDialog } from "./request-tool-dialog";
 
 const linkClass = FOOTER_LINK;
 
-/** The weekly digest signup, with a link to the past issues. */
+/**
+ * The weekly digest signup, with a link to the past issues. It makes way on a
+ * page that has the signup in its own text (newsletter/digest-block.tsx).
+ */
 function FooterDigest() {
 	return (
-		<div className="mt-8 max-w-md">
+		<div className="mt-8 max-w-md [body:has([data-digest-block])_&]:hidden">
 			<h2 className="font-medium text-[14.5px] text-foreground">
 				The weekly digest
 			</h2>

@@ -3,14 +3,13 @@ import type { EventWebhookEvent } from "@updatenight/types/event-webhooks";
 import mongoose from "mongoose";
 import type { DeliverStore, WebhookTarget } from "./deliver.ts";
 import { EVENT_FIELDS, type ItemKind, type StoredItem } from "./events.ts";
-import type { NewDelivery, ScanStore } from "./scan.ts";
+import type { NewDelivery, ScanState, ScanStore } from "./scan.ts";
 
 /**
  * The database side of the event webhook job. The database package loads on
  * first use, as in the other jobs; the scheduler opens the connection.
  */
 
-const STATE_KEY = "scan";
 /** Published nowhere on their own, so they are not sent on their own. */
 const KIND_FILTER = { kind: { $ne: "component" } } as const;
 
@@ -63,7 +62,47 @@ async function upsertDeliveries(rows: NewDelivery[], now: Date) {
 	return result.upsertedCount;
 }
 
+/** Where one scan has come to. `key` keeps the scans of two jobs apart. */
+export function scanStateStore(
+	key: string
+): Pick<ScanStore, "readState" | "saveState"> {
+	return {
+		readState: async (): Promise<ScanState | null> => {
+			const { EventWebhookState } = await import("@updatenight/db");
+			const row = await EventWebhookState.findOne({ key }).lean<{
+				cursor: Date;
+				waitingEntries?: string[];
+				waitingNews?: string[];
+			} | null>();
+			return row
+				? {
+						cursor: row.cursor,
+						waiting: {
+							entry: row.waitingEntries ?? [],
+							news: row.waitingNews ?? [],
+						},
+					}
+				: null;
+		},
+		saveState: async ({ cursor, waiting }) => {
+			const { EventWebhookState } = await import("@updatenight/db");
+			await EventWebhookState.updateOne(
+				{ key },
+				{
+					$set: {
+						cursor,
+						waitingEntries: waiting.entry,
+						waitingNews: waiting.news,
+					},
+				},
+				{ upsert: true }
+			);
+		},
+	};
+}
+
 export const scanStore: ScanStore = {
+	...scanStateStore("scan"),
 	activeWebhooks: async () => {
 		const { EventWebhook } = await import("@updatenight/db");
 		const rows = await EventWebhook.find({ active: true })
@@ -121,37 +160,6 @@ export const scanStore: ScanStore = {
 			{ publishedAt: 1, _id: 1 },
 			limit
 		),
-	readState: async () => {
-		const { EventWebhookState } = await import("@updatenight/db");
-		const row = await EventWebhookState.findOne({ key: STATE_KEY }).lean<{
-			cursor: Date;
-			waitingEntries?: string[];
-			waitingNews?: string[];
-		} | null>();
-		return row
-			? {
-					cursor: row.cursor,
-					waiting: {
-						entry: row.waitingEntries ?? [],
-						news: row.waitingNews ?? [],
-					},
-				}
-			: null;
-	},
-	saveState: async ({ cursor, waiting }) => {
-		const { EventWebhookState } = await import("@updatenight/db");
-		await EventWebhookState.updateOne(
-			{ key: STATE_KEY },
-			{
-				$set: {
-					cursor,
-					waitingEntries: waiting.entry,
-					waitingNews: waiting.news,
-				},
-			},
-			{ upsert: true }
-		);
-	},
 };
 
 export const deliverStore: DeliverStore = {

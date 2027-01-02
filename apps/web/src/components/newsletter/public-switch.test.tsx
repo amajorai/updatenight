@@ -3,6 +3,7 @@ import { renderToStaticMarkup } from "react-dom/server";
 import { HomeRail } from "@/src/components/community/home-rail";
 import Footer from "@/src/components/footer";
 import { HomeSpotlight } from "@/src/components/home/home-spotlight";
+import { DigestBlock } from "@/src/components/newsletter/digest-block";
 import { NEWSLETTER_NAV, siteFooterColumns } from "@/src/lib/nav";
 import {
 	keepNewsletterSwitch,
@@ -63,6 +64,18 @@ describe("the footer", () => {
 		expect(markup).toContain('type="email"');
 		expect(markup).toContain("The weekly digest");
 		expect(markup).toContain('href="/newsletter"');
+	});
+
+	test("its signup makes way on a page with a signup of its own", () => {
+		turnNewsletterSwitch(true);
+		expect(renderToStaticMarkup(<Footer />)).toContain(
+			"[body:has([data-digest-block])_&amp;]:hidden"
+		);
+		const block = renderToStaticMarkup(
+			<DigestBlock source="news-story" title="Get stories by email" />
+		);
+		expect(block).toContain("data-digest-block");
+		expect(block).toContain('type="email"');
 	});
 
 	test("its link lists drop only the Newsletter link while off", () => {

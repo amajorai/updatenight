@@ -6,8 +6,10 @@ restart of their own.
 
 - **GitHub watch** looks for new commits in the repositories of the catalog and
   reads the components of a changed library again. No AI.
-- **IndexNow** tells search engines which pages an admin just published or
-  changed. What the import jobs publish themselves is not sent.
+- **IndexNow** tells search engines which pages are new or changed. What an
+  admin publishes or changes is sent at once. What the import jobs publish is
+  sent by the server itself, once an hour. Pages of single components are left
+  out there, they are not for search.
 
 ## Settings
 
@@ -109,7 +111,13 @@ Look at `free -m` again after the first run that has `librariesResynced`.
 | 202 | Taken, the key is checked later. Normal for a new key |
 | 403 | The key file is missing or has another key |
 | 422 | The pages are not of this site: check `SITE_URL` |
-| 429 | Too many requests. Nothing is sent again by itself |
+| 429 | Too many requests. Only the hourly look sends its pages again |
+
+The server starts its hourly look 5 minutes after it starts. The first one only
+notes the time, so older pages are not sent: the sitemap has them. Later ones
+say `[indexnow] sweep: 12 new pages sent` when there was something new. When
+the answer is not 200 or 202 the log says so, and the next hour sends the same
+pages again, up to 7 days back.
 
 A failed ping never stops or delays the publishing. It is given up after 10
 seconds, and the page is still in the sitemap.

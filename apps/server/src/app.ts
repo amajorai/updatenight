@@ -9,6 +9,7 @@ import {
 	startDomainRatingInServer,
 	startDomainRecheckInServer,
 	startEventWebhooksInServer,
+	startIndexNowInServer,
 	startInsightRollupInServer,
 	startNewsletterInServer,
 	startOutreachInServer,
@@ -119,6 +120,9 @@ startSecurityFeedInServer().catch(console.error);
 // Signed posts about new stories and tools to addresses of members, only
 // when EVENT_WEBHOOKS_ENABLED is "true" with its key.
 startEventWebhooksInServer().catch(console.error);
+// New pages told to Bing and the other IndexNow engines once an hour, only
+// when INDEXNOW_ENABLED is "true" with its key.
+startIndexNowInServer().catch(console.error);
 
 const identifyUser = createAuthMiddleware(auth as BetterAuthInstance, {
 	exclude: ["/api/auth/**"],

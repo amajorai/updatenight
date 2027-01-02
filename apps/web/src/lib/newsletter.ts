@@ -58,6 +58,8 @@ export type SubscribeSource =
 	| "footer"
 	| "newsletter-page"
 	| "issue-end"
+	| "news-story"
+	| "entry-page"
 	| "confirm-page";
 
 export interface CadenceChoice {
@@ -73,10 +75,7 @@ export interface UnsubscribeState {
 	unsubscribed: boolean;
 }
 
-/**
- * The two answers of /me under the names the pages use. The shapes are the
- * server's own and live once, in the shared types.
- */
+/** The two answers of /me; their shapes live once, in the shared types. */
 export type MyNewsletter = MemberNewsletter;
 export type MyNewsletterSaved = MemberNewsletterSaved;
 
