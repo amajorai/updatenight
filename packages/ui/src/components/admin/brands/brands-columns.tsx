@@ -58,7 +58,7 @@ export const BRAND_COLUMNS: ColumnDef<BrandRow>[] = [
 			return (
 				<span
 					aria-label={verified ? "Verified" : "Not verified"}
-					className="px-2"
+					className="inline-flex px-2"
 					role="img"
 				>
 					{verified ? (

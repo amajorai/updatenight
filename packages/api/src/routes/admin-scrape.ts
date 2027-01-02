@@ -2,7 +2,7 @@
 // Mounted in admin.ts, behind its guard: admins only.
 
 import { zValidator } from "@hono/zod-validator";
-import { Hono } from "hono";
+import { type Context, Hono } from "hono";
 import { z } from "zod";
 import { linksInText } from "../lib/links-in-text.ts";
 import { queuePastedLinks } from "../lib/pasted-links.ts";
@@ -16,6 +16,25 @@ const componentLibraryImportSchema = z.object({
 });
 
 const admin = new Hono<AppEnv>();
+
+/**
+ * Reads a whole source and starts its import. When the source cannot be
+ * read, the answer has the reason, for the admin who pressed the button.
+ */
+async function answerStart(
+	c: Context<AppEnv>,
+	start: () => Promise<Record<string, unknown>>
+) {
+	try {
+		return c.json(await start());
+	} catch (error) {
+		console.error("[admin] an import did not start:", error);
+		return c.json(
+			{ error: error instanceof Error ? error.message : String(error) },
+			500
+		);
+	}
+}
 
 admin.get("/jobs/:id", async (c) => {
 	const { ScrapeJob } = await import("@updatenight/db");
@@ -255,9 +274,11 @@ admin.post("/scrape/github-trigger", async (c) => {
 	const { ingestGithubStars, claimAndRun } = await import(
 		"@updatenight/scraper"
 	);
-	const result = await ingestGithubStars();
-	const jobId = await claimAndRun("github");
-	return c.json({ jobId, total: result.messages, newUrls: result.inserted });
+	return await answerStart(c, async () => {
+		const result = await ingestGithubStars();
+		const jobId = await claimAndRun("github");
+		return { jobId, total: result.messages, newUrls: result.inserted };
+	});
 });
 
 admin.post(
@@ -291,9 +312,10 @@ admin.post("/scrape/discord-trigger", async (c) => {
 	const { ingestAllDiscordChannels, claimAndRun } = await import(
 		"@updatenight/scraper"
 	);
-	await ingestAllDiscordChannels();
-	const jobId = await claimAndRun("discord");
-	return c.json({ jobId });
+	return await answerStart(c, async () => {
+		await ingestAllDiscordChannels();
+		return { jobId: await claimAndRun("discord") };
+	});
 });
 
 admin.post(
@@ -327,10 +349,11 @@ admin.post("/scrape/telegram-trigger", async (c) => {
 	const { ingestTelegramPosts, claimAndRun } = await import(
 		"@updatenight/scraper"
 	);
-	// Everything the relay holds (90 days); ingest is idempotent.
-	await ingestTelegramPosts();
-	const jobId = await claimAndRun("telegram");
-	return c.json({ jobId });
+	return await answerStart(c, async () => {
+		// Everything the relay holds (90 days); ingest is idempotent.
+		await ingestTelegramPosts();
+		return { jobId: await claimAndRun("telegram") };
+	});
 });
 
 admin.post(

@@ -233,6 +233,10 @@ export const eventInputSchema = eventFieldsSchema
 const adminEventPatchFieldsSchema = eventFieldsSchema
 	.partial()
 	.extend({
+		// No defaults here: a patch that names none of these leaves them alone.
+		location: eventFieldsSchema.shape.location.removeDefault().optional(),
+		prize: eventFieldsSchema.shape.prize.removeDefault().optional(),
+		tags: tagListSchema.transform(eachTagOnce).optional(),
 		registrationUrl: z.union([webUrlSchema, z.literal("")]).optional(),
 		status: z.enum(["published", "cancelled"]).optional(),
 	})

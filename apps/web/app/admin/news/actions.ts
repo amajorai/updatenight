@@ -52,8 +52,9 @@ export async function updateNewsAction(
 	id: string,
 	data: Partial<NewsInput>
 ): Promise<ActionResult> {
-	return await runAction("Failed to update", () =>
-		sendJson(`/api/admin/news/${id}`, "PATCH", data)
+	return await runAction(
+		"The story was not saved. Check what you typed, then try again.",
+		() => sendJson(`/api/admin/news/${id}`, "PATCH", data)
 	);
 }
 

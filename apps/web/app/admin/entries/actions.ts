@@ -188,7 +188,7 @@ export async function updateEntryAction(
 	data: Partial<EntryInput>
 ): Promise<ActionResult> {
 	return await runAction(
-		"Unknown error updating entry",
+		"The entry was not saved. Check what you typed, then try again.",
 		() => sendJson(`/api/admin/entries/${id}`, "PATCH", toEntryApiInput(data)),
 		problemText
 	);

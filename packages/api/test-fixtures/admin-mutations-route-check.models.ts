@@ -117,6 +117,9 @@ export const News = {
 		updateRows(state.news, filter, update)
 	),
 	deleteMany: asyncMock((filter: unknown) => deleteRows(state.news, filter)),
+	countDocuments: asyncMock(
+		(filter: unknown) => findRows(state.news, filter).length
+	),
 	findByIdAndDelete: asyncMock((id: string) => {
 		const document = findOne(state.news, id);
 		if (!document) {

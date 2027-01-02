@@ -155,6 +155,16 @@ describe("community input schemas", () => {
 		).toBe(false);
 	});
 
+	it("adds nothing to an admin patch that the patch does not name", () => {
+		for (const patch of [
+			{ status: "cancelled" },
+			{ title: "A new title" },
+			{ location: "", prize: "", tags: [] },
+		]) {
+			expect(adminEventPatchSchema.parse(patch)).toEqual(patch);
+		}
+	});
+
 	it("parses open-to-work filters instead of treating the word false as true", () => {
 		expect(talentQuerySchema.parse({ openToWork: "true" }).openToWork).toBe(
 			true

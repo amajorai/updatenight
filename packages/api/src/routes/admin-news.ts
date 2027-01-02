@@ -159,7 +159,20 @@ adminNews.post(
 		const { News } = await import("@updatenight/db");
 		const { ids } = c.req.valid("json");
 		// The list the admin picked from may be older than the last cleanup:
-		// a repeat merged into another story since then stays archived.
+		// a repeat merged into another story since then stays archived, and the
+		// admin is told so, as for entries.
+		const merged = await News.countDocuments({
+			_id: { $in: ids },
+			duplicateOf: { $ne: null },
+		});
+		if (merged > 0) {
+			return c.json(
+				{
+					error: `${merged} selected ${merged === 1 ? "story was" : "stories were"} merged into another one. Reload the list.`,
+				},
+				409
+			);
+		}
 		const drafts = { _id: { $in: ids }, status: "draft" };
 		const waiting = await News.find(drafts).select("_id").lean();
 		await News.updateMany(drafts, { status: "published" });
