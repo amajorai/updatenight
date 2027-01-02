@@ -1,6 +1,6 @@
 "use client";
 
-import { Badge } from "@updatenight/ui/components/badge";
+import { Badge, StatusBadge } from "@updatenight/ui/components/badge";
 import { DataGridCellWrapper } from "@updatenight/ui/components/data-grid/cells/data-grid-cell-wrapper";
 import {
 	Select,
@@ -9,13 +9,44 @@ import {
 	SelectTrigger,
 	SelectValue,
 } from "@updatenight/ui/components/select";
+import { TypeBadge } from "@updatenight/ui/components/type-badge";
 import {
 	useCellDraft,
 	useCellEditing,
 } from "@updatenight/ui/hooks/data-grid/use-cell-editing";
-import type { DataGridCellProps } from "@updatenight/ui/lib/data-grid/types";
+import type {
+	CellSelectOption,
+	DataGridCellProps,
+} from "@updatenight/ui/lib/data-grid/types";
 // biome-ignore lint/performance/noNamespaceImport: React namespace used extensively for types
 import * as React from "react";
+
+/** The option of a cell: a status or a type with its mark, or a word. */
+function OptionBadge({
+	label,
+	state,
+	type,
+}: Pick<CellSelectOption, "label" | "state" | "type">) {
+	if (state) {
+		return (
+			<StatusBadge className="max-w-full" state={state}>
+				{label}
+			</StatusBadge>
+		);
+	}
+	if (type) {
+		return (
+			<TypeBadge className="max-w-full" type={type}>
+				{label}
+			</TypeBadge>
+		);
+	}
+	return (
+		<Badge className="max-w-full">
+			<span className="truncate">{label}</span>
+		</Badge>
+	);
+}
 
 export function SelectCell<TData>(props: DataGridCellProps<TData>) {
 	const { cell, isEditing } = props;
@@ -51,7 +82,8 @@ export function SelectCell<TData>(props: DataGridCellProps<TData>) {
 		[props.readOnly, setValue, saveValue, stopEditing]
 	);
 
-	const displayLabel = optionByValue.get(value)?.label ?? value;
+	const option = optionByValue.get(value);
+	const displayLabel = option?.label ?? value;
 
 	return (
 		<DataGridCellWrapper<TData> {...props} onKeyDown={onWrapperKeyDown}>
@@ -94,13 +126,11 @@ export function SelectCell<TData>(props: DataGridCellProps<TData>) {
 				</Select>
 			)}
 			{!isEditing && displayLabel && (
-				<Badge
-					className="whitespace-pre-wrap px-1.5 py-px"
-					data-slot="grid-cell-content"
-					variant="secondary"
-				>
-					{displayLabel}
-				</Badge>
+				<OptionBadge
+					label={displayLabel}
+					state={option?.state}
+					type={option?.type}
+				/>
 			)}
 		</DataGridCellWrapper>
 	);

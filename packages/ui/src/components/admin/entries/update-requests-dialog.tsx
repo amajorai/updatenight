@@ -1,5 +1,6 @@
 "use client";
 
+import { Badge, StatusBadge } from "@updatenight/ui/components/badge";
 import { Button } from "@updatenight/ui/components/button";
 import {
 	Credenza,
@@ -14,6 +15,7 @@ import {
 	type UpdateRequestResolution,
 	type UpdateRequestRow,
 } from "@updatenight/ui/lib/admin/entries";
+import type { BadgeState } from "@updatenight/ui/lib/badge-classes";
 import { useEffect, useState } from "react";
 
 /** The app's reads and writes for the update requests of one entry. */
@@ -31,15 +33,10 @@ export interface UpdateRequestsDialogProps {
 	open: boolean;
 }
 
-function getStatusClass(status: string): string {
-	if (status === "pending") {
-		return "bg-amber-500/15 text-amber-800 dark:text-amber-400";
-	}
-	if (status === "resolved") {
-		return "bg-emerald-500/15 text-emerald-800 dark:text-emerald-400";
-	}
-	return "bg-foreground/10 text-muted-foreground";
-}
+const STATUS_STATE: Record<string, BadgeState> = {
+	pending: "waiting",
+	resolved: "good",
+};
 
 export function UpdateRequestsDialog({
 	api,
@@ -90,11 +87,12 @@ export function UpdateRequestsDialog({
 								key={req._id}
 							>
 								<div className="flex items-center justify-between gap-2">
-									<span
-										className={`rounded-full px-1.5 py-0.5 font-medium text-xs ${getStatusClass(req.status)}`}
+									<StatusBadge
+										className="capitalize"
+										state={STATUS_STATE[req.status] ?? "off"}
 									>
 										{req.status}
-									</span>
+									</StatusBadge>
 									<span className="text-muted-foreground text-xs">
 										<LocalTime format="date" value={req.createdAt} />
 									</span>
@@ -102,12 +100,7 @@ export function UpdateRequestsDialog({
 								{req.reasons.length > 0 && (
 									<div className="flex flex-wrap gap-1">
 										{req.reasons.map((r) => (
-											<span
-												className="rounded bg-foreground/8 px-1.5 py-0.5 text-foreground/70 text-xs"
-												key={r}
-											>
-												{REASON_LABELS[r] ?? r}
-											</span>
+											<Badge key={r}>{REASON_LABELS[r] ?? r}</Badge>
 										))}
 									</div>
 								)}

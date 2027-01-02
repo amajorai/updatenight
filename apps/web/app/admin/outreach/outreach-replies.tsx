@@ -4,7 +4,7 @@ import {
 	AdminPanel,
 	AdminSection,
 } from "@updatenight/ui/components/admin/admin-page";
-import { Badge } from "@updatenight/ui/components/badge";
+import { Badge, StatusBadge } from "@updatenight/ui/components/badge";
 import { Button } from "@updatenight/ui/components/button";
 import { useConfirm } from "@updatenight/ui/components/confirm-dialog";
 import { EmptyState } from "@updatenight/ui/components/empty";
@@ -193,14 +193,16 @@ function ReplyRow({
 	return (
 		<li className="flex flex-col gap-3 py-4 first:pt-0 last:pb-0">
 			<div className="flex flex-wrap items-center gap-2">
-				<Badge variant={URGENT.has(reply.category) ? "destructive" : "outline"}>
+				<Badge
+					variant={URGENT.has(reply.category) ? "destructive" : "secondary"}
+				>
 					{REPLY_CATEGORY_LABELS[reply.category] ?? reply.category}
 				</Badge>
 				<span className="text-foreground text-sm">{reply.fromMasked}</span>
 				{reply.needsPerson && !reply.handled && (
-					<Badge variant="destructive">Needs a look</Badge>
+					<StatusBadge state="waiting">Needs a look</StatusBadge>
 				)}
-				{reply.handled && <Badge variant="secondary">Handled</Badge>}
+				{reply.handled && <StatusBadge state="good">Handled</StatusBadge>}
 				<span className="ml-auto text-foreground/60 text-xs">
 					<LocalTime
 						fallback="Never"

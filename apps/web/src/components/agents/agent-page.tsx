@@ -11,7 +11,7 @@ import type { OverflowItem } from "@/src/components/entry-page/overflow-row";
 import {
 	PANEL,
 	SECTION_TITLE,
-	TAG,
+	TAG_LINK,
 } from "@/src/components/gallery/gallery-classes";
 import { ImageCarousel } from "@/src/components/image-carousel";
 import { PAGE_FRAME, PAGE_TOP } from "@/src/components/page-shell";
@@ -180,7 +180,7 @@ export function AgentPage({
 						<div className="flex flex-wrap gap-1.5">
 							{entry.categories.map((category) => (
 								<Link
-									className={`${TAG} transition-colors hover:bg-frame-hover hover:text-foreground`}
+									className={TAG_LINK}
 									href={directoryHref({ type: "agents", category })}
 									key={category}
 								>

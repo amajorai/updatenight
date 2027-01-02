@@ -5,7 +5,6 @@ import {
 	DropDrawerContent,
 	DropDrawerTrigger,
 } from "@updatenight/ui/components/drop-drawer";
-import { EntryBadge } from "@updatenight/ui/components/entry-badge";
 import {
 	EntryCard,
 	type EntryCardImageProps,
@@ -39,6 +38,7 @@ import {
 } from "@/src/components/library-shots";
 import { MakerLink } from "@/src/components/maker-link";
 import { curatedOrigin, OriginMark } from "@/src/components/origin-mark";
+import { publisherBadges } from "@/src/components/publisher-badges";
 import { SavePopover } from "@/src/components/save-popover";
 import { TimeAgo } from "@/src/components/time-ago";
 import {
@@ -47,7 +47,6 @@ import {
 	isComponentPage,
 } from "@/src/lib/catalog-entry";
 import { githubCardRepo } from "@/src/lib/entry-pictures";
-import { storyCountLabel } from "@/src/lib/publisher-counts";
 import type { CardFeedbackSurface } from "@/src/lib/self-library";
 
 const ComponentPreview = dynamic(
@@ -168,26 +167,6 @@ function CardMenu({
 const GRID_SIZES = "(min-width: 1280px) 20vw, (min-width: 640px) 33vw, 90vw";
 
 /**
- * The badges of a publisher card: verified, then its story count. Undefined
- * when there are none, so the card adds no empty badge row.
- */
-function publisherBadges(entry: DiscoveryEntry): React.ReactNode {
-	if (!(entry.verified || entry.newsCount)) {
-		return;
-	}
-	return (
-		<>
-			{entry.verified && <EntryBadge variant="verified" />}
-			{entry.newsCount ? (
-				<span className="inline-flex h-5 shrink-0 items-center whitespace-nowrap rounded-full bg-muted px-2 font-medium text-muted-foreground text-xs tabular-nums leading-none">
-					{storyCountLabel(entry.newsCount)}
-				</span>
-			) : null}
-		</>
-	);
-}
-
-/**
  * The catalog card used by every listing in the web app: the shared
  * `EntryCard` with client navigation, resized images, Save and a menu.
  */
@@ -227,12 +206,11 @@ export function CatalogEntryCard({
 	if (entry.variant === "publisher") {
 		return (
 			<EntryCard
-				badges={publisherBadges(entry)}
+				badges={publisherBadges(entry, layout)}
 				className={className}
 				entry={{ ...entry, featured: false, sponsored: false }}
 				headingLevel={headingLevel}
 				href={href}
-				kindLabel="Publisher"
 				layout={layout}
 				linkComponent={CardLink}
 				media={
@@ -243,6 +221,7 @@ export function CatalogEntryCard({
 						sizes={sizes}
 					/>
 				}
+				showKind={false}
 				showPricing={false}
 			/>
 		);

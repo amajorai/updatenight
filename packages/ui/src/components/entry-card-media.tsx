@@ -1,4 +1,3 @@
-import type * as React from "react";
 import { entryLogoSrc, githubAvatarUrl } from "../lib/entry-logo";
 import { cn } from "../lib/utils";
 import { EntryLogoImage } from "./entry-logo-image";
@@ -181,26 +180,4 @@ export function EntryLogoTile({
 		);
 	}
 	return letter;
-}
-
-/** Small pill on the picture, for Featured and Sponsored. */
-export function MediaPill({
-	children,
-	tone = "plain",
-}: {
-	children: React.ReactNode;
-	tone?: "plain" | "strong";
-}) {
-	return (
-		<span
-			className={cn(
-				"inline-flex h-6 items-center rounded-full px-2.5 font-medium text-[11.5px] shadow-sm",
-				tone === "strong"
-					? "bg-foreground text-background"
-					: "bg-background/90 text-foreground backdrop-blur"
-			)}
-		>
-			{children}
-		</span>
-	);
 }

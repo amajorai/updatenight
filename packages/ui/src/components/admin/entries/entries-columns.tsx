@@ -1,13 +1,22 @@
 import type { ColumnDef } from "@tanstack/react-table";
 import type { CatalogEntryKind } from "@updatenight/types";
+import { Badge } from "@updatenight/ui/components/badge";
 import { LocalTime } from "@updatenight/ui/components/time-zone";
 import {
 	ENTRY_PRICINGS,
 	ENTRY_STATUSES,
 	type EntryRow,
+	type EntryStatus,
 	entryKindOptions,
 } from "@updatenight/ui/lib/admin/entries";
+import type { BadgeState } from "@updatenight/ui/lib/badge-classes";
 import { CheckIcon, FlagIcon, Loader2Icon } from "lucide-react";
+
+const STATUS_STATE: Record<EntryStatus, BadgeState> = {
+	archived: "off",
+	draft: "waiting",
+	published: "good",
+};
 
 /** Columns of the entries grid, after the select column; `kinds` fills the Kind menu. */
 export function entryColumns(
@@ -23,11 +32,14 @@ export function entryColumns(
 		{
 			accessorKey: "kind",
 			header: "Kind",
-			size: 90,
+			size: 150,
 			meta: {
 				cell: {
 					variant: "select",
-					options: entryKindOptions(kinds),
+					options: entryKindOptions(kinds).map((kind) => ({
+						...kind,
+						type: kind.value,
+					})),
 				},
 			},
 		},
@@ -38,7 +50,10 @@ export function entryColumns(
 			meta: {
 				cell: {
 					variant: "select",
-					options: ENTRY_STATUSES,
+					options: ENTRY_STATUSES.map((status) => ({
+						...status,
+						state: STATUS_STATE[status.value],
+					})),
 				},
 			},
 		},
@@ -84,15 +99,14 @@ export function entryColumns(
 			header: "Requests",
 			size: 90,
 			cell: ({ getValue }) => {
-				const count = getValue() as number;
-				if (count === 0) {
+				const count = getValue() as number | undefined;
+				if (!count) {
 					return <span className="px-2 text-muted-foreground text-xs">–</span>;
 				}
 				return (
-					<span className="inline-flex items-center gap-1 rounded-full bg-amber-500/15 px-2 py-0.5 font-medium text-amber-800 text-xs dark:text-amber-400">
-						<FlagIcon className="size-3" />
+					<Badge icon={FlagIcon} tone="amber">
 						{count}
-					</span>
+					</Badge>
 				);
 			},
 		},

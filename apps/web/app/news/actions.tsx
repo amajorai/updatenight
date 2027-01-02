@@ -21,11 +21,14 @@ export async function loadNewsPage(
 	if (!isThisBuild(build)) {
 		return null;
 	}
+	const only = newsCategory(category);
 	const { items } = await fetchNewsPage(
-		newsCategory(category),
+		only,
 		listPage(page),
 		newsOrigin(origin),
 		listMoment(asOf)
 	);
-	return items.map((story) => <NewsCard key={story._id} story={story} />);
+	return items.map((story) => (
+		<NewsCard key={story._id} showCategory={!only} story={story} />
+	));
 }

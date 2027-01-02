@@ -1,3 +1,4 @@
+import { Badge } from "@updatenight/ui/components/badge";
 import { buttonVariants } from "@updatenight/ui/components/button";
 import { cn } from "@updatenight/ui/lib/utils";
 import { ArrowLeft, Code2, ExternalLink } from "lucide-react";
@@ -147,12 +148,9 @@ export default async function ComponentPage({
 					<h2 className="font-semibold text-sm">Categories</h2>
 					<div className="mt-3 flex flex-wrap gap-2">
 						{component.categories.map((category) => (
-							<span
-								className="rounded-full bg-background px-2.5 py-1 text-muted-foreground text-xs"
-								key={category}
-							>
+							<Badge key={category} size="page">
 								{category}
-							</span>
+							</Badge>
 						))}
 					</div>
 				</div>
@@ -162,12 +160,9 @@ export default async function ComponentPage({
 					<h2 className="font-semibold text-sm">Tags</h2>
 					<div className="mt-3 flex flex-wrap gap-2">
 						{component.tags.slice(0, 12).map((tag) => (
-							<span
-								className="rounded-full bg-background px-2.5 py-1 text-muted-foreground text-xs"
-								key={tag}
-							>
+							<Badge key={tag} size="page">
 								{tag}
-							</span>
+							</Badge>
 						))}
 					</div>
 				</div>

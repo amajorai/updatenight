@@ -1,13 +1,13 @@
 "use client";
 
+import { StatusBadge } from "@updatenight/ui/components/badge";
 import { VerifiedBadge } from "@updatenight/ui/components/verified-badge";
 import { cn } from "@updatenight/ui/lib/utils";
-import { Check, CircleAlert, Clock, Copy, RefreshCw } from "lucide-react";
+import { Check, Copy, RefreshCw } from "lucide-react";
 import { useEffect, useState } from "react";
 import {
 	PANEL_ACTION,
 	PANEL_ACTION_SOLID,
-	TAG,
 } from "@/src/components/gallery/gallery-classes";
 import { useCopy } from "@/src/components/share/copy-link";
 import { timeAgo } from "@/src/lib/time-ago";
@@ -19,24 +19,22 @@ const METHOD_LABEL = {
 	file: "file",
 } as const;
 
-/** The status pill of a domain. */
+/** The status badge of a domain. */
 export function DomainStatus({ status }: { status: OrgDomain["status"] }) {
 	if (status === "verified") {
 		return <VerifiedBadge data-testid="domain-status" />;
 	}
 	if (status === "lapsed") {
 		return (
-			<span className={cn(TAG, "h-6")} data-testid="domain-status">
-				<CircleAlert aria-hidden="true" className="size-3" />
+			<StatusBadge data-testid="domain-status" size="page" state="bad">
 				Proof missing
-			</span>
+			</StatusBadge>
 		);
 	}
 	return (
-		<span className={cn(TAG, "h-6")} data-testid="domain-status">
-			<Clock aria-hidden="true" className="size-3" />
+		<StatusBadge data-testid="domain-status" size="page" state="waiting">
 			Waiting for proof
-		</span>
+		</StatusBadge>
 	);
 }
 

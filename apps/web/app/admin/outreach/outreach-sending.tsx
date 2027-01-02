@@ -4,7 +4,7 @@ import {
 	AdminPanel,
 	AdminSection,
 } from "@updatenight/ui/components/admin/admin-page";
-import { Badge } from "@updatenight/ui/components/badge";
+import { StatusBadge } from "@updatenight/ui/components/badge";
 import { Button } from "@updatenight/ui/components/button";
 import { useConfirm } from "@updatenight/ui/components/confirm-dialog";
 import { Input } from "@updatenight/ui/components/input";
@@ -38,7 +38,7 @@ function SetupRow({
 		<div className="flex items-center justify-between gap-4 py-2.5">
 			<dt className="text-foreground/70 text-sm">{label}</dt>
 			<dd>
-				<Badge variant={ok ? "secondary" : "outline"}>{value}</Badge>
+				<StatusBadge state={ok ? "good" : "off"}>{value}</StatusBadge>
 			</dd>
 		</div>
 	);

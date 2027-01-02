@@ -1,5 +1,6 @@
 "use client";
 
+import { Badge } from "@updatenight/ui/components/badge";
 import { Button } from "@updatenight/ui/components/button";
 import { Checkbox } from "@updatenight/ui/components/checkbox";
 import { useConfirm } from "@updatenight/ui/components/confirm-dialog";
@@ -13,7 +14,6 @@ import {
 	EYEBROW,
 	MEMBER_PANEL,
 	MEMBER_PANEL_TITLE,
-	TAG,
 } from "@/src/components/gallery/gallery-classes";
 import {
 	ContentSkeleton,
@@ -235,9 +235,7 @@ export function PublisherDashboard({ orgId }: PublisherDashboardProps) {
 									>
 										{tool.url}
 									</a>
-									{tool.ownedByOrg && (
-										<span className={`${TAG} h-6 shrink-0`}>Ours</span>
-									)}
+									{tool.ownedByOrg && <Badge>Ours</Badge>}
 								</div>
 							</div>
 							<div className="flex shrink-0 items-center gap-2">

@@ -25,7 +25,6 @@ import {
 	countLabel,
 } from "@updatenight/ui/lib/admin/action-result";
 import { rowAt, selectedRowIds } from "@updatenight/ui/lib/admin/grid-rows";
-import { cn } from "@updatenight/ui/lib/utils";
 
 /** The app's reads and writes for sponsorships. Without `bulkApprove` there is no Approve action. */
 export interface SponsorshipsApi {
@@ -39,12 +38,8 @@ const SPONSORSHIPS_QUERY_KEY = ["admin", "sponsorships"] as const;
 function SlotCounts({ rows }: { rows: SponsorshipRow[] }) {
 	return (
 		<div className="flex gap-2">
-			{SPONSORSHIP_SLOTS.map(({ badge, label, value }) => (
-				<Badge
-					className={cn("border-transparent", badge)}
-					key={value}
-					variant="outline"
-				>
+			{SPONSORSHIP_SLOTS.map(({ label, value }) => (
+				<Badge key={value}>
 					{label}: {rows.filter((s) => s.slot === value).length}
 				</Badge>
 			))}

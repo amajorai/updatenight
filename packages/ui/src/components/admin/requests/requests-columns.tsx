@@ -5,10 +5,11 @@ import type {
 	ToolRequestKind,
 	ToolRequestMatch,
 } from "@updatenight/types/tool-request";
+import { StatusBadge } from "@updatenight/ui/components/badge";
 import { LocalTime } from "@updatenight/ui/components/time-zone";
 import {
 	KIND_LABELS,
-	VERDICT_CLASSES,
+	VERDICT_BADGE,
 	verdictLabel,
 } from "@updatenight/ui/lib/admin/tool-requests";
 
@@ -48,15 +49,15 @@ export const TOOL_REQUEST_COLUMNS: ColumnDef<ToolRequestRow>[] = [
 	{
 		accessorKey: "status",
 		header: "Status",
-		size: 100,
+		size: 110,
 		meta: {
 			cell: {
 				variant: "select",
 				options: [
-					{ value: "pending", label: "Waiting" },
-					{ value: "approved", label: "Approved" },
-					{ value: "rejected", label: "Rejected" },
-					{ value: "reviewed", label: "Reviewed" },
+					{ value: "pending", label: "Waiting", state: "waiting" },
+					{ value: "approved", label: "Approved", state: "good" },
+					{ value: "rejected", label: "Rejected", state: "bad" },
+					{ value: "reviewed", label: "Reviewed", state: "good" },
 				],
 			},
 		},
@@ -71,11 +72,9 @@ export const TOOL_REQUEST_COLUMNS: ColumnDef<ToolRequestRow>[] = [
 			const verdict = review?.state === "done" ? review.verdict : undefined;
 			return (
 				<span className="block truncate px-2">
-					<span
-						className={`whitespace-nowrap rounded-full px-1.5 py-0.5 font-medium text-xs ${verdict ? VERDICT_CLASSES[verdict] : "bg-foreground/10 text-muted-foreground"}`}
-					>
+					<StatusBadge state={verdict ? VERDICT_BADGE[verdict] : "off"}>
 						{verdictLabel(review)}
-					</span>
+					</StatusBadge>
 				</span>
 			);
 		},

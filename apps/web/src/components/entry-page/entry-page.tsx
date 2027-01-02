@@ -11,6 +11,7 @@ import type { ReactNode } from "react";
 import { EntryHeader } from "@/src/components/entry-page/entry-header";
 import { type Fact, FactList } from "@/src/components/entry-page/fact-list";
 import type { OverflowItem } from "@/src/components/entry-page/overflow-row";
+import { TAG_LINK } from "@/src/components/gallery/gallery-classes";
 import { ImageCarousel } from "@/src/components/image-carousel";
 import { MediaGallery } from "@/src/components/media-gallery/media-gallery";
 import { OriginMark } from "@/src/components/origin-mark";
@@ -234,7 +235,8 @@ export function EntryPage({
 				<div className="flex flex-wrap gap-1.5">
 					{entry.categories.map((category) => (
 						<Link
-							className="inline-flex h-8 items-center rounded-full bg-frame px-3 text-[13px] text-foreground/70 transition-colors hover:bg-frame-hover hover:text-foreground"
+							className={TAG_LINK}
+							data-slot="badge"
 							href={categoryChipHref(kind, category)}
 							key={category}
 						>

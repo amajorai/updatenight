@@ -5,6 +5,7 @@ import {
 	type GithubRepoRef,
 	RepoTile,
 } from "@updatenight/ui/components/entry-card-media";
+import { TypeBadge } from "@updatenight/ui/components/type-badge";
 import { entryLogoSrc } from "@updatenight/ui/lib/entry-logo";
 import { cn } from "@updatenight/ui/lib/utils";
 import Link from "next/link";
@@ -34,15 +35,6 @@ import type { CarouselPhoto } from "./attachment-carousel/carousel-geometry";
 import { FEED_ROW_MENU } from "./feed-news-card";
 import { FEED_ROW, FEED_ROW_HEAD } from "./feed-row-classes";
 import { ItemActions } from "./item-actions";
-
-/** What a catalog entry is, in a word, on its feed row. */
-const KIND_WORD: Record<DiscoveryEntry["kind"], string> = {
-	component: "Component",
-	"component-library": "Components",
-	mcp: "MCP server",
-	skill: "Skill",
-	tool: "Tool",
-};
 
 /** The entry kinds with a share card of their own; a single component has none. */
 const SHARE_KINDS: Partial<Record<DiscoveryEntry["kind"], EntryShareKind>> = {
@@ -202,9 +194,7 @@ export function FeedEntryCard({
 							)}
 						</Link>
 					</h3>
-					<span className="inline-flex h-5 shrink-0 items-center rounded-full bg-frame px-2 font-medium text-[11.5px] text-foreground/65 transition-colors duration-200 group-hover/row:bg-frame-hover">
-						{KIND_WORD[entry.kind]}
-					</span>
+					<TypeBadge type={entry.kind} />
 					<OriginMark origin={entry.origin} variant="pill" />
 					<CardFeedbackMenu
 						className={FEED_ROW_MENU}

@@ -1,13 +1,17 @@
 import type { NewsCompiled, NewsMedia } from "@updatenight/types/news";
 import type { ItemOrigin } from "@updatenight/types/origin";
 import { CARD_PICTURE } from "@updatenight/ui/components/entry-card";
+import {
+	NEWS_TYPES,
+	type NewsType,
+	TypeBadge,
+} from "@updatenight/ui/components/type-badge";
 import { cn } from "@updatenight/ui/lib/utils";
 import { MetaParts } from "@/src/components/meta-parts";
 import { PickImage } from "@/src/components/newsletter/pick-image";
 import { curatedOrigin, OriginMark } from "@/src/components/origin-mark";
 import { TimeAgo } from "@/src/components/time-ago";
 import { storyMedia } from "@/src/lib/media";
-import { NEWS_CATEGORY_LABELS } from "@/src/lib/news";
 import { CompiledMark } from "./compiled-article";
 import { NewsRowActions } from "./news-row-actions";
 import {
@@ -136,6 +140,11 @@ function StoryMark({
 	);
 }
 
+/** Whether a category has a badge; "other" and unknown ones have none. */
+function isNewsType(category: string): category is NewsType {
+	return NEWS_TYPES.some((type) => type === category);
+}
+
 /**
  * A news story in the grid: the picture edge to edge, then the text. The
  * title is an h2 on the news page and an h3 under a section heading.
@@ -145,15 +154,18 @@ function StoryMark({
 export function NewsCard({
 	headingLevel: Heading = "h2",
 	priority,
+	showCategory = true,
 	story,
 }: {
 	headingLevel?: StoryHeading;
 	priority?: boolean;
+	/** False on a list of one category, where every card would say the same. */
+	showCategory?: boolean;
 	story: NewsStory;
 }) {
 	const kind =
-		story.category && story.category !== "other"
-			? NEWS_CATEGORY_LABELS[story.category]
+		showCategory && story.category && isNewsType(story.category)
+			? story.category
 			: undefined;
 	return (
 		<article className="group/news relative flex flex-col">
@@ -166,9 +178,11 @@ export function NewsCard({
 					/>
 				</div>
 				{kind && (
-					<span className="pointer-events-none absolute top-3 left-3 inline-flex h-6 items-center rounded-full bg-background/90 px-2.5 font-medium text-[11.5px] text-foreground shadow-sm backdrop-blur">
-						{kind}
-					</span>
+					<TypeBadge
+						className="pointer-events-none absolute top-3 left-3"
+						size="picture"
+						type={kind}
+					/>
 				)}
 			</div>
 			<StoryMeta className="px-0.5 pt-3" story={story} />

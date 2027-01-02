@@ -1,4 +1,5 @@
 import type { ItemOrigin } from "@updatenight/types/origin";
+import { Badge } from "@updatenight/ui/components/badge";
 import { cn } from "@updatenight/ui/lib/utils";
 import { CURATOR } from "@/src/lib/curator";
 
@@ -33,7 +34,7 @@ export function CuratorAvatar({ className }: { className?: string }) {
  * readers. Items the automation found carry no tag, so this renders nothing
  * unless the origin is "curated".
  *
- * - "pill": a small pill, for the first line of a feed row.
+ * - "pill": a badge, for the first line of a feed row.
  * - "inline": a quiet fact, for the line under a card or a story.
  * - "full": "Curated by Jia Wei", for pages.
  */
@@ -52,18 +53,15 @@ export function OriginMark({
 	const label = ORIGIN_LABELS.curated;
 	if (variant === "pill") {
 		return (
-			<span
-				className={cn(
-					"inline-flex h-5 shrink-0 items-center gap-1 rounded-full bg-frame pr-2 pl-0.5 font-medium text-[11.5px] text-foreground/65 transition-colors duration-200 group-hover/row:bg-frame-hover",
-					className
-				)}
+			<Badge
+				className={className}
 				data-origin={origin}
+				mark={<CuratorAvatar className="size-[18px]" />}
 				title={label}
 			>
-				<CuratorAvatar className="size-4" />
 				<span className="sr-only">{label}</span>
 				<span aria-hidden="true">Curated</span>
-			</span>
+			</Badge>
 		);
 	}
 	return (

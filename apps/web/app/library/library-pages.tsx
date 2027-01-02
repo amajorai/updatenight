@@ -1,5 +1,6 @@
 "use client";
 
+import { Badge } from "@updatenight/ui/components/badge";
 import { useConfirm } from "@updatenight/ui/components/confirm-dialog";
 import { Input } from "@updatenight/ui/components/input";
 import { cn } from "@updatenight/ui/lib/utils";
@@ -140,12 +141,9 @@ function PageRow({ page, now, deleting, onDelete }: RowProps) {
 				{page.tags.length ? (
 					<ul aria-label="Tags" className="mt-2 flex flex-wrap gap-1">
 						{page.tags.map((tag) => (
-							<li
-								className="rounded-full bg-background px-2 py-0.5 text-[12px] text-foreground/65"
-								key={tag}
-							>
+							<Badge key={tag} render={<li />}>
 								{tag}
-							</li>
+							</Badge>
 						))}
 					</ul>
 				) : null}

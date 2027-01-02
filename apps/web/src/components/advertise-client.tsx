@@ -9,7 +9,7 @@ import {
 	type SponsorKind,
 	type SponsorPlan,
 } from "@updatenight/config/sponsor-plans";
-import { Badge } from "@updatenight/ui/components/badge";
+import { StatusBadge } from "@updatenight/ui/components/badge";
 import { Button } from "@updatenight/ui/components/button";
 import {
 	Card,
@@ -85,16 +85,9 @@ export function AdvertiseClient({ slots }: AdvertiseClientProps) {
 							<div className="mb-1 flex items-start justify-between gap-2">
 								<CardTitle>{plan.name}</CardTitle>
 								{places && (
-									<Badge
-										className={
-											places.available
-												? "shrink-0 border-transparent bg-emerald-500/15 text-emerald-600 dark:text-emerald-400"
-												: "shrink-0 border-transparent bg-foreground/10 text-foreground/60"
-										}
-										variant="outline"
-									>
+									<StatusBadge state={places.available ? "good" : "off"}>
 										{places.label}
-									</Badge>
+									</StatusBadge>
 								)}
 							</div>
 							<CardDescription>{plan.summary}</CardDescription>

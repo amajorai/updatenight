@@ -1,3 +1,4 @@
+import { Badge } from "@updatenight/ui/components/badge";
 import type { Metadata } from "next";
 import { notFound } from "next/navigation";
 import { ItemReplies } from "@/src/components/community/thread/item-replies";
@@ -166,12 +167,9 @@ export default async function ComponentLibraryPage({
 					{library.tags.length > 0 && (
 						<div className="mt-5 flex flex-wrap gap-1.5">
 							{library.tags.slice(0, 8).map((tag) => (
-								<span
-									className="inline-flex h-8 items-center rounded-full bg-frame px-3 text-[13px] text-foreground/70"
-									key={tag}
-								>
+								<Badge key={tag} size="page">
 									{tag}
-								</span>
+								</Badge>
 							))}
 						</div>
 					)}

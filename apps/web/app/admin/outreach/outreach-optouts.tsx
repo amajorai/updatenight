@@ -140,9 +140,7 @@ export function OutreachOptOuts({
 								<span className="min-w-0 break-all text-foreground text-sm">
 									{entry.masked}
 								</span>
-								<Badge variant="outline">
-									{entry.kind === "domain" ? "Domain" : "Address"}
-								</Badge>
+								<Badge>{entry.kind === "domain" ? "Domain" : "Address"}</Badge>
 								<span className="text-foreground/60 text-sm">
 									{REASON_LABELS[entry.reason] ?? entry.reason}
 								</span>

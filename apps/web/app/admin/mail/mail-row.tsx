@@ -1,7 +1,7 @@
 "use client";
 
 import { AdminPanel } from "@updatenight/ui/components/admin/admin-page";
-import { Badge } from "@updatenight/ui/components/badge";
+import { StatusBadge } from "@updatenight/ui/components/badge";
 import { Button } from "@updatenight/ui/components/button";
 import { Input } from "@updatenight/ui/components/input";
 import {
@@ -15,22 +15,12 @@ import type { AdminMailRow } from "./actions";
 
 function Status({ verified }: { verified: boolean | null }) {
 	if (verified === true) {
-		return (
-			<Badge className="bg-emerald-500/15 text-emerald-800 dark:text-emerald-300">
-				Verified
-			</Badge>
-		);
+		return <StatusBadge state="good">Verified</StatusBadge>;
 	}
 	if (verified === false) {
-		return (
-			<Badge className="bg-amber-500/15 text-amber-800 dark:text-amber-200">
-				Waiting for verification
-			</Badge>
-		);
+		return <StatusBadge state="waiting">Waiting for verification</StatusBadge>;
 	}
-	return (
-		<Badge className="bg-foreground/10 text-foreground/70">Not checked</Badge>
-	);
+	return <StatusBadge state="off">Not checked</StatusBadge>;
 }
 
 export function MailForm({

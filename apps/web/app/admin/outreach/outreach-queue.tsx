@@ -36,10 +36,8 @@ function PlanRow({ item }: { item: OutreachPlanItem }) {
 					{item.project}
 				</span>
 				<span className="text-foreground/60 text-sm">{item.emailMasked}</span>
-				<Badge variant="outline">
-					{SEGMENT_LABELS[item.segment] ?? item.segment}
-				</Badge>
-				<Badge variant="outline">{item.templateId}</Badge>
+				<Badge>{SEGMENT_LABELS[item.segment] ?? item.segment}</Badge>
+				<Badge>{item.templateId}</Badge>
 			</div>
 			{item.subject && (
 				<p className="text-foreground text-sm">{item.subject}</p>

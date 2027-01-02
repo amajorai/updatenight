@@ -5,7 +5,7 @@ import {
 	AdminPageHeader as PageHeader,
 	AdminPageMeta as PageMeta,
 } from "@updatenight/ui/components/admin/admin-page";
-import { Badge } from "@updatenight/ui/components/badge";
+import { StatusBadge } from "@updatenight/ui/components/badge";
 import { Button } from "@updatenight/ui/components/button";
 import { useConfirm } from "@updatenight/ui/components/confirm-dialog";
 import { DataGrid } from "@updatenight/ui/components/data-grid/data-grid";
@@ -18,6 +18,7 @@ import {
 } from "@updatenight/ui/components/native-select";
 import { LocalTime, useFormatTime } from "@updatenight/ui/components/time-zone";
 import { useDataGrid } from "@updatenight/ui/hooks/data-grid/use-data-grid";
+import type { BadgeState } from "@updatenight/ui/lib/badge-classes";
 import { useMemo, useState } from "react";
 import { toast } from "sonner";
 import {
@@ -45,25 +46,25 @@ const LINK_CLASS = "underline-offset-4 hover:underline focus-visible:underline";
 
 function Flags({ contact }: { contact: AdminMerchantContactRow }) {
 	const formatTime = useFormatTime();
-	const flags: { cls: string; label: string; title: string }[] = [];
+	const flags: { label: string; state: BadgeState; title: string }[] = [];
 	if (contact.optedOut) {
 		flags.push({
-			cls: "bg-foreground/10 text-foreground/70",
 			label: "Opted out",
+			state: "off",
 			title: `Opted out ${formatTime(contact.optedOutAt, "date")}`.trim(),
 		});
 	}
 	if (contact.bounced) {
 		flags.push({
-			cls: "bg-destructive/10 text-destructive",
 			label: "Bounced",
+			state: "bad",
 			title: `Bounced ${formatTime(contact.bouncedAt, "date")}`.trim(),
 		});
 	}
 	if (contact.complained) {
 		flags.push({
-			cls: "bg-amber-500/10 text-amber-800 dark:text-amber-400",
 			label: "Complained",
+			state: "waiting",
 			title: "Marked a mail as spam",
 		});
 	}
@@ -71,16 +72,11 @@ function Flags({ contact }: { contact: AdminMerchantContactRow }) {
 		return <span className="text-muted-foreground text-xs">Reachable</span>;
 	}
 	return (
-		<div className="flex flex-wrap gap-1">
+		<div className="flex flex-wrap gap-x-3 gap-y-1">
 			{flags.map((flag) => (
-				<Badge
-					className={`border-transparent ${flag.cls}`}
-					key={flag.label}
-					title={flag.title}
-					variant="outline"
-				>
+				<StatusBadge key={flag.label} state={flag.state} title={flag.title}>
 					{flag.label}
-				</Badge>
+				</StatusBadge>
 			))}
 		</div>
 	);

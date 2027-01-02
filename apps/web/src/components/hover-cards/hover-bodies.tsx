@@ -1,5 +1,6 @@
 "use client";
 
+import { Badge, StatusBadge } from "@updatenight/ui/components/badge";
 import { githubAvatarUrl } from "@updatenight/ui/components/entry-card-media";
 import { EntryLogoImage } from "@updatenight/ui/components/entry-logo-image";
 import { UserAvatar } from "@updatenight/ui/components/user-avatar";
@@ -36,10 +37,6 @@ const VIEW = cn(
 	OPEN,
 	"bg-frame text-foreground hover:bg-frame-hover hover:opacity-100"
 );
-
-/** A small soft label, such as a kind or a skill. */
-const CHIP =
-	"inline-flex h-6 items-center gap-1 rounded-full bg-frame px-2.5 text-[12px] text-foreground/70";
 
 const KIND_WORD: Record<string, string> = {
 	component: "Component",
@@ -227,14 +224,14 @@ function PersonBody({ path }: { path: string }) {
 					label={projects.length === 1 ? "project" : "projects"}
 					value={projects.length}
 				/>
-				{profile.openToWork && <span className={CHIP}>Open to work</span>}
+				{profile.openToWork && (
+					<StatusBadge state="good">Open to work</StatusBadge>
+				)}
 			</Facts>
 			{(profile.skills?.length ?? 0) > 0 && (
 				<div className="mt-2.5 flex flex-wrap gap-1.5">
 					{profile.skills?.slice(0, 4).map((skill) => (
-						<span className={CHIP} key={skill}>
-							{skill}
-						</span>
+						<Badge key={skill}>{skill}</Badge>
 					))}
 				</div>
 			)}
@@ -388,17 +385,15 @@ function EntryBody({ path }: { path: string }) {
 				)}
 				<div className="mt-3 flex flex-wrap gap-1.5">
 					{stars > 0 && (
-						<span className={CHIP}>
-							<Star aria-hidden="true" className="size-3 fill-current" />
+						<Badge>
+							<Star aria-hidden="true" className="fill-current" />
 							{shortCount(stars)}
 							<span className="sr-only"> GitHub stars</span>
-						</span>
+						</Badge>
 					)}
-					{pricing && <span className={CHIP}>{pricing}</span>}
+					{pricing && <Badge>{pricing}</Badge>}
 					{entry.categories?.slice(0, 3).map((category) => (
-						<span className={CHIP} key={category}>
-							{category}
-						</span>
+						<Badge key={category}>{category}</Badge>
 					))}
 				</div>
 			</Shell>

@@ -6,7 +6,7 @@ import {
 	type EventWebhookDeliveryView,
 	type MyEventWebhook,
 } from "@updatenight/types/event-webhooks";
-import { Badge } from "@updatenight/ui/components/badge";
+import { StatusBadge } from "@updatenight/ui/components/badge";
 import { Button } from "@updatenight/ui/components/button";
 import {
 	Credenza,
@@ -16,6 +16,7 @@ import {
 	CredenzaTitle,
 } from "@updatenight/ui/components/credenza";
 import { LocalTime } from "@updatenight/ui/components/time-zone";
+import type { BadgeState } from "@updatenight/ui/lib/badge-classes";
 import { useCallback, useEffect, useState } from "react";
 import {
 	ContentSkeleton,
@@ -28,11 +29,11 @@ import {
 
 const STATUS: Record<
 	EventWebhookDeliveryStatus,
-	{ label: string; variant: "destructive" | "outline" | "secondary" }
+	{ label: string; state: BadgeState }
 > = {
-	delivered: { label: "Delivered", variant: "secondary" },
-	failed: { label: "Failed", variant: "destructive" },
-	pending: { label: "Waiting", variant: "outline" },
+	delivered: { label: "Delivered", state: "good" },
+	failed: { label: "Failed", state: "bad" },
+	pending: { label: "Waiting", state: "waiting" },
 };
 
 const ROW = "flex items-start justify-between gap-4 py-3 first:pt-0 last:pb-0";
@@ -42,7 +43,7 @@ export function DeliveryRow({
 }: {
 	delivery: EventWebhookDeliveryView;
 }) {
-	const { label, variant } = STATUS[delivery.status];
+	const { label, state } = STATUS[delivery.status];
 	return (
 		<li className={ROW}>
 			<div className="min-w-0">
@@ -61,7 +62,7 @@ export function DeliveryRow({
 					</p>
 				)}
 			</div>
-			<Badge variant={variant}>{label}</Badge>
+			<StatusBadge state={state}>{label}</StatusBadge>
 		</li>
 	);
 }

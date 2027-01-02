@@ -4,7 +4,7 @@ import {
 	AdminPanel,
 	AdminSection,
 } from "@updatenight/ui/components/admin/admin-page";
-import { Badge } from "@updatenight/ui/components/badge";
+import { StatusBadge } from "@updatenight/ui/components/badge";
 import { Button } from "@updatenight/ui/components/button";
 import { Checkbox } from "@updatenight/ui/components/checkbox";
 import { useConfirm } from "@updatenight/ui/components/confirm-dialog";
@@ -282,13 +282,9 @@ export function SocialPosts({ posts }: { posts: readonly SocialPost[] }) {
 									key={result.accountId}
 								>
 									{result.status === "sent" ? (
-										<Badge className="bg-emerald-500/15 text-emerald-800 dark:text-emerald-300">
-											Sent
-										</Badge>
+										<StatusBadge state="good">Sent</StatusBadge>
 									) : (
-										<Badge className="bg-amber-500/15 text-amber-800 dark:text-amber-200">
-											Failed
-										</Badge>
+										<StatusBadge state="bad">Failed</StatusBadge>
 									)}
 									{result.externalUrl ? (
 										<a

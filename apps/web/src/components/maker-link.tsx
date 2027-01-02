@@ -1,5 +1,5 @@
-import { EntryBadge } from "@updatenight/ui/components/entry-badge";
 import { EntryLogoTile } from "@updatenight/ui/components/entry-card-media";
+import { VerifiedMark } from "@updatenight/ui/components/verified-badge";
 import { cn } from "@updatenight/ui/lib/utils";
 import Link from "next/link";
 import { CARD_INLINE_LINK } from "@/src/components/card-inline-link";
@@ -46,9 +46,7 @@ export function MakerLink({
 				<span className="sr-only">Made by </span>
 				<span className="truncate">{maker.name}</span>
 			</Link>
-			{maker.verified && (
-				<EntryBadge className="h-4 px-1.5" variant="verified" />
-			)}
+			{maker.verified && <VerifiedMark className="size-3.5" />}
 		</span>
 	);
 }

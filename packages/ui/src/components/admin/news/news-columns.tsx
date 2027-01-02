@@ -19,8 +19,8 @@ export const NEWS_COLUMNS: ColumnDef<NewsRow>[] = [
 			cell: {
 				variant: "select",
 				options: [
-					{ value: "draft", label: "Draft" },
-					{ value: "published", label: "Published" },
+					{ value: "draft", label: "Draft", state: "waiting" },
+					{ value: "published", label: "Published", state: "good" },
 				],
 			},
 		},

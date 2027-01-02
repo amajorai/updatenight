@@ -1,4 +1,6 @@
 import type { Cell, RowData, TableMeta } from "@tanstack/react-table";
+import type { BadgeType } from "@updatenight/ui/components/type-badge";
+import type { BadgeState } from "@updatenight/ui/lib/badge-classes";
 
 export type Direction = "ltr" | "rtl";
 
@@ -8,6 +10,10 @@ export interface CellSelectOption {
 	count?: number;
 	icon?: React.FC<React.SVGProps<SVGSVGElement>>;
 	label: string;
+	/** For a status: the cell shows its mark. */
+	state?: BadgeState;
+	/** For a type: the cell shows its icon. */
+	type?: BadgeType;
 	value: string;
 }
 

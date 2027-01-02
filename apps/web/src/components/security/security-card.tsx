@@ -7,17 +7,16 @@ import {
 	type AdvisorySeverity,
 	type PublicSecurityAdvisory,
 } from "@updatenight/types/security-advisories";
+import { Badge } from "@updatenight/ui/components/badge";
 import { LocalTime } from "@updatenight/ui/components/time-zone";
-import { cn } from "@updatenight/ui/lib/utils";
 import { ArrowUpRight, TriangleAlert } from "lucide-react";
 import Link from "next/link";
-import { PANEL, TAG } from "@/src/components/gallery/gallery-classes";
+import { PANEL, TAG_LINK } from "@/src/components/gallery/gallery-classes";
 import { packageVersions } from "@/src/lib/security";
 import { outboundRel } from "@/src/lib/seo/links";
 
 const SHOWN_PACKAGES = 3;
 const SERIOUS: readonly AdvisorySeverity[] = ["critical", "high"];
-const CARD_TAG = cn(TAG, "bg-background");
 
 function Packages({ packages }: { packages: readonly AdvisoryPackage[] }) {
 	const more = packages.length - SHOWN_PACKAGES;
@@ -52,11 +51,7 @@ function AffectedEntries({ entries }: { entries: readonly AdvisoryEntry[] }) {
 		<div className="flex flex-wrap items-center gap-1.5">
 			<span className="text-[13px] text-foreground/60">In our directory:</span>
 			{links.map(({ href, name }) => (
-				<Link
-					className={`${CARD_TAG} outline-none transition-colors hover:text-foreground focus-visible:ring-2 focus-visible:ring-ring`}
-					href={href}
-					key={href}
-				>
+				<Link className={TAG_LINK} href={href} key={href}>
 					{name}
 				</Link>
 			))}
@@ -75,19 +70,16 @@ export function SecurityCard({
 	return (
 		<article className={`${PANEL} space-y-3`} data-testid="security-card">
 			<div className="flex flex-wrap items-center gap-1.5">
-				<span
-					className={cn(
-						CARD_TAG,
-						SERIOUS.includes(severity) && "text-destructive"
-					)}
+				<Badge
+					size="page"
+					variant={SERIOUS.includes(severity) ? "destructive" : "secondary"}
 				>
 					{score === null ? rating : `${rating} ${score.toFixed(1)}`}
-				</span>
+				</Badge>
 				{advisory.exploited && (
-					<span className={cn(CARD_TAG, "text-destructive")}>
-						<TriangleAlert aria-hidden="true" className="size-3.5" />
+					<Badge icon={TriangleAlert} size="page" tone="red">
 						Used in real attacks
-					</span>
+					</Badge>
 				)}
 				<span className="px-1 text-[12.5px] text-foreground/60 tabular-nums">
 					{cveId ?? id}

@@ -1,10 +1,10 @@
 "use client";
 
-import { Badge } from "@updatenight/ui/components/badge";
+import { StatusBadge } from "@updatenight/ui/components/badge";
 import { Card, CardFooter, CardHeader } from "@updatenight/ui/components/card";
 import { countLabel } from "@updatenight/ui/lib/admin/action-result";
 import {
-	jobStatusVariant,
+	jobStatusBadge,
 	PIPELINE_ROWS,
 	type ScrapeStatus,
 } from "@updatenight/ui/lib/admin/scrape";
@@ -102,7 +102,12 @@ export function ScrapeStatusCard({ status }: { status: ScrapeStatus }) {
 					<div className="w-full space-y-1.5">
 						{status.recentJobs.map((j) => (
 							<div className="flex items-center gap-2 text-sm" key={j.id}>
-								<Badge variant={jobStatusVariant(j.status)}>{j.status}</Badge>
+								<StatusBadge
+									className="capitalize"
+									state={jobStatusBadge(j.status)}
+								>
+									{j.status}
+								</StatusBadge>
 								<span className="text-muted-foreground">{j.sourceKind}</span>
 								<span>
 									{j.extractedCount}/{j.inputSize} extracted

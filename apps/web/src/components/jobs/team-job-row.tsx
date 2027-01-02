@@ -1,10 +1,11 @@
 "use client";
 
 import { JOB_TYPE_LABELS } from "@updatenight/types/jobs";
+import { StatusBadge } from "@updatenight/ui/components/badge";
 import { LocalTime } from "@updatenight/ui/components/time-zone";
-import { cn } from "@updatenight/ui/lib/utils";
+import type { BadgeState } from "@updatenight/ui/lib/badge-classes";
 import Link from "next/link";
-import { PANEL_ACTION, TAG } from "@/src/components/gallery/gallery-classes";
+import { PANEL_ACTION } from "@/src/components/gallery/gallery-classes";
 import { jobPath, jobPlace } from "@/src/lib/jobs";
 import type { TeamJob } from "./jobs-api";
 
@@ -22,6 +23,12 @@ const STANDING_LABEL: Record<Standing, string> = {
 	closed: "Closed",
 	ended: "Ended",
 	open: "Open",
+};
+
+const STANDING_STATE: Record<Standing, BadgeState> = {
+	closed: "off",
+	ended: "waiting",
+	open: "good",
 };
 
 /** One job in the team's settings, with what an owner or admin can do. */
@@ -67,9 +74,9 @@ export function TeamJobRow({
 						</p>
 					)}
 				</div>
-				<span className={cn(TAG, "shrink-0 bg-background")}>
+				<StatusBadge size="page" state={STANDING_STATE[standing]}>
 					{STANDING_LABEL[standing]}
-				</span>
+				</StatusBadge>
 			</div>
 			{canManage && (
 				<div className="flex flex-wrap gap-2">

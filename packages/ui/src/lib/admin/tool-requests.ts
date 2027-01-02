@@ -5,6 +5,7 @@ import type {
 	ToolRequestPricing,
 	ToolRequestStatus,
 } from "@updatenight/types/tool-request";
+import type { BadgeState } from "@updatenight/ui/lib/badge-classes";
 
 // Labels and pure helpers of the admin queue of directory requests.
 
@@ -37,12 +38,13 @@ export const VERDICT_LABELS: Record<ToolRequestAiVerdict, string> = {
 	unsure: "Unsure",
 };
 
-export const VERDICT_CLASSES: Record<ToolRequestAiVerdict, string> = {
-	add: "bg-emerald-500/15 text-emerald-500",
-	duplicate: "bg-sky-500/15 text-sky-500",
-	spam: "bg-red-500/15 text-red-500",
-	not_real: "bg-amber-500/15 text-amber-500",
-	unsure: "bg-foreground/10 text-muted-foreground",
+/** How each verdict looks as a badge. */
+export const VERDICT_BADGE: Record<ToolRequestAiVerdict, BadgeState> = {
+	add: "good",
+	duplicate: "off",
+	spam: "bad",
+	not_real: "bad",
+	unsure: "waiting",
 };
 
 /** Label of a request that has no AI verdict yet. */

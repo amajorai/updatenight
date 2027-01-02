@@ -7,10 +7,11 @@ import {
 	AdminPageHeader as PageHeader,
 	AdminPageMeta as PageMeta,
 } from "@updatenight/ui/components/admin/admin-page";
-import { Badge } from "@updatenight/ui/components/badge";
+import { Badge, StatusBadge } from "@updatenight/ui/components/badge";
 import { Button } from "@updatenight/ui/components/button";
 import { EmptyState } from "@updatenight/ui/components/empty";
 import { LocalTime } from "@updatenight/ui/components/time-zone";
+import { TypeBadge } from "@updatenight/ui/components/type-badge";
 import { useState } from "react";
 import { toast } from "sonner";
 import { REPORT_REASONS } from "@/src/components/card-feedback/report-dialog";
@@ -41,24 +42,6 @@ const STATUSES: { label: string; value: ReportStatus }[] = [
 	{ label: "Resolved", value: "resolved" },
 	{ label: "Dismissed", value: "dismissed" },
 ];
-
-const TYPE_LABELS: Record<ReportTargetType, string> = {
-	post: "Post",
-	reply: "Reply",
-	news: "News",
-	entry: "Entry",
-	message: "Message",
-	todo: "Todo",
-};
-
-const TYPE_COLORS: Record<ReportTargetType, string> = {
-	post: "bg-sky-500/15 text-sky-700 dark:text-sky-400",
-	reply: "bg-violet-500/15 text-violet-700 dark:text-violet-400",
-	news: "bg-amber-500/15 text-amber-800 dark:text-amber-400",
-	entry: "bg-emerald-500/15 text-emerald-800 dark:text-emerald-400",
-	message: "bg-cyan-500/15 text-cyan-800 dark:text-cyan-400",
-	todo: "bg-rose-500/15 text-rose-800 dark:text-rose-400",
-};
 
 /** The reason in the words the person who reported it chose. */
 const reasonLabel = (reason: string) =>
@@ -213,22 +196,15 @@ function ReportCard({
 	return (
 		<li className={CARD}>
 			<div className="flex flex-wrap items-center gap-2">
-				<Badge
-					className={`border-transparent ${TYPE_COLORS[type]}`}
-					variant="outline"
-				>
-					{TYPE_LABELS[type]}
-				</Badge>
+				<TypeBadge type={type} />
 				<span className="font-medium text-sm">
 					{row.count} {row.count === 1 ? "report" : "reports"}
 				</span>
 				{held && (
-					<Badge className="bg-background" variant="secondary">
-						Held by the automatic check
-					</Badge>
+					<StatusBadge state="waiting">Held by the automatic check</StatusBadge>
 				)}
 				{Object.entries(row.reasons).map(([reason, count]) => (
-					<Badge key={reason} variant="outline">
+					<Badge key={reason}>
 						{reasonLabel(reason)}
 						{count > 1 ? ` ×${count}` : ""}
 					</Badge>

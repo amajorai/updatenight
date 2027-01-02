@@ -1,7 +1,7 @@
 import { expect, test } from "bun:test";
 import { renderToStaticMarkup } from "react-dom/server";
 import { EntryBadge } from "./entry-badge";
-import { VERIFIED_TINT, VerifiedBadge, VerifiedMark } from "./verified-badge";
+import { VERIFIED_INK, VerifiedBadge, VerifiedMark } from "./verified-badge";
 
 test("the mark has words for people who cannot see it", () => {
 	const html = renderToStaticMarkup(<VerifiedMark domain="acme.com" />);
@@ -12,15 +12,15 @@ test("the mark has words for people who cannot see it", () => {
 	);
 });
 
-test("the pill names the domain when there is one", () => {
+test("the badge names the domain when there is one", () => {
 	expect(renderToStaticMarkup(<VerifiedBadge domain="acme.com" />)).toContain(
 		"Verified · acme.com"
 	);
 	expect(renderToStaticMarkup(<VerifiedBadge />)).toContain(">Verified<");
 });
 
-test("a catalog card's badge has the same colours", () => {
-	const [first] = VERIFIED_TINT.split(" ");
+test("a catalog card's badge has the same colour", () => {
+	const [first] = VERIFIED_INK.split(" ");
 	expect(renderToStaticMarkup(<EntryBadge variant="verified" />)).toContain(
 		first ?? ""
 	);

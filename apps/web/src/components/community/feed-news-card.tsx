@@ -1,5 +1,6 @@
 "use client";
 
+import { TypeBadge } from "@updatenight/ui/components/type-badge";
 import { cn } from "@updatenight/ui/lib/utils";
 import { ArrowUpRight, Newspaper } from "lucide-react";
 import { useMemo } from "react";
@@ -33,16 +34,6 @@ import { ItemActions } from "./item-actions";
 
 /** The "..." of a feed row, at the end of its first line, over the row link. */
 export const FEED_ROW_MENU = `${CARD_MENU_TRIGGER} relative z-10 -my-1.5 -mr-1.5 ml-auto`;
-
-/** The word that says a row is news, with the drifting accent dot. */
-function NewsMark() {
-	return (
-		<span className="inline-flex h-5 shrink-0 items-center gap-1.5 rounded-full bg-frame px-2 font-medium text-[11.5px] text-foreground/65 transition-colors duration-200 group-hover/row:bg-frame-hover">
-			<span aria-hidden="true" className="size-1.5 rounded-full accent-drift" />
-			News
-		</span>
-	);
-}
 
 /**
  * The picture of a source in a soft square, edge to edge with no margin round
@@ -130,7 +121,7 @@ export function FeedNewsCard({
 			<div className="min-w-0 flex-1">
 				<div className={FEED_ROW_HEAD}>
 					<OutletLink className="font-semibold text-foreground" story={story} />
-					<NewsMark />
+					<TypeBadge className="mr-1" type="news" />
 					<OriginMark origin={story.origin} variant="pill" />
 					<TimeAgo
 						className="text-[14px] text-foreground/60"

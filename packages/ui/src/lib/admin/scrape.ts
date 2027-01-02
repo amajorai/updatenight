@@ -1,5 +1,6 @@
 import { errorMessage } from "@updatenight/ui/lib/admin/action-result";
 import type { AutoScrapeApi } from "@updatenight/ui/lib/admin/auto-scrape";
+import type { BadgeState } from "@updatenight/ui/lib/badge-classes";
 
 /** What a "Scrape all" call returns. */
 export interface TriggerResult {
@@ -219,17 +220,15 @@ export const PIPELINE_ROWS: [keyof PipelineCounts, string][] = [
 	["failed", "failed"],
 ];
 
-export function jobStatusVariant(status: string) {
+/** How the status of a job looks as a badge. */
+export function jobStatusBadge(status: string): BadgeState {
 	if (status === "done") {
-		return "secondary" as const;
+		return "good";
 	}
 	if (status === "running") {
-		return "default" as const;
+		return "busy";
 	}
-	if (status === "failed") {
-		return "destructive" as const;
-	}
-	return "outline" as const;
+	return status === "failed" ? "bad" : "waiting";
 }
 
 export function jobStatusClass(status: JobState) {

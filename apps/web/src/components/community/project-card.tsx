@@ -2,10 +2,10 @@ import type { BuildCoverStyle, ShowcaseProject } from "@updatenight/types";
 import { CARD_PICTURE } from "@updatenight/ui/components/entry-card";
 import {
 	type GithubRepoRef,
-	MediaPill,
 	RepoTile,
 } from "@updatenight/ui/components/entry-card-media";
 import { EntryLogoImage } from "@updatenight/ui/components/entry-logo-image";
+import { TypeBadge } from "@updatenight/ui/components/type-badge";
 import { VerifiedMark } from "@updatenight/ui/components/verified-badge";
 import { cn } from "@updatenight/ui/lib/utils";
 import { Code2, Globe2 } from "lucide-react";
@@ -20,13 +20,6 @@ const coverWash: Record<BuildCoverStyle, string> = {
 	orange: "from-orange-300 to-rose-200",
 	violet: "from-violet-300 to-fuchsia-200",
 };
-
-const projectTypeLabels = {
-	app: "App",
-	tool: "Tool",
-	website: "Website",
-	"open-source": "Open source",
-} as const;
 
 /** Owner and repo of a github.com source link, or null for other links. */
 function githubRepoFromUrl(url?: string): GithubRepoRef | null {
@@ -109,7 +102,7 @@ export function ProjectArtwork({
 				<ProjectTile project={project} />
 			</div>
 			<span className="pointer-events-none absolute top-3 left-3">
-				<MediaPill>{projectTypeLabels[project.type]}</MediaPill>
+				<TypeBadge size="picture" type={project.type} />
 			</span>
 		</div>
 	);
@@ -141,7 +134,7 @@ export function ProjectCard({
 						<ProjectTile project={project} />
 					</div>
 					<span className="pointer-events-none absolute top-3 left-3">
-						<MediaPill>{projectTypeLabels[project.type]}</MediaPill>
+						<TypeBadge size="picture" type={project.type} />
 					</span>
 				</div>
 			</Link>

@@ -1,6 +1,7 @@
 "use client";
 
 import { AdminPageHeader as PageHeader } from "@updatenight/ui/components/admin/admin-page";
+import { StatusBadge } from "@updatenight/ui/components/badge";
 import { Button } from "@updatenight/ui/components/button";
 import {
 	Credenza,
@@ -10,6 +11,7 @@ import {
 } from "@updatenight/ui/components/credenza";
 import { EmptyState } from "@updatenight/ui/components/empty";
 import { LocalTime, useTimeZone } from "@updatenight/ui/components/time-zone";
+import { TypeBadge } from "@updatenight/ui/components/type-badge";
 import { CalendarPlus, Pencil, RotateCcw, X } from "lucide-react";
 import { useState } from "react";
 import { toast } from "sonner";
@@ -170,14 +172,13 @@ export function AdminEventsClient({
 										<h3 className="truncate font-medium text-[16px]">
 											{event.title}
 										</h3>
-										<span className="rounded-full bg-foreground/5 px-2 py-0.5 text-foreground/60 text-xs capitalize">
-											{event.type}
-										</span>
-										<span
-											className={`rounded-full px-2 py-0.5 text-xs capitalize ${event.status === "published" ? "bg-emerald-500/10 text-emerald-800 dark:text-emerald-400" : "bg-foreground/5 text-foreground/60"}`}
+										<TypeBadge type={event.type} />
+										<StatusBadge
+											className="capitalize"
+											state={event.status === "published" ? "good" : "off"}
 										>
 											{event.status}
-										</span>
+										</StatusBadge>
 									</div>
 									<p className="mt-1 text-[14px] text-muted-foreground">
 										<LocalTime format="dateTime" value={event.startsAt} /> –{" "}

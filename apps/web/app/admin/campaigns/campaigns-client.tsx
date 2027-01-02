@@ -2,6 +2,7 @@
 
 import type { CampaignStatus } from "@updatenight/types";
 import { AdminPageHeader as PageHeader } from "@updatenight/ui/components/admin/admin-page";
+import { StatusBadge } from "@updatenight/ui/components/badge";
 import { Button } from "@updatenight/ui/components/button";
 import {
 	Credenza,
@@ -18,6 +19,7 @@ import {
 	NativeSelectOption,
 } from "@updatenight/ui/components/native-select";
 import { Textarea } from "@updatenight/ui/components/textarea";
+import type { BadgeState } from "@updatenight/ui/lib/badge-classes";
 import { CalendarPlus, Pencil } from "lucide-react";
 import Link from "next/link";
 import { type FormEvent, useState } from "react";
@@ -62,10 +64,10 @@ const guarded = guardActions({
 	updateCampaignAction,
 });
 
-const STATUS_CLASS: Record<CampaignStatus, string> = {
-	upcoming: "bg-foreground/5 text-foreground/60",
-	open: "bg-emerald-500/10 text-emerald-800 dark:text-emerald-400",
-	closed: "bg-foreground/5 text-foreground/60",
+const STATUS_STATE: Record<CampaignStatus, BadgeState> = {
+	upcoming: "waiting",
+	open: "good",
+	closed: "off",
 };
 
 const NO_COUNTS: DealStatusCounts = { draft: 0, expired: 0, published: 0 };
@@ -412,11 +414,12 @@ export function AdminCampaignsClient({
 											<span className="text-[14px] text-foreground/60">
 												{campaign.slug}
 											</span>
-											<span
-												className={`rounded-full px-2 py-0.5 text-xs capitalize ${STATUS_CLASS[campaign.status] ?? STATUS_CLASS.upcoming}`}
+											<StatusBadge
+												className="capitalize"
+												state={STATUS_STATE[campaign.status] ?? "waiting"}
 											>
 												{campaign.status}
-											</span>
+											</StatusBadge>
 										</div>
 										<p className="mt-1 text-[14px] text-muted-foreground">
 											{formatAdminDate(campaign.startsAt)} to{" "}

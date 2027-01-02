@@ -1,5 +1,6 @@
 "use client";
 
+import { Badge } from "@updatenight/ui/components/badge";
 import { Button } from "@updatenight/ui/components/button";
 import { EmptyState } from "@updatenight/ui/components/empty";
 import {
@@ -325,9 +326,7 @@ function AccessRow({
 		<div className="py-4 first:pt-4 last:pb-4">
 			<div className="flex items-start justify-between gap-3">
 				<p className="font-medium text-sm">{label}</p>
-				<span className="shrink-0 rounded-full bg-muted px-2 py-1 text-muted-foreground text-xs">
-					{status}
-				</span>
+				<Badge>{status}</Badge>
 			</div>
 			<p className="mt-2 text-muted-foreground text-sm leading-relaxed">
 				{description}

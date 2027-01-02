@@ -3,6 +3,7 @@ import type {
 	PricingTier,
 } from "@updatenight/types";
 import type { ItemOrigin } from "@updatenight/types/origin";
+import { Badge } from "@updatenight/ui/components/badge";
 import { EmptyState } from "@updatenight/ui/components/empty";
 import { Boxes, FolderOpen } from "lucide-react";
 import { CatalogEntryCard } from "@/src/components/catalog-entry-card";
@@ -148,11 +149,10 @@ export function ComponentLibraryGrid({
 					badges={
 						// A library whose components are not loaded yet shows no count.
 						library.componentCount > 0 && (
-							<span className="inline-flex h-6 shrink-0 items-center gap-1 whitespace-nowrap rounded-full bg-background/90 px-2.5 font-medium text-[11.5px] text-foreground leading-none shadow-sm backdrop-blur">
-								<Boxes aria-hidden="true" className="size-3" />
+							<Badge size="picture">
 								{library.componentCount.toLocaleString("en-SG")}{" "}
 								{library.componentCount === 1 ? "component" : "components"}
-							</span>
+							</Badge>
 						)
 					}
 					entry={libraryEntry(library)}

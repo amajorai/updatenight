@@ -7,7 +7,7 @@ import {
 	AdminPanel,
 	AdminSection,
 } from "@updatenight/ui/components/admin/admin-page";
-import { Badge } from "@updatenight/ui/components/badge";
+import { StatusBadge } from "@updatenight/ui/components/badge";
 import { Button } from "@updatenight/ui/components/button";
 import { LocalTime } from "@updatenight/ui/components/time-zone";
 import { errorMessage } from "@updatenight/ui/lib/admin/action-result";
@@ -16,14 +16,14 @@ import {
 	type AutoScrapeCandidate,
 	type AutoScrapeRun,
 	type AutoScrapeStatus,
+	CANDIDATE_STATE_BADGE,
 	CANDIDATE_STATE_LABELS,
-	candidateStateVariant,
 	runSummary,
 	SOURCE_LABELS,
 	signalLabel,
 	TRIGGER_LABELS,
 } from "@updatenight/ui/lib/admin/auto-scrape";
-import { jobStatusVariant } from "@updatenight/ui/lib/admin/scrape";
+import { jobStatusBadge } from "@updatenight/ui/lib/admin/scrape";
 import { useState } from "react";
 
 const AUTO_SCRAPE_KEY = ["admin", "auto-scrape"] as const;
@@ -75,7 +75,9 @@ function RunRow({ run }: { run: AutoScrapeRun }) {
 	return (
 		<li className="flex flex-col gap-1 py-3 text-sm first:pt-0 last:pb-0">
 			<div className="flex flex-wrap items-center gap-2">
-				<Badge variant={jobStatusVariant(run.status)}>{run.status}</Badge>
+				<StatusBadge className="capitalize" state={jobStatusBadge(run.status)}>
+					{run.status}
+				</StatusBadge>
 				<span className="text-foreground/60 tabular-nums">
 					<LocalTime format="shortDateTime" value={run.createdAt} />
 				</span>
@@ -117,9 +119,9 @@ function CandidateRow({ candidate }: { candidate: AutoScrapeCandidate }) {
 				</p>
 			</div>
 			<div className="flex flex-col items-start gap-1">
-				<Badge variant={candidateStateVariant(candidate.state)}>
+				<StatusBadge state={CANDIDATE_STATE_BADGE[candidate.state]}>
 					{CANDIDATE_STATE_LABELS[candidate.state]}
-				</Badge>
+				</StatusBadge>
 				{candidate.checks > 0 && (
 					<span className="text-foreground/60 text-xs tabular-nums">
 						{candidate.videosFound} videos · {candidate.channels} channels

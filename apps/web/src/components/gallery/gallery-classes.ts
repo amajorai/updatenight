@@ -1,3 +1,4 @@
+import { BADGE_LINK, BADGE_WORD_PAGE } from "@updatenight/ui/lib/badge-classes";
 import { cn } from "@updatenight/ui/lib/utils";
 
 /**
@@ -90,9 +91,11 @@ export const QUIET_LINK =
 export const AVATAR =
 	"flex shrink-0 items-center justify-center rounded-full bg-frame font-medium text-foreground/60";
 
-/** A small label pill such as a tag or a kind. */
-export const TAG =
-	"inline-flex h-7 items-center gap-1.5 rounded-full bg-frame px-3 text-[12.5px] text-foreground/65";
+/** A tag or a plain fact on a page, drawn as the shared word badge. */
+export const TAG = BADGE_WORD_PAGE;
+
+/** The same when it is a link. */
+export const TAG_LINK = `${BADGE_WORD_PAGE} ${BADGE_LINK}`;
 
 /** A search box, as the pill in the header. */
 export const SEARCH_FIELD =

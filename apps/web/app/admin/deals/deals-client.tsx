@@ -6,7 +6,7 @@ import {
 	AdminPageHeader as PageHeader,
 	AdminPageMeta as PageMeta,
 } from "@updatenight/ui/components/admin/admin-page";
-import { Badge } from "@updatenight/ui/components/badge";
+import { StatusBadge } from "@updatenight/ui/components/badge";
 import { Button } from "@updatenight/ui/components/button";
 import { DataGrid } from "@updatenight/ui/components/data-grid/data-grid";
 import { getDataGridSelectColumn } from "@updatenight/ui/components/data-grid/data-grid-select-column";
@@ -21,6 +21,7 @@ import {
 } from "@updatenight/ui/components/native-select";
 import { LocalTime } from "@updatenight/ui/components/time-zone";
 import { useDataGrid } from "@updatenight/ui/hooks/data-grid/use-data-grid";
+import type { BadgeState } from "@updatenight/ui/lib/badge-classes";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useCallback, useMemo, useState } from "react";
@@ -48,10 +49,10 @@ const guarded = guardActions({ bulkDealStatusAction, fetchAdminDealsAction });
 
 type BulkAction = "publish" | DealRejectStatus;
 
-const STATUS_CLASS: Record<DealStatus, string> = {
-	draft: "bg-amber-500/10 text-amber-800 dark:text-amber-400",
-	published: "bg-emerald-500/10 text-emerald-800 dark:text-emerald-400",
-	expired: "bg-foreground/5 text-foreground/60",
+const STATUS_STATE: Record<DealStatus, BadgeState> = {
+	draft: "waiting",
+	published: "good",
+	expired: "off",
 };
 
 const BULK_TARGET: Record<BulkAction, DealStatus> = {
@@ -105,7 +106,10 @@ function buildColumns(
 			meta: {
 				cell: {
 					variant: "select",
-					options: DEAL_STATUS_OPTIONS.map((option) => ({ ...option })),
+					options: DEAL_STATUS_OPTIONS.map((option) => ({
+						...option,
+						state: STATUS_STATE[option.value],
+					})),
 				},
 			},
 		},
@@ -422,15 +426,11 @@ export function AdminDealsClient({
 				) : null}
 			</div>
 
-			<div className="flex flex-wrap gap-2">
+			<div className="flex flex-wrap gap-4">
 				{DEAL_STATUS_OPTIONS.map((option) => (
-					<Badge
-						className={`border-transparent ${STATUS_CLASS[option.value]}`}
-						key={option.value}
-						variant="outline"
-					>
+					<StatusBadge key={option.value} state={STATUS_STATE[option.value]}>
 						{option.label}: {counts[option.value]}
-					</Badge>
+					</StatusBadge>
 				))}
 			</div>
 

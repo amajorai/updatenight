@@ -46,14 +46,7 @@ export function DiscoveryRow({
 	const hasHeader = Boolean(title || badge || href);
 	const header = hasHeader ? (
 		<div className="mb-4 flex items-center gap-2.5">
-			{badge && (
-				<Badge
-					className="rounded-full text-xs"
-					variant={badgeVariantMap[badgeVariant]}
-				>
-					{badge}
-				</Badge>
-			)}
+			{badge && <Badge variant={badgeVariantMap[badgeVariant]}>{badge}</Badge>}
 			{title && (
 				<h2 className="font-medium text-[15px] text-foreground tracking-[-0.01em]">
 					{title}

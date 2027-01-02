@@ -10,6 +10,7 @@ import {
 	type ToolRequestPricing,
 } from "@updatenight/types/tool-request";
 import type { ToolRequestRow } from "@updatenight/ui/components/admin/requests/requests-columns";
+import { StatusBadge } from "@updatenight/ui/components/badge";
 import { Button } from "@updatenight/ui/components/button";
 import { Input } from "@updatenight/ui/components/input";
 import { Label } from "@updatenight/ui/components/label";
@@ -25,7 +26,7 @@ import {
 	KIND_LABELS,
 	NOT_REVIEWED,
 	PRICING_LABELS,
-	VERDICT_CLASSES,
+	VERDICT_BADGE,
 	VERDICT_LABELS,
 } from "@updatenight/ui/lib/admin/tool-requests";
 import type { ReactNode } from "react";
@@ -98,11 +99,9 @@ export function AiCheck({
 		<Section title="AI check">
 			<div className="flex flex-col gap-2 rounded-2xl bg-foreground/[0.03] p-3 ring-1 ring-foreground/5">
 				<div className="flex flex-wrap items-center gap-2">
-					<span
-						className={`rounded-full px-1.5 py-0.5 font-medium text-xs ${verdict ? VERDICT_CLASSES[verdict] : "bg-foreground/10 text-muted-foreground"}`}
-					>
+					<StatusBadge state={verdict ? VERDICT_BADGE[verdict] : "off"}>
 						{verdict ? VERDICT_LABELS[verdict] : NOT_REVIEWED}
-					</span>
+					</StatusBadge>
 					{review?.model && (
 						<span className="text-muted-foreground text-xs">
 							{review.model}

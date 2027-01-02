@@ -13,9 +13,9 @@ import { EntryBadge } from "./entry-badge";
 import {
 	EntryLogoTile,
 	githubRepoFromImage,
-	MediaPill,
 	RepoTile,
 } from "./entry-card-media";
+import { VerifiedMark } from "./verified-badge";
 
 export type EntryCardLayout = "grid" | "row" | "compact";
 
@@ -74,8 +74,6 @@ export interface EntryCardProps {
 	headingLevel?: "h2" | "h3" | "h4";
 	href?: string;
 	imageComponent?: React.ElementType<EntryCardImageProps>;
-	/** Overrides the kind badge text, for example "Publisher". */
-	kindLabel?: string;
 	layout?: EntryCardLayout;
 	linkComponent?: React.ElementType<EntryCardLinkProps>;
 	/** Replaces the default image, for example with a live component preview. */
@@ -83,6 +81,8 @@ export interface EntryCardProps {
 	publisher?: EntryCardPublisher | null;
 	/** When the community shared the entry. Shown in the row layout. */
 	sharedAt?: string | Date | null;
+	/** False where the page already says what every card is. */
+	showKind?: boolean;
 	/** Hides the pricing badge for things without pricing (publishers). */
 	showPricing?: boolean;
 }
@@ -214,9 +214,7 @@ function PublisherLine({
 				/>
 			)}
 			<span className="truncate">{publisher.name}</span>
-			{publisher.verified && (
-				<EntryBadge className="h-4 px-1.5" variant="verified" />
-			)}
+			{publisher.verified && <VerifiedMark className="size-3.5" />}
 		</p>
 	);
 }
@@ -224,25 +222,19 @@ function PublisherLine({
 function Badges({
 	entry,
 	extra,
-	kindLabel,
+	showKind,
 	showPricing,
 }: {
 	entry: EntryCardEntry;
 	extra?: React.ReactNode;
-	kindLabel?: string;
+	showKind: boolean;
 	showPricing: boolean;
 }) {
 	return (
 		<>
 			{entry.sponsored && <EntryBadge variant="sponsored" />}
 			{entry.featured && <EntryBadge variant="featured" />}
-			{kindLabel ? (
-				<span className="inline-flex h-5 shrink-0 items-center whitespace-nowrap rounded-full border border-border bg-background/60 px-2 font-medium text-foreground text-xs leading-none">
-					{kindLabel}
-				</span>
-			) : (
-				<EntryBadge kind={entry.kind} variant="kind" />
-			)}
+			{showKind && <EntryBadge kind={entry.kind} variant="kind" />}
 			{showPricing && entry.pricing && (
 				<EntryBadge pricing={entry.pricing} variant="pricing" />
 			)}
@@ -276,12 +268,12 @@ export function EntryCard({
 	headingLevel = "h3",
 	href,
 	imageComponent,
-	kindLabel,
 	layout = "grid",
 	linkComponent,
 	media,
 	publisher,
 	sharedAt,
+	showKind = true,
 	showPricing = true,
 }: EntryCardProps) {
 	const cardHref = href ?? resolveEntryHref(entry);
@@ -300,7 +292,7 @@ export function EntryCard({
 		<Badges
 			entry={entry}
 			extra={extraBadges}
-			kindLabel={kindLabel}
+			showKind={showKind}
 			showPricing={showPricing}
 		/>
 	);
@@ -388,8 +380,8 @@ export function EntryCard({
 	// and one line. Kind and pricing live on the detail page, not the card.
 	const pills = (entry.sponsored || entry.featured || extraBadges) && (
 		<div className="pointer-events-none absolute top-3 left-3 z-[1] flex flex-wrap gap-1">
-			{entry.sponsored && <MediaPill>Sponsored</MediaPill>}
-			{entry.featured && <MediaPill tone="strong">Editor's pick</MediaPill>}
+			{entry.sponsored && <EntryBadge size="picture" variant="sponsored" />}
+			{entry.featured && <EntryBadge size="picture" variant="featured" />}
 			{extraBadges}
 		</div>
 	);

@@ -1,15 +1,9 @@
 import type { BuildEvent } from "@updatenight/types";
-import { MediaPill } from "@updatenight/ui/components/entry-card-media";
 import { LocalTime } from "@updatenight/ui/components/time-zone";
+import { TypeBadge } from "@updatenight/ui/components/type-badge";
 import { MapPin, Trophy, Users } from "lucide-react";
 import Link from "next/link";
 import { EventJoinedCount } from "@/src/components/community/event-actions";
-
-const eventTypeLabels = {
-	challenge: "Build challenge",
-	hackathon: "Hackathon",
-	meetup: "Event",
-} as const;
 
 /**
  * A challenge in the grid. Events have no picture of their own, so the date
@@ -37,7 +31,7 @@ export function EventCard({ event }: { event: BuildEvent }) {
 					/>
 				</span>
 				<span className="pointer-events-none absolute top-3 left-3">
-					<MediaPill>{eventTypeLabels[event.type]}</MediaPill>
+					<TypeBadge size="picture" type={event.type} />
 				</span>
 			</div>
 			<h3 className="mt-3 px-0.5 font-medium text-[15.5px] text-foreground leading-snug tracking-[-0.01em]">

@@ -4,6 +4,7 @@ import type {
 	AutoScrapeStatus,
 	TrendingCandidateState,
 } from "@updatenight/types";
+import type { BadgeState } from "@updatenight/ui/lib/badge-classes";
 
 export type {
 	AutoScrapeCandidate,
@@ -25,15 +26,15 @@ export const CANDIDATE_STATE_LABELS: Record<TrendingCandidateState, string> = {
 	rejected: "Not enough videos",
 };
 
-export function candidateStateVariant(state: TrendingCandidateState) {
-	if (state === "qualified") {
-		return "brand" as const;
-	}
-	if (state === "waiting") {
-		return "outline" as const;
-	}
-	return "secondary" as const;
-}
+/** How each state of a candidate looks as a badge. */
+export const CANDIDATE_STATE_BADGE: Record<TrendingCandidateState, BadgeState> =
+	{
+		qualified: "good",
+		waiting: "waiting",
+		known: "off",
+		generic: "off",
+		rejected: "bad",
+	};
 
 export const SOURCE_LABELS: Record<string, string> = {
 	"github-trending": "GitHub trending",

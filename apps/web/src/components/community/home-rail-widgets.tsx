@@ -1,3 +1,4 @@
+import { Badge } from "@updatenight/ui/components/badge";
 import { ArrowUpRight, Star } from "lucide-react";
 import Link from "next/link";
 import { SECTION_TITLE } from "@/src/components/gallery/gallery-classes";
@@ -181,11 +182,11 @@ export function MostStarredCard({ entries }: { entries: RailEntry[] }) {
 					<>
 						<RailLogo name={entry.name} src={railEntryLogo(entry)} />
 						<RowText line={entry.tagline} name={entry.name} />
-						<span className="flex h-6 shrink-0 items-center gap-1 rounded-full bg-background px-2 text-[12px] text-foreground/60 tabular-nums">
-							<Star aria-hidden="true" className="size-3 fill-current" />
+						<Badge className="tabular-nums">
+							<Star aria-hidden="true" className="fill-current" />
 							<span className="sr-only">GitHub stars: </span>
 							{compactCount(stars)}
-						</span>
+						</Badge>
 					</>
 				);
 				if (!(href && entry.kind)) {

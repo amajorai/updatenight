@@ -21,22 +21,18 @@ export const SPONSORSHIP_SLOTS = [
 	{
 		value: "starter",
 		label: "Starter",
-		badge: "bg-blue-500/15 text-blue-700 dark:text-blue-400",
 	},
 	{
 		value: "newsletter",
 		label: "Newsletter",
-		badge: "bg-purple-500/15 text-purple-400",
 	},
 	{
 		value: "platinum",
 		label: "Platinum",
-		badge: "bg-foreground/10 text-foreground/70",
 	},
 	{
 		value: "spotlight",
 		label: "Spotlight",
-		badge: "bg-emerald-500/15 text-emerald-800 dark:text-emerald-400",
 	},
 ] as const;
 
@@ -83,15 +79,15 @@ export const SPONSORSHIP_COLUMNS: ColumnDef<SponsorshipRow>[] = [
 	{
 		accessorKey: "status",
 		header: "Status",
-		size: 100,
+		size: 110,
 		meta: {
 			cell: {
 				variant: "select",
 				options: [
-					{ value: "active", label: "Active" },
-					{ value: "pending", label: "Pending" },
-					{ value: "canceled", label: "Canceled" },
-					{ value: "expired", label: "Expired" },
+					{ value: "active", label: "Active", state: "good" },
+					{ value: "pending", label: "Pending", state: "waiting" },
+					{ value: "canceled", label: "Canceled", state: "bad" },
+					{ value: "expired", label: "Expired", state: "off" },
 				],
 			},
 		},

@@ -8,7 +8,7 @@ import {
 	AdminPageHeader as PageHeader,
 	AdminPageMeta as PageMeta,
 } from "@updatenight/ui/components/admin/admin-page";
-import { Badge } from "@updatenight/ui/components/badge";
+import { StatusBadge } from "@updatenight/ui/components/badge";
 import { Button } from "@updatenight/ui/components/button";
 import { useConfirm } from "@updatenight/ui/components/confirm-dialog";
 import {
@@ -20,6 +20,7 @@ import {
 	TableRow,
 } from "@updatenight/ui/components/table";
 import { LocalTime } from "@updatenight/ui/components/time-zone";
+import type { BadgeState } from "@updatenight/ui/lib/badge-classes";
 import { useState } from "react";
 import { toast } from "sonner";
 import { guardActions } from "@/src/lib/two-step/confirm";
@@ -38,11 +39,11 @@ const guarded = guardActions({
 	rejectReferralAction,
 });
 
-const STATUS_COLORS: Record<ReferralStatus, string> = {
-	pending: "bg-yellow-500/15 text-yellow-800 dark:text-yellow-400",
-	qualified: "bg-indigo-500/15 text-indigo-700 dark:text-indigo-400",
-	rewarded: "bg-emerald-500/15 text-emerald-800 dark:text-emerald-400",
-	rejected: "bg-foreground/10 text-foreground/60",
+const STATUS_STATE: Record<ReferralStatus, BadgeState> = {
+	pending: "waiting",
+	qualified: "busy",
+	rewarded: "good",
+	rejected: "off",
 };
 
 const REASONS: Record<string, string> = {
@@ -255,12 +256,12 @@ export function AdminReferralsList({
 								return (
 									<TableRow key={row.id}>
 										<TableCell>
-											<Badge
-												className={`border-transparent ${STATUS_COLORS[row.status] ?? ""}`}
-												variant="outline"
+											<StatusBadge
+												className="capitalize"
+												state={STATUS_STATE[row.status] ?? "off"}
 											>
 												{row.status}
-											</Badge>
+											</StatusBadge>
 										</TableCell>
 										<TableCell className="max-w-56">
 											<Party email={row.referrer.email} id={row.referrer.id} />

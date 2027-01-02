@@ -5,7 +5,7 @@ import {
 	AdminPanel,
 	AdminSection,
 } from "@updatenight/ui/components/admin/admin-page";
-import { Badge } from "@updatenight/ui/components/badge";
+import { StatusBadge } from "@updatenight/ui/components/badge";
 import { Button } from "@updatenight/ui/components/button";
 import { useConfirm } from "@updatenight/ui/components/confirm-dialog";
 import {
@@ -123,11 +123,9 @@ function AccountRow({
 					</p>
 				</div>
 				{account.enabled ? (
-					<Badge className="bg-emerald-500/15 text-emerald-800 dark:text-emerald-300">
-						On
-					</Badge>
+					<StatusBadge state="good">On</StatusBadge>
 				) : (
-					<Badge className="bg-foreground/10 text-foreground/70">Paused</Badge>
+					<StatusBadge state="off">Paused</StatusBadge>
 				)}
 			</div>
 			{missing && (

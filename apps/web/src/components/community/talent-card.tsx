@@ -1,4 +1,5 @@
 import type { PublicBuilderProfile } from "@updatenight/types";
+import { StatusBadge } from "@updatenight/ui/components/badge";
 import { cn } from "@updatenight/ui/lib/utils";
 import { MapPin } from "lucide-react";
 import Link from "next/link";
@@ -23,10 +24,7 @@ export function TalentCard({ profile }: { profile: PublicBuilderProfile }) {
 					{profile.displayName.slice(0, 1).toUpperCase()}
 				</span>
 				{profile.openToWork && (
-					<span className="inline-flex h-6 shrink-0 items-center gap-1.5 rounded-full bg-background px-2.5 font-medium text-[11.5px] text-foreground shadow-sm">
-						<span className="size-1.5 rounded-full bg-emerald-500" />
-						Open to work
-					</span>
+					<StatusBadge state="good">Open to work</StatusBadge>
 				)}
 			</div>
 			<h3 className="mt-5 font-display text-[28px] text-foreground leading-none">
@@ -54,7 +52,7 @@ export function TalentCard({ profile }: { profile: PublicBuilderProfile }) {
 			</p>
 			<div className="mt-4 flex flex-wrap gap-1.5">
 				{skills.map((skill) => (
-					<span className={cn(TAG, "bg-background")} key={skill}>
+					<span className={TAG} key={skill}>
 						{skill}
 					</span>
 				))}

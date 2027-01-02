@@ -1,16 +1,15 @@
 import { BadgeCheck } from "lucide-react";
-import type { ComponentProps } from "react";
 import { cn } from "../lib/utils";
+import { Badge, type BadgeProps } from "./badge";
 
 /**
  * The one look of "Verified" across the site: a sky check, alone beside a
- * name or in a pill with the word. Both only render what they are told; the
+ * name or in a badge with the word. Both only render what they are told; the
  * API decides who is verified.
  */
 
-/** The soft sky of the pill, about 4.5:1 on the page in both themes. */
-export const VERIFIED_TINT =
-	"bg-sky-500/10 text-sky-700 dark:bg-sky-400/10 dark:text-sky-300";
+/** The sky of the check, 3:1 or better on the page in both themes. */
+export const VERIFIED_INK = "text-sky-600 dark:text-sky-400";
 
 const verifiedLabel = (domain?: string) =>
 	domain ? `Verified on ${domain}` : "Verified";
@@ -34,32 +33,35 @@ export function VerifiedMark({
 		>
 			<BadgeCheck
 				aria-hidden="true"
-				className={cn("size-4 text-sky-600 dark:text-sky-400", className)}
+				className={cn("size-4", VERIFIED_INK, className)}
 			/>
 		</span>
 	);
 }
 
-/** The pill: the check and the word, with the proven domain when there is one. */
+/** The badge: the check and the word, with the proven domain when there is one. */
 export function VerifiedBadge({
 	className,
 	domain,
+	size = "page",
 	...props
-}: Omit<ComponentProps<"span">, "children"> & { domain?: string }) {
+}: Omit<BadgeProps, "children" | "icon" | "mark" | "tone" | "variant"> & {
+	domain?: string;
+}) {
 	return (
-		<span
-			className={cn(
-				"inline-flex h-6 min-w-0 max-w-full items-center gap-1 rounded-full px-2.5 font-medium text-[12.5px]",
-				VERIFIED_TINT,
-				className
-			)}
+		<Badge
+			className={cn("max-w-full", className)}
 			data-slot="verified-badge"
+			mark={
+				<BadgeCheck
+					aria-hidden="true"
+					className={cn("size-[18px] shrink-0", VERIFIED_INK)}
+				/>
+			}
+			size={size}
 			{...props}
 		>
-			<BadgeCheck aria-hidden="true" className="size-3.5 shrink-0" />
-			<span className="truncate">
-				{domain ? `Verified · ${domain}` : "Verified"}
-			</span>
-		</span>
+			{domain ? `Verified · ${domain}` : "Verified"}
+		</Badge>
 	);
 }

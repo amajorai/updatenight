@@ -13,6 +13,7 @@ import {
 } from "@updatenight/ui/components/credenza";
 import { EmptyState } from "@updatenight/ui/components/empty";
 import { Textarea } from "@updatenight/ui/components/textarea";
+import { TypeBadge } from "@updatenight/ui/components/type-badge";
 import { cn } from "@updatenight/ui/lib/utils";
 import { Check, Copy, Layers, Minus, Plus, X } from "lucide-react";
 import Link from "next/link";
@@ -44,14 +45,6 @@ import {
 } from "@/src/lib/shared-stacks";
 import { SITE_URL } from "@/src/lib/site";
 import { STACKS_GUIDE_PATH, STACKS_PATH } from "@/src/lib/stack-redirects";
-
-const KIND_LABELS: Record<CatalogCartItem["kind"], string> = {
-	component: "Component",
-	"component-library": "Component library",
-	mcp: "MCP server",
-	skill: "Skill",
-	tool: "Tool",
-};
 
 const PANEL_HEADING = "font-medium text-[15px] tracking-[-0.01em]";
 
@@ -438,9 +431,7 @@ function StackItemRow({
 						>
 							{item.name}
 						</Link>
-						<span className="inline-flex h-6 items-center rounded-full bg-background px-2.5 font-medium text-[11.5px] text-foreground/70">
-							{KIND_LABELS[item.kind]}
-						</span>
+						<TypeBadge type={item.kind} />
 					</div>
 					{item.tagline && (
 						<p className="mt-1 break-words text-[13px] text-foreground/60 leading-relaxed">

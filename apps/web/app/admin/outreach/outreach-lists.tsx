@@ -4,7 +4,7 @@ import {
 	AdminPanel,
 	AdminSection,
 } from "@updatenight/ui/components/admin/admin-page";
-import { Badge } from "@updatenight/ui/components/badge";
+import { Badge, StatusBadge } from "@updatenight/ui/components/badge";
 import { EmptyState } from "@updatenight/ui/components/empty";
 import { LocalTime } from "@updatenight/ui/components/time-zone";
 import type { OutreachEvent, OutreachRejected, OutreachSend } from "./actions";
@@ -16,15 +16,7 @@ const KIND_LABELS: Record<string, string> = {
 	reply: "Reply",
 };
 
-function statusVariant(
-	status: string
-): "destructive" | "outline" | "secondary" {
-	const tone = SEND_STATUS_TONE[status] ?? "plain";
-	if (tone === "bad") {
-		return "destructive";
-	}
-	return tone === "good" ? "secondary" : "outline";
-}
+const TONE_STATE = { bad: "bad", good: "good", plain: "waiting" } as const;
 
 /** Every email the pipeline has sent, newest first. */
 export function OutreachSends({ sends }: { sends: OutreachSend[] }) {
@@ -47,9 +39,12 @@ export function OutreachSends({ sends }: { sends: OutreachSend[] }) {
 									<span className="break-all text-foreground text-sm">
 										{send.toMasked}
 									</span>
-									<Badge variant={statusVariant(send.status)}>
+									<StatusBadge
+										className="capitalize"
+										state={TONE_STATE[SEND_STATUS_TONE[send.status] ?? "plain"]}
+									>
 										{send.status}
-									</Badge>
+									</StatusBadge>
 									<span className="ml-auto text-foreground/60 text-xs">
 										<LocalTime
 											fallback="Never"
@@ -131,7 +126,7 @@ export function OutreachLog({ events }: { events: OutreachEvent[] }) {
 								key={`${event.at}:${event.type}:${event.detail}`}
 							>
 								<div className="flex flex-wrap items-center gap-2">
-									<Badge variant="outline">{event.type}</Badge>
+									<Badge>{event.type}</Badge>
 									<span className="ml-auto text-foreground/60 text-xs">
 										<LocalTime
 											fallback="Never"

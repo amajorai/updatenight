@@ -6,7 +6,7 @@ import {
 	AdminPageHeader as PageHeader,
 	AdminPageMeta as PageMeta,
 } from "@updatenight/ui/components/admin/admin-page";
-import { Badge } from "@updatenight/ui/components/badge";
+import { StatusBadge } from "@updatenight/ui/components/badge";
 import { DataGrid } from "@updatenight/ui/components/data-grid/data-grid";
 import { getDataGridSelectColumn } from "@updatenight/ui/components/data-grid/data-grid-select-column";
 import { DataGridSortMenu } from "@updatenight/ui/components/data-grid/data-grid-sort-menu";
@@ -15,6 +15,7 @@ import { DataGridFilterMenu } from "@updatenight/ui/components/data-grid/filter/
 import { DropDrawerItem } from "@updatenight/ui/components/drop-drawer";
 import { LocalTime } from "@updatenight/ui/components/time-zone";
 import { useDataGrid } from "@updatenight/ui/hooks/data-grid/use-data-grid";
+import type { BadgeState } from "@updatenight/ui/lib/badge-classes";
 import { useCallback } from "react";
 import { toast } from "sonner";
 import { guardActions } from "@/src/lib/two-step/confirm";
@@ -34,10 +35,10 @@ const guarded = guardActions({
 
 const CLAIMS_QUERY_KEY = ["admin", "brand-claims"] as const;
 
-const STATUS_COLORS: Record<string, string> = {
-	pending: "bg-yellow-500/15 text-yellow-800 dark:text-yellow-400",
-	approved: "bg-emerald-500/15 text-emerald-800 dark:text-emerald-400",
-	rejected: "bg-destructive/15 text-destructive",
+const STATUS_STATE: Record<string, BadgeState> = {
+	pending: "waiting",
+	approved: "good",
+	rejected: "bad",
 };
 
 const CLAIMS_COLUMNS: ColumnDef<BrandClaimRow>[] = [
@@ -50,12 +51,9 @@ const CLAIMS_COLUMNS: ColumnDef<BrandClaimRow>[] = [
 			const v = getValue() as string;
 			return (
 				<span className="px-2">
-					<Badge
-						className={`border-transparent ${STATUS_COLORS[v] ?? ""}`}
-						variant="outline"
-					>
+					<StatusBadge className="capitalize" state={STATUS_STATE[v] ?? "off"}>
 						{v}
-					</Badge>
+					</StatusBadge>
 				</span>
 			);
 		},

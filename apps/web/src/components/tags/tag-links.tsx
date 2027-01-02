@@ -1,7 +1,7 @@
 import { tagPath } from "@updatenight/types/tags";
 import { cn } from "@updatenight/ui/lib/utils";
 import Link from "next/link";
-import { TAG } from "@/src/components/gallery/gallery-classes";
+import { TAG_LINK } from "@/src/components/gallery/gallery-classes";
 
 /**
  * The tags of an item as links to their pages. `tags` are main forms:
@@ -22,10 +22,8 @@ export function TagLinks({
 			{tags.map((tag) => (
 				<li className="flex min-w-0" key={tag}>
 					<Link
-						className={cn(
-							TAG,
-							"min-w-0 outline-none transition-colors hover:bg-frame-hover hover:text-foreground focus-visible:ring-2 focus-visible:ring-ring"
-						)}
+						className={cn(TAG_LINK, "min-w-0")}
+						data-slot="badge"
 						href={tagPath(tag)}
 					>
 						<span className="truncate">{`#${tag}`}</span>

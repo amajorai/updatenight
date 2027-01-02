@@ -1,4 +1,5 @@
 import type { IssueSummary } from "@updatenight/types/newsletter";
+import { TypeBadge } from "@updatenight/ui/components/type-badge";
 import { cn } from "@updatenight/ui/lib/utils";
 import { ArrowRight } from "lucide-react";
 import Link from "next/link";
@@ -41,9 +42,9 @@ export function FeedIssueCard({ issue }: { issue: IssueSummary }) {
 					<span className="truncate font-semibold text-foreground">
 						Update Night
 					</span>
-					<span className="inline-flex h-5 shrink-0 items-center rounded-full bg-frame px-2 font-medium text-[11.5px] text-foreground/65 transition-colors duration-200 group-hover/row:bg-frame-hover">
+					<TypeBadge className="mr-1" type="newsletter">
 						{KIND_LABELS[issue.kind]}
-					</span>
+					</TypeBadge>
 					{issue.sentAt && (
 						<TimeAgo
 							className="text-[14px] text-foreground/60"

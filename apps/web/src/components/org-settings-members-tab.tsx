@@ -1,5 +1,6 @@
 "use client";
 
+import { Badge } from "@updatenight/ui/components/badge";
 import { Button } from "@updatenight/ui/components/button";
 import {
 	Card,
@@ -34,21 +35,6 @@ import {
 import { pendingInvitations } from "@/src/lib/pending-invitations";
 import { answered } from "@/src/lib/reach";
 import type { FullOrg, OrgInvitation, OrgMember } from "./org-settings-types";
-
-function RoleBadge({ role }: { role: string }) {
-	const styles: Record<string, string> = {
-		owner: "bg-primary/10 text-primary",
-		admin: "bg-blue-500/10 text-blue-600 dark:text-blue-400",
-		member: "bg-foreground/5 text-muted-foreground",
-	};
-	return (
-		<span
-			className={`rounded-full px-2 py-0.5 font-medium text-xs capitalize ${styles[role] ?? styles.member}`}
-		>
-			{role}
-		</span>
-	);
-}
 
 export function MembersTab({
 	org,
@@ -176,7 +162,7 @@ export function MembersTab({
 										{member.user.email}
 									</p>
 								</div>
-								<RoleBadge role={member.role} />
+								<Badge className="capitalize">{member.role}</Badge>
 								{(roles.length > 0 || canRemove) && (
 									<DropDrawer>
 										<DropDrawerTrigger

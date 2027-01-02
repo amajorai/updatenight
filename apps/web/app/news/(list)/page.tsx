@@ -143,6 +143,7 @@ export default async function NewsPage({
 							<NewsCard
 								key={story._id}
 								priority={top.length === 0 && index < FIRST_ROW}
+								showCategory={!category}
 								story={story}
 							/>
 						))}
