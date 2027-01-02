@@ -104,6 +104,8 @@ describe("which accounts are real", () => {
 			["ada@site.example", true],
 			["ada@Team.Site.example", true],
 			["delivered@resend.dev", true],
+			["success+1@simulator.amazonses.com", true],
+			["ada@amazonses.com", false],
 			["ada@mysite.example", false],
 			["ada@site.example.org", false],
 			["ada@siteXexample", false],

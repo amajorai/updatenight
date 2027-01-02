@@ -30,7 +30,7 @@ export interface SignUpStats {
 }
 
 /** Mail hosts that only answer to tests of sending mail. */
-const MAIL_TEST_DOMAINS = ["resend.dev"];
+const MAIL_TEST_DOMAINS = ["resend.dev", "simulator.amazonses.com"];
 /** The stored role is one role or a comma list of them. */
 const STAFF_ROLE = /(?:^|,)\s*(?:admin|editor)\s*(?:,|$)/;
 const APP_HOST = /^(?:app|www)\./;
