@@ -126,6 +126,10 @@ async function offers(page, words) {
 	return dialog;
 }
 
+/** A form is not sent before this, and the test types faster than people. */
+const checked = (form) =>
+	form.getByText("Made-up security check passed").waitFor();
+
 /** From the sign-up dialog to the sign-in one, and in as May. */
 async function signIn(page, dialog, { email, words }) {
 	await dialog.getByRole("link", { exact: true, name: "Sign in" }).click();
@@ -134,6 +138,7 @@ async function signIn(page, dialog, { email, words }) {
 	await form.getByText(words, { exact: true }).waitFor();
 	await form.getByPlaceholder("Email").fill(email);
 	await form.getByPlaceholder("Password").fill(PASSWORD);
+	await checked(form);
 	await form.getByRole("button", { exact: true, name: "Sign in" }).click();
 }
 
@@ -282,6 +287,7 @@ export const scenes = [
 			await dialog.getByPlaceholder("yourhandle").fill(handle);
 			await dialog.getByPlaceholder("Email").fill(email);
 			await dialog.getByPlaceholder("Password").fill(PASSWORD);
+			await checked(dialog);
 			await dialog.getByRole("button", { name: "Create account" }).click();
 			await page.waitForURL((url) => url.pathname === "/onboarding");
 			for (const name of GRIDS) {
@@ -367,6 +373,31 @@ export const scenes = [
 			await formOf(page, "Create account")
 				.getByText(SAVE_OFFER, { exact: true })
 				.waitFor();
+		},
+	},
+	{
+		name: "back-to-the-tab",
+		play: async ({ open, page }) => {
+			for (const address of ["/login", "/signup"]) {
+				await open(address);
+				const email = page.getByPlaceholder("Email");
+				await email.fill("nell@example.com");
+				const field = await email.elementHandle();
+				// The browser says this when the tab is looked at again.
+				const asked = page.waitForResponse(/\/get-session/);
+				await page.evaluate(() =>
+					document.dispatchEvent(
+						new Event("visibilitychange", { bubbles: true })
+					)
+				);
+				await asked;
+				await page.waitForTimeout(NOTHING_MS);
+				assert.ok(
+					await field.evaluate((one) => one.isConnected),
+					`${address}: the form was taken away`
+				);
+				assert.equal(await email.inputValue(), "nell@example.com");
+			}
 		},
 	},
 	{

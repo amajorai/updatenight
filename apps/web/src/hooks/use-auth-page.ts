@@ -24,6 +24,8 @@ export function useAuthPage() {
 	const redirect = useSearchParams().get("redirect") ?? undefined;
 	const { isPending } = authClient.useSession();
 	const [isMounted, setIsMounted] = useState(false);
+	// Somebody who comes back to this tab is looked up again. The form stays.
+	const [wasLookedUp, setWasLookedUp] = useState(false);
 	const online = useOnline();
 	const inDialog = useInAuthDialog();
 	const providers = useSignInProviders();
@@ -32,12 +34,21 @@ export function useAuthPage() {
 		setIsMounted(true);
 	}, []);
 
+	useEffect(() => {
+		if (!isPending) {
+			setWasLookedUp(true);
+		}
+	}, [isPending]);
+
 	return {
 		/** What they pressed on the page, done once they are signed in. */
 		action: pendingActionFor(redirect),
 		inDialog,
 		online,
-		pending: !(isMounted || inDialog) || isPending || providers === null,
+		pending:
+			!(isMounted || inDialog) ||
+			(isPending && !wasLookedUp) ||
+			providers === null,
 		providers: providers ?? [],
 		redirect,
 		returnPath: inDialog
