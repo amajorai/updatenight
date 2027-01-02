@@ -45,6 +45,16 @@ export function authDialogPage(
 	return null;
 }
 
+/**
+ * The auth page an address shows, which is the form in the open dialog: a
+ * switch between the forms changes the address and not the route.
+ */
+export function authPageAt(
+	pathname: string | null | undefined
+): AuthDialogPage | null {
+	return AUTH_DIALOG_PAGES.find((name) => pathname === `/${name}`) ?? null;
+}
+
 /** Closes the dialog by going back to the page under it. */
 export function closeAuthDialogOnOpenChange(back: () => void) {
 	return (open: boolean) => {

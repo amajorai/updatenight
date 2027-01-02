@@ -1,5 +1,6 @@
 import { zValidator } from "@hono/zod-validator";
 import { fetchPreview } from "@updatenight/api/preview";
+import type { OwnToolRequestCount } from "@updatenight/types/tool-request";
 import { Hono } from "hono";
 import { createMiddleware } from "hono/factory";
 import { z } from "zod";
@@ -103,13 +104,55 @@ toolRequests.get("/mine", requireUserMiddleware(), async (c) => {
 	const { ToolRequest } = await import("@updatenight/db");
 	const requests = await ToolRequest.find({ userId: user.id })
 		.select(
-			"url name kind ogTitle status priority priorityPaidAt createdAt decidedAt entry rejectionReason"
+			"url name kind ogTitle status priority priorityPaidAt createdAt decidedAt decisionSeenAt entry rejectionReason"
 		)
 		.sort({ createdAt: -1 })
 		.limit(100)
 		.lean();
 	return c.json(requests);
 });
+
+// An answer the requester has not opened yet.
+const DECIDED = { $in: ["approved", "rejected"] };
+
+// GET /tool-requests/mine/new: how many of the caller's requests have an
+// answer they have not seen, and how many they sent, for the account menu.
+toolRequests.get("/mine/new", requireUserMiddleware(), async (c) => {
+	const user = c.get("user") as { id: string };
+	const { ToolRequest } = await import("@updatenight/db");
+	const [decided, total] = await Promise.all([
+		ToolRequest.countDocuments({
+			decisionSeenAt: null,
+			status: DECIDED,
+			userId: user.id,
+		}),
+		ToolRequest.countDocuments({ userId: user.id }),
+	]);
+	const count: OwnToolRequestCount = { decided, total };
+	return c.json(count);
+});
+
+// POST /tool-requests/mine/seen: the caller has read these answers.
+toolRequests.post(
+	"/mine/seen",
+	requireUserMiddleware(),
+	zValidator("json", z.object({ ids: z.array(entryIdSchema).min(1).max(100) })),
+	async (c) => {
+		const user = c.get("user") as { id: string };
+		const { ids } = c.req.valid("json");
+		const { ToolRequest } = await import("@updatenight/db");
+		await ToolRequest.updateMany(
+			{
+				_id: { $in: ids },
+				decisionSeenAt: null,
+				status: DECIDED,
+				userId: user.id,
+			},
+			{ $set: { decisionSeenAt: new Date() } }
+		);
+		return c.json({ ok: true });
+	}
+);
 
 const FAST_TRACK_REFUSALS = {
 	already_fast_tracked: "This request is already fast-tracked.",

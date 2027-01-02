@@ -66,6 +66,21 @@ describe("the account menu and direct messages", () => {
 	});
 });
 
+describe("the account menu and your requests", () => {
+	const row = (variant: AccountMenuVariant, answers?: number | null) =>
+		menuSections(false, variant, false, null, answers)
+			.flat()
+			.find((item) => "href" in item && item.href === "/account/requests");
+
+	test("every menu has the row once the person asked for a tool", () => {
+		for (const variant of VARIANTS) {
+			expect(row(variant)).toBeUndefined();
+			expect(row(variant, 0)?.label).toBe("Your requests");
+			expect(row(variant, 2)?.badge).toBe(2);
+		}
+	});
+});
+
 describe("the account menu and your insights", () => {
 	test("every menu leads to your followers and views", () => {
 		for (const variant of VARIANTS) {

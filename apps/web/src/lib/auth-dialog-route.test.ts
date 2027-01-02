@@ -3,10 +3,21 @@ import {
 	AUTH_DIALOG_LABELS,
 	AUTH_DIALOG_PAGES,
 	authDialogPage,
+	authPageAt,
 	closeAuthDialogOnOpenChange,
 } from "./auth-dialog-route";
 
 const SENTENCE_CASE = /^[A-Z][^A-Z]*$/;
+
+describe("authPageAt", () => {
+	test("is the auth page of an address, and nothing for other pages", () => {
+		expect(authPageAt("/login")).toBe("login");
+		expect(authPageAt("/forgot-password")).toBe("forgot-password");
+		expect(authPageAt("/tools/login")).toBeNull();
+		expect(authPageAt("/")).toBeNull();
+		expect(authPageAt(null)).toBeNull();
+	});
+});
 
 describe("authDialogPage", () => {
 	test("finds the auth page the @modal slot intercepted", () => {

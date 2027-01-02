@@ -19,6 +19,14 @@ function sent(fixture, pathname) {
 		.map((one) => one.payload);
 }
 
+/** The screen shows a reaction before it is sent, so this waits for it. */
+async function sentAll(fixture, pathname, expected) {
+	for (let i = 0; i < 50 && sent(fixture, pathname).length < expected.length; i++) {
+		await new Promise((done) => setTimeout(done, 100));
+	}
+	assert.deepEqual(sent(fixture, pathname), expected);
+}
+
 async function pressDown(page, target) {
 	const box = await target.boundingBox();
 	assert.ok(box, "the button should be on the screen");
@@ -88,8 +96,9 @@ export function reactionSteps() {
 				await page.reload({ waitUntil: "domcontentloaded" });
 				await button(page, "🔥, 3 reactions").click();
 				await button(page, "🔥, 2 reactions").waitFor();
-				assert.deepEqual(
-					sent(fixture, `/api/community/feed/${reactionPost.id}/reactions`),
+				await sentAll(
+					fixture,
+					`/api/community/feed/${reactionPost.id}/reactions`,
 					[
 						{ emoji: "🔥", on: true },
 						{ emoji: "🔥", on: false },
@@ -128,8 +137,9 @@ export function reactionSteps() {
 
 				await pick(page, "red heart", "red heart");
 				await button(page, "Unlike: Like this post").waitFor();
-				assert.deepEqual(
-					sent(fixture, `/api/community/feed/${reactionPost.id}/reactions`),
+				await sentAll(
+					fixture,
+					`/api/community/feed/${reactionPost.id}/reactions`,
 					[
 						{ emoji: "👍🏽", on: true },
 						{ emoji: "🥑", on: true },
@@ -160,8 +170,9 @@ export function reactionSteps() {
 				assert.equal(await chip.count(), 0);
 				await allow.click();
 				await chip.waitFor();
-				assert.deepEqual(
-					sent(fixture, `/api/community/posts/${ownPost.id}/allow-reactions`),
+				await sentAll(
+					fixture,
+					`/api/community/posts/${ownPost.id}/allow-reactions`,
 					[{ allow: false }, { allow: true }],
 				);
 				await button(page, "Close").click();

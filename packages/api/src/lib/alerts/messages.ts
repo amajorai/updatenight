@@ -1,6 +1,7 @@
 import { randomUUID } from "node:crypto";
 import { type FollowTopicRef, followTopicPath } from "@updatenight/types";
 import type { AlertType } from "@updatenight/types/alerts";
+import { entryPagePath } from "@updatenight/types/entry-path";
 
 /**
  * What became of one message. "skipped" means there was nothing to send,
@@ -63,6 +64,15 @@ export type AlertEvent =
 			topics: FollowTopicRef[];
 	  }
 	| {
+			type: "request";
+			/** The entry an approval created; null when it was not added. */
+			entry: { kind: string; slug: string } | null;
+			name: string;
+			/** Why it was not added. */
+			reason: string;
+			requestId: string;
+	  }
+	| {
 			type: "digest";
 			subject: string;
 			slug: string;
@@ -94,6 +104,23 @@ export function snippet(text: string, max: number = SNIPPET_MAX): string {
 
 export function nameOf(name: string): string {
 	return snippet(name, NAME_MAX) || "Someone";
+}
+
+/** The answer to a tool request: its new page, or why there is none. */
+function requestAlert(
+	event: Extract<AlertEvent, { type: "request" }>
+): AlertMessage {
+	const { entry, reason, requestId } = event;
+	const name = snippet(event.name, NAME_MAX) || "Your tool";
+	return {
+		body: entry
+			? "Your request was approved. See its page and get the badge."
+			: snippet(reason),
+		path: (entry && entryPagePath(entry)) ?? "/account/requests",
+		tag: `request-${requestId}`,
+		title: entry ? `${name} is in the directory` : `${name} was not added`,
+		type: "request",
+	};
 }
 
 export function buildAlert(event: AlertEvent): AlertMessage {
@@ -163,6 +190,9 @@ export function buildAlert(event: AlertEvent): AlertMessage {
 				title: `${event.count} new in ${only?.name ?? "your topics"}`,
 				type: "topic",
 			};
+		}
+		case "request": {
+			return requestAlert(event);
 		}
 		default: {
 			const path = `/newsletter/${encodeURIComponent(event.slug)}`;

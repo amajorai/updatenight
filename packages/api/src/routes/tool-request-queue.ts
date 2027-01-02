@@ -5,6 +5,7 @@ import type {
 } from "@updatenight/types/tool-request";
 import { Hono } from "hono";
 import { z } from "zod";
+import { tellRequester } from "../lib/alerts/request-alert.ts";
 import { connectedDb } from "../lib/connected-db.ts";
 import { indexPublishedEntry } from "../lib/entry-index.ts";
 import { notifyEntriesPublished } from "../lib/indexnow-publish.ts";
@@ -51,6 +52,7 @@ interface StoredRequest {
 	ogTitle?: string | null;
 	status: ToolRequestStatus;
 	url: string;
+	userId?: string | null;
 }
 
 interface Actor {
@@ -265,6 +267,7 @@ queue.post("/:id/approve", zValidator("json", approveInput), async (c) => {
 				decidedAt: new Date(),
 				decidedBy: actor.id,
 			},
+			$unset: { decisionSeenAt: 1 },
 		}
 	);
 	if (!claimed) {
@@ -304,6 +307,13 @@ queue.post("/:id/approve", zValidator("json", approveInput), async (c) => {
 	indexPublishedEntry(entry.entryId).catch(() => {
 		/* fire-and-forget, a failure is logged there */
 	});
+	tellRequester({
+		deciderId: actor.id,
+		entry,
+		name: entry.name,
+		requestId: id,
+		userId: request.userId,
+	});
 	return c.json({ ok: true, entry });
 });
 
@@ -330,6 +340,7 @@ queue.post("/:id/reject", zValidator("json", rejectInput), async (c) => {
 				decidedAt: new Date(),
 				decidedBy: actor.id,
 			},
+			$unset: { decisionSeenAt: 1 },
 		}
 	);
 	if (!updated) {
@@ -339,6 +350,14 @@ queue.post("/:id/reject", zValidator("json", rejectInput), async (c) => {
 		from: request.status,
 		to: "rejected",
 		reason,
+	});
+	tellRequester({
+		deciderId: actor.id,
+		entry: null,
+		name: request.name || request.ogTitle || request.url,
+		reason,
+		requestId: id,
+		userId: request.userId,
 	});
 	return c.json({ ok: true });
 });
@@ -361,7 +380,13 @@ queue.post("/:id/reopen", async (c) => {
 		{ _id: id, status: request.status },
 		{
 			$set: { status: "pending" },
-			$unset: { decidedAt: 1, decidedBy: 1, entry: 1, rejectionReason: 1 },
+			$unset: {
+				decidedAt: 1,
+				decidedBy: 1,
+				decisionSeenAt: 1,
+				entry: 1,
+				rejectionReason: 1,
+			},
 		}
 	);
 	if (!updated) {

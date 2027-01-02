@@ -13,6 +13,7 @@ export const ALERT_TYPES = [
 	"following",
 	"job",
 	"topic",
+	"request",
 	"digest",
 ] as const;
 
@@ -26,6 +27,7 @@ export const ALERT_TYPE_LABELS: Record<AlertType, string> = {
 	following: "New posts from people you follow",
 	job: "New jobs that fit you, while you are open to work",
 	topic: "Daily summaries of topics you follow",
+	request: "Answers to your tool requests",
 	digest: "A new digest is out",
 };
 

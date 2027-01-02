@@ -57,7 +57,47 @@
       },
       "status": {
         "type": "string",
-        "enum": ["pending", "reviewed"]
+        "enum": ["pending", "reviewed", "approved", "rejected"],
+        "description": "`pending` waits for an admin, `approved` is in the directory and `rejected` has a reason. `reviewed` is an old closed state."
+      },
+      "name": {
+        "type": "string"
+      },
+      "kind": {
+        "type": "string",
+        "enum": ["tool", "mcp", "skill"]
+      },
+      "entry": {
+        "type": "object",
+        "description": "The entry an approval added to the directory.",
+        "properties": {
+          "entryId": {
+            "type": "string"
+          },
+          "kind": {
+            "type": "string"
+          },
+          "name": {
+            "type": "string"
+          },
+          "slug": {
+            "type": "string"
+          }
+        },
+        "required": ["entryId", "kind", "name", "slug"]
+      },
+      "rejectionReason": {
+        "type": "string",
+        "description": "Why the request was not added."
+      },
+      "decidedAt": {
+        "type": "string",
+        "format": "date-time"
+      },
+      "decisionSeenAt": {
+        "type": "string",
+        "format": "date-time",
+        "description": "When you opened the answer on the site."
       },
       "priority": {
         "type": "boolean",

@@ -11,6 +11,7 @@ import {
 	restoreToolRequestFixtures,
 	reviewNow,
 	stubs,
+	tellRequester,
 	toolRequests,
 	updateEntry,
 	updateRequest,
@@ -127,6 +128,7 @@ describe("admin queue decisions", () => {
 			_id: ID,
 			status: "pending",
 			url: draft.homepageUrl,
+			userId: "request-user",
 			draft,
 		};
 		const response = await post(`/admin/${ID}/approve`);
@@ -147,6 +149,20 @@ describe("admin queue decisions", () => {
 		// It can be found in search at once, not after the next nightly job.
 		expect(indexPublishedEntry.mock.calls).toEqual([
 			["64b7f0c2a1d3e4f5a6b7c8e0"],
+		]);
+		expect(tellRequester.mock.calls).toEqual([
+			[
+				{
+					deciderId: ADMIN_ID,
+					entry: expect.objectContaining({
+						kind: "tool",
+						slug: "vector-search",
+					}),
+					name: "Vector Search",
+					requestId: ID,
+					userId: "request-user",
+				},
+			],
 		]);
 		expect(audits).toEqual([
 			{
@@ -229,6 +245,13 @@ describe("admin queue decisions", () => {
 		expect(response.status).toBe(200);
 		expect(claimRequest.mock.calls[0]?.[1]).toMatchObject({
 			$set: { status: "rejected", rejectionReason: "Not an AI tool." },
+			$unset: { decisionSeenAt: 1 },
+		});
+		expect(tellRequester.mock.calls[0]?.[0]).toMatchObject({
+			entry: null,
+			name: draft.homepageUrl,
+			reason: "Not an AI tool.",
+			requestId: ID,
 		});
 		expect(audits[0]).toMatchObject({
 			action: "tool-request.reject",

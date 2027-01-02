@@ -74,6 +74,23 @@ const sees = (words) =>
 const focusHas = (words) =>
 	until(() => run("return (document.activeElement?.textContent ?? '').includes(arguments[0])", words), `"${words}" is chosen`);
 
+/**
+ * Opens a tab with Firefox's own "New tab". A driver that goes to about:newtab
+ * gets Firefox's page, also when an add-on has its own.
+ */
+async function openTabAsPerson() {
+	const before = await go("GET", "/window/handles");
+	await go("POST", "/moz/context", { context: "chrome" });
+	await run("document.getElementById('cmd_newNavigatorTab').doCommand()");
+	await go("POST", "/moz/context", { context: "content" });
+	let handle;
+	await until(async () => {
+		handle = (await go("GET", "/window/handles")).find((one) => !before.includes(one));
+		return handle !== undefined;
+	}, "a new tab");
+	await go("POST", "/window", { handle });
+}
+
 async function shoot(name) {
 	if (!SHOTS_DIR) return;
 	await writeFile(join(SHOTS_DIR, `firefox-${name}.png`), Buffer.from(await go("GET", "/screenshot"), "base64"));
@@ -110,7 +127,9 @@ before(async () => {
 	if (missing) return;
 	if (SHOTS_DIR) await mkdir(SHOTS_DIR, { recursive: true });
 	await startStandIn();
-	driver = spawn("geckodriver", ["--port", String(DRIVER_PORT)], { stdio: ["ignore", "ignore", "inherit"] });
+	// Firefox opens its own pages and add-on pages to a driver only with system access.
+	const args = ["--port", String(DRIVER_PORT), "--allow-system-access"];
+	driver = spawn("geckodriver", args, { stdio: ["ignore", "ignore", "inherit"] });
 	await until(async () => (await command("GET", "/status")).ready, "geckodriver is ready");
 	await startFirefox();
 });
@@ -123,9 +142,7 @@ after(async () => {
 
 describe("Update Night in Firefox", { skip: missing && "geckodriver is not installed" }, () => {
 	it("opens our page on a new tab, with the news and the tools", async () => {
-		const { handle } = await go("POST", "/window/new", { type: "tab" });
-		await go("POST", "/window", { handle });
-		await open("about:newtab");
+		await openTabAsPerson();
 		await sees(stories[0].title);
 		await sees("Papertrail");
 		await sees("Sign in to see your saves here.");

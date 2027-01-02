@@ -51,6 +51,7 @@ const SIGNED_IN_PAGES = [
 	"/profile",
 	"/account",
 	"/account/referrals",
+	"/account/requests",
 	"/library",
 	"/portfolio",
 	"/settings/organizations",

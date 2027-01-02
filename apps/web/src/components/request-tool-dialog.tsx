@@ -9,7 +9,9 @@ import {
 import { sonnerNotifier } from "@updatenight/ui/lib/sonner-notifier";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
+import type { ReactElement } from "react";
 import { ConnectionNotice } from "@/src/components/offline/offline-indicator";
+import { refreshRequestCount } from "@/src/components/requests/use-request-count";
 import { authClient } from "@/src/lib/auth-client";
 import { connectionMessage } from "@/src/lib/offline/online";
 import { requireConnection, useOnline } from "@/src/lib/offline/use-online";
@@ -46,11 +48,16 @@ const SignInGate: RequestToolGate = ({ children, close }) => {
 
 /** Web binding of the shared dialog: API calls, sonner toasts, offline guard. */
 export function RequestToolDialog({
+	onSent,
 	triggerClassName,
 	triggerLabel,
+	triggerRender,
 }: {
+	/** Runs after a request was sent. */
+	onSent?: () => void;
 	triggerClassName?: string;
 	triggerLabel?: string;
+	triggerRender?: ReactElement;
 } = {}) {
 	const online = useOnline();
 	return (
@@ -62,9 +69,19 @@ export function RequestToolDialog({
 			Gate={SignInGate}
 			notify={sonnerNotifier}
 			online={online}
-			submitRequest={submitToolRequest}
+			sentMessage="You find the answer under Your requests, in your menu."
+			submitRequest={async (input) => {
+				const refusal = await submitToolRequest(input);
+				if (!refusal) {
+					// The menu gets its row with the first request.
+					refreshRequestCount().catch(() => undefined);
+					onSent?.();
+				}
+				return refusal;
+			}}
 			triggerClassName={triggerClassName}
 			triggerLabel={triggerLabel}
+			triggerRender={triggerRender}
 		/>
 	);
 }

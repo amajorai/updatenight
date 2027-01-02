@@ -111,6 +111,7 @@ describe("alert switches", () => {
 			"following",
 			"job",
 			"topic",
+			"request",
 		]);
 		expect(availableAlertTypes({ NEWSLETTER_PUBLIC_ENABLED: "true" })).toEqual([
 			"reply",
@@ -119,6 +120,7 @@ describe("alert switches", () => {
 			"following",
 			"job",
 			"topic",
+			"request",
 			"digest",
 		]);
 	});
@@ -208,6 +210,7 @@ describe("alert type toggles", () => {
 			job: true,
 			reaction: true,
 			reply: true,
+			request: true,
 			topic: true,
 		});
 		expect(wantsType(null, "reply")).toBe(true);
@@ -222,6 +225,7 @@ describe("alert type toggles", () => {
 			job: false,
 			reaction: false,
 			reply: false,
+			request: false,
 			topic: false,
 		});
 	});

@@ -60,6 +60,12 @@ export const updateRequests = mock(
 		update,
 	})
 );
+export const countRequests = mock((filter: Record<string, unknown>) =>
+	Promise.resolve("status" in filter ? 1 : 3)
+);
+export const tellRequester = mock(
+	(_answer: Record<string, unknown>) => undefined
+);
 const deleteRequests = mock((filter: Record<string, unknown>) => ({
 	filter,
 }));
@@ -152,6 +158,7 @@ mock.module("@updatenight/db", () => ({
 		updateOne: updateEntry,
 	},
 	ToolRequest: {
+		countDocuments: countRequests,
 		create: createRequest,
 		deleteMany: deleteRequests,
 		find: findRequests,
@@ -163,6 +170,7 @@ mock.module("@updatenight/db", () => ({
 	User: { find: findUsers },
 	View: { collection: { createIndex: budget.createIndex } },
 }));
+mock.module("../lib/alerts/request-alert.ts", () => ({ tellRequester }));
 mock.module("../lib/entry-index.ts", () => ({ indexPublishedEntry }));
 mock.module("../lib/tool-request-review-run.ts", () => ({
 	reviewNow,
@@ -197,6 +205,8 @@ export function resetToolRequestFixtures() {
 	entryFinds.length = 0;
 	audits.length = 0;
 	for (const fn of [
+		countRequests,
+		tellRequester,
 		findEntries,
 		findRequestById,
 		updateRequest,

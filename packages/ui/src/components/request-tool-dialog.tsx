@@ -82,6 +82,8 @@ export interface RequestToolDialogProps {
 	notify: Notifier;
 	/** False disables the submit button. Defaults to true. */
 	online?: boolean;
+	/** What happens next, said once the request is sent. */
+	sentMessage?: string;
 	/** Answers a ToolRequestRefusal when the API turned the link down. */
 	submitRequest: (input: ToolRequestInput) => Promise<unknown>;
 	triggerClassName?: string;
@@ -122,6 +124,7 @@ export function RequestToolDialog({
 	Gate = OpenGate,
 	notify,
 	online = true,
+	sentMessage = "An admin reviews it next.",
 	submitRequest,
 	triggerClassName,
 	triggerLabel = "Request a tool",
@@ -204,7 +207,7 @@ export function RequestToolDialog({
 				setRefusal(answer);
 				return;
 			}
-			notify.success("Request sent", "An admin reviews it next.");
+			notify.success("Request sent", sentMessage);
 			setOpen(false);
 		} catch {
 			const message = "Failed to submit. Please try again.";

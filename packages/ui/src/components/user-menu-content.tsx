@@ -26,6 +26,8 @@ import { Fragment, type ReactElement, type ReactNode } from "react";
 export type UserMenuItem<THref extends string> = {
 	/** How much is new behind the row, shown at its end (unread messages). */
 	badge?: number;
+	/** What the number counts, for screen readers. */
+	badgeWord?: string;
 	icon: LucideIcon;
 	label: string;
 	/** Draws the icon in the text colour instead of muted (Get Pro). */
@@ -213,7 +215,7 @@ export function UserMenuContent<THref extends string>({
 							{item.badge ? (
 								<span className="ml-auto rounded-full bg-foreground px-1.5 py-0.5 font-medium text-[11px] text-background tabular-nums leading-none">
 									{item.badge > BADGE_MAX ? `${BADGE_MAX}+` : item.badge}
-									<span className="sr-only"> unread</span>
+									<span className="sr-only"> {item.badgeWord ?? "unread"}</span>
 								</span>
 							) : null}
 							{rowHint?.(item)}

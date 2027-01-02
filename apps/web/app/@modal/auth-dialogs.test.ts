@@ -33,7 +33,11 @@ describe("auth pages as dialogs", () => {
 
 	test("one layout puts every auth form in the dialog", () => {
 		const layout = read(join(DIALOGS, "layout.tsx"));
-		expect(layout).toContain("<AuthDialog>");
+		expect(layout).toContain("<AuthDialog ");
+		// The forms that link to each other change inside the dialog.
+		for (const form of ["SignInForm", "SignUpForm", "ForgotPasswordForm"]) {
+			expect(layout).toContain(`<${form} />`);
+		}
 	});
 
 	for (const name of authPages) {

@@ -79,6 +79,8 @@ export interface ToolRequest {
 	aiReview?: ToolRequestAiReview | null;
 	createdAt: string;
 	decidedAt?: string | null;
+	/** When the requester opened the answer on their page. */
+	decisionSeenAt?: string | null;
 	draft?: ToolRequestDraft | null;
 	/** The entry an approval created. */
 	entry?: ToolRequestMatch | null;
@@ -111,6 +113,7 @@ export type OwnToolRequest = Pick<
 	| "_id"
 	| "createdAt"
 	| "decidedAt"
+	| "decisionSeenAt"
 	| "entry"
 	| "kind"
 	| "name"
@@ -121,3 +124,11 @@ export type OwnToolRequest = Pick<
 	| "status"
 	| "url"
 >;
+
+/** What the account menu says about the member's own requests. */
+export interface OwnToolRequestCount {
+	/** Approved or rejected, and not seen yet. */
+	decided: number;
+	/** Every request they ever sent. */
+	total: number;
+}

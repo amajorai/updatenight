@@ -45,6 +45,7 @@ const ALL_ON = {
 	job: true,
 	reaction: true,
 	reply: true,
+	request: true,
 	topic: true,
 };
 
@@ -144,6 +145,7 @@ describe("GET /alerts/me", () => {
 					job: false,
 					reaction: false,
 					reply: true,
+					request: false,
 					topic: false,
 				},
 			},

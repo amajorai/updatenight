@@ -82,6 +82,8 @@ const toolRequestSchema = new Schema(
 		rejectionReason: { type: String },
 		decidedAt: { type: Date },
 		decidedBy: { type: String },
+		// Set when the requester opens the answer on their page.
+		decisionSeenAt: { type: Date },
 	},
 	{ timestamps: true }
 );

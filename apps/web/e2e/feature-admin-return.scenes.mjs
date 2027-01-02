@@ -70,6 +70,7 @@ const TOOLS = "/directory?type=tools&q=harbour";
 /** What the open page may still ask right when the session is gone. */
 const STILL_ASKED = [
 	"/messages/unread answered 401",
+	"/tool-requests/mine/new answered 401",
 	"/api/library answered 401",
 	"/newsletter/me answered 401",
 ];

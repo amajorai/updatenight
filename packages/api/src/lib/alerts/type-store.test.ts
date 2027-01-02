@@ -66,6 +66,7 @@ describe("saveTypeChoice", () => {
 			job: false,
 			reaction: false,
 			reply: false,
+			request: false,
 			topic: false,
 		});
 		expect(settings.rows[0]?.phoneTypes).toEqual([]);

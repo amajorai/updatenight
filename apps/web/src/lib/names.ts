@@ -7,6 +7,7 @@
 export const PLACE_NAMES = {
 	"/account": "Account",
 	"/account/referrals": "Invite friends",
+	"/account/requests": "Your requests",
 	"/ai": "AI chat",
 	"/brand": "Brand kit",
 	"/deals": "Deals",

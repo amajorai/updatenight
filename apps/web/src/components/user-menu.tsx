@@ -26,6 +26,7 @@ import {
 	Mail,
 	Megaphone,
 	MessageSquare,
+	PackagePlus,
 	Settings,
 	Shield,
 	Sparkles,
@@ -37,6 +38,7 @@ import { useEffect, useState } from "react";
 import { toast } from "sonner";
 import { ONBOARD_AGENT_LABEL } from "@/src/components/agent-onboarding/agent-onboarding-button";
 import { useUnreadMessages } from "@/src/components/messages/use-unread-messages";
+import { useNewAnswers } from "@/src/components/requests/use-request-count";
 import { ShortcutHint } from "@/src/components/shortcuts/shortcut-keys";
 import { SignInLink } from "@/src/components/sign-in-link";
 import { accountIdentity, signOutLabel } from "@/src/lib/account-identity";
@@ -84,14 +86,16 @@ function rowHint({ href, label }: { href?: string; label: string }) {
  * "Onboard your agent" opens its dialog from here in every place: the menu is
  * its home for a signed-in person. "Advertise" shows only while the
  * advertising plans are on (ads-flag), "Messages" only while direct messages
- * are on: `unreadMessages` is null until then. The phone's menu has no row
- * for the keyboard shortcuts.
+ * are on: `unreadMessages` is null until then. "Your requests" shows once the
+ * person asked for a tool: `newAnswers` is null until then. The phone's menu
+ * has no row for the keyboard shortcuts.
  */
 export function menuSections(
 	isAdmin: boolean,
 	variant: AccountMenuVariant,
 	ads = ADS_ENABLED,
-	unreadMessages: number | null = null
+	unreadMessages: number | null = null,
+	newAnswers: number | null = null
 ): UserMenuItem<string>[][] {
 	const own: UserMenuItem<string>[] = [];
 	if (variant === "chip") {
@@ -125,6 +129,17 @@ export function menuSections(
 			icon: Building2,
 			label: placeName("/settings/organizations"),
 		},
+		...(newAnswers === null
+			? []
+			: [
+					{
+						badge: newAnswers,
+						badgeWord: "new",
+						href: "/account/requests",
+						icon: PackagePlus,
+						label: placeName("/account/requests"),
+					},
+				]),
 		// The page is called Account, so its row is too; the gear stays.
 		{ href: "/account", icon: Settings, label: placeName("/account") }
 	);
@@ -175,14 +190,32 @@ const TRIGGER: Record<AccountMenuVariant, string> = {
 	tab: "relative flex w-full cursor-pointer flex-col items-center gap-1 rounded-xl py-1 text-foreground/75 outline-none transition-colors duration-150 [-webkit-tap-highlight-color:transparent] hover:text-foreground focus-visible:text-foreground focus-visible:ring-2 focus-visible:ring-ring aria-expanded:text-foreground",
 };
 
-/** Where the dot of unread messages sits on the picture of each trigger. */
+/** Where the dot of something new sits on the picture of each trigger. */
 const DOT: Record<AccountMenuVariant, string> = {
 	avatar: "top-0.5 right-0.5",
 	chip: "top-1 left-9",
 	tab: "top-0.5 left-1/2 ml-2",
 };
 
-function UnreadDot({ variant }: { variant: AccountMenuVariant }) {
+/** What is new behind the menu, in words; null while nothing is. */
+function newsWords(
+	unreadMessages: number | null,
+	newAnswers: number | null
+): string | null {
+	const words = [
+		unreadMessages ? "unread messages" : "",
+		newAnswers ? "answers to your requests" : "",
+	].filter(Boolean);
+	return words.length > 0 ? words.join(", ") : null;
+}
+
+function NewDot({
+	variant,
+	words,
+}: {
+	variant: AccountMenuVariant;
+	words: string;
+}) {
 	return (
 		<span
 			className={cn(
@@ -190,7 +223,7 @@ function UnreadDot({ variant }: { variant: AccountMenuVariant }) {
 				DOT[variant]
 			)}
 		>
-			<span className="sr-only">Unread messages</span>
+			<span className="sr-only">{words}</span>
 		</span>
 	);
 }
@@ -249,6 +282,7 @@ export function AccountMenu({
 }) {
 	const router = useRouter();
 	const unreadMessages = useUnreadMessages();
+	const newAnswers = useNewAnswers();
 	// The other pages are the rail's (use-go-shortcuts.ts); only the menu knows
 	// whether direct messages are on.
 	useShortcuts({
@@ -301,9 +335,8 @@ export function AccountMenu({
 	const role = user.role ?? "user";
 	const isAdmin = role === "admin" || role === "editor";
 
-	const triggerLabel = unreadMessages
-		? "Account menu, unread messages"
-		: "Account menu";
+	const words = newsWords(unreadMessages, newAnswers);
+	const triggerLabel = words ? `Account menu, ${words}` : "Account menu";
 
 	return (
 		<DropDrawer>
@@ -312,7 +345,7 @@ export function AccountMenu({
 				className={TRIGGER[variant]}
 			>
 				<TriggerFace user={user} variant={variant} />
-				{unreadMessages ? <UnreadDot variant={variant} /> : null}
+				{words && <NewDot variant={variant} words={words} />}
 			</DropDrawerTrigger>
 			<UserMenuContent
 				align={variant === "chip" ? "start" : "end"}
@@ -322,7 +355,13 @@ export function AccountMenu({
 				// second copy on top of it. Its Profile link is a row of the menu.
 				profileHref={variant === "chip" ? undefined : "/profile"}
 				rowHint={rowHint}
-				sections={menuSections(isAdmin, variant, ADS_ENABLED, unreadMessages)}
+				sections={menuSections(
+					isAdmin,
+					variant,
+					ADS_ENABLED,
+					unreadMessages,
+					newAnswers
+				)}
 				side={variant === "avatar" ? undefined : "top"}
 				// The round Home button of the phone bar stands higher than the tabs:
 				// the menu of the "You" tab opens clear of it.

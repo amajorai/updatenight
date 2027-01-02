@@ -2,6 +2,7 @@ import { afterEach, beforeEach, describe, expect, it } from "bun:test";
 import {
 	budget,
 	CheckoutNotConfiguredError,
+	countRequests,
 	createFastTrackCheckout,
 	createRequest,
 	FastTrackRefusedError,
@@ -376,7 +377,7 @@ describe("tool requests of the caller", () => {
 			{
 				filter: { userId: "request-user" },
 				select:
-					"url name kind ogTitle status priority priorityPaidAt createdAt decidedAt entry rejectionReason",
+					"url name kind ogTitle status priority priorityPaidAt createdAt decidedAt decisionSeenAt entry rejectionReason",
 				sort: { createdAt: -1 },
 				limit: 100,
 			},
@@ -384,6 +385,51 @@ describe("tool requests of the caller", () => {
 
 		stubs.currentUser = null;
 		expect((await toolRequests.request("/mine")).status).toBe(401);
+	});
+
+	it("counts the answers the caller has not seen, and only theirs", async () => {
+		const response = await toolRequests.request("/mine/new");
+
+		expect(await response.json()).toEqual({ decided: 1, total: 3 });
+		expect(countRequests.mock.calls).toEqual([
+			[
+				{
+					decisionSeenAt: null,
+					status: { $in: ["approved", "rejected"] },
+					userId: "request-user",
+				},
+			],
+			[{ userId: "request-user" }],
+		]);
+
+		stubs.currentUser = null;
+		expect((await toolRequests.request("/mine/new")).status).toBe(401);
+	});
+
+	it("marks only the caller's own answers as seen", async () => {
+		const seen = (ids: string[]) =>
+			toolRequests.request("/mine/seen", {
+				method: "POST",
+				headers: { "Content-Type": "application/json" },
+				body: jsonBody({ ids }),
+			});
+
+		expect((await seen([REQUEST_ID])).status).toBe(200);
+		expect(updateRequests.mock.calls[0]).toEqual([
+			{
+				_id: { $in: [REQUEST_ID] },
+				decisionSeenAt: null,
+				status: { $in: ["approved", "rejected"] },
+				userId: "request-user",
+			},
+			{ $set: { decisionSeenAt: expect.any(Date) } },
+		]);
+		expect((await seen(["nope"])).status).toBe(400);
+		expect((await seen([])).status).toBe(400);
+
+		stubs.currentUser = null;
+		expect((await seen([REQUEST_ID])).status).toBe(401);
+		expect(updateRequests).toHaveBeenCalledTimes(1);
 	});
 });
 
