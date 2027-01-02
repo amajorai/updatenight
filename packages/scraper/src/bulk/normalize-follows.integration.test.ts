@@ -24,7 +24,9 @@ const everything = async () =>
 		await Follow.find({}).sort({ _id: 1 }).lean(),
 	]);
 
+// With the version that Mongoose gives every row, also the ones it makes again.
 const follow = (followerId: string, targetId: string, createdAt: Date) => ({
+	__v: 0,
 	createdAt,
 	followerId,
 	targetId,

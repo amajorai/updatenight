@@ -111,9 +111,10 @@ async function seed() {
 		});
 	}
 	await insert(SharedStack, {
+		// Ids and no text, as the model stores them.
 		items: [
-			{ entryId: String(ids.hero), href: "/libraries/paceui/hero" },
-			{ entryId: String(ids.button2), href: "/libraries/paceui-2/button" },
+			{ entryId: ids.hero, href: "/libraries/paceui/hero" },
+			{ entryId: ids.button2, href: "/libraries/paceui-2/button" },
 		],
 		ownerId: "ann",
 		publicId: "stack",
@@ -283,7 +284,7 @@ integrationTest(
 		);
 		const stack: Row = await SharedStack.findOne({}).lean();
 		expect(stack.items[1]).toMatchObject({
-			entryId: String(ids.button),
+			entryId: ids.button,
 			href: "/libraries/paceui/button",
 		});
 		const story: Row = await News.findOne({}).lean();
