@@ -197,10 +197,12 @@ export function registerCheckoutFlows() {
 			const mcpPagePromise = page.waitForEvent("popup");
 			await page.getByRole("menuitem", { name: "MCP Server" }).click();
 			const mcpPage = await mcpPagePromise;
-			await mcpPage.waitForURL("https://github.com/amajorai/updatenight-mcp");
+			await mcpPage.waitForURL(
+				"https://github.com/updatenighthq/updatenight-mcp"
+			);
 			assert.equal(
 				mcpPage.url(),
-				"https://github.com/amajorai/updatenight-mcp"
+				"https://github.com/updatenighthq/updatenight-mcp"
 			);
 			await mcpPage.close();
 
@@ -211,11 +213,11 @@ export function registerCheckoutFlows() {
 				.click();
 			const skillPage = await skillPagePromise;
 			await skillPage.waitForURL(
-				"https://github.com/amajorai/updatenight-skill"
+				"https://github.com/updatenighthq/updatenight-skill"
 			);
 			assert.equal(
 				skillPage.url(),
-				"https://github.com/amajorai/updatenight-skill"
+				"https://github.com/updatenighthq/updatenight-skill"
 			);
 			await skillPage.close();
 		}

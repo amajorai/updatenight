@@ -25,7 +25,7 @@ Choose one of the install methods below to run the local binary. Local stdio use
 
 ## Method 1: Download a binary
 
-Download a pre-built binary from the [updatenight-mcp releases](https://github.com/amajorai/updatenight-mcp/releases) on GitHub.
+Download a pre-built binary from the [updatenight-mcp releases](https://github.com/updatenighthq/updatenight-mcp/releases) on GitHub.
 
 ### Available binaries
 
@@ -42,7 +42,7 @@ Download a pre-built binary from the [updatenight-mcp releases](https://github.c
     Replace `<target>` with the identifier for your platform (for example `aarch64-apple-darwin`):
 
     ```sh
-    curl -fsSL https://github.com/amajorai/updatenight-mcp/releases/latest/download/updatenight-mcp-<target>.tar.gz \
+    curl -fsSL https://github.com/updatenighthq/updatenight-mcp/releases/latest/download/updatenight-mcp-<target>.tar.gz \
       | tar xz -C /tmp
     sudo mv /tmp/updatenight-mcp /usr/local/bin/updatenight-mcp
     sudo chmod +x /usr/local/bin/updatenight-mcp
@@ -59,7 +59,7 @@ Download a pre-built binary from the [updatenight-mcp releases](https://github.c
 
     ```powershell
     $target = "x86_64-pc-windows-msvc"
-    $url = "https://github.com/amajorai/updatenight-mcp/releases/latest/download/updatenight-mcp-$target.zip"
+    $url = "https://github.com/updatenighthq/updatenight-mcp/releases/latest/download/updatenight-mcp-$target.zip"
     Invoke-WebRequest $url -OutFile "$env:TEMP\updatenight-mcp.zip"
     Expand-Archive "$env:TEMP\updatenight-mcp.zip" -DestinationPath "$env:TEMP\updatenight-mcp-bin"
     Move-Item "$env:TEMP\updatenight-mcp-bin\updatenight-mcp.exe" "C:\Windows\System32\updatenight-mcp.exe"
@@ -95,7 +95,7 @@ Build the binary yourself with the current stable [Rust](https://rustup.rs) tool
     Clone the repository:
 
     ```sh
-    git clone --depth 1 https://github.com/amajorai/updatenight
+    git clone --depth 1 https://github.com/updatenighthq/updatenight
     cd updatenight/apps/mcp
     ```
   </Step>

@@ -3,9 +3,13 @@
 Four times a day the job backs up MongoDB, reads GitHub stars and Telegram, runs
 the AI stages and asks the server for the search vectors. GitHub Actions builds
 its image (`packages/scraper/job/Dockerfile`) as
-`ghcr.io/amajorai/updatenight-ingest:live`. The server pulls it at each start and
+`ghcr.io/updatenighthq/updatenight-ingest:live`. The server pulls it at each start and
 builds nothing. If a build fails, the job keeps the last good image and the site
 is not touched.
+
+The `:live` under `ghcr.io/amajorai/` stopped moving when the repository moved on
+2 January 2027. A server whose installed `run.sh` still names it keeps running that
+last image until the new `run.sh` is installed.
 
 `packages/scraper/job/run.sh` protects the server's memory:
 
@@ -41,7 +45,7 @@ private: a maintainer sets `updatenight-ingest` to public once.
 **Needs yes** from here: it writes files on the server.
 
 ```sh
-image=ghcr.io/amajorai/updatenight-ingest:live
+image=ghcr.io/updatenighthq/updatenight-ingest:live
 docker pull "$image"
 install -d -m 700 /opt/updatenight-ingest /etc/updatenight-ingest
 file() { docker run --rm --network none --entrypoint cat "$image" "packages/scraper/job/$1"; }
@@ -119,5 +123,5 @@ systemctl stop updatenight-ingest.service
 ```
 
 Then start the old timer again. To hold the job at an older version, set `IMAGE`
-in `config` to `ghcr.io/amajorai/updatenight-ingest:<commit>`. The newest 8
+in `config` to `ghcr.io/updatenighthq/updatenight-ingest:<commit>`. The newest 8
 backups are in `/var/lib/updatenight-ingest/backups`.

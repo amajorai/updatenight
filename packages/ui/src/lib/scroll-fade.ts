@@ -1,6 +1,6 @@
 /**
  * Scroll fade: every box on the page that scrolls gets a soft edge on each
- * side where more content lies, and loses it at the end (amajorai/updatenight#279,
+ * side where more content lies, and loses it at the end (updatenighthq/updatenight#279,
  * the look shared with titan.tf and Renown).
  *
  * The fade is a CSS mask on the scrolling box itself (styles/scroll-fade.css),

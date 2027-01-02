@@ -107,7 +107,7 @@ describe("githubLabel", () => {
 describe("githubSourceUrl", () => {
 	it("points at the page's file inside the docs app", () => {
 		expect(githubSourceUrl("cli/index.mdx")).toBe(
-			"https://github.com/amajorai/updatenight/blob/master/apps/web/content/docs/cli/index.mdx"
+			"https://github.com/updatenighthq/updatenight/blob/master/apps/web/content/docs/cli/index.mdx"
 		);
 	});
 });

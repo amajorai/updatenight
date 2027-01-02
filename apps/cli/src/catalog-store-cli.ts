@@ -7,7 +7,7 @@ import {
 	parseCatalogStoreManifest,
 } from "@updatenight/types/catalog-store";
 
-const DEFAULT_GITHUB_REPOSITORY = "amajorai/updatenight";
+const DEFAULT_GITHUB_REPOSITORY = "updatenighthq/updatenight";
 const DEFAULT_BRANCH = "master";
 
 export interface CommandResult {

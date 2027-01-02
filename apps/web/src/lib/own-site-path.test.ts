@@ -32,7 +32,9 @@ describe("ownSitePath", () => {
 	});
 
 	test("other sites, the API and odd addresses stay as they are", () => {
-		expect(ownSitePath("https://github.com/amajorai/updatenight")).toBeNull();
+		expect(
+			ownSitePath("https://github.com/updatenighthq/updatenight")
+		).toBeNull();
 		expect(ownSitePath("https://api.updatenight.com/version")).toBeNull();
 		expect(ownSitePath("https://updatenight.com.evil.dev/x")).toBeNull();
 		expect(ownSitePath("https://evilupdatenight.com/x")).toBeNull();

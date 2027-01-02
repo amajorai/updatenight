@@ -15,7 +15,7 @@
 	"homepage": "https://updatenight.com/docs/cli",
 	"repository": {
 		"type": "git",
-		"url": "git+https://github.com/amajorai/updatenight.git",
+		"url": "git+https://github.com/updatenighthq/updatenight.git",
 		"directory": "apps/cli"
 	},
 	"license": "SEE LICENSE IN LICENSE",

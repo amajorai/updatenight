@@ -12,6 +12,6 @@ NETWORK=
 MEMORY_MB=
 
 # Only to hold the job at one commit: replace "live" with the full commit.
-#IMAGE=ghcr.io/amajorai/updatenight-ingest:live
+#IMAGE=ghcr.io/updatenighthq/updatenight-ingest:live
 # Only if the API does not answer on http://<SERVER_SERVICE>:3000.
 #SERVER_URL=

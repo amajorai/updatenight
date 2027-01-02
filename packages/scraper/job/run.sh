@@ -54,7 +54,7 @@ trap 'exit 143' TERM INT
 [ -r "$CONFIG" ] || { fail "no config file $CONFIG"; exit 1; }
 # shellcheck disable=SC1090
 . "$CONFIG"
-IMAGE=${IMAGE:-ghcr.io/amajorai/updatenight-ingest:live}
+IMAGE=${IMAGE:-ghcr.io/updatenighthq/updatenight-ingest:live}
 for name in SERVER_SERVICE MONGO_SERVICE NETWORK MEMORY_MB; do
 	[ -n "${!name:-}" ] || { fail "$name is not set in $CONFIG"; exit 1; }
 done

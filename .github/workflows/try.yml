@@ -6,7 +6,7 @@ run-name: "Try ${{ inputs.name }} | ${{ inputs.parts }}"
 # a read-only token and no secrets. It never pushes, builds no image and
 # releases nothing. The change is a Git blob:
 #   git diff --binary <base> <commit> | xz -9 | base64 -w0 > patch.b64
-#   gh api repos/amajorai/updatenight/git/blobs -f encoding=base64 -F content=@patch.b64 --jq .sha
+#   gh api repos/updatenighthq/updatenight/git/blobs -f encoding=base64 -F content=@patch.b64 --jq .sha
 #   gh workflow run try.yml -f patch=<full base commit>:<blob> -f name="what it is"
 # After a fix, only what failed: -f parts="types" (types, tests, lint).
 # A change to the left menu, its layout or the @mentions of the post box: add

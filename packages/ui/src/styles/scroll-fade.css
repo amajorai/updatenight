@@ -1,5 +1,5 @@
 /*
- * Scroll fade (amajorai/updatenight#279, the look shared with titan.tf and
+ * Scroll fade (updatenighthq/updatenight#279, the look shared with titan.tf and
  * Renown): a scrolling box fades out at each edge where more content lies.
  *
  * src/lib/scroll-fade.ts finds the boxes and sets, on each one that has more

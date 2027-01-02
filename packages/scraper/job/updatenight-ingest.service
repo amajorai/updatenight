@@ -1,6 +1,6 @@
 [Unit]
 Description=Update Night ingestion job
-Documentation=https://github.com/amajorai/updatenight/blob/master/docs/ops/ingestion-job.md
+Documentation=https://github.com/updatenighthq/updatenight/blob/master/docs/ops/ingestion-job.md
 Requires=docker.service
 After=docker.service network-online.target
 Wants=network-online.target

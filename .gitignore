@@ -73,7 +73,7 @@ temp
 # Rust CLI build artifacts
 apps/cli/target/
 
-# Skill repo (has its own git at amajorai/updatenight-skill)
+# Skill repo (has its own git at updatenighthq/updatenight-skill)
 apps/skill/
 
 # Local test logins for agents; never commit

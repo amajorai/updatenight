@@ -175,7 +175,7 @@ describe("catalog authoring workflow", () => {
 						stderr: "",
 						stdout: JSON.stringify({
 							nameWithOwner: "alice/updatenight",
-							parent: { nameWithOwner: "amajorai/updatenight" },
+							parent: { nameWithOwner: "updatenighthq/updatenight" },
 						}),
 					};
 				}
@@ -203,7 +203,7 @@ describe("catalog authoring workflow", () => {
 				return {
 					exitCode: 0,
 					stderr: "",
-					stdout: "https://github.com/amajorai/updatenight/pull/42\n",
+					stdout: "https://github.com/updatenighthq/updatenight/pull/42\n",
 				};
 			}
 			return { exitCode: 0, stderr: "", stdout: "" };
@@ -221,7 +221,7 @@ describe("catalog authoring workflow", () => {
 		);
 
 		expect(result.pullRequestUrl).toBe(
-			"https://github.com/amajorai/updatenight/pull/42",
+			"https://github.com/updatenighthq/updatenight/pull/42",
 		);
 		expect(
 			calls.some((call) => call.args.includes("catalog-store/manifest.json")),
@@ -269,7 +269,7 @@ describe("catalog authoring workflow", () => {
 				manifestPath,
 				runner,
 			}),
-		).rejects.toThrow("is not amajorai/updatenight or one of its forks");
+		).rejects.toThrow("is not updatenighthq/updatenight or one of its forks");
 		expect(calls.some((call) => call.includes("git switch"))).toBe(false);
 		expect(calls.some((call) => call.includes("git push"))).toBe(false);
 	});

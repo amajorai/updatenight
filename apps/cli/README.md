@@ -7,7 +7,7 @@
 `un` is not on npm yet, so build it from the repository. You need Git and [Bun](https://bun.sh) 1.3 or newer:
 
 ~~~sh
-git clone https://github.com/amajorai/updatenight
+git clone https://github.com/updatenighthq/updatenight
 cd updatenight
 bun install
 cd apps/cli

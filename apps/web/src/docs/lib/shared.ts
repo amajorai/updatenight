@@ -37,7 +37,7 @@ export const docsLlmsFullRoute = "/docs/llms-full.txt";
 export const legacyDocsHost = "docs.updatenight.com";
 
 export const gitConfig = {
-	user: "amajorai",
+	user: "updatenighthq",
 	repo: "updatenight",
 	branch: "master",
 };

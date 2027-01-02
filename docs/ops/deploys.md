@@ -5,7 +5,7 @@ on the host used up its memory and took the site down on 23 December 2026, so
 do not build there, also not with `bun run deploy`.
 
 1. A push to `master` starts `.github/workflows/images.yml`. It checks and
-   builds `ghcr.io/amajorai/updatenight-server`, `-web` and `-ingest`, tagged
+   builds `ghcr.io/updatenighthq/updatenight-server`, `-web` and `-ingest`, tagged
    with the full commit. When server and web are good, their `:live` moves to
    that commit. The one of `-ingest` moves on its own ([ingestion job](ingestion-job.md)).
    While a build runs, only the newest waiting push is built after it, so not
@@ -20,21 +20,23 @@ do not build there, also not with `bun run deploy`.
 have about 2.5 GB free, because the old and the new container run side by side.
 `docker pull` must work before you go on: the images are public, so when it says
 that the image is unknown, that commit was never built. Take a newer one.
+Images built before the repository moved (2 January 2027) are still under
+`ghcr.io/amajorai/`; use that owner in the commands below for an older commit.
 
 ```sh
 # The server
 free -m
 docker service inspect -f '{{.Spec.TaskTemplate.ContainerSpec.Image}}' <server service>   # write it down
-docker pull ghcr.io/amajorai/updatenight-server:<commit>
+docker pull ghcr.io/updatenighthq/updatenight-server:<commit>
 docker service update --detach=false --update-order start-first \
   --update-failure-action rollback \
-  --image ghcr.io/amajorai/updatenight-server:<commit> <server service>
+  --image ghcr.io/updatenighthq/updatenight-server:<commit> <server service>
 # Then the web app, the same commit
 docker service inspect -f '{{.Spec.TaskTemplate.ContainerSpec.Image}}' <web service>   # write it down
-docker pull ghcr.io/amajorai/updatenight-web:<commit>
+docker pull ghcr.io/updatenighthq/updatenight-web:<commit>
 docker service update --detach=false --update-order start-first \
   --update-failure-action rollback \
-  --image ghcr.io/amajorai/updatenight-web:<commit> <web service>
+  --image ghcr.io/updatenighthq/updatenight-web:<commit> <web service>
 ```
 
 The maintainers' release script on the host does this with the same checks.
@@ -95,9 +97,9 @@ runs, and settings stay as they are.
 
 ```sh
 docker service update --detach=false --update-order start-first \
-  --image ghcr.io/amajorai/updatenight-web:<commit> <web service>
+  --image ghcr.io/updatenighthq/updatenight-web:<commit> <web service>
 docker service update --detach=false --update-order start-first \
-  --image ghcr.io/amajorai/updatenight-server:<commit> <server service>
+  --image ghcr.io/updatenighthq/updatenight-server:<commit> <server service>
 ```
 
 If the image you wrote down was built on the host, use it as it is. If it is gone

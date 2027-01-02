@@ -1,6 +1,6 @@
 # Update Night MCP
 
-[![Release](https://github.com/amajorai/updatenight-mcp/actions/workflows/release.yml/badge.svg)](https://github.com/amajorai/updatenight-mcp/actions/workflows/release.yml)
+[![Release](https://github.com/updatenighthq/updatenight-mcp/actions/workflows/release.yml/badge.svg)](https://github.com/updatenighthq/updatenight-mcp/actions/workflows/release.yml)
 
 MCP server for the Update Night catalog. Gives AI assistants tools to search and explore AI dev tools, agent frameworks, skills, and MCP servers.
 
@@ -12,7 +12,7 @@ For the local stdio server, use one of the options below. `updatenight-mcp` is n
 
 ### Option 1: Download a binary
 
-Go to [Releases](https://github.com/amajorai/updatenight-mcp/releases) and grab the archive for your platform:
+Go to [Releases](https://github.com/updatenighthq/updatenight-mcp/releases) and grab the archive for your platform:
 
 | Platform | File |
 |----------|------|
@@ -26,7 +26,7 @@ Go to [Releases](https://github.com/amajorai/updatenight-mcp/releases) and grab 
 
 ```sh
 # Replace <target> with your platform (e.g. aarch64-apple-darwin)
-curl -fsSL https://github.com/amajorai/updatenight-mcp/releases/latest/download/updatenight-mcp-<target>.tar.gz \
+curl -fsSL https://github.com/updatenighthq/updatenight-mcp/releases/latest/download/updatenight-mcp-<target>.tar.gz \
   | tar xz -C /tmp
 sudo mv /tmp/updatenight-mcp /usr/local/bin/updatenight-mcp
 ```
@@ -36,7 +36,7 @@ sudo mv /tmp/updatenight-mcp /usr/local/bin/updatenight-mcp
 ```powershell
 # Run as Administrator
 $target = "x86_64-pc-windows-msvc"
-$url = "https://github.com/amajorai/updatenight-mcp/releases/latest/download/updatenight-mcp-$target.zip"
+$url = "https://github.com/updatenighthq/updatenight-mcp/releases/latest/download/updatenight-mcp-$target.zip"
 Invoke-WebRequest $url -OutFile "$env:TEMP\updatenight-mcp.zip"
 Expand-Archive "$env:TEMP\updatenight-mcp.zip" -DestinationPath "$env:TEMP\updatenight-mcp-bin"
 Move-Item "$env:TEMP\updatenight-mcp-bin\updatenight-mcp.exe" "C:\Windows\System32\updatenight-mcp.exe"
@@ -47,7 +47,7 @@ The v0.1.0 release still points at an old API address. Until the next release, s
 ### Option 2: Build from source
 
 ```sh
-git clone --depth 1 https://github.com/amajorai/updatenight
+git clone --depth 1 https://github.com/updatenighthq/updatenight
 cd updatenight/apps/mcp
 cargo build --release
 # binary at target/release/updatenight-mcp (or .exe on Windows)
@@ -305,5 +305,5 @@ The binary also loads a `.env` file from the working directory at startup if one
 
 ## Related
 
-- [Update Night CLI](https://github.com/amajorai/updatenight-cli) — terminal UI for browsing the catalog
-- [Update Night Skill](https://github.com/amajorai/updatenight-skill) — Claude Code skill for browsing the catalog from any AI agent
+- [Update Night CLI](https://github.com/updatenighthq/updatenight-cli) — terminal UI for browsing the catalog
+- [Update Night Skill](https://github.com/updatenighthq/updatenight-skill) — Claude Code skill for browsing the catalog from any AI agent
