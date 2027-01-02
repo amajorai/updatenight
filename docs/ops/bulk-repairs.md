@@ -56,7 +56,8 @@ stays and also archives junk and double stories.
 ## Categories in an old spelling (#687)
 
 Brings the categories of every entry into the fixed list and keeps the old
-words as tags. The report shows each entry with its old and new values. With
+words as tags. Single components are left alone: they have no categories of
+their own, and each sync writes the same word to all of them. The report shows each entry with its old and new values. With
 `--no-ai` a write does exactly what the report shows; without it the AI is
 asked about the words that have no clear category. An entry marked `no
 category left` needs one by hand.

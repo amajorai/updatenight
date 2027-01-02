@@ -85,7 +85,7 @@ function parseMap(answer: unknown, values: readonly string[]) {
 }
 
 /**
- * Maps the categories of every existing entry onto the taxonomy:
+ * Maps the categories of every entry but single components onto the taxonomy:
  * deterministic synonyms first, one batched Claude call for the rest.
  * The original free-text values are kept as tags. Every changed entry is
  * logged with its old and new values. `noAi` leaves out the Claude call, so a
@@ -102,7 +102,11 @@ export async function runNormalizeCategories(
 }> {
 	await deps.connect();
 	const { Entry } = deps.models;
-	const entries: EntryCategories[] = await Entry.find({})
+	// Single components have no categories of their own: every sync writes the
+	// same word to all of them, and no page lists them by category.
+	const entries: EntryCategories[] = await Entry.find({
+		kind: { $ne: "component" },
+	})
 		.select({ categories: 1, kind: 1, slug: 1, tags: 1 })
 		.lean();
 	const unmatched = new Set<string>();

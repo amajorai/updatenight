@@ -226,6 +226,21 @@ describe("normalize-categories stage", () => {
 		});
 	});
 
+	test("leaves single components alone and takes their library (#687)", async () => {
+		const words = { categories: ["components"], tags: [] };
+		const Entry = new FakeEntryModel([
+			{ _id: "a", kind: "component", slug: "a", ...words },
+			{ _id: "b", kind: "component-library", slug: "b", ...words },
+		]);
+		const { deps } = fakeDeps(Entry, {}, { login: false });
+		const stats = await runNormalizeCategories(deps, { noAi: true });
+		expect(stats).toMatchObject({ changed: 1, entries: 1 });
+		expect(Entry.docs.map(({ categories }) => categories)).toEqual([
+			["components"],
+			["UI Components"],
+		]);
+	});
+
 	test("without a Claude login the stage stops before any write", async () => {
 		const Entry = seedEntries();
 		const before = structuredClone(Entry.docs);
