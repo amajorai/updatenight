@@ -68,7 +68,7 @@ const en = {
 		body: (email: string) =>
 			`Someone just made an Update Night account with ${email}. Confirm it only if that was you.`,
 		effect:
-			"Confirming signs you in, removes the password the account was made with, and signs out every other device, so only you keep access.",
+			"The link opens a page with one button. Sign in there first, and the password the account was made with stays. Without signing in, it is removed.",
 		button: "Yes, that was me",
 		ignore:
 			"Not you? Don't click. Ignore this email and the account stays unconfirmed.",

@@ -24,6 +24,7 @@ import {
 import { invitationMail, verificationMail } from "./account-mail";
 import { removeAccountData } from "./account-removal";
 import { captchaPlugins } from "./captcha";
+import { confirmPageUrl } from "./confirm-page";
 import { sessionCookieDomain } from "./cookie-domain";
 import { polarClient, withAccountMetadata } from "./lib/payments";
 import { passwordResetOptions } from "./password-reset";
@@ -228,10 +229,11 @@ export function createAuth() {
 					before: (user) => removeAccountData(client.db(), user.id),
 				},
 				// Removes an unproven password, the two-step methods and the
-				// sessions when an address becomes verified
-				// (verified-address.ts).
+				// sessions when an address becomes verified, unless the member
+				// did it while signed in (verified-address.ts).
 				update: verifiedAddressHooks({
 					forgetMethods: twoStepStore.forgetMethods,
+					signedInUserId: (headers) => signedInUserId(headers),
 					syncCustomer: (user) =>
 						syncPolarCustomer(user, { createMissing: false }),
 				}),
@@ -272,19 +274,25 @@ export function createAuth() {
 			// POST /send-verification-email mails any unverified account
 			// without a session, so the mail says that an account was made
 			// and asks the reader to click only if it was them. A mail that
-			// fails is told to the signed-in owner only (account-mail.ts).
+			// fails is told to the signed-in owner only (account-mail.ts). The
+			// link opens a page with a button (confirm-page.ts).
 			sendVerificationEmail: verificationMail({
 				send: async (email, url) => {
 					const { sendAccountVerification } = await import(
 						"@updatenight/email"
 					);
-					return await sendAccountVerification({ email }, url);
+					return await sendAccountVerification(
+						{ email },
+						confirmPageUrl(url, env.CORS_ORIGIN)
+					);
 				},
 				signedInUserId: (headers) => signedInUserId(headers),
 			}),
-			// Verifying removes the password set before and revokes the
-			// sessions (verified-address.ts). Signing in whoever
-			// clicked the link gives that person the one session that is
+			// A new account with a password gets the mail at once.
+			sendOnSignUp: true,
+			// Verifying without being signed in removes the password set
+			// before and revokes the sessions (verified-address.ts). Signing
+			// in whoever confirmed gives that person the one session that is
 			// kept; without it the owner of the address would be left
 			// without any way in.
 			autoSignInAfterVerification: true,

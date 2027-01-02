@@ -3,6 +3,7 @@ import {
 	configure,
 	createCustomer,
 	deleted,
+	getSession,
 	inserted,
 	listCustomers,
 	type Row,
@@ -150,7 +151,13 @@ describe("an account at the moment its address is proven", () => {
 
 	// The context better-auth hands both hooks of one update in one request,
 	// with the session this request has set, if any.
-	const requestContext = (newSession?: { token: string; userId: string }) => ({
+	// `path` and `headers` are what a request by the emailed link has.
+	const requestContext = (
+		newSession?: { token: string; userId: string } | null,
+		path?: string
+	) => ({
+		headers: new Headers(),
+		path,
 		context: {
 			internalAdapter: {
 				deleteAccount,
@@ -266,6 +273,47 @@ describe("an account at the moment its address is proven", () => {
 			expect(sessions).toEqual([]);
 		}
 		expect(accounts.map((account) => account.providerId)).toEqual(["github"]);
+	});
+
+	it("keeps everything when the member opens the link while signed in to the account", async () => {
+		stubs.currentSession = { user: { id: USER_ID } };
+		stubs.polarCustomers = [{ id: "customer-1", externalId: null }];
+
+		await write(
+			{ emailVerified: true },
+			stored,
+			requestContext(null, "/verify-email")
+		);
+
+		expect(accounts).toHaveLength(2);
+		expect(sessions).toHaveLength(2);
+		expect(deleted).toEqual({});
+		// The proven address is still tied to its customer.
+		expect(updateCustomer).toHaveBeenCalledTimes(1);
+	});
+
+	it("keeps nothing for another account, another route or a session that cannot be read", async () => {
+		const cases = [
+			{ path: "/verify-email", who: "another-account" },
+			{ path: "/callback/:id", who: USER_ID },
+			{ path: undefined, who: USER_ID },
+			{ path: "/verify-email", who: null },
+		];
+		for (const { path, who } of cases) {
+			accounts = [{ id: "password", providerId: "credential" }];
+			sessions = [{ token: "set-before-1" }];
+			stubs.currentSession = { user: { id: String(who) } };
+			if (who === null) {
+				getSession.mockImplementationOnce(() =>
+					Promise.reject(new Error("db down"))
+				);
+			}
+
+			await write({ emailVerified: true }, stored, requestContext(null, path));
+
+			expect(accounts).toEqual([]);
+			expect(sessions).toEqual([]);
+		}
 	});
 
 	it("leaves an account alone when the write does not mark it verified", async () => {

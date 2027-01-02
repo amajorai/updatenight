@@ -24,6 +24,8 @@ export interface ComponentRecord extends ComponentCardData {
 	/** When the sync last saw the component appear or change (ISO date). */
 	componentChangedAt?: string;
 	description: string;
+	/** False while the page has too little of its own for search engines. */
+	indexable?: boolean;
 	installSnippet?: string;
 	pricing: string;
 	slug: string;

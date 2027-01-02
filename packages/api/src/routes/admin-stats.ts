@@ -1,11 +1,12 @@
 /**
  * The admin Stats page's numbers: views of entries, posts and news over the
- * last 7, 30 or 90 days. Mounted under /api/admin by admin.ts behind its
+ * last 7, 30 or 90 days, and the sign-ups. Mounted under /api/admin by admin.ts behind its
  * admin guard; the router carries the guard itself as well.
  */
 import { zValidator } from "@hono/zod-validator";
 import { Hono } from "hono";
 import { z } from "zod";
+import { signUpStats } from "../lib/signup-stats.ts";
 import { type StatsRange, viewStats } from "../lib/view-stats.ts";
 import { requireRoleMiddleware } from "../middleware/guards.ts";
 import type { AppEnv } from "../types.ts";
@@ -23,7 +24,11 @@ const statsQuery = z.object({
 adminStats.get("/stats", zValidator("query", statsQuery), async (c) => {
 	const { days } = c.req.valid("query");
 	c.header("Cache-Control", "private, no-store");
-	return c.json(await viewStats(days));
+	const [views, signUps] = await Promise.all([
+		viewStats(days),
+		signUpStats(days),
+	]);
+	return c.json({ ...views, signUps });
 });
 
 export { adminStats };

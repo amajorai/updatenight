@@ -19,6 +19,9 @@ export interface VerificationContext {
 		};
 		newSession?: { session?: { token?: string; userId?: string } } | null;
 	};
+	/** The headers and the route of the request. */
+	headers?: Headers;
+	path?: string;
 }
 
 interface VerifiedAccount {
@@ -31,6 +34,8 @@ interface VerifiedAccount {
 interface VerifiedAddressDependencies {
 	/** Removes the authenticator app, passkeys and recovery codes of an account. */
 	forgetMethods: (userId: string) => Promise<unknown>;
+	/** The account the headers of a request are signed in to. */
+	signedInUserId: (headers: Headers) => Promise<string | undefined>;
 	/** Ties the account to the Polar customer of its now proven address. */
 	syncCustomer: (user: {
 		email: string;
@@ -45,6 +50,29 @@ interface VerifiedAddressDependencies {
 // data; better-auth hands both the same context object of the request.
 const verifyingRequests = new WeakSet<object>();
 
+const EMAIL_LINK_PATH = "/verify-email";
+
+// The link of the mail, opened by somebody who is signed in to that account:
+// they can read the mailbox and they know the password (or whatever they
+// signed in with). So nothing in the account can be somebody else's, and the
+// password, the two-step methods and the sessions stay. When the session
+// cannot be read, the answer is no.
+async function openedByTheMember(
+	userId: string,
+	request: Partial<VerificationContext>,
+	signedInUserId: VerifiedAddressDependencies["signedInUserId"]
+): Promise<boolean> {
+	if (request.path !== EMAIL_LINK_PATH || !request.headers) {
+		return false;
+	}
+	try {
+		return (await signedInUserId(request.headers)) === userId;
+	} catch {
+		return false;
+	}
+}
+
+// Everybody else who proves the address is secured against who came before.
 // An account made with email and password is not verified, so its password,
 // its two-step methods and its sessions may belong to anybody who typed the
 // address. When the address is proven (the link in the verification email, or
@@ -109,6 +137,7 @@ async function secureNewlyVerifiedAccount(
  */
 export function verifiedAddressHooks({
 	forgetMethods,
+	signedInUserId,
 	syncCustomer,
 }: VerifiedAddressDependencies) {
 	return {
@@ -143,11 +172,13 @@ export function verifiedAddressHooks({
 				verifyingRequests.has(context)
 			) {
 				verifyingRequests.delete(context);
-				await secureNewlyVerifiedAccount(
-					user.id,
-					{ context: context.context },
-					forgetMethods
-				);
+				if (!(await openedByTheMember(user.id, context, signedInUserId))) {
+					await secureNewlyVerifiedAccount(
+						user.id,
+						{ context: context.context },
+						forgetMethods
+					);
+				}
 			}
 			if (!(user?.emailVerified === true && user.email && user.id)) {
 				return;

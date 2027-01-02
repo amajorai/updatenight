@@ -8,6 +8,8 @@ let listFilter: Record<string, unknown> | undefined;
 let library: Record<string, unknown>[] = [];
 let component: Record<string, unknown>[] = [];
 let componentLog: QueryLog = {};
+// Every component with an open page, as the rule for search engines reads them.
+let open: Record<string, unknown>[] = [];
 
 mock.module("@updatenight/db", () => ({
 	Brand: { findById: mock(() => fakeQuery(() => null, {})) },
@@ -28,19 +30,24 @@ mock.module("@updatenight/db", () => ({
 			if (!("categorySponsorUntil" in filter)) {
 				listFilter = filter;
 			}
-			return fakeQuery(() => [], {});
+			return fakeQuery(() => open, {});
 		}),
 		findOne: mock(() => fakeQuery(() => null, {})),
 	},
 }));
 
 const { entries } = await import("./entries.ts");
+const { resetIndexableComponents } = await import(
+	"../lib/indexable-components.ts"
+);
 
 beforeEach(() => {
 	listFilter = undefined;
 	library = [{ _id: "library-1" }];
 	component = [];
 	componentLog = {};
+	open = [];
+	resetIndexableComponents();
 });
 
 describe("one component page", () => {
@@ -60,10 +67,26 @@ describe("one component page", () => {
 		expect(await response.json()).toEqual({
 			_id: "component-1",
 			componentLibrarySlug: "magic-ui",
+			indexable: false,
 			kind: "component",
 			name: "Button",
 			origin: "curated",
 		});
+	});
+
+	it("says when search engines may list the page", async () => {
+		component = [{ _id: "component-1", kind: "component", name: "Button" }];
+		open = [
+			{
+				_id: "component-1",
+				componentPreview: { demoId: "button" },
+				description: "A button that says what it does. ".repeat(5),
+				installSnippet: "npx shadcn add button",
+			},
+		];
+		const response = await entries.request("/component/magic-ui/button");
+
+		expect(await response.json()).toMatchObject({ indexable: true });
 	});
 
 	it("answers 404 for a component the library does not have", async () => {

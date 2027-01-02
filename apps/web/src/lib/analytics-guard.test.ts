@@ -13,6 +13,7 @@ const TOKEN_PAGES = [
 	"/newsletter/unsubscribe",
 	"/newsletter/preferences",
 	"/alerts/unsubscribe",
+	"/confirm-email",
 	"/outreach/unsubscribe",
 ];
 const OTHER_PAGES = [

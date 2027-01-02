@@ -41,6 +41,8 @@ export interface AuthFormFrameProps {
 	notice?: ReactNode;
 	/** False disables submitting. Defaults to true. */
 	online?: boolean;
+	/** Runs at each change of a field, so an app can tell a form was begun. */
+	onStart?: () => void;
 	/** True while the session or the page is still loading: shows a spinner. */
 	pending: boolean;
 	renderSwitchLink: (props: AuthSwitchLinkProps) => ReactNode;
@@ -56,6 +58,7 @@ export function AuthFormLayout({
 	footnote,
 	header,
 	notice,
+	onStart,
 	onSubmit,
 	pending,
 	renderSwitchLink,
@@ -90,6 +93,7 @@ export function AuthFormLayout({
 
 				<form
 					className="space-y-3"
+					onChange={onStart}
 					onSubmit={(e) => {
 						e.preventDefault();
 						e.stopPropagation();

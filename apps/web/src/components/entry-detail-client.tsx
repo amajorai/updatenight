@@ -5,6 +5,7 @@ import { ChevronLeft } from "lucide-react";
 import { useRouter } from "next/navigation";
 import { useEffect } from "react";
 import { ignoreFailedView } from "@/src/lib/ignore-failed-view";
+import { whenPersonHere } from "@/src/lib/person-signal";
 import { trackView } from "@/src/lib/track-view";
 
 interface EntryDetailClientProps {
@@ -21,9 +22,13 @@ export function EntryDetailClient({
 }: EntryDetailClientProps) {
 	const router = useRouter();
 
-	useEffect(() => {
-		ignoreFailedView(trackView(kind, slug));
-	}, [kind, slug]);
+	useEffect(
+		() =>
+			whenPersonHere(() => {
+				ignoreFailedView(trackView(kind, slug));
+			}),
+		[kind, slug]
+	);
 
 	if (hideBack) {
 		return null;

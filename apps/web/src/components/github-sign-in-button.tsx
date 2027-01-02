@@ -15,6 +15,7 @@ export function GitHubSignInButton({
 	errorMessage,
 	errorPage,
 	online,
+	onStart,
 	returnPath,
 }: {
 	/** Toast text when GitHub sign in fails without a message. */
@@ -22,6 +23,8 @@ export function GitHubSignInButton({
 	/** Page GitHub sends the user back to on failure ("/login" or "/signup"). */
 	errorPage: string;
 	online: boolean;
+	/** Runs when the person presses it and the way to GitHub begins. */
+	onStart?: () => void;
 	/** Same origin path to land on after signing in. */
 	returnPath: string;
 }) {
@@ -41,6 +44,7 @@ export function GitHubSignInButton({
 			return;
 		}
 		isAttemptActive.current = true;
+		onStart?.();
 		let errorHandled = false;
 		const showError = (message: string) => {
 			if (errorHandled) {

@@ -1,5 +1,6 @@
 import { entryPagePath } from "@updatenight/types/entry-path";
 import { apiBase } from "./api-base";
+import { noteAction } from "./sign-up-events";
 
 export async function fetchOgPreview(url: string): Promise<{
 	ogTitle: string | null;
@@ -79,13 +80,15 @@ export async function submitToolRequest(data: {
 	ogImage?: string | null;
 	note?: string;
 }): Promise<ToolRequestRefusal | null> {
-	const res = await fetch(`${apiBase()}/api/tool-requests`, {
+	const path = "/api/tool-requests";
+	const res = await fetch(`${apiBase()}${path}`, {
 		method: "POST",
 		headers: { "Content-Type": "application/json" },
 		credentials: "include",
 		body: JSON.stringify(data),
 	});
 	if (res.ok) {
+		noteAction("POST", path);
 		return null;
 	}
 	const body: unknown = await res.json().catch(() => null);

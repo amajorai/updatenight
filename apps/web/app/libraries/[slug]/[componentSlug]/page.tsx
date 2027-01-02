@@ -55,7 +55,8 @@ export async function generateMetadata({
 		title: `${component.name} component`,
 		description: component.tagline,
 		alternates: { canonical },
-		robots: { index: true, follow: true },
+		// An older API does not say; then the page stays in.
+		robots: { index: component.indexable !== false, follow: true },
 		openGraph: {
 			type: "website",
 			title: `${component.name} component preview`,

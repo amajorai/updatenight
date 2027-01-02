@@ -15,8 +15,8 @@ export interface VerifyAccountEmailProps {
 	url: string;
 }
 
-// Sent by POST /api/auth/send-verification-email, which answers for any
-// address. So the mail says plainly that somebody made an account, and must
+// Sent at every sign-up with a password, and by POST
+// /api/auth/send-verification-email, which answers for any address. So the mail says plainly that somebody made an account, and must
 // not read like a sign-in link the reader asked for.
 export function VerifyAccountEmail({
 	email,

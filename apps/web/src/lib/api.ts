@@ -2,6 +2,7 @@ import { REQUEST_ID_HEADER } from "@updatenight/config/request-id";
 import { apiBase } from "./api-base";
 import { ApiError, OfflineError } from "./api-error";
 import { isBrowserOffline, isOfflineNow } from "./offline/online";
+import { noteAction } from "./sign-up-events";
 import { noteRequestId, noteResponse } from "./trace/request-ids";
 
 /** HTTP status of an answer that has no body, such as a done DELETE. */
@@ -34,6 +35,7 @@ async function apiFetch<T>(path: string, init?: RequestInit): Promise<T> {
 		const body: unknown = await res.json().catch(() => undefined);
 		throw new ApiError(res.status, path, body, requestId);
 	}
+	noteAction(method, path);
 	if (res.status === NO_CONTENT) {
 		return undefined as T;
 	}

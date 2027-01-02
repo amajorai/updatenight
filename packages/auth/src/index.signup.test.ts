@@ -211,9 +211,10 @@ describe("the email verification mail", () => {
 			url: "https://api.updatenight.test/api/auth/verify-email?token=t",
 		});
 
+		// The page with the button, not the address that confirms by itself.
 		expect(sendAccountVerification).toHaveBeenCalledWith(
 			{ email: "ada@example.com" },
-			"https://api.updatenight.test/api/auth/verify-email?token=t"
+			"https://app.updatenight.test/confirm-email?token=t"
 		);
 		expect(sendMagicLink).not.toHaveBeenCalled();
 	});
@@ -236,6 +237,10 @@ describe("the email verification mail", () => {
 		await send();
 		stubs.currentSession = { user: { id: "user-1" } };
 		await expect(send()).rejects.toThrow("could not be sent");
+	});
+
+	it("goes out with every sign-up", () => {
+		expect(configure().auth.emailVerification.sendOnSignUp).toBe(true);
 	});
 
 	it("signs in whoever proves the address, so that one session is left", () => {

@@ -8,6 +8,12 @@ import {
 	AdminSection,
 } from "@updatenight/ui/components/admin/admin-page";
 import {
+	Figure,
+	plural,
+	type SignUpNumbers,
+	SignUpStats,
+} from "@updatenight/ui/components/admin/stats/sign-up-stats";
+import {
 	type ChartConfig,
 	ChartContainer,
 	ChartTooltip,
@@ -46,6 +52,8 @@ export interface AdminStatsData {
 	daily: AdminStatsDay[];
 	days: number;
 	from: string;
+	/** Missing from an API older than the sign-up numbers. */
+	signUps?: SignUpNumbers;
 	timeZone: string;
 	to: string;
 	top: Record<AdminStatsKind, AdminStatsTopItem[]>;
@@ -91,8 +99,6 @@ const CHART_CONFIG = {
 
 const number = new Intl.NumberFormat("en-US");
 const n = (value: number) => number.format(value);
-const plural = (value: number, one: string, many: string) =>
-	`${n(value)} ${value === 1 ? one : many}`;
 
 // Dates of the series are days in Singapore ("2026-12-12"); they are shown
 // as written, whatever the reader's own zone.
@@ -144,7 +150,7 @@ function RangeSwitch({ days }: { days: number }) {
 	);
 }
 
-/** One number of the summary: label, a muted line, then the figure. */
+/** One number of the summary: the views and who looked. */
 function Summary({
 	dot,
 	label,
@@ -155,19 +161,12 @@ function Summary({
 	totals: AdminStatsTotals;
 }) {
 	return (
-		<div className="flex min-w-0 flex-col">
-			<span className="flex items-center gap-2 font-medium text-[15px] text-foreground">
-				{dot && <span className={cn("size-2 shrink-0 rounded-full", dot)} />}
-				{label}
-			</span>
-			<span className="mt-1 text-foreground/60 text-sm tabular-nums sm:text-[15px]">
-				{plural(totals.uniqueViewers, "unique viewer", "unique viewers")}
-			</span>
-			{/* At the bottom, so the figures of a row line up when a line wraps. */}
-			<span className="mt-auto pt-4 text-[34px] text-foreground tabular-nums leading-none tracking-[-0.03em] sm:text-[40px]">
-				{n(totals.views)}
-			</span>
-		</div>
+		<Figure
+			dot={dot}
+			label={label}
+			note={plural(totals.uniqueViewers, "unique viewer", "unique viewers")}
+			value={totals.views}
+		/>
 	);
 }
 
@@ -349,15 +348,15 @@ function TopList({
 
 /**
  * The admin Stats page: how often entry, post and story pages were opened
- * in the last 7, 30 or 90 days, per kind and per day, and what was opened
- * most.
+ * in the last 7, 30 or 90 days, per kind and per day, what was opened most,
+ * and how many visitors signed up.
  */
 export function AdminStatsView({ data }: { data: AdminStatsData }) {
 	return (
 		<AdminPage width="narrow">
 			<AdminPageHeader
 				actions={<RangeSwitch days={data.days} />}
-				subtitle="Page views of entries, posts and news. Days are in Singapore time."
+				subtitle="Page views and sign-ups. Days are in Singapore time."
 				title="Stats"
 			/>
 
@@ -379,6 +378,14 @@ export function AdminStatsView({ data }: { data: AdminStatsData }) {
 					))}
 				</div>
 			</AdminSection>
+
+			{data.signUps && (
+				<SignUpStats
+					days={data.days}
+					signUps={data.signUps}
+					visitors={data.totals.uniqueViewers}
+				/>
+			)}
 
 			<AdminSection title="Views per day">
 				<DailyChart data={data} />

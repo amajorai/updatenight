@@ -19,9 +19,9 @@ type SendState =
 	| { step: "sent" }
 	| { step: "failed"; words: string };
 
-/** What opening the link does, as the email itself says it. */
+/** What the link in the email does, as its page says it too. */
 export const VERIFY_EFFECT =
-	"Opening the link removes the password and the two-step sign-in set before, and signs out your other devices. You can set a new password here after.";
+	"Open the link where you are signed in, and your password stays. Confirming without signing in removes the password and the two-step sign-in set before, and signs out your devices.";
 
 function useVerificationLink(email: string, returnPath?: string) {
 	const [state, setState] = useState<SendState>({ step: "idle" });

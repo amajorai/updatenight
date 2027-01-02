@@ -11,22 +11,29 @@ let newsCalls: QueryLog = {};
 
 const entryRows = [
 	{
+		_id: "tool-1",
 		kind: "tool",
 		slug: "vector-atlas",
 		updatedAt: new Date("2026-01-01T00:00:00.000Z"),
 	},
-	{
+	...["button", "card"].map((name) => ({
+		_id: name,
 		kind: "component",
-		slug: "button",
+		slug: name,
 		componentLibrarySlug: "acme-ui",
-		componentSlug: "button",
+		componentSlug: name,
 		updatedAt: new Date("2026-01-03T00:00:00.000Z"),
-	},
+	})),
 ];
 const findEntries = mock((filter: Record<string, unknown>) => {
 	entryFilter = filter;
+	const ids = (filter._id as { $in: unknown[] } | undefined)?.$in;
 	return fakeQuery(
-		entryRows.filter((row) => !filter.kind || row.kind === filter.kind),
+		entryRows.filter(
+			(row) =>
+				(!filter.kind || row.kind === filter.kind) &&
+				(!ids || ids.includes(row._id))
+		),
 		entryCalls
 	);
 });
@@ -104,6 +111,11 @@ mock.module("@updatenight/db", () => ({
 	News: { countDocuments: countNews, distinct: distinctNews, find: findNews },
 }));
 
+// The button has enough to show; the card is a thin page.
+mock.module("../lib/indexable-components.ts", () => ({
+	indexableComponents: async () => new Set(["button"]),
+}));
+
 const {
 	NEWS_SITEMAP_LIMIT,
 	NEWS_SITEMAP_WINDOW_MS,
@@ -116,6 +128,10 @@ const {
 	seo,
 } = await import("./seo.ts");
 
+const LISTED_COMPONENTS = {
+	...PART_ENTRY_FILTER.components,
+	_id: { $in: ["button"] },
+};
 const PUBLIC_CACHE = "public, max-age=3600, s-maxage=3600";
 
 beforeEach(() => {
@@ -139,6 +155,8 @@ describe("public SEO feeds", () => {
 		expect(entryFilter).toEqual({ status: "published" });
 		const xml = await response.text();
 		expect(xml).toContain("/tools/vector-atlas");
+		expect(xml).toContain("/libraries/acme-ui/button");
+		expect(xml).not.toContain("/libraries/acme-ui/card");
 		expect(distinctEntries).toHaveBeenCalledWith("brandId", {
 			status: "published",
 		});
@@ -289,7 +307,8 @@ describe("sitemap JSON for the web host", () => {
 			},
 		});
 		expect(countNews).toHaveBeenCalledWith({ status: "published" });
-		for (const filter of Object.values(PART_ENTRY_FILTER)) {
+		const { components: _, ...others } = PART_ENTRY_FILTER;
+		for (const filter of [...Object.values(others), LISTED_COMPONENTS]) {
 			expect(filter.status).toBe("published");
 			expect(countEntries).toHaveBeenCalledWith(filter);
 		}
@@ -310,7 +329,7 @@ describe("sitemap JSON for the web host", () => {
 		const response = await seo.request("/sitemap.json?part=components&page=1");
 		expect(response.status).toBe(200);
 		expect(response.headers.get("cache-control")).toBe(PUBLIC_CACHE);
-		expect(entryFilter).toEqual(PART_ENTRY_FILTER.components);
+		expect(entryFilter).toEqual(LISTED_COMPONENTS);
 		expect(entryCalls).toMatchObject({
 			sort: { _id: 1 },
 			skip: SITEMAP_PAGE_SIZE,

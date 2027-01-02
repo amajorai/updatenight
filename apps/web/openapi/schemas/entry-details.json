@@ -346,6 +346,10 @@
       "componentPreview": {
         "$ref": "#/components/schemas/ComponentPreview"
       },
+      "indexable": {
+        "type": "boolean",
+        "description": "True when the page has enough of its own for search engines: a text, an install command and a preview that no other component shares. Only these pages are in the sitemap."
+      },
       "componentChangedAt": {
         "type": "string",
         "description": "On a component: when the sync last saw it appear or change.",

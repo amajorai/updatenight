@@ -6,6 +6,7 @@ import {
 import { Hono } from "hono";
 import { connectedDb } from "../lib/connected-db.ts";
 import { escapeXml, withRef } from "../lib/feed-xml.ts";
+import { indexableComponents } from "../lib/indexable-components.ts";
 import { PUBLISHED_NEWS } from "../lib/news-list.ts";
 import { ARTICLE_POSTS, LISTED } from "./community-visibility.ts";
 
@@ -21,6 +22,7 @@ export interface SitemapPath {
 }
 
 interface SitemapEntryDoc extends EntryPathFields {
+	_id?: unknown;
 	updatedAt?: Date;
 }
 
@@ -57,6 +59,7 @@ async function loadSitemapPaths(): Promise<{
 }> {
 	const { Brand, Entry } = await connectedDb();
 
+	const components = await indexableComponents();
 	const [entries, brandFilter] = await Promise.all([
 		Entry.find({ status: "published" })
 			.select("kind slug updatedAt componentLibrarySlug componentSlug")
@@ -67,6 +70,9 @@ async function loadSitemapPaths(): Promise<{
 
 	return {
 		entries: entries.flatMap((entry) => {
+			if (entry.kind === "component" && !components.has(String(entry._id))) {
+				return [];
+			}
 			const item = entrySitemapPath(entry);
 			return item ? [item] : [];
 		}),
@@ -207,12 +213,24 @@ async function publishedBrandFilter() {
 	return { _id: { $in: brandIds } };
 }
 
+/** The filter of a part. Of the components, only those with enough to show. */
+async function entryPartFilter(
+	part: EntryPart
+): Promise<Record<string, unknown>> {
+	const filter = PART_ENTRY_FILTER[part];
+	return part === "components"
+		? { ...filter, _id: { $in: [...(await indexableComponents())] } }
+		: filter;
+}
+
 /** How many URLs each part has, so the web host knows its sitemap files. */
 async function loadSitemapCounts(): Promise<Record<SitemapPart, number>> {
 	const { Brand, BuilderProfile, CommunityPost, Entry, News } =
 		await connectedDb();
 	const [tools, skills, mcp, libraries, components] = await Promise.all(
-		ENTRY_PARTS.map((part) => Entry.countDocuments(PART_ENTRY_FILTER[part]))
+		ENTRY_PARTS.map(async (part) =>
+			Entry.countDocuments(await entryPartFilter(part))
+		)
 	);
 	const publishers = await Brand.countDocuments(await publishedBrandFilter());
 	const news = await News.countDocuments(PUBLISHED_NEWS_FILTER);
@@ -240,7 +258,7 @@ async function loadSitemapPart(
 		await connectedDb();
 	const skip = page * SITEMAP_PAGE_SIZE;
 	if (isEntryPart(part)) {
-		const entries = await Entry.find(PART_ENTRY_FILTER[part])
+		const entries = await Entry.find(await entryPartFilter(part))
 			.sort({ _id: 1 })
 			.skip(skip)
 			.limit(SITEMAP_PAGE_SIZE)

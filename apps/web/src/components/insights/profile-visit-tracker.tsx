@@ -3,6 +3,7 @@
 import { useEffect } from "react";
 import { ignoreFailedView } from "@/src/lib/ignore-failed-view";
 import { trackProfileLink, trackProfileOpen } from "@/src/lib/insight-visit";
+import { whenPersonHere } from "@/src/lib/person-signal";
 
 /**
  * Counts one open of a public profile and clicks on its website, for the
@@ -23,9 +24,12 @@ export function ProfileVisitTracker({
 	const counts = !(hidden || own);
 
 	useEffect(() => {
-		if (counts) {
-			ignoreFailedView(trackProfileOpen(handle));
+		if (!counts) {
+			return;
 		}
+		return whenPersonHere(() => {
+			ignoreFailedView(trackProfileOpen(handle));
+		});
 	}, [counts, handle]);
 
 	useEffect(() => {

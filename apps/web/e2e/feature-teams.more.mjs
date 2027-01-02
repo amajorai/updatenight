@@ -19,7 +19,7 @@ import { PASSWORD } from "./real-site.seed.mjs";
 import { mongo, WEB } from "./real-site.stack.mjs";
 
 const TEAM_PAGE = `/org/${TEAM.slug}`;
-const VERIFY_LINK = /https?:\/\/[^\s"<>()]*verify-email[^\s"<>()]*/;
+const VERIFY_LINK = /https?:\/\/[^\s"<>()]*\/confirm-email[^\s"<>()]*/;
 const WRONG_ID = "abc";
 
 /** A choice in the menu of a member. Answers the question after it. */
@@ -236,7 +236,9 @@ export const moreScenes = [
 			assert.equal(others.length, 0);
 			const [link] = sent.text.match(VERIFY_LINK) ?? [];
 			assert.ok(link, `no link in: ${sent.text}`);
-			await page.goto(link, { waitUntil: "load" });
+			await open(link.slice(WEB.length));
+			await page.getByRole("button", { name: "Confirm my email" }).click();
+			await page.getByRole("link", { name: "Continue" }).click();
 			await page.waitForURL((url) => url.pathname === address);
 			await page.getByRole("button", { name: "Join the team" }).click();
 			await page.waitForURL((url) => url.pathname === TEAM_PAGE);

@@ -20,6 +20,7 @@ import {
 	ENTRY_LIST_SORTS,
 } from "../lib/entry-list-query.ts";
 import { readEntryList } from "../lib/entry-list-read.ts";
+import { indexableComponents } from "../lib/indexable-components.ts";
 import { ITEM_ORIGINS, withOrigin } from "../lib/item-origin.ts";
 import { keptEntryOf } from "../lib/kept-entry.ts";
 import { withComponentCounts, withLibraryStats } from "../lib/library-stats.ts";
@@ -312,7 +313,12 @@ entries.get("/component/:librarySlug/:componentSlug", async (c) => {
 	if (!entry) {
 		return c.json({ error: "Not found" }, 404);
 	}
-	return c.json({ ...withOrigin(entry), componentLibrarySlug: librarySlug });
+	const indexable = await indexableComponents();
+	return c.json({
+		...withOrigin(entry),
+		componentLibrarySlug: librarySlug,
+		indexable: indexable.has(String(entry._id)),
+	});
 });
 
 entries.post(

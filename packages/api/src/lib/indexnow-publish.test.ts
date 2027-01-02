@@ -3,17 +3,27 @@ import { savedEnv } from "@updatenight/config/testing/saved-env";
 
 const SITE = "https://site.example.test";
 const filters: unknown[] = [];
-let found: { _id: string }[] = [];
+let found: Record<string, unknown>[] = [];
+const componentReads: unknown[] = [];
 
-const News = {
+// Entries and news stories are read the same way.
+const records = {
 	find: (filter: unknown) => {
 		filters.push(filter);
 		return { select: () => ({ lean: () => Promise.resolve(found) }) };
 	},
 };
-mock.module("@updatenight/db", () => ({ News }));
+mock.module("@updatenight/db", () => ({ Entry: records, News: records }));
+mock.module("./indexable-components.ts", () => ({
+	indexableComponents: (options: unknown) => {
+		componentReads.push(options);
+		return Promise.resolve(new Set(["button"]));
+	},
+}));
 
-const { notifyNewsPublished } = await import("./indexnow-publish.ts");
+const { notifyEntriesPublished, notifyNewsPublished } = await import(
+	"./indexnow-publish.ts"
+);
 
 const original = savedEnv("INDEXNOW_ENABLED", "INDEXNOW_KEY", "SITE_URL");
 const realFetch = globalThis.fetch;
@@ -24,6 +34,7 @@ beforeEach(() => {
 	process.env.INDEXNOW_KEY = "abcd1234-key";
 	process.env.SITE_URL = SITE;
 	filters.length = 0;
+	componentReads.length = 0;
 	sent.length = 0;
 	found = [];
 	globalThis.fetch = mock((_url: string, init: { body: string }) => {
@@ -53,6 +64,37 @@ test("a published story sends its own page and the news page", async () => {
 test("nothing is sent when no story of the list is published", async () => {
 	await notifyNewsPublished(["draft"]);
 	expect(sent).toEqual([]);
+});
+
+const component = (name: string) => ({
+	_id: name,
+	componentLibrarySlug: "acme-ui",
+	componentSlug: name,
+	kind: "component",
+	slug: name,
+});
+
+test("a published component is sent once it has enough to show", async () => {
+	found = [
+		{ _id: "tool", kind: "tool", slug: "atlas" },
+		component("button"),
+		component("card"),
+	];
+	await notifyEntriesPublished(["tool", "button", "card"]);
+
+	expect(sent).toEqual([
+		[`${SITE}/tools/atlas`, `${SITE}/libraries/acme-ui/button`],
+	]);
+	// Read anew: the component was published a moment ago.
+	expect(componentReads).toEqual([{ fresh: true }]);
+});
+
+test("the components are not read for other entries", async () => {
+	found = [{ _id: "tool", kind: "tool", slug: "atlas" }];
+	await notifyEntriesPublished(["tool"]);
+
+	expect(sent).toEqual([[`${SITE}/tools/atlas`]]);
+	expect(componentReads).toEqual([]);
 });
 
 test("no database read and no request while IndexNow is off", async () => {

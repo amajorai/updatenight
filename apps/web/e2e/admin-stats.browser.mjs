@@ -100,7 +100,10 @@ async function assertNoSideScroll(page, label) {
 	);
 }
 
-async function waitForViewCall(call, label) {
+/** An open counts once a person is at the page: a move of the mouse. */
+async function waitForViewCall(page, call, label) {
+	await page.mouse.move(40, 40);
+	await page.mouse.move(60, 60);
 	const deadline = Date.now() + 15_000;
 	while (!viewCalls.includes(call)) {
 		assert.ok(Date.now() < deadline, `${label}: the open was not counted`);
@@ -134,7 +137,13 @@ async function assertStatsPage(page, days, label) {
 	assert.ok(bars >= days, `${label}: ${bars} bars drawn for ${days} days`);
 	const box = await chart.boundingBox();
 	assert.ok(box && box.width > 200 && box.height > 200, `${label}: chart box`);
-	for (const heading of ["Top entries", "Top posts", "Top news"]) {
+	for (const heading of [
+		"From visitor to member",
+		"Sign-ups per week",
+		"Top entries",
+		"Top posts",
+		"Top news",
+	]) {
 		await page.getByText(heading, { exact: true }).waitFor();
 	}
 	await page.getByRole("link", { name: STATS_POST_BODY }).first().waitFor();
@@ -232,7 +241,7 @@ const CASES = [
 				.first();
 			await count.waitFor();
 			assert.match(await count.innerText(), COMPACT_POST_VIEWS);
-			await waitForViewCall(`post ${STATS_POST_ID}`, label);
+			await waitForViewCall(page, `post ${STATS_POST_ID}`, label);
 			await assertNoSideScroll(page, label);
 			await shoot(page, label);
 		},
@@ -246,7 +255,7 @@ const CASES = [
 			await page
 				.getByText(`${STATS_STORY_VIEWS} views`, { exact: true })
 				.waitFor();
-			await waitForViewCall(`news ${STATS_STORY_ID}`, label);
+			await waitForViewCall(page, `news ${STATS_STORY_ID}`, label);
 			await assertNoSideScroll(page, label);
 			await shoot(page, label);
 		},

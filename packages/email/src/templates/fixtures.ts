@@ -245,7 +245,7 @@ export const SAMPLES = {
 	verifyAccount: {
 		email: "ada@example.com",
 		siteUrl: SAMPLE_SITE,
-		url: `${SAMPLE_SITE}/api/auth/verify-email?token=sample-token-0123456789`,
+		url: `${SAMPLE_SITE}/confirm-email?token=sample-token-0123456789`,
 	},
 	passwordLink: {
 		email: "ada@example.com",

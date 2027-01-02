@@ -1,5 +1,6 @@
 import { serverSiteUrl } from "@updatenight/env/site";
 import { entrySitemapPath, newsItemSitemapPath } from "../routes/seo.ts";
+import { indexableComponents } from "./indexable-components.ts";
 import { indexNowKey, pingIndexNow } from "./indexnow.ts";
 
 /**
@@ -9,13 +10,17 @@ import { indexNowKey, pingIndexNow } from "./indexnow.ts";
  */
 
 interface PublishedEntryDoc {
+	_id: unknown;
 	componentLibrarySlug?: string;
 	componentSlug?: string;
 	kind: string;
 	slug: string;
 }
 
-/** The public addresses of these entries, without the unpublished ones. */
+/**
+ * The public addresses of these entries, without the unpublished ones and
+ * without the components search engines do not get (indexable-components.ts).
+ */
 export async function entryPageUrls(
 	ids: readonly string[],
 	base: string
@@ -27,7 +32,13 @@ export async function entryPageUrls(
 	})
 		.select("kind slug componentLibrarySlug componentSlug")
 		.lean<PublishedEntryDoc[]>();
+	const components = entries.some((entry) => entry.kind === "component")
+		? await indexableComponents({ fresh: true })
+		: new Set<string>();
 	return entries.flatMap((entry) => {
+		if (entry.kind === "component" && !components.has(String(entry._id))) {
+			return [];
+		}
 		const item = entrySitemapPath(entry);
 		return item ? [`${base}${item.path}`] : [];
 	});

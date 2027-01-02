@@ -125,6 +125,27 @@ function topOf(days) {
 	};
 }
 
+/** Eight weeks from Monday to Sunday; the last one holds the last day. */
+const SIGN_UPS = [0, 1, 0, 2, 3, 0, 5, 4];
+const LAST_MONDAY = Date.UTC(2029, 11, 31);
+
+function signUpsOf(days) {
+	const signedUp = { 7: 4, 30: 12, 90: 15 }[days];
+	return {
+		steps: {
+			acted: Math.floor(signedUp / 2),
+			confirmed: signedUp - 1,
+			signedUp,
+		},
+		total: 23,
+		weeks: SIGN_UPS.map((signUps, index) => {
+			const monday = LAST_MONDAY - (SIGN_UPS.length - 1 - index) * 7 * DAY_MS;
+			const dayOf = (time) => new Date(time).toISOString().slice(0, 10);
+			return { from: dayOf(monday), signUps, to: dayOf(monday + 6 * DAY_MS) };
+		}),
+	};
+}
+
 /** What GET /api/admin/stats?days=N answers in the mock. */
 export function statsFor(days) {
 	const daily = Array.from({ length: days }, (_, index) => day(index, days));
@@ -141,6 +162,7 @@ export function statsFor(days) {
 		from: new Date(
 			LAST_DAY - (days - 1) * DAY_MS - 8 * 3_600_000
 		).toISOString(),
+		signUps: signUpsOf(days),
 		timeZone: "Asia/Singapore",
 		to: new Date(LAST_DAY + 4 * 3_600_000).toISOString(),
 		top: topOf(days),

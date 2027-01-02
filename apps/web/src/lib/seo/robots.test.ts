@@ -39,6 +39,19 @@ describe("robots", () => {
 		expect(JSON.stringify(on)).toContain("/newsletter/unsubscribe");
 	});
 
+	it("closes the copies of the sign in pages, not the pages", () => {
+		const closed = privatePaths({ newsletter: true });
+		for (const page of ["/login", "/signup"]) {
+			expect(open(closed, page)).toBe(true);
+			expect(open(closed, `${page}?redirect=%2Ftools`)).toBe(false);
+		}
+	});
+
+	it("closes the claim form of a publisher, not its page", () => {
+		expect(PRIVATE_PATHS).toContain("/publishers/*/claim");
+		expect(open(PRIVATE_PATHS, "/publishers/atlas-labs")).toBe(true);
+	});
+
 	it("names the sitemap of the site", () => {
 		const robots = buildRobots({
 			newsletter: true,

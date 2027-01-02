@@ -102,6 +102,7 @@ export interface AuthOptions {
 	};
 	emailVerification: {
 		autoSignInAfterVerification?: boolean;
+		sendOnSignUp?: boolean;
 		sendVerificationEmail: (
 			input: { url: string; user: { email: string; id: string } },
 			request?: Request

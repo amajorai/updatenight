@@ -10,6 +10,7 @@ import { authRequestError } from "@/src/lib/auth-errors";
 import { purgeUserData } from "@/src/lib/offline/messages";
 import { requireConnection } from "@/src/lib/offline/use-online";
 import { ONBOARDING_PATH } from "@/src/lib/self-library";
+import { noteSignUpStarted } from "@/src/lib/sign-up-events";
 import { captchaFetchOptions } from "@/src/lib/turnstile";
 import { AuthLink } from "./auth-dialog";
 import { AuthErrorNotice } from "./auth-error-notice";
@@ -44,6 +45,7 @@ export default function SignUpForm() {
 						errorMessage="Unable to continue with GitHub"
 						errorPage="/signup"
 						online={online}
+						onStart={() => noteSignUpStarted("github")}
 						returnPath={returnPath}
 					/>
 				) : undefined
@@ -63,6 +65,7 @@ export default function SignUpForm() {
 				</>
 			}
 			online={online}
+			onStart={() => noteSignUpStarted("email")}
 			onSubmit={(value) => {
 				if (!requireConnection()) {
 					return;
@@ -81,7 +84,8 @@ export default function SignUpForm() {
 					// From the dialog, Back after signing in does not reopen it.
 					replace: inDialog,
 					returnPath,
-					successMessage: "Account created",
+					successMessage:
+						"Account created. Check your inbox to confirm your email.",
 				});
 				return authClient.signUp.email(value, {
 					...captchaFetchOptions(captcha.token()),

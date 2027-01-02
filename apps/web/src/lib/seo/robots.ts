@@ -1,24 +1,32 @@
 import type { MetadataRoute } from "next";
 
-/** Signed-in, personal and operational areas that search engines skip. */
+/**
+ * Signed-in, personal and operational areas that search engines skip. The sign
+ * in and sign up pages are open, but not their copies with a `?redirect=` for
+ * every page of the site, and neither is the claim form of each publisher.
+ */
 export const PRIVATE_PATHS = [
 	"/accept-invitation",
 	"/account",
 	"/admin",
 	"/alerts/unsubscribe",
 	"/api/",
+	"/confirm-email",
 	"/dashboard",
 	"/dev",
 	"/device",
 	"/insights",
 	"/library",
+	"/login?",
 	"/messages",
 	"/org",
 	"/outreach/unsubscribe",
 	"/portfolio",
 	"/profile",
+	"/publishers/*/claim",
 	"/search",
 	"/settings",
+	"/signup?",
 	"/stacks/yours",
 	"/success",
 ];

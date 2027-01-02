@@ -67,6 +67,7 @@ function makeServer() {
 			user: {
 				update: verifiedAddressHooks({
 					forgetMethods,
+					signedInUserId: async () => undefined,
 					syncCustomer: async () => 0,
 				}),
 			},

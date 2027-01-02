@@ -12,6 +12,9 @@ mock.module("../lib/view-stats.ts", () => ({
 		return Promise.resolve({ days, stub: true });
 	},
 }));
+mock.module("../lib/signup-stats.ts", () => ({
+	signUpStats: (days: number) => Promise.resolve({ total: days }),
+}));
 
 const { adminStats } = await import("./admin-stats.ts");
 
@@ -55,7 +58,11 @@ describe("GET /api/admin/stats", () => {
 			const response = await get(`/stats${query}`, "admin");
 			expect(response.status).toBe(200);
 			expect(response.headers.get("cache-control")).toBe("private, no-store");
-			expect(await response.json()).toEqual({ days, stub: true });
+			expect(await response.json()).toEqual({
+				days,
+				signUps: { total: days },
+				stub: true,
+			});
 		}
 		expect(asked).toEqual([7, 7, 30, 90]);
 	});
