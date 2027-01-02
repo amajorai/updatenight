@@ -39,6 +39,22 @@ export class AgentApiError extends Error {
 	}
 }
 
+/** What to say about a failed call: the server's own reason when it refused. */
+async function failureText(response: Response): Promise<string> {
+	if (response.status === 401) {
+		return "Sign in again to continue.";
+	}
+	if (response.status === 409 || response.status === 429) {
+		const body: { error?: unknown } | null = await response
+			.json()
+			.catch(() => null);
+		if (typeof body?.error === "string" && body.error) {
+			return body.error;
+		}
+	}
+	return "Couldn't reach Update Night. Try again.";
+}
+
 async function call(path: string, init?: RequestInit): Promise<unknown> {
 	const response = await fetch(`${apiBase()}${path}`, {
 		...init,
@@ -46,12 +62,7 @@ async function call(path: string, init?: RequestInit): Promise<unknown> {
 		headers: init?.body ? { "Content-Type": "application/json" } : undefined,
 	});
 	if (!response.ok) {
-		throw new AgentApiError(
-			response.status === 401
-				? "Sign in again to continue."
-				: "Couldn't reach Update Night. Try again.",
-			response.status
-		);
+		throw new AgentApiError(await failureText(response), response.status);
 	}
 	return response.json().catch(() => null);
 }
