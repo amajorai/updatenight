@@ -41,4 +41,26 @@ describe("a person's posts", () => {
 		expect(html).toContain("Shipped");
 		expect(html).not.toContain("Show more");
 	});
+
+	test("show the photos of a post above its words, as the feed does", () => {
+		const url = "https://media.example.com/posts/u1/desk.webp";
+		const html = renderToStaticMarkup(
+			<PersonPosts
+				handle="ada"
+				list="posts"
+				posts={[
+					{
+						...POST,
+						attachments: [
+							{ alt: "My desk", height: 900, id: "1", url, width: 1200 },
+						],
+					},
+				]}
+				total={1}
+			/>
+		);
+		expect(html).toContain('alt="My desk"');
+		expect(html.indexOf("My desk")).toBeLessThan(html.indexOf("Shipped"));
+		expect(page(1)).not.toContain("<img ");
+	});
 });

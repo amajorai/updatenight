@@ -4,6 +4,7 @@ import type { CommunityPost } from "@updatenight/types";
 import Link from "next/link";
 import { ArticleCard } from "@/src/components/articles/article-card";
 import { HideDeleted } from "@/src/components/community/hide-deleted";
+import { PostMedia } from "@/src/components/community/photo-grid/post-media";
 import { PostBody } from "@/src/components/community/post-body";
 import { HeldNote } from "@/src/components/community/thread/held-note";
 import { RULED } from "@/src/components/gallery/gallery-classes";
@@ -13,8 +14,8 @@ import { ShowMore } from "./show-more";
 import { usePersonRows } from "./use-person-rows";
 
 /**
- * A person's posts or articles, newest first, each with its likes and
- * replies. `total` is the count on the tab; Show more brings the rest.
+ * A person's posts or articles, newest first, each with its photos, likes
+ * and replies. `total` is the count on the tab; Show more brings the rest.
  */
 export function PersonPosts({
 	handle,
@@ -38,10 +39,17 @@ export function PersonPosts({
 							{post.article ? (
 								<ArticleCard article={post.article} id={post.id} />
 							) : (
-								<PostBody
-									body={post.body}
-									className="text-[14.5px] text-foreground/80 [&_blockquote]:bg-frame"
-								/>
+								<>
+									<PostMedia
+										author={post.author.name}
+										body={post.body}
+										photos={post.attachments}
+									/>
+									<PostBody
+										body={post.body}
+										className="text-[14.5px] text-foreground/80 [&_blockquote]:bg-frame"
+									/>
+								</>
 							)}
 							<p className="mt-2 flex flex-wrap items-center gap-1.5 text-[12.5px] text-foreground/60">
 								<Link className="hover:underline" href={postPagePath(post)}>
