@@ -31,7 +31,8 @@ import {
  *
  * It slides up from the bottom to half the screen. What does not fit there
  * can be pulled up to nearly the whole screen, and back down to half and then
- * closed. Its heights are in styles/phone-drawer.css.
+ * closed. One made to write in opens at its full height (`startFull`). Its
+ * heights are in styles/phone-drawer.css.
  */
 
 /** The two heights, as parts of the screen. */
@@ -52,6 +53,8 @@ interface DrawerHeight {
 	grows: boolean;
 	setFull: (full: boolean) => void;
 	setGrows: (grows: boolean) => void;
+	/** It opens at its full height instead of half the screen. */
+	startFull: boolean;
 }
 
 const HeightContext = createContext<DrawerHeight>({
@@ -59,13 +62,15 @@ const HeightContext = createContext<DrawerHeight>({
 	grows: false,
 	setFull: () => undefined,
 	setGrows: () => undefined,
+	startFull: false,
 });
 
 /** The root of every phone drawer: PhoneDrawerContent must sit inside it. */
 export function PhoneDrawerRoot({
 	onOpenChange,
+	startFull = false,
 	...props
-}: Omit<
+}: { startFull?: boolean } & Omit<
 	DrawerPrimitive.Root.Props,
 	| "defaultSnapPoint"
 	| "onSnapPointChange"
@@ -73,12 +78,12 @@ export function PhoneDrawerRoot({
 	| "snapPoints"
 	| "snapToSequentialPoints"
 >) {
-	const [full, setFull] = useState(false);
+	const [full, setFull] = useState(startFull);
 	const [grows, setGrows] = useState(false);
 	const closing = useRef(false);
 	const height = useMemo(
-		() => ({ full, grows, setFull, setGrows }),
-		[full, grows]
+		() => ({ full, grows, setFull, setGrows, startFull }),
+		[full, grows, startFull]
 	);
 	return (
 		<HeightContext.Provider value={height}>
@@ -124,10 +129,10 @@ export const DRAWER_CARD =
 
 /** Inside the portal, so it counts only while the drawer is on the screen. */
 function DrawerOnScreen() {
-	const { setFull } = useContext(HeightContext);
+	const { setFull, startFull } = useContext(HeightContext);
 	useEffect(drawerShown, []);
-	// The next time it opens at half height again.
-	useEffect(() => () => setFull(false), [setFull]);
+	// The next time it opens at its first height again.
+	useEffect(() => () => setFull(startFull), [setFull, startFull]);
 	return null;
 }
 

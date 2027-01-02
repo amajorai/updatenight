@@ -6,6 +6,7 @@ import dynamic from "next/dynamic";
 import { useRouter } from "next/navigation";
 import type { KeyboardEvent } from "react";
 import { useEffect, useId, useRef, useState } from "react";
+import { createPortal } from "react-dom";
 import { COMPOSE_ID } from "@/src/lib/compose-events";
 import { ReplyDock } from "../community/thread/reply-dock";
 import { loginHref, postExcerpt } from "../community/thread/thread-model";
@@ -23,10 +24,8 @@ import {
 	promptText,
 	replyChip,
 	replyPayload,
-	searchPageHref,
-	searchRows,
-	stepRow,
 } from "./composer-model";
+import { ComposerSlot } from "./composer-slot";
 import {
 	composerActions,
 	composerStore,
@@ -35,7 +34,6 @@ import {
 } from "./composer-store";
 import {
 	composerContextOf,
-	focusField,
 	isIdle,
 	useKeyboardCap,
 	useLeaveDock,
@@ -46,15 +44,20 @@ import { DraftBar } from "./draft-bar";
 import { ModeRow } from "./mode-row";
 import { PostPanel, SignInPanel } from "./post-panel";
 import { SearchPanel, searchOptionId } from "./search-panel";
+import { isSizeKey, SizeButtons } from "./size-buttons";
 import { useComposeForm } from "./use-compose-form";
+import { useComposerFrame } from "./use-composer-frame";
 import { useDockCalls } from "./use-dock-calls";
 import { useDockDraft } from "./use-dock-draft";
-import { useQuickSearch } from "./use-quick-search";
+import { useDockSearch } from "./use-dock-search";
 
 // Only signed-in people get the moving shell, so visitors do not download the
 // animation library it needs.
 const DockShell = dynamic(() =>
 	import("./dock-shell").then((module) => module.DockShell)
+);
+const ComposerDialog = dynamic(() =>
+	import("./composer-dialog").then((module) => module.ComposerDialog)
 );
 
 /**
@@ -66,8 +69,8 @@ const DockShell = dynamic(() =>
  * its Search tab looks up posts, people and projects before you write, and
  * its AI tab asks the Update Night chat, which opens with the question.
  * It keeps a draft per place, answers a picked reply with the "Replying to"
- * chip, and stands on the on-screen keyboard. Put it last in its column, so
- * it can stick.
+ * chip, and stands on the on-screen keyboard. A button moves it to a large
+ * dialog and back. Put it last in its column, so it can stick.
  */
 export function FloatingComposer({
 	onSent,
@@ -88,7 +91,6 @@ export function FloatingComposer({
 	const router = useRouter();
 	const listId = useId();
 	const dock = useRef<HTMLDivElement>(null);
-	const pill = useRef<HTMLButtonElement>(null);
 	const storeMode = useComposerStore((store) => store.mode);
 	const pendingInsert = useComposerStore((store) => store.pendingInsert);
 	const replies = isReplyPlace(place);
@@ -97,36 +99,22 @@ export function FloatingComposer({
 	const tabs = dockTabs(place, signedIn);
 	const mode = tabs.find((tab) => tab.mode === storeMode)?.mode ?? "post";
 
-	const [open, setOpen] = useState(false);
-	const [query, setQuery] = useState("");
+	const frame = useComposerFrame({ dock, signedIn });
+	const { close, expanded, focusBox, hold, host, inside, open, show } = frame;
 	const [question, setQuestion] = useState("");
-	const [panelClosed, setPanelClosed] = useState(false);
-	const [activeIndex, setActiveIndex] = useState(-1);
-	// Which list of choices is open, if any. It sits outside the dock, so the
-	// dock must not fold while it is open.
-	const choosing = useRef<string | null>(null);
-	const [held, setHeld] = useState(false);
-	const hold = (choice: string) => (on: boolean) => {
-		if (on) {
-			choosing.current = choice;
-		} else if (choosing.current === choice) {
-			choosing.current = null;
-		}
-		setHeld(choosing.current !== null);
-	};
 
 	const form = useComposeForm();
 	const draft = useDockDraft({ form, replies, scope, viewer });
 	const ownProjects = useOwnProjects(open && signedIn && !replies, projects);
 	const keyboardCap = useKeyboardCap();
-	const search = useQuickSearch(query, open && mode === "search");
-	const rows = search.result ? searchRows(search.result) : [];
-	const panelOpen =
-		open &&
-		mode === "search" &&
-		!panelClosed &&
-		search.q !== null &&
-		(search.result !== null || search.error !== null);
+	const search = useDockSearch({
+		on: open && mode === "search",
+		onGo: (href) => {
+			close("elsewhere");
+			router.push(href);
+		},
+	});
+	const { activeRow, panelOpen, query } = search;
 	const chip = replyChip(place, draft.replyTo);
 	const prompt = promptText(place, mode, signedIn);
 
@@ -137,9 +125,8 @@ export function FloatingComposer({
 
 	function openIn(next: DockMode) {
 		composerActions.setMode(next);
-		setPanelClosed(false);
-		setOpen(true);
-		focusField(dock.current);
+		search.openPanel();
+		show();
 	}
 
 	// Text put in from elsewhere, such as an answer of the AI chat.
@@ -156,20 +143,10 @@ export function FloatingComposer({
 			current ? `${current}\n\n${pendingInsert.text}` : pendingInsert.text
 		);
 		composerActions.takePendingInsert(pendingInsert.id);
-		setOpen(true);
-		focusField(dock.current);
-	}, [pendingInsert, draft.ready, replaceText]);
+		show();
+	}, [pendingInsert, draft.ready, replaceText, show]);
 
 	useDockCalls({ draft, openIn, place, returnTo, viewer });
-
-	// Escape folded the dock: the focus goes back to the pill.
-	const refocusPill = useRef(false);
-	useEffect(() => {
-		if (!open && refocusPill.current) {
-			refocusPill.current = false;
-			pill.current?.focus();
-		}
-	}, [open]);
 
 	function switchMode(next: DockMode) {
 		if (next === mode) {
@@ -182,12 +159,11 @@ export function FloatingComposer({
 			question,
 			to: next,
 		});
-		setQuery(carried.query);
+		search.search(carried.query);
 		setQuestion(carried.question);
 		if (carried.postText !== null && viewer) {
 			form.replaceText(carried.postText);
 		}
-		setActiveIndex(-1);
 		openIn(next);
 	}
 
@@ -218,13 +194,13 @@ export function FloatingComposer({
 		}
 		form.clear(true);
 		draft.reset();
-		setOpen(false);
+		close();
 	}
 
 	/** The chat has the question: the dock folds and is for posts again. */
 	function asked() {
 		setQuestion("");
-		setOpen(false);
+		close("elsewhere");
 		composerActions.setMode("post");
 	}
 
@@ -239,7 +215,7 @@ export function FloatingComposer({
 		}
 		draft.posted(sent.left);
 		if (!sent.left) {
-			setOpen(false);
+			close();
 		}
 		if (!to) {
 			router.refresh();
@@ -249,13 +225,25 @@ export function FloatingComposer({
 	}
 
 	function onDockKeyDown(event: KeyboardEvent<HTMLDivElement>) {
-		if (
-			event.key !== "Escape" ||
-			event.defaultPrevented ||
-			// Escape ends the word that is being typed, not the post.
-			event.nativeEvent.isComposing ||
-			!(event.target instanceof Node && dock.current?.contains(event.target))
-		) {
+		if (!inside(event.target)) {
+			return;
+		}
+		if (open && signedIn && isSizeKey(event)) {
+			event.preventDefault();
+			frame.toggleSize();
+		} else if (event.key === "Escape" && frame.choosing.current === null) {
+			// An open list of choices closes first, and by itself.
+			onEscape(event);
+		}
+	}
+
+	function onEscape(event: KeyboardEvent<HTMLDivElement>) {
+		// The dialog would close on it too, whatever it was for.
+		if (expanded) {
+			event.nativeEvent.stopPropagation();
+		}
+		// Escape ends the word that is being typed, not the post.
+		if (event.defaultPrevented || event.nativeEvent.isComposing) {
 			return;
 		}
 		event.preventDefault();
@@ -265,13 +253,11 @@ export function FloatingComposer({
 			panelOpen,
 		});
 		if (step === "panel") {
-			setPanelClosed(true);
-			setActiveIndex(-1);
+			search.closePanel(true);
 		} else if (step === "chip") {
 			draft.setReplyTo(null);
 		} else if (step === "collapse") {
-			refocusPill.current = true;
-			setOpen(false);
+			close("pill");
 		} else if (document.activeElement instanceof HTMLElement) {
 			document.activeElement.blur();
 		}
@@ -281,45 +267,29 @@ export function FloatingComposer({
 	// written, searched for or being sent, and in Search folds the results, so
 	// they do not hang over the page.
 	const leave = useLeaveDock({
-		box: dock,
-		choosing,
+		choosing: frame.choosing,
 		folds: signedIn,
 		idle: isIdle({ form, mode, query, question }),
-		onFold: () => setOpen(false),
+		inside,
+		onFold: () => close("elsewhere"),
 		onLeave: () => {
 			if (composerStore.getState().mode === "search") {
-				setPanelClosed(true);
+				search.closePanel();
 			}
 		},
+		onPressed: frame.onPlaced,
+		stays: expanded,
 	});
 
 	function onSearchKeyDown(event: KeyboardEvent<HTMLInputElement>) {
 		if (event.nativeEvent.isComposing || event.keyCode === 229) {
 			return;
 		}
-		if (cycleOnTab(event, query.trim() === "")) {
-			return;
-		}
-		if (event.key === "ArrowDown" || event.key === "ArrowUp") {
-			event.preventDefault();
-			setPanelClosed(false);
-			setActiveIndex((index) =>
-				stepRow(index, rows.length, event.key === "ArrowDown" ? 1 : -1)
-			);
-			return;
-		}
-		if (event.key === "Enter") {
-			event.preventDefault();
-			const row = panelOpen ? rows[activeIndex] : undefined;
-			const href = row?.href ?? (search.q ? searchPageHref(search.q) : null);
-			if (href) {
-				setOpen(false);
-				router.push(href);
-			}
+		if (!cycleOnTab(event, query.trim() === "")) {
+			search.onKeyDown(event);
 		}
 	}
 
-	const activeRow = panelOpen ? rows[activeIndex] : undefined;
 	const signInHref = loginHref(returnTo);
 
 	function postTab() {
@@ -344,13 +314,14 @@ export function FloatingComposer({
 								type: draft.type,
 							}
 				}
+				expanded={expanded}
 				form={form}
-				held={held}
+				held={frame.held}
 				listId={listId}
 				onCancel={cancel}
 				onClearChip={() => {
 					draft.setReplyTo(null);
-					focusField(dock.current);
+					focusBox();
 				}}
 				onHeldChange={hold}
 				onKeyDown={(event) =>
@@ -368,31 +339,46 @@ export function FloatingComposer({
 			<DraftBar
 				draft={draft}
 				form={form}
-				onFocusBox={() => focusField(dock.current)}
-				onFold={() => {
-					refocusPill.current = true;
-					setOpen(false);
-				}}
+				onFocusBox={focusBox}
+				onFold={() => close("pill")}
 				onHeldChange={hold("drafts")}
 				signInHref={signInHref}
 			/>
 		) : null;
 	}
 
-	function dockBody() {
-		return open ? (
+	function searchPanel() {
+		return panelOpen ? (
+			<SearchPanel
+				activeIndex={search.activeIndex}
+				error={search.found.error}
+				inline={expanded}
+				listId={listId}
+				loading={search.found.loading}
+				onOpen={() => close("elsewhere")}
+				result={search.found.result}
+				rows={search.rows}
+			/>
+		) : null;
+	}
+
+	function openBody() {
+		const limited = mode !== "search" && !expanded;
+		return (
 			<div
 				className={cn(
-					"flex flex-col gap-2 px-3.5 pt-2.5",
+					"flex flex-col gap-2",
 					// A visitor's dock keeps its own surface; a signed-in
 					// person's sits in the shell that grows.
 					!signedIn && [SURFACE, EASE, "rounded-3xl"],
-					mode === "search"
-						? "pb-1.5"
-						: "max-h-[50dvh] pb-3 md:max-h-[min(50vh,420px)]"
+					expanded
+						? "min-h-0 flex-1 px-4 pt-3 pb-4 sm:px-5 sm:pt-4 sm:pb-5"
+						: "px-3.5 pt-2.5",
+					!expanded && mode === "search" && "pb-1.5",
+					limited && "max-h-[50dvh] pb-3 md:max-h-[min(50vh,420px)]"
 				)}
 				style={
-					mode !== "search" && keyboardCap !== null
+					limited && keyboardCap !== null
 						? { maxHeight: keyboardCap }
 						: undefined
 				}
@@ -401,6 +387,15 @@ export function FloatingComposer({
 					actions={draftBar()}
 					active={mode}
 					dockId={listId}
+					end={
+						signedIn && (
+							<SizeButtons
+								expanded={expanded}
+								onClose={() => close("pill")}
+								onToggle={frame.toggleSize}
+							/>
+						)
+					}
 					onChoose={switchMode}
 					tabs={tabs}
 				/>
@@ -412,6 +407,7 @@ export function FloatingComposer({
 						onKeyDown={(event) => cycleOnTab(event, question.trim() === "")}
 						onQuestion={setQuestion}
 						question={question}
+						tall={expanded}
 					/>
 				)}
 				{mode === "search" && (
@@ -422,26 +418,29 @@ export function FloatingComposer({
 						expanded={panelOpen}
 						listId={listId}
 						onClear={() => {
-							setQuery("");
-							setActiveIndex(-1);
-							focusField(dock.current);
+							search.search("");
+							focusBox();
 						}}
 						onKeyDown={onSearchKeyDown}
-						onQuery={(value) => {
-							setQuery(value);
-							setPanelClosed(false);
-							setActiveIndex(-1);
-						}}
+						onQuery={search.search}
 						query={query}
 					/>
 				)}
+				{expanded && searchPanel()}
 			</div>
-		) : (
+		);
+	}
+
+	/** At rest, and under the dialog, which has the composer then. */
+	function restingPill() {
+		return (
 			<RestingPill
-				draftLine={viewer ? postExcerpt(form.draft.markdown, 120) : ""}
+				draftLine={
+					viewer && !expanded ? postExcerpt(form.draft.markdown, 120) : ""
+				}
 				mode={mode}
 				onOpen={() => openIn(mode)}
-				pillRef={pill}
+				pillRef={frame.pill}
 				prompt={prompt}
 				signInHref={signInHref}
 				viewer={viewer}
@@ -449,15 +448,16 @@ export function FloatingComposer({
 		);
 	}
 
+	const docked = open && !expanded;
 	return (
-		<ReplyDock id="composer-dock">
+		<ReplyDock id="composer-dock" reach={dock}>
 			{/* biome-ignore lint/a11y/noStaticElementInteractions: Escape and focus leaving fold the dock; every control inside has its own keys */}
 			{/* biome-ignore lint/a11y/noNoninteractiveElementInteractions: Escape and focus leaving fold the dock; every control inside has its own keys */}
 			<div
 				className={cn(
 					"mx-auto w-full md:max-w-[640px]",
 					// At rest only the short pill takes presses, not the room beside it.
-					signedIn && !open && "pointer-events-none"
+					signedIn && !docked && "pointer-events-none"
 				)}
 				id={place.kind === "feed" ? COMPOSE_ID : "reply"}
 				onBlur={leave.onBlur}
@@ -465,23 +465,32 @@ export function FloatingComposer({
 				onPointerDownCapture={leave.onPointerDownCapture}
 				ref={dock}
 			>
-				{panelOpen && (
-					<SearchPanel
-						activeIndex={activeIndex}
-						error={search.error}
-						listId={listId}
-						loading={search.loading}
-						onOpen={() => setOpen(false)}
-						result={search.result}
-						rows={rows}
-					/>
-				)}
+				{docked && searchPanel()}
 				{signedIn ? (
-					<DockShell open={open}>{dockBody()}</DockShell>
+					<DockShell open={docked}>
+						{docked && host ? (
+							<ComposerSlot host={host} onPlaced={frame.onPlaced} />
+						) : (
+							restingPill()
+						)}
+					</DockShell>
 				) : (
-					dockBody()
+					(open && openBody()) || restingPill()
 				)}
+				{signedIn && host && open && createPortal(openBody(), host)}
 			</div>
+			{signedIn && host && frame.mounted && (
+				<ComposerDialog
+					host={host}
+					label={replies ? "Write a reply" : "Write a post"}
+					mayClose={frame.mayClose}
+					onClose={() => close("pill")}
+					onPlaced={frame.onPlaced}
+					onReopen={() => openIn(mode)}
+					open={expanded}
+					picture={frame.picture}
+				/>
+			)}
 		</ReplyDock>
 	);
 }

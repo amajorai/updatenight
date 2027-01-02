@@ -1,20 +1,95 @@
 "use client";
 
 import { cn } from "@updatenight/ui/lib/utils";
-import type { ReactNode } from "react";
+import type { ReactNode, RefObject } from "react";
 import { useEffect, useRef, useState } from "react";
-import { keyboardBottom, keyboardInset, replyLift } from "../reply-float";
+import {
+	cornerMargin,
+	corners,
+	keyboardBottom,
+	keyboardInset,
+	reachesInto,
+	replyLift,
+} from "../reply-float";
 
-const LIFT_VAR = "--un-reply-lift";
 const SCROLLS = /(auto|scroll)/;
-/** The height of each dock in view; the page lifts the Ask button and the toasts by the tallest. */
-const visibleHeights = new Map<string, number>();
 
-function publishLift() {
-	document.documentElement.style.setProperty(
-		LIFT_VAR,
-		`${replyLift(visibleHeights.values())}px`
-	);
+/**
+ * What stands in the bottom right corner, and the height of each dock that
+ * reaches into its place. A dock in the middle of a wide screen is in neither,
+ * so the corner stays as it is.
+ */
+const LIFTS = [
+	{ heights: new Map<string, number>(), name: "--un-reply-lift", of: "button" },
+	{ heights: new Map<string, number>(), name: "--un-toast-lift", of: "toasts" },
+] as const;
+
+function publishLifts() {
+	for (const { heights, name } of LIFTS) {
+		document.documentElement.style.setProperty(
+			name,
+			`${replyLift(heights.values())}px`
+		);
+	}
+}
+
+const screenSize = () => ({
+	height: window.innerHeight,
+	width: window.innerWidth,
+});
+
+/**
+ * Lifts the Ask button and the toasts above a dock while it is in their
+ * corner. `element` is as wide as the dock can get, so opening the composer
+ * does not change whether they are in its way. Returns the undo.
+ */
+function keepCornerFree(id: string, element: HTMLElement): () => void {
+	let watches: IntersectionObserver[] = [];
+	// Measured here each time. What the observers saw can be a frame old, from
+	// before the page took its new size.
+	const publish = () => {
+		const box = element.getBoundingClientRect();
+		const screen = screenSize();
+		const places = corners(screen.width);
+		for (const { heights, of } of LIFTS) {
+			if (reachesInto(places[of], box, screen)) {
+				heights.set(id, box.height);
+			} else {
+				heights.delete(id);
+			}
+		}
+		publishLifts();
+	};
+	// The corner is measured from the screen, so a new size is a new corner.
+	const watch = () => {
+		for (const old of watches) {
+			old.disconnect();
+		}
+		const screen = screenSize();
+		const places = corners(screen.width);
+		watches = LIFTS.map(({ of }) => {
+			const seen = new IntersectionObserver(publish, {
+				rootMargin: cornerMargin(places[of], screen),
+			});
+			seen.observe(element);
+			return seen;
+		});
+	};
+	const sized = new ResizeObserver(publish);
+	watch();
+	sized.observe(element);
+	window.addEventListener("resize", watch);
+	return () => {
+		window.removeEventListener("resize", watch);
+		sized.disconnect();
+		for (const old of watches) {
+			old.disconnect();
+		}
+		for (const { heights } of LIFTS) {
+			heights.delete(id);
+		}
+		publishLifts();
+	};
 }
 
 /**
@@ -70,11 +145,14 @@ export function ReplyDock({
 	children,
 	className,
 	id,
+	reach,
 }: {
 	children: ReactNode;
 	className?: string;
 	/** One per dock on the page, for the Ask button's lift. */
 	id: string;
+	/** The part that shows, at its widest, when the dock's own row is wider. */
+	reach?: RefObject<HTMLElement | null>;
 }) {
 	const box = useRef<HTMLDivElement>(null);
 	const inset = useKeyboardInset();
@@ -83,37 +161,12 @@ export function ReplyDock({
 		inset > 0 ? scrollerPadding(box.current) : 0
 	);
 
-	// While the bar is on screen, the Ask button and the toasts stand above it.
+	// While the bar reaches into their corner, the Ask button and the toasts
+	// stand above it.
 	useEffect(() => {
-		const element = box.current;
-		if (!element) {
-			return;
-		}
-		let inView = false;
-		const publish = () => {
-			if (inView) {
-				visibleHeights.set(id, element.getBoundingClientRect().height);
-			} else {
-				visibleHeights.delete(id);
-			}
-			publishLift();
-		};
-		const seen = new IntersectionObserver(([entry]) => {
-			inView = Boolean(
-				entry?.isIntersecting && entry.boundingClientRect.height
-			);
-			publish();
-		});
-		const sized = new ResizeObserver(publish);
-		seen.observe(element);
-		sized.observe(element);
-		return () => {
-			seen.disconnect();
-			sized.disconnect();
-			visibleHeights.delete(id);
-			publishLift();
-		};
-	}, [id]);
+		const element = reach?.current ?? box.current;
+		return element ? keepCornerFree(id, element) : undefined;
+	}, [id, reach]);
 
 	// Below lg the page's scroll area (main, pb-24) already ends 96px above the
 	// screen's edge, and a sticky box measures from there. The tab bar sits at

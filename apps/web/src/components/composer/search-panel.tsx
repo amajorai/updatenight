@@ -193,13 +193,15 @@ export function searchOptionId(listId: string, row: SearchRow): string {
 }
 
 /**
- * The live results above the bar in Search mode: Posts, Replies, People and
- * Projects, three rows each, and a row to the full search page. The box
- * keeps the focus; the arrow keys move the active row (`activeIndex`).
+ * The live results above the bar in Search mode, or under it in the dialog:
+ * Posts, Replies, People and Projects, three rows each, and a row to the full
+ * search page. The box keeps the focus; the arrow keys move the active row
+ * (`activeIndex`).
  */
 export function SearchPanel({
 	activeIndex,
 	error,
+	inline = false,
 	listId,
 	loading,
 	onOpen,
@@ -208,6 +210,8 @@ export function SearchPanel({
 }: {
 	activeIndex: number;
 	error: string | null;
+	/** In the dialog: straight on its surface, with all the room that is left. */
+	inline?: boolean;
 	listId: string;
 	loading: boolean;
 	/** A row was opened with a click. */
@@ -219,9 +223,14 @@ export function SearchPanel({
 	return (
 		<div
 			className={cn(
-				"mb-2 overflow-y-auto overscroll-contain rounded-3xl bg-popover p-1.5 text-popover-foreground shadow-[0_12px_32px_-12px_rgb(0_0_0/0.28)] dark:shadow-[0_12px_32px_-12px_rgb(0_0_0/0.7)]",
-				"max-h-[calc(50dvh-7.5rem)] md:max-h-[420px]",
-				"motion-safe:fade-in motion-safe:slide-in-from-bottom-3 motion-reduce:fade-in motion-safe:animate-in motion-safe:duration-200 motion-reduce:animate-in motion-reduce:duration-200",
+				"overflow-y-auto overscroll-contain",
+				inline
+					? "-mx-1.5 min-h-0 flex-1"
+					: [
+							"mb-2 rounded-3xl bg-popover p-1.5 text-popover-foreground shadow-[0_12px_32px_-12px_rgb(0_0_0/0.28)] dark:shadow-[0_12px_32px_-12px_rgb(0_0_0/0.7)]",
+							"max-h-[calc(50dvh-7.5rem)] md:max-h-[420px]",
+							"motion-safe:fade-in motion-safe:slide-in-from-bottom-3 motion-reduce:fade-in motion-safe:animate-in motion-safe:duration-200 motion-reduce:animate-in motion-reduce:duration-200",
+						],
 				loading && "opacity-60 transition-opacity"
 			)}
 		>

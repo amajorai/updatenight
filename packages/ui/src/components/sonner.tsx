@@ -70,12 +70,12 @@ const Toaster = () => {
 			// own bottom padding. toast.css uses the same lift up to 1023px wide.
 			mobileOffset={{
 				bottom:
-					"calc(86px + max(14px, env(safe-area-inset-bottom, 0px)) + var(--un-reply-lift, 0px))",
+					"calc(86px + max(14px, env(safe-area-inset-bottom, 0px)) + var(--un-toast-lift, 0px))",
 				top: "calc(8px + env(safe-area-inset-top, 0px))",
 			}}
-			// While a floating reply box is on screen (the web app sets
-			// --un-reply-lift), toasts stand above it.
-			offset={{ bottom: "calc(24px + var(--un-reply-lift, 0px))" }}
+			// While a floating reply box reaches into their corner (the web app
+			// sets --un-toast-lift), toasts stand above it.
+			offset={{ bottom: "calc(24px + var(--un-toast-lift, 0px))" }}
 			position={onTop ? "top-right" : "bottom-right"}
 			theme={resolvedTheme === "dark" ? "dark" : "light"}
 		/>

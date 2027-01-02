@@ -5,6 +5,7 @@ import type { FocusEvent, RefObject } from "react";
 import { useEffect, useRef, useState } from "react";
 import { apiGet } from "@/src/lib/api";
 import { KEYBOARD_MIN_INSET, keyboardInset } from "../community/reply-float";
+import { type Cursor, placeCursor } from "./composer-cursor";
 import type { DockMode, DockPlace } from "./composer-model";
 import type { ComposerContextValue } from "./composer-store";
 
@@ -59,24 +60,26 @@ export function useKeyboardCap(): number | null {
 }
 
 /**
- * Puts the cursor in the dock's box, at the end of its words, once it is
- * there: the editor loads after the page.
+ * Puts the cursor in the composer's box, at the end of its words or back where
+ * it was, once the box is on the page: the editor loads after the page, and
+ * the dialog opens a moment after the press.
  */
-export function focusField(box: HTMLElement | null) {
+export function focusField(
+	box: HTMLElement | null,
+	cursor: Cursor | null = null
+) {
 	let tries = 0;
 	const attempt = () => {
 		const field = box?.querySelector<HTMLElement>(
 			"[contenteditable='true'], input[role='combobox'], textarea[data-ask]"
 		);
-		if (field) {
+		if (field?.isConnected) {
 			if (field.contains(document.activeElement)) {
 				return;
 			}
 			field.focus({ preventScroll: true });
 			if (field.isContentEditable) {
-				const selection = window.getSelection();
-				selection?.selectAllChildren(field);
-				selection?.collapseToEnd();
+				placeCursor(field, cursor);
 			}
 		} else if (tries < FOCUS_TRIES) {
 			tries += 1;
@@ -151,40 +154,46 @@ export function isIdle({
  * the new one.
  */
 export function useLeaveDock({
-	box,
 	choosing,
 	folds,
 	idle,
+	inside,
 	onFold,
 	onLeave,
+	onPressed,
+	stays,
 }: {
-	box: RefObject<HTMLDivElement | null>;
 	/** The list of choices open outside the dock, if any. */
 	choosing: RefObject<string | null>;
 	/** Whether this dock grows and folds; a visitor's dock does not. */
 	folds: boolean;
 	idle: boolean;
+	/** Whether an element is in the composer, in the dock or in the dialog. */
+	inside: (target: EventTarget | null) => boolean;
 	onFold: () => void;
 	onLeave: () => void;
+	/** The composer's own surface was pressed, between its controls. */
+	onPressed: () => void;
+	/** In the dialog it stays as it is until someone closes it. */
+	stays: boolean;
 }) {
-	const latest = useRef({ folds, idle, onFold, onLeave });
-	latest.current = { folds, idle, onFold, onLeave };
+	const now = { folds, idle, inside, onFold, onLeave, onPressed, stays };
+	const latest = useRef(now);
+	latest.current = now;
 	// The last press inside the dock, to tell a press on its own surface from
 	// the focus going elsewhere.
 	const pressedAt = useRef(Number.NEGATIVE_INFINITY);
 
 	function onBlur(event: FocusEvent<HTMLDivElement>) {
 		const to = event.relatedTarget;
-		if (to instanceof Node && event.currentTarget.contains(to)) {
+		if (inside(to)) {
 			return;
 		}
 		const from = event.target;
 		window.setTimeout(() => {
-			const dock = box.current;
 			// Still inside, or in a list of choices that sits outside the dock.
 			if (
-				!dock ||
-				dock.contains(document.activeElement) ||
+				latest.current.inside(document.activeElement) ||
 				choosing.current !== null
 			) {
 				return;
@@ -193,7 +202,10 @@ export function useLeaveDock({
 			// cursor goes back to the box.
 			const { folds } = latest.current;
 			if (folds && performance.now() - pressedAt.current < PRESS_WAIT_MS) {
-				focusField(dock);
+				latest.current.onPressed();
+				return;
+			}
+			if (latest.current.stays) {
 				return;
 			}
 			latest.current.onLeave();

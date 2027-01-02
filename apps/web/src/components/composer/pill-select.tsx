@@ -16,7 +16,7 @@ import {
 import { useIsPhone } from "@updatenight/ui/hooks/use-media-query";
 import { cn } from "@updatenight/ui/lib/utils";
 import { ChevronDown } from "lucide-react";
-import { useRef } from "react";
+import { useEffect, useRef } from "react";
 
 export interface PillChoice {
 	label: string;
@@ -43,6 +43,10 @@ const PILL =
  * focus back to the pill.
  */
 export function PillSelect(props: PillSelectProps) {
+	// A list that goes while it is open holds nothing any more.
+	const release = useRef(props.onHeldChange);
+	release.current = props.onHeldChange;
+	useEffect(() => () => release.current(false), []);
 	return useIsPhone() ? <PillDrawer {...props} /> : <PillMenu {...props} />;
 }
 
@@ -70,7 +74,9 @@ function PillDrawer({
 					const { activeElement } = document;
 					if (
 						activeElement === document.body ||
-						activeElement?.closest("[role=dialog], [role=menu]")
+						activeElement?.closest(
+							"[role=dialog]:not([data-composer-dialog]), [role=menu]"
+						)
 					) {
 						trigger.current?.focus({ preventScroll: true });
 					}

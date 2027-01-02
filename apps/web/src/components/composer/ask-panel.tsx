@@ -1,5 +1,6 @@
 "use client";
 
+import { cn } from "@updatenight/ui/lib/utils";
 import { ArrowUp } from "lucide-react";
 import type { KeyboardEvent } from "react";
 import { useRef } from "react";
@@ -23,6 +24,7 @@ export function AskPanel({
 	onKeyDown,
 	onQuestion,
 	question,
+	tall = false,
 }: {
 	dockId: string;
 	onAsked: () => void;
@@ -30,10 +32,16 @@ export function AskPanel({
 	onKeyDown: (event: KeyboardEvent<HTMLElement>) => boolean;
 	onQuestion: (question: string) => void;
 	question: string;
+	/** In the dialog the box takes all the room there is. */
+	tall?: boolean;
 }) {
 	const field = useRef<HTMLTextAreaElement>(null);
 
-	useGrowingField(field, question, MAX_FIELD_HEIGHT);
+	useGrowingField(
+		field,
+		question,
+		tall ? Number.POSITIVE_INFINITY : MAX_FIELD_HEIGHT
+	);
 
 	function ask() {
 		if (question.trim() && requireConnection() && requestAsk(question)) {
@@ -44,7 +52,7 @@ export function AskPanel({
 	return (
 		<form
 			aria-labelledby={`${modePanelId(dockId, "ai")}-tab`}
-			className="flex items-end gap-2 pl-1"
+			className={cn("flex items-end gap-2 pl-1", tall && "min-h-0 flex-1")}
 			id={modePanelId(dockId, "ai")}
 			onSubmit={(event) => {
 				event.preventDefault();
@@ -54,7 +62,10 @@ export function AskPanel({
 		>
 			<textarea
 				aria-label={ASK_PROMPT}
-				className="field-sizing-content min-h-9 min-w-0 flex-1 resize-none overflow-y-auto overscroll-contain bg-transparent py-1.5 text-[15px] text-foreground leading-6 outline-none placeholder:text-foreground/60"
+				className={cn(
+					"field-sizing-content min-h-9 min-w-0 flex-1 resize-none overflow-y-auto overscroll-contain bg-transparent py-1.5 text-[15px] text-foreground leading-6 outline-none placeholder:text-foreground/60",
+					tall && "max-h-full self-stretch"
+				)}
 				data-ask=""
 				enterKeyHint="send"
 				maxLength={ASK_MAX_LENGTH}
@@ -71,7 +82,7 @@ export function AskPanel({
 				placeholder={ASK_PROMPT}
 				ref={field}
 				rows={1}
-				style={{ maxHeight: MAX_FIELD_HEIGHT }}
+				style={tall ? undefined : { maxHeight: MAX_FIELD_HEIGHT }}
 				value={question}
 			/>
 			<button

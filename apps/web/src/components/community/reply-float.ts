@@ -54,9 +54,78 @@ export function fitTextarea(
 	};
 }
 
+/** The round Ask button, as in agent-popup.css. */
+const BUTTON_SIZE = 52;
+/** From this width the button stands 24px from both edges of the corner. */
+const WIDE_SCREEN = 1024;
+/** Below this width a toast takes the whole width of the screen. */
+const TOAST_FULL_WIDTH = 600;
+/** The width of a toast on wider screens. */
+const TOAST_WIDTH = 356;
+
+/** The part of the screen, from its bottom right corner, that must stay free. */
+export interface Corner {
+	height: number;
+	width: number;
+}
+
 /**
- * How far the Ask button and the toasts step up: the height of the tallest
- * box in view plus a gap, and nothing when no box is in view.
+ * The corner the Ask button stands in, and the one the toasts come up in, each
+ * with the gap around it. Below 1024px both stand above the tab bar.
+ */
+export function corners(screenWidth: number): {
+	button: Corner;
+	toasts: Corner;
+} {
+	const wide = screenWidth >= WIDE_SCREEN;
+	const side = wide ? 24 : 16;
+	const height = (wide ? 24 : 120) + BUTTON_SIZE + REPLY_LIFT_GAP;
+	return {
+		button: { height, width: side + BUTTON_SIZE + REPLY_LIFT_GAP },
+		toasts: {
+			height,
+			width:
+				screenWidth < TOAST_FULL_WIDTH
+					? screenWidth
+					: side + TOAST_WIDTH + REPLY_LIFT_GAP,
+		},
+	};
+}
+
+/** Cuts the screen down to a corner, as an observer's `rootMargin`. */
+export function cornerMargin(
+	corner: Corner,
+	screen: { height: number; width: number }
+): string {
+	const top = Math.max(0, Math.round(screen.height - corner.height));
+	const left = Math.max(0, Math.round(screen.width - corner.width));
+	return `-${top}px 0px 0px -${left}px`;
+}
+
+/** Whether a box on the screen lies in a corner, even partly. */
+export function reachesInto(
+	corner: Corner,
+	box: {
+		bottom: number;
+		height: number;
+		left: number;
+		right: number;
+		top: number;
+	},
+	screen: { height: number; width: number }
+): boolean {
+	return (
+		box.height > 0 &&
+		box.bottom > screen.height - corner.height &&
+		box.top < screen.height &&
+		box.right > screen.width - corner.width &&
+		box.left < screen.width
+	);
+}
+
+/**
+ * How far the Ask button or the toasts step up: the height of the tallest box
+ * in their corner plus a gap, and nothing when the corner is free.
  */
 export function replyLift(heights: Iterable<number>): number {
 	let tallest = 0;

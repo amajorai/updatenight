@@ -27,6 +27,7 @@ import { useIsPhone } from "@updatenight/ui/hooks/use-media-query";
 import { cn } from "@updatenight/ui/lib/utils";
 import {
 	type ComponentProps,
+	type CSSProperties,
 	createContext,
 	type ReactNode,
 	useContext,
@@ -68,6 +69,8 @@ interface CredenzaProps {
 	defaultOpen?: boolean;
 	onOpenChange?: (open: boolean) => void;
 	open?: boolean;
+	/** On phones it opens at its full height, as for a place to write in. */
+	startFull?: boolean;
 }
 
 function Credenza({
@@ -76,6 +79,7 @@ function Credenza({
 	defaultOpen = false,
 	onOpenChange,
 	open: openProp,
+	startFull = false,
 }: CredenzaProps) {
 	const phone = useIsPhone();
 	// Held here, not in the dialog or the drawer, so an open modal stays open
@@ -91,7 +95,11 @@ function Credenza({
 	return (
 		<PhoneContext.Provider value={phone}>
 			{phone ? (
-				<PhoneDrawerRoot onOpenChange={change} open={open}>
+				<PhoneDrawerRoot
+					onOpenChange={change}
+					open={open}
+					startFull={startFull}
+				>
 					{children}
 				</PhoneDrawerRoot>
 			) : (
@@ -125,7 +133,11 @@ type CredenzaContentProps = Omit<
 	DialogPrimitive.Popup.Props,
 	"className" | "render" | "style"
 > & {
+	/** On phones: content that lays itself out and scrolls on its own. */
+	bare?: boolean;
 	className?: string;
+	/** Size and place of the dialog where they change, as for a keyboard. */
+	dialogStyle?: CSSProperties;
 	showCloseButton?: boolean;
 	/**
 	 * Draw it as a sheet from this side on iPad and desktop, in place of the
@@ -135,13 +147,21 @@ type CredenzaContentProps = Omit<
 };
 
 function CredenzaContent({
+	bare = false,
+	dialogStyle,
 	showCloseButton = true,
 	side,
 	...props
 }: CredenzaContentProps) {
 	const phone = useContext(PhoneContext);
 	if (phone) {
-		return <PhoneDrawerContent showCloseButton={showCloseButton} {...props} />;
+		return (
+			<PhoneDrawerContent
+				bare={bare}
+				showCloseButton={showCloseButton}
+				{...props}
+			/>
+		);
 	}
 	if (side) {
 		return (
@@ -154,7 +174,13 @@ function CredenzaContent({
 			</SheetSideContext.Provider>
 		);
 	}
-	return <DialogContent showCloseButton={showCloseButton} {...props} />;
+	return (
+		<DialogContent
+			showCloseButton={showCloseButton}
+			style={dialogStyle}
+			{...props}
+		/>
+	);
 }
 
 /** Pinned to the top of the phone drawer while its content scrolls. */

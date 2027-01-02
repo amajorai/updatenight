@@ -91,7 +91,7 @@ export function DraftBar({
 					onMouseDown={keepFocus}
 					type="button"
 				>
-					Save<span className="max-[359px]:sr-only">&nbsp;draft</span>
+					Save<span className="max-[479px]:sr-only">&nbsp;draft</span>
 				</button>
 			)}
 			<PopoverDrawer onOpenChange={show} open={open}>

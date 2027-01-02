@@ -45,9 +45,9 @@
 	position: fixed;
 	right: var(--un-agent-launcher-right);
 	bottom: var(--un-agent-launcher-bottom);
-	/* --un-reply-lift is set while a floating reply box is on screen, so the
-	   launcher stands above it. Moved, not placed: a new `bottom` counts as a
-	   layout shift. */
+	/* --un-reply-lift is set while a floating reply box reaches into this
+	   corner, so the launcher stands above it. Moved, not placed: a new
+	   `bottom` counts as a layout shift. */
 	translate: 0 calc(-1 * var(--un-reply-lift, 0px));
 	z-index: 40;
 	transition:
@@ -248,10 +248,12 @@
 
 /* While the launcher shows, bottom toasts stand above it (52px button and a
    12px gap) instead of sitting on top of it, at every width and also where a
-   floating reply box has lifted it. */
+   floating reply box has lifted it. A toast is wider than the launcher, so a
+   box that only reaches the toasts lifts them alone (--un-toast-lift). */
 body[data-agent-launcher]
 	[data-sonner-toaster][data-sonner-theme][data-y-position="bottom"] {
 	bottom: calc(
-		var(--un-agent-launcher-bottom) + var(--un-reply-lift, 0px) + 64px
+		var(--un-agent-launcher-bottom) +
+		max(var(--un-reply-lift, 0px) + 64px, var(--un-toast-lift, 0px))
 	);
 }

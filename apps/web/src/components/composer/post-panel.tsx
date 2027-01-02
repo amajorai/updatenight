@@ -14,6 +14,7 @@ import { PhotoPickerButton } from "../community/post-photos/photo-picker-button"
 import { carriesFiles, filesOf } from "../community/post-photos/photo-rules";
 import { PhotoStrip } from "../community/post-photos/photo-strip";
 import { ReactionSwitch } from "../community/reactions/reaction-switch";
+import { showCursor } from "./composer-cursor";
 import type { ComposerViewer } from "./composer-model";
 import { CrossPostPicker } from "./cross-post-picker";
 import { QUIET_BUTTON, ReplyChip, SOLID_BUTTON } from "./dock-parts";
@@ -94,6 +95,7 @@ export function SignInPanel({
 export function PostPanel({
 	chip,
 	choices,
+	expanded,
 	form,
 	listId,
 	onCancel,
@@ -108,6 +110,8 @@ export function PostPanel({
 	chip: { handle: string; removable: boolean } | null;
 	/** Null for a reply, which has no kind or project. */
 	choices: PostChoices | null;
+	/** In the dialog, not in the dock. */
+	expanded: boolean;
 	form: ComposeForm;
 	held: boolean;
 	listId: string;
@@ -149,10 +153,14 @@ export function PostPanel({
 		photos.add(filesOf(event.dataTransfer));
 	}
 
+	// A list keeps its place on the page once it was open, and that place would
+	// be under a dialog that came later. So the dialog gets lists of its own.
+	const stands = expanded ? "dialog" : "dock";
 	const extras = choices ? (
 		<>
 			<PillSelect
 				choices={POST_TYPES}
+				key={`type-${stands}`}
 				label="Kind of post"
 				onHeldChange={onHeldChange("type")}
 				onValueChange={(value) => {
@@ -172,6 +180,7 @@ export function PostPanel({
 						})),
 					]}
 					className="max-w-44"
+					key={`project-${stands}`}
 					label="Attach a project"
 					onHeldChange={onHeldChange("project")}
 					onValueChange={(value) =>
@@ -271,6 +280,7 @@ export function PostPanel({
 						onKeyDown={onKeyDown}
 						onPasteFiles={POST_PHOTOS_ENABLED ? photos.add : undefined}
 						onSubmit={onSend}
+						onTyped={showCursor}
 						open
 						placeholder={prompt}
 						tools={

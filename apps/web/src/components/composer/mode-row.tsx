@@ -16,18 +16,21 @@ export function modePanelId(dockId: string, mode: DockMode): string {
  * a muted fill, the rest muted text, and a small Tab hint at the far right,
  * as Tab in an empty box opens the next mode, and leaves the dock after the
  * last one. Left and Right move between tabs.
- * `actions`, the drafts of a new post, sit in front of the hint.
+ * `actions`, the drafts of a new post, sit in front of the hint, and `end`,
+ * the size of the composer, after it.
  */
 export function ModeRow({
 	actions,
 	active,
 	dockId,
+	end,
 	onChoose,
 	tabs,
 }: {
 	actions?: ReactNode;
 	active: DockMode;
 	dockId: string;
+	end?: ReactNode;
 	onChoose: (mode: DockMode) => void;
 	tabs: DockTab[];
 }) {
@@ -66,7 +69,7 @@ export function ModeRow({
 							aria-controls={modePanelId(dockId, tab.mode)}
 							aria-selected={selected}
 							className={cn(
-								"inline-flex h-8 items-center rounded-lg px-2.5 text-[14px] outline-none transition-colors focus-visible:ring-2 focus-visible:ring-ring",
+								"inline-flex h-8 items-center rounded-lg px-2.5 text-[14px] outline-none transition-colors focus-visible:ring-2 focus-visible:ring-ring max-[359px]:px-1.5 max-[399px]:px-2 max-[359px]:text-[13px]",
 								selected
 									? "bg-muted font-medium text-foreground"
 									: "text-foreground/60 hover:text-foreground"
@@ -86,9 +89,10 @@ export function ModeRow({
 					);
 				})}
 			</div>
-			<div className="ml-auto flex items-center gap-1">
+			<div className="ml-auto flex items-center gap-1 max-[359px]:gap-0">
 				{actions}
 				<Kbd className="max-md:hidden">Tab</Kbd>
+				{end}
 			</div>
 		</div>
 	);

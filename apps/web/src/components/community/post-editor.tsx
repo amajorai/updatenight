@@ -181,6 +181,7 @@ export default function PostEditor({
 	onKeyDown,
 	onPasteFiles,
 	onSubmit,
+	onTyped,
 	open,
 	placeholder,
 	tools,
@@ -209,6 +210,8 @@ export default function PostEditor({
 	onPasteFiles?: (files: File[]) => void;
 	/** Ctrl or Cmd with Enter. */
 	onSubmit: () => void;
+	/** Brings the cursor in view after a letter, in place of the editor's own. */
+	onTyped?: () => void;
 	/** Keeps the row unfolded, as when the editor holds text. */
 	open: boolean;
 	placeholder: string;
@@ -332,6 +335,7 @@ export default function PostEditor({
 						onKeyDown={submitOnModEnter}
 						onPaste={takePaste}
 						placeholder={placeholder}
+						scrollSelectionIntoView={onTyped && (() => onTyped())}
 					/>
 					{media}
 				</div>
