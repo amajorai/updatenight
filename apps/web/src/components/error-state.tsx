@@ -21,8 +21,11 @@ export function ErrorState({
 	description?: string;
 	/** The id an error screen reported its error with, shown to copy. */
 	errorId?: string | null;
-	/** Defaults to re-rendering the route on the server. */
-	onRetry?: () => void;
+	/**
+	 * Runs before the route is drawn again on the server. Returns true when it
+	 * loads the whole page itself, so nothing is asked for twice.
+	 */
+	onRetry?: () => unknown;
 	title?: string;
 }) {
 	const router = useRouter();
@@ -31,10 +34,9 @@ export function ErrorState({
 
 	function retry() {
 		startTransition(() => {
-			if (onRetry) {
-				onRetry();
+			if (onRetry?.() !== true) {
+				router.refresh();
 			}
-			router.refresh();
 		});
 	}
 

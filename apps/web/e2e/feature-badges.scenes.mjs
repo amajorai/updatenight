@@ -46,6 +46,15 @@ async function tour({ open, page, shot, view }, pages) {
 	const wrong = [];
 	for (const [name, address, least = 1] of pages) {
 		const check = async (size) => {
+			if (least > 0) {
+				// Rows can come after the head of the page.
+				await page
+					.locator(BADGES)
+					.filter({ visible: true })
+					.first()
+					.waitFor({ timeout: 10_000 })
+					.catch(() => undefined);
+			}
 			const found = await page.locator(BADGES).evaluateAll(faults, ONE_LINE);
 			wrong.push(...found.wrong.map((words) => `${name} ${size}: ${words}`));
 			if (found.seen < least) {

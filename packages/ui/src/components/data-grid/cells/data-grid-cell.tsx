@@ -34,7 +34,11 @@ const CELL_COMPONENTS: Record<
 	file: FileCell,
 };
 
-export const DataGridCell = React.memo(DataGridCellImpl, (prev, next) => {
+/** Whether a cell would draw the same again, so it can be left as it is. */
+export function drawsTheSame<TData>(
+	prev: DataGridCellProps<TData>,
+	next: DataGridCellProps<TData>
+): boolean {
 	// Fast path: check stable primitive props first
 	if (prev.isFocused !== next.isFocused) {
 		return false;
@@ -64,15 +68,10 @@ export const DataGridCell = React.memo(DataGridCellImpl, (prev, next) => {
 		return false;
 	}
 
-	// Check cell value using row.original instead of getValue() for stability
-	// getValue() is unstable and recreates on every render, breaking memoization
-	const prevValue = (prev.cell.row.original as Record<string, unknown>)[
-		prev.columnId
-	];
-	const nextValue = (next.cell.row.original as Record<string, unknown>)[
-		next.columnId
-	];
-	if (prevValue !== nextValue) {
+	// A cell can show other fields than the one its column is named after, so
+	// any change of the row counts. A changed row is a new object, and
+	// getValue() would be a new call on every render.
+	if (prev.cell.row.original !== next.cell.row.original) {
 		return false;
 	}
 
@@ -82,7 +81,12 @@ export const DataGridCell = React.memo(DataGridCellImpl, (prev, next) => {
 	}
 
 	return true;
-}) as typeof DataGridCellImpl;
+}
+
+export const DataGridCell = React.memo(
+	DataGridCellImpl,
+	drawsTheSame
+) as typeof DataGridCellImpl;
 
 function DataGridCellImpl<TData>(props: DataGridCellProps<TData>) {
 	const { cell } = props;

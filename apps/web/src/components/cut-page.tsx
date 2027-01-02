@@ -38,12 +38,12 @@ function isLeaving(): boolean {
  * For an error screen. A page that was cut short on its way loads again by
  * itself, once; `loadingAgain` is true until then. Retry loads it in full
  * too: what is missing was never received, so drawing it again cannot help.
- * Every other error keeps `reset`.
+ * Every other error keeps `reset`. `retry` returns whether the page loads.
  */
 export function useCutPage(
 	error: unknown,
 	reset: () => void
-): { loadingAgain: boolean; retry: () => void } {
+): { loadingAgain: boolean; retry: () => boolean } {
 	const cut = isCutPageError(error);
 	const online = useOnline();
 	const [given, setGiven] = useState(false);
@@ -78,11 +78,13 @@ export function useCutPage(
 	return {
 		loadingAgain: cut && online && !given,
 		retry: () => {
-			if (cut && !hasTypedText()) {
+			const loads = cut && !hasTypedText();
+			if (loads) {
 				window.location.reload();
 			} else {
 				reset();
 			}
+			return loads;
 		},
 	};
 }

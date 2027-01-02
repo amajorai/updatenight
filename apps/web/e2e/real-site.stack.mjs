@@ -119,8 +119,13 @@ export async function startMongo() {
 }
 
 let api;
-/** Starts the API. `switches` turns optional features on or off. */
-export async function startApi(switches = {}) {
+let apiSwitches = {};
+/**
+ * Starts the API. `switches` turns optional features on or off; without them
+ * it starts again with those it had.
+ */
+export async function startApi(switches = apiSwitches) {
+	apiSwitches = switches;
 	const preload = switches.OUTSIDE ? ["--preload", PRELOAD] : [];
 	api = keep("api", "bun", [...preload, "apps/server/src/index.ts"], {
 		cwd: REPO,
